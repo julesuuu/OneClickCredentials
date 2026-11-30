@@ -49,12 +49,13 @@ the NBI online appointment flow:
 | Time slots | Existing `AM` / `PM` |
 | Cash | Student confirms "Pay in cash at pickup" in step 2; payment stays `Pending` until an admin marks it `Paid` |
 | Existing pages | Kept; roles adjusted so actions happen in one place |
+| Admin scope | Minimal: date open/close + existing queue actions; auto-cancel on reject/refund |
 | Request fields | Unchanged: document type, quantity, notes |
 
 ## Non-goals
 
 - Per-date or per-slot capacity limits.
-- Recurring weekly availability templates or holiday calendars.
+- Per-date notes, bulk availability tools, or recurring weekly templates.
 - Removing the admin `Ready` / `Processing` / `Completed` workflow.
 - Automated refunds, partial payments, or multiple payments per request.
 - SMS notifications.
@@ -176,10 +177,12 @@ Both student `cancelAppointment` and admin `updateAppointmentStatus` must clear
 `DocumentRequest.appointmentId` when an appointment becomes `Cancelled`, so the
 stepper and requests list agree with the appointment row.
 
-A request becoming `Completed`, `Rejected`, or having a `Refunded` payment does
-**not** auto-cancel a `Scheduled` appointment. The requests list shows it
-read-only, and an admin cancels it from the appointments queue if the pickup
-will not happen.
+**Auto-cancel rule:** when a request is rejected (`rejectRequest`) or a payment
+becomes `Refunded` (`adminMarkPaymentRefunded`), a `Scheduled` appointment is
+set to `Cancelled` in the same transaction, `DocumentRequest.appointmentId` is
+cleared, and the student receives the existing cancellation notification. A
+request becoming `Completed` does **not** auto-cancel — the pickup may already
+have happened — so admins close those from the appointments queue.
 
 ### Date rules
 
@@ -204,7 +207,6 @@ model AppointmentDate {
   id        String   @id @default(cuid())
   date      DateTime @unique          // local midnight
   isOpen    Boolean  @default(true)
-  note      String?                   // e.g. "Holiday", "Half day"
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -339,7 +341,8 @@ unit-tested; server actions and UI both call it so the rule exists once.
 | `src/app/(admin)/admin/appointments/page.tsx` | Modify — tabs |
 | `src/app/(admin)/admin/appointments/AppointmentsTabs.tsx` | Create — tabs shell |
 | `src/app/(admin)/admin/appointments/AvailabilityManager.tsx` | Create — calendar editor |
-| `src/app/(admin)/admin/requests/actions.ts` | Modify — select student email, send progress email |
+| `src/app/(admin)/admin/requests/actions.ts` | Modify — select student email, progress email on transition, auto-cancel on reject |
+| `src/app/(admin)/admin/payments/actions.ts` | Modify — auto-cancel appointment on refund |
 | `src/lib/payments.ts` | Modify — progress email on paid, select `user.email`, ignore stale cash failures |
 | `src/lib/payments.test.ts` | Modify — cover the cash-failure no-op and email mock |
 
@@ -400,9 +403,9 @@ getAvailableAppointmentDates()
 
 Returns `AppointmentDate` rows with `isOpen = true` and
 `date >= earliestBookableDate()` and `date <= latestBookableDate()`, sorted
-ascending, as `{ date: string; note: string | null }[]`. Format dates with
-date-fns `format(date, "yyyy-MM-dd")` (local), never `toISOString()`, which
-would shift to the previous day in Asia/Manila.
+ascending, as `{ date: string }[]`. Format dates with date-fns
+`format(date, "yyyy-MM-dd")` (local), never `toISOString()`, which would shift
+to the previous day in Asia/Manila.
 
 ### `createDocumentRequest` (modified)
 
@@ -465,7 +468,7 @@ and the server agree. The existing `Scheduled`-only check stays.
 
 ```ts
 getAppointmentDates(from: string, to: string)
-setAppointmentDate(date: string, isOpen: boolean, note?: string | null)
+setAppointmentDate(date: string, isOpen: boolean)
 ```
 
 `setAppointmentDate` upserts by date:
@@ -583,7 +586,7 @@ booking UI lives only in the stepper. No route is removed.
   - Clicking a date toggles open/closed immediately (optimistic update).
     Closing is always allowed, including inside the lead window. **Opening** is
     disabled for dates outside the window, matching the server guard.
-  - Optional note field per date, edited from a small popover.
+  - No notes, capacity, or bulk actions — just open or closed.
   - Legend: Open · Closed · Outside booking window.
   - Server guard rejects opening dates before the lead window even if the UI is
     bypassed.
@@ -709,7 +712,9 @@ appointment notifications already cover these events.
     first.
 15. Choose cash, then let the abandoned online checkout fail → the payment
     stays `Pending`/`Cash` and step 3 remains unlocked.
-16. Emails arrive for request created, payment paid, and appointment booked;
+16. Reject a request or refund its payment → a `Scheduled` appointment becomes
+    `Cancelled` and the student sees the cancellation.
+17. Emails arrive for request created, payment paid, and appointment booked;
     a bad API key does not break the action.
 
 ## Suggested implementation order
@@ -758,7 +763,8 @@ and its four components, `flow-step-indicator.tsx`, `EligibleRequestChooser.tsx`
 Modified: `payment-events.ts` (+ test), request creation and `NewRequestForm`,
 requests list, payments actions, `PaymentsList` and `PaymentActions`, success
 page, appointments actions, `appointments/new/page.tsx` and `AppointmentsList`,
-admin appointments page/actions, admin requests actions, `payments.ts` (+ test).
+admin appointments page/actions, admin requests actions, admin payments actions,
+`payments.ts` (+ test).
 
 Deleted: `BookingForm.tsx`, superseded by `EligibleRequestChooser.tsx`.
 
