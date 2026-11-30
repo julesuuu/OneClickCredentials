@@ -30,7 +30,8 @@ the NBI online appointment flow:
   appointment. `createAppointment` re-checks `status = "Ready"`.
 - `createAppointment` creates an `Appointment` with `documentRequestId` but
   never sets `DocumentRequest.appointmentId`, so `request.appointment` is null
-  even after booking. The requests list and dashboard read that relation.
+  even after booking. The requests list reads that relation; the dashboard
+  queries `prisma.appointment.findFirst` directly.
 - There is no notion of bookable dates; any date within 30 days is accepted.
 - Email exists only for authentication flows (`Resend` in `src/lib/auth.ts`).
   In-app notifications already cover payment and appointment events.
@@ -81,57 +82,82 @@ the NBI online appointment flow:
 | Step | Complete when |
 |---|---|
 | 1. Details | The request exists |
-| 2. Payment | `payment.status = "Paid"`, or `payment.method = "Cash"` with a recorded cash choice |
+| 2. Payment | `payment.status = "Paid"`, or `payment.status = "Pending"` with `method = "Cash"` and a recorded cash choice |
 | 3. Appointment | A `Scheduled` appointment exists |
 
-There are **two distinct gates**, and the plan must not conflate them:
+There are **three predicates**, and every surface composes them the same way:
 
-- **`isPaymentStepComplete`** — the stepper's UI gate for unlocking step 3.
-  True when the payment is `Paid`, or when `method = "Cash"` **and** a cash
-  choice was recorded. If a student chooses cash and later starts an online
-  payment, `method` flips to `Online` and step 3 locks again until the payment
-  is confirmed.
-- **`canBookAppointment`** — the server-side gate on the booking action. True
-  when the payment status is `Pending` or `Paid` **and** the payment is `Paid`
-  or `method = "Cash"`.
+- **`isTerminalRequest`** — the request is `Rejected`, `Cancelled`, or
+  `Completed`, or the payment is `Refunded` or `Cancelled`.
+- **`isPaymentStepComplete`** — the payment is `Paid`, **or** it is `Pending`
+  with `method = "Cash"` and a recorded cash choice. A `Failed` payment is
+  never "complete". If a student chooses cash and later starts an online
+  payment, `method` flips to `Online` and step 3 locks again.
+- **`canBookAppointment`** — `!isTerminalRequest` **and** the payment is
+  `Pending` or `Paid` **and** (`Paid` or `method = "Cash"`) **and** the
+  existing appointment is `null` or `Cancelled`.
 
-Because `Payment.method` defaults to `Cash`, a brand-new request already
-satisfies the method half of `canBookAppointment`, but not the recorded-choice
-half of `isPaymentStepComplete`. The stepper keeps step 3 **disabled** until the
-student acknowledges the payment step, while the server action remains
-permissive for a genuine cash student.
+**Step 3 unlocks only when `isPaymentStepComplete && !isTerminalRequest`.**
+Steps 2–3 are disabled whenever `isTerminalRequest` is true. The requests-list
+CTA, the fallback chooser, and deep-link clamping all use the same expressions,
+so a request cannot look bookable in one place and be rejected in another.
+
+Because `Payment.method` defaults to `Cash`, a brand-new request satisfies the
+method half of `canBookAppointment`, but not the recorded-choice half of
+`isPaymentStepComplete`. The stepper keeps step 3 **disabled** until the student
+acknowledges the payment step, while the server action remains permissive for a
+genuine cash student.
 
 Deep links: `?step=` may select any step at or below the first incomplete step.
 A request for `step=appointment` is clamped to step 2 unless
-`isPaymentStepComplete` is true. Requests created before this change have no
-`METHOD_SELECTED` event, so their students confirm cash once before step 3
-unlocks.
+`isPaymentStepComplete && !isTerminalRequest` is true. Requests created before
+this change have no `METHOD_SELECTED` event, so their students confirm cash once
+before step 3 unlocks.
 
 Default step: the first incomplete step. When all three are complete, the page
-opens step 3 in its read-only booked state. When `isTerminalRequest` is true
-(request `Rejected` / `Cancelled` / `Completed`, or payment `Refunded` /
-`Cancelled`), the page opens step 1 with a status banner and steps 2–3 disabled.
+opens step 3 in its read-only booked state. When `isTerminalRequest` is true,
+the page opens step 1 with a status banner and steps 2–3 disabled.
 
 ### Appointment eligibility
 
-`canBookAppointment` returns true only when **all** hold:
+`canBookAppointment` takes the **existing appointment status**, not a boolean,
+so it can distinguish never-booked from cancelled and from terminal:
 
-- `isTerminalRequest` is false: the request status is not `Rejected`,
-  `Cancelled`, or `Completed`, and the payment status is not `Refunded` or
-  `Cancelled`.
-- The request has no **`Scheduled`** appointment. `Cancelled`, `Completed`, and
-  `No-show` appointments do not count as booked.
+```ts
+canBookAppointment({
+  requestStatus,
+  paymentStatus,
+  paymentMethod,
+  existingAppointmentStatus, // null | "Scheduled" | "Cancelled" | "Completed" | "No-show"
+})
+```
+
+It returns true only when **all** hold:
+
+- `isTerminalRequest` is false.
+- `existingAppointmentStatus` is `null` or `"Cancelled"`.
 - `payment.status` is `Pending` or `Paid`.
 - `payment.status = "Paid"` **or** `payment.method = "Cash"`.
 
 A `Paid` online payment unlocks booking immediately. A cash request unlocks
 booking once the method is `Cash` and the payment is not terminal.
 
+`createAppointment` looks up the existing appointment **before** calling
+`canBookAppointment`, so it can return the specific messages: "already has an
+appointment" for `Scheduled`, "can no longer be rebooked" for
+`Completed`/`No-show`. `canBookAppointment` itself only answers "may this
+request book a new or replacement date?".
+
 `selectCashPayment` accepts a `Failed` payment and resets it to `Pending`
 (recording the `Failed → Pending` change on the event), so a student can recover
 from a failed checkout by switching to cash. `Refunded` and `Cancelled` payments
-are never bookable, and `isTerminalRequest` is used by the stepper, the fallback
-chooser, and the booking action so they cannot disagree.
+are never bookable.
+
+Because a stale online checkout can fail *after* the student switched to cash,
+`confirmPaymentFailed` must no-op when `payment.method === "Cash"` — return
+`false` without changing status or creating a notification. This closes the
+Cash + `Failed` gap at its source, in addition to `isPaymentStepComplete`
+requiring `Pending`.
 
 ### Re-booking after cancellation
 
@@ -149,6 +175,11 @@ appointment first:
 Both student `cancelAppointment` and admin `updateAppointmentStatus` must clear
 `DocumentRequest.appointmentId` when an appointment becomes `Cancelled`, so the
 stepper and requests list agree with the appointment row.
+
+A request becoming `Completed`, `Rejected`, or having a `Refunded` payment does
+**not** auto-cancel a `Scheduled` appointment. The requests list shows it
+read-only, and an admin cancels it from the appointments queue if the pickup
+will not happen.
 
 ### Date rules
 
@@ -212,8 +243,23 @@ and dashboard never show the booking. `cancelAppointment` already clears
 ### Migration
 
 - Add `AppointmentDate` and run `npx prisma db push` (or a migration).
-- No backfill. Existing appointments are valid; their dates need not exist in
-  `AppointmentDate`.
+- **Backfill the appointment link**, because existing appointments never set
+  `DocumentRequest.appointmentId`:
+
+  ```sql
+  UPDATE "documentRequest" dr
+  SET "appointmentId" = a.id
+  FROM "appointment" a
+  WHERE a."documentRequestId" = dr.id
+    AND dr."appointmentId" IS NULL;
+  ```
+
+  Without this, every pre-existing booking shows "Continue" in the requests
+  list and is misclassified by the chooser.
+- No `AppointmentDate` backfill. Existing appointments are valid; their dates
+  need not exist in `AppointmentDate`. Consequence: rescheduling a legacy
+  appointment to its current date is rejected until an admin opens that date.
+  The QA checklist covers this.
 - Existing `Pending` requests become eligible as cash requests; their students
   confirm cash once in the stepper before step 3 unlocks.
 
@@ -240,7 +286,7 @@ export function canBookAppointment(input: {
   requestStatus: string;
   paymentStatus: string | null;
   paymentMethod: string | null;
-  hasScheduledAppointment: boolean;
+  existingAppointmentStatus: string | null;
 }): boolean;
 
 export function isPaymentStepComplete(input: {
@@ -280,7 +326,8 @@ unit-tested; server actions and UI both call it so the rule exists once.
 | `src/app/(student)/dashboard/requests/new/NewRequestForm.tsx` | Modify — redirect to the new stepper |
 | `src/app/(student)/dashboard/requests/RequestsList.tsx` | Modify — "Continue" CTA into stepper |
 | `src/app/(student)/dashboard/payments/actions.ts` | Modify — cancel URL |
-| `src/app/(student)/dashboard/payments/PaymentActions.tsx` | Modify — link to stepper |
+| `src/app/(student)/dashboard/payments/PaymentActions.tsx` | Modify — link to stepper, accept `documentRequestId` |
+| `src/app/(student)/dashboard/payments/PaymentsList.tsx` | Modify — pass `documentRequestId` to `PaymentActions` |
 | `src/app/(student)/dashboard/payments/success/page.tsx` | Modify — "Continue to appointment" CTA |
 | `src/app/(student)/dashboard/appointments/actions.ts` | Modify — new eligibility, date validation, rebook, link fix |
 | `src/app/(student)/dashboard/appointments/AppointmentsList.tsx` | Modify — reschedule calendar uses open dates and 7–90 window |
@@ -293,7 +340,8 @@ unit-tested; server actions and UI both call it so the rule exists once.
 | `src/app/(admin)/admin/appointments/AppointmentsTabs.tsx` | Create — tabs shell |
 | `src/app/(admin)/admin/appointments/AvailabilityManager.tsx` | Create — calendar editor |
 | `src/app/(admin)/admin/requests/actions.ts` | Modify — select student email, send progress email |
-| `src/lib/payments.ts` | Modify — progress email on paid, select `user.email` |
+| `src/lib/payments.ts` | Modify — progress email on paid, select `user.email`, ignore stale cash failures |
+| `src/lib/payments.test.ts` | Modify — cover the cash-failure no-op and email mock |
 
 ### `src/lib/payment-events.ts` (modified)
 
@@ -339,7 +387,10 @@ selectCashPayment(paymentId: string)
   `fromStatus` / `toStatus` reflecting that change (or the unchanged status),
   `metadata: { method: "Cash" }`, `actor` = student,
   `source: "student_flow"`, and
-  `externalEventId = buildExternalEventId("method", paymentId, "cash")`.
+  `externalEventId = buildExternalEventId("method", `${paymentId}:${payment.status}`, "cash")`.
+  Including the previous status in the reference means a later recovery from
+  `Failed` writes a second, distinct event, while repeated clicks in the same
+  state still dedupe.
 - Idempotent: the unique `externalEventId` prevents duplicates.
 - Returns `{ success: true }`.
 
@@ -378,19 +429,22 @@ Signature stays `createAppointment(documentRequestId, date, timeSlot)`.
 Validation order:
 
 1. Student session; request belongs to the student.
-2. `canBookAppointment` — request status, no existing appointment, paid or cash.
-3. `timeSlot` is `AM` or `PM`.
-4. `parseDateOnly(date)` is a valid date within the booking window.
-5. An `AppointmentDate` exists for that date with `isOpen = true`.
-6. Look up the request's existing appointment:
-   - none → create it;
-   - `Cancelled` → update that row to `Scheduled` with the new date/slot and
-     clear `notes`;
+2. Load the request **and its existing appointment by `documentRequestId`**
+   (the same lookup `flow-data` uses).
+3. Handle the existing row:
    - `Scheduled` → reject "This request already has an appointment";
-   - `Completed` / `No-show` → reject "This request can no longer be rebooked".
-7. Set `DocumentRequest.appointmentId`, create the in-app notification, and
-   send the email. Add a `P2002` catch on `documentRequestId` as a concurrency
-   fallback with the same friendly message.
+   - `Completed` / `No-show` → reject "This request can no longer be rebooked";
+   - `Cancelled` or none → continue.
+4. `canBookAppointment` with `existingAppointmentStatus` — request status,
+   payment status/method, and not terminal.
+5. `timeSlot` is `AM` or `PM`.
+6. `parseDateOnly(date)` is a valid date within the booking window.
+7. An `AppointmentDate` exists for that date with `isOpen = true`.
+8. Create the appointment, or update the `Cancelled` row back to `Scheduled`
+   with the new date/slot and cleared `notes`. Set
+   `DocumentRequest.appointmentId`, create the in-app notification, and send the
+   email. Add a `P2002` catch on `documentRequestId` as a concurrency fallback
+   with the same friendly message.
 
 ### `rescheduleAppointment` (modified)
 
@@ -442,8 +496,8 @@ Layout:
   steps showing a check and the current step highlighted. Same visual language
   as the existing booking `StepIndicator`.
 - One step panel visible at a time; completed steps remain clickable. Step 3 is
-  disabled until `isPaymentStepComplete`; steps 2–3 are disabled for
-  `Rejected` / `Cancelled` requests and show a status banner instead.
+  disabled until `isPaymentStepComplete && !isTerminalRequest`; steps 2–3 are
+  disabled whenever `isTerminalRequest` is true, with a status banner instead.
 
 **Step 1 — Details.** Read-only card: document type, quantity, unit price,
 total, notes, requested date (`createdAt`). Primary button "Continue to
@@ -493,7 +547,8 @@ dashboard".
   including when a previous appointment was `Cancelled`, so the student can
   rebook.
 - When a `Scheduled` appointment exists, keep showing its date and session.
-- `Rejected` / `Cancelled` requests show their status with no Continue button.
+- `isTerminalRequest` true (including `Completed` requests and
+  `Refunded`/`Cancelled` payments) shows the status with no Continue button.
 - Keep the payment badge column unchanged.
 
 ### Payments page
@@ -504,16 +559,18 @@ dashboard".
   point, called from the stepper.
 - The page remains a history/receipts view.
 
-### Appointments new (fallback)
+### Appointments new (fallback chooser)
 
-`/dashboard/appointments/new` remains a valid URL. Its content becomes an
-eligible-request chooser: list requests where `canBookAppointment` is true and
-link each to `/dashboard/requests/[id]` without a `step` parameter, so the
-stepper's own default-step logic (including the cash confirmation) decides where
-to land. `getEligibleRequests` is updated to use `canBookAppointment` and
-`isTerminalRequest` instead of `status = "Ready"`. `BookingForm.tsx` is deleted
-and replaced by `EligibleRequestChooser.tsx`; booking UI lives only in the
-stepper. No route is removed.
+`/dashboard/appointments/new` remains a valid URL. Its content becomes a
+**Continue a request** chooser: list requests where
+`canBookAppointment && !isTerminalRequest` and link each to
+`/dashboard/requests/[id]` without a `step` parameter, so the stepper's own
+default-step logic (including the cash confirmation) decides where to land. The
+label deliberately avoids "eligible to book", because a request may still need
+the cash acknowledgement in step 2. `getEligibleRequests` is updated to use
+`canBookAppointment` and `isTerminalRequest` instead of `status = "Ready"`.
+`BookingForm.tsx` is deleted and replaced by `EligibleRequestChooser.tsx`;
+booking UI lives only in the stepper. No route is removed.
 
 ### Admin availability — `/admin/appointments`
 
@@ -571,7 +628,8 @@ a second email because it calls the same function.
 
 `confirmPaymentPaid`'s query in `src/lib/payments.ts` must add `user.email` to
 its select (it currently selects only `studentProfile.id`). `updateRequestStatus`
-needs the same addition. `src/lib/email.ts` reuses the exported
+needs the same addition, and must compare the current status before writing so
+the progress email is sent only on a real transition, not on a repeated click. `src/lib/email.ts` reuses the exported
 `getResendClient()` from `src/lib/auth.ts` rather than constructing a second
 client.
 
@@ -600,15 +658,23 @@ appointment notifications already cover these events.
 - Exactly `today + 7` is bookable; `today + 6` is not.
 - `today + 90` is bookable; `today + 91` is not.
 - `canBookAppointment` is true for `Paid` regardless of method.
-- True for `Cash` + `Pending`.
+- True for `Cash` + `Pending` with no appointment or a `Cancelled` appointment.
 - False for `Online` + `Pending`, and for any `Failed`, `Refunded`, or
   `Cancelled` payment.
-- False when a `Scheduled` appointment exists; true when the only appointment
-  is `Cancelled`.
+- False when `existingAppointmentStatus` is `Scheduled`, `Completed`, or
+  `No-show`.
 - False when `isTerminalRequest` is true (`Rejected` / `Cancelled` / `Completed`
   request, or `Refunded` / `Cancelled` payment).
-- `isPaymentStepComplete` requires `Paid`, or `Cash` + a recorded cash choice,
-  and accepts a `null` payment status.
+- `isPaymentStepComplete` is true for `Paid`, or for `Pending` + `Cash` + a
+  recorded cash choice; false for `Failed` even when cash was chosen; accepts a
+  `null` payment status.
+
+### Unit — `src/lib/payments.test.ts`
+
+- `confirmPaymentFailed` is a no-op when `payment.method === "Cash"` (no status
+  change, no notification).
+- The paid path sends one email; the email module is mocked so the suite stays
+  offline.
 
 ### Unit — `src/lib/payment-events.test.ts`
 
@@ -628,15 +694,22 @@ appointment notifications already cover these events.
 5. Calendar hides unopened dates and dates inside 7 days.
 6. Admin opens/closes dates; the student calendar reflects it after refresh.
 7. Admin cannot open a date 6 days out.
-8. Duplicate booking attempt is rejected with a friendly message.
+8. Duplicate booking attempt (double submit) is rejected with a friendly
+   message.
 9. Cancel an appointment, then rebook → the same row returns to `Scheduled`
    and the stepper shows the new date.
 10. Reschedule to a closed date is rejected by the server.
 11. A pre-existing `Pending` cash request asks for cash confirmation once
     before unlocking step 3.
-12. A `Rejected` request shows a status banner with no payment/booking steps.
-13. Requests list shows "Continue" until booked, then the appointment.
-14. Emails arrive for request created, payment paid, and appointment booked;
+12. A `Rejected` or `Completed` request shows a status banner with no
+    payment/booking steps.
+13. Requests list shows "Continue" until booked, then the appointment; a
+    backfilled legacy booking shows its appointment, not "Continue".
+14. Rescheduling a legacy appointment requires its target date to be opened
+    first.
+15. Choose cash, then let the abandoned online checkout fail → the payment
+    stays `Pending`/`Cash` and step 3 remains unlocked.
+16. Emails arrive for request created, payment paid, and appointment booked;
     a bad API key does not break the action.
 
 ## Suggested implementation order
@@ -644,17 +717,19 @@ appointment notifications already cover these events.
 The scope is one coherent flow, but it should be built in five reviewable
 phases so each lands with tests:
 
-1. **Prerequisites** — `payment-events` additions, `createDocumentRequest`
-   returns an id and honours `submitToken`, `appointment-rules.ts` + tests.
+1. **Prerequisites + schema** — `AppointmentDate` model and migration,
+   `payment-events` additions, `createDocumentRequest` returns an id and
+   honours `submitToken`, `appointment-rules.ts` + tests.
 2. **Student stepper** — `flow-data`, `flow-actions`, the page and its four
    components, requests-list CTA, payments/success links.
 3. **Appointment rules** — new eligibility, 7–90 day window, rebooking,
    reschedule parity, fallback chooser.
-4. **Admin availability** — `AppointmentDate` migration, tabs, calendar editor.
+4. **Admin availability** — tabs and calendar editor (the table already exists
+   from phase 1).
 5. **Emails** — `email.ts`, four templates, wiring and failure handling.
 
-Phase 1 is a hard prerequisite for phase 2; phases 3–5 can land in any order
-after it.
+Phase 1 is a hard prerequisite for phases 2–5. Phases 3–5 can land in any
+order after it.
 
 ## Risks and open items
 
@@ -665,8 +740,9 @@ after it.
   bookable before the student clicks the cash button. This is intentional
   ("cash books right away"); the stepper still presents payment first.
 - **Abandoned online checkout:** switching to cash does not expire the PayMongo
-  session. If the student later pays online, the webhook marks the payment
-  `Paid` normally — acceptable, and no double charge occurs.
+  session. A later failure from that session is ignored while `method = "Cash"`
+  (see `confirmPaymentFailed`). If the student later pays online, the webhook
+  marks the payment `Paid` normally — acceptable, and no double charge occurs.
 - **Email volume:** each transition sends one email; no batching. Acceptable at
   current scale.
 - **No capacity:** two students can book the same date and session. Per the
@@ -680,9 +756,9 @@ and its four components, `flow-step-indicator.tsx`, `EligibleRequestChooser.tsx`
 `AvailabilityManager.tsx`, `AppointmentsTabs.tsx`.
 
 Modified: `payment-events.ts` (+ test), request creation and `NewRequestForm`,
-requests list, payments actions and success page, appointments actions,
-`appointments/new/page.tsx` and `AppointmentsList`, admin appointments
-page/actions, admin requests actions, `payments.ts`.
+requests list, payments actions, `PaymentsList` and `PaymentActions`, success
+page, appointments actions, `appointments/new/page.tsx` and `AppointmentsList`,
+admin appointments page/actions, admin requests actions, `payments.ts` (+ test).
 
 Deleted: `BookingForm.tsx`, superseded by `EligibleRequestChooser.tsx`.
 
