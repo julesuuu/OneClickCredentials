@@ -358,8 +358,9 @@ The rest is unchanged from the flow spec, plus `channel: "CASH"` in the update.
      { type: "Xendit" }, source: "webhook", externalEventId:
      buildExternalEventId("xendit", data.payment_session_id, "expired"),
      message: "Checkout session expired.", metadata: { sessionId } })`.
-   - `confirmPaymentFailed` already no-ops when `payment.channel === "CASH"`,
-     so a late expiry after switching to cash is harmless.
+   - `confirmPaymentFailed` no-ops when `payment.channel === "CASH"`, so a late
+     expiry after switching to cash is harmless. This guard is added by the
+     implementation.
 6. Unknown events return `200`.
 7. Any thrown error returns `500` so Xendit retries.
 
