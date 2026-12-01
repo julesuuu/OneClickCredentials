@@ -35,7 +35,9 @@ export function PaymentActions({
   const handlePay = () => {
     startTransition(async () => {
       try {
-        const { checkoutUrl } = await startOnlinePayment(paymentId);
+        // The per-request stepper replaces this legacy entry point and lets the
+        // student pick a channel; until then, default to GCash.
+        const { checkoutUrl } = await startOnlinePayment(paymentId, "GCASH");
         window.location.assign(checkoutUrl);
       } catch (error) {
         toast.error(
