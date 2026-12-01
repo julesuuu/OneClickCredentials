@@ -10,7 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-29-request-payment-appointment-flow-design.md`
 
-**Prerequisite:** `docs/superpowers/plans/2026-12-01-xendit-payments.md` is implemented. It provides `Payment.channel`, `startOnlinePayment(paymentId, channel)`, `crow` cancellation, and the success-page confirmation.
+**Prerequisite:** `docs/superpowers/plans/2026-12-01-xendit-payments.md` is implemented. It provides `Payment.channel`, `startOnlinePayment(paymentId, channel)`, session cancellation, and the success-page confirmation.
+
+**Also merged:** `origin/main` now ships `src/lib/email.ts` plus payment, request-status, and appointment-status emails. Phase 5 only adds the two missing triggers.
 
 **Deviation from the spec's order:** these phases run **rules → stepper → admin → email**, not the spec's stepper-before-rules order. The stepper's step 3 calls `createAppointment`, so booking must already understand `channel` and open dates or phase 2 would ship a broken button.
 
@@ -34,8 +36,8 @@
 | `src/components/dashboard/flow-step-indicator.tsx` | Stepper header |
 | `src/app/(admin)/admin/appointments/AppointmentsTabs.tsx` | Appointments / Availability tabs |
 | `src/app/(admin)/admin/appointments/AvailabilityManager.tsx` | Open/close calendar |
-| `src/lib/email.ts` | Resend wrapper |
-| `src/components/emails/*.tsx` | Four templates |
+| `src/lib/email.ts` | **Already exists on main** — reuse, do not replace |
+| `src/components/emails/*.tsx` | **Already exists on main** — no new templates |
 
 ---
 
@@ -2193,222 +2195,140 @@ git commit -m "feat(admin): cancel appointments on reject and refund"
 
 ---
 
-## Phase 5 — Email
+## Phase 5 — Email (reuse what main already ships)
 
-### Task 20: `email.ts` and templates
+`origin/main` merged an email system while this plan was being written. Do **not**
+create a second wrapper or new templates.
+
+Already in place:
+
+- `src/lib/email.ts` exports `sendEmail`, `sendStudentNotificationEmail`,
+  `sendDocumentRequestStatusEmail`, and `getAppUrl`. Every sender catches and
+  returns `{ sent, reason? }` — it never throws.
+- `confirmPaymentPaid` / `confirmPaymentFailed` already email the student.
+- `updateRequestStatus` and `rejectRequest` already send status emails.
+- `updateAppointmentStatus` already emails cancellations, completions, and
+  no-shows.
+- Templates: `src/components/emails/document-request-status.tsx` and
+  `notification-update.tsx`.
+
+Only two triggers are missing.
+
+### Task 20: Request-created email
 
 **Files:**
-- Create: `src/lib/email.ts`
-- Create: `src/components/emails/request-received.tsx`
-- Create: `src/components/emails/payment-received.tsx`
-- Create: `src/components/emails/appointment-confirmed.tsx`
-- Create: `src/components/emails/request-progress.tsx`
+- Modify: `src/app/(student)/dashboard/requests/actions.ts`
 
-- [ ] **Step 1: Wrapper**
+- [ ] **Step 1: Send after the transaction commits**
+
+In `createDocumentRequest`, in the created branch only (not the `P2002` recovery
+branch), after the transaction:
 
 ```ts
-import type { ReactElement } from "react";
-import { getResendClient } from "@/lib/auth";
-
-interface SendStudentEmailInput {
-  to: string;
-  subject: string;
-  react: ReactElement;
-}
-
-export async function sendStudentEmail(input: SendStudentEmailInput) {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("RESEND_API_KEY is not set; skipping email", {
-      subject: input.subject,
-    });
-    return;
-  }
-
-  try {
-    await getResendClient().emails.send({
-      from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-      to: input.to,
-      subject: input.subject,
-      react: input.react,
-    });
-  } catch (error) {
-    console.error("Failed to send student email", {
-      subject: input.subject,
-      error,
-    });
-  }
-}
+await sendStudentNotificationEmail({
+  to: session.user.email,
+  studentName: session.user.name ?? "Student",
+  subject: `We received your ${documentType.name} request`,
+  title: "Request received",
+  message: `We received your request for ${quantity} × ${documentType.name}. Choose a payment method to continue.`,
+  tone: "info",
+  badgeText: "Pending",
+  details: [
+    { label: "Document", value: documentType.name },
+    { label: "Quantity", value: String(quantity) },
+    { label: "Total", value: `₱${totalPrice.toLocaleString()}` },
+  ],
+  actionLabel: "Continue your request",
+  actionPath: `/dashboard/requests/${request.id}`,
+});
 ```
 
-- [ ] **Step 2: Templates**
+Add `import { sendStudentNotificationEmail } from "@/lib/email";`. The sender
+already normalises `NEXT_PUBLIC_BASE_URL` through `getAppUrl`.
 
-Each is a default-exported function following the structure of `src/components/emails/password-reset.tsx` (`Html`, `Tailwind`, `Head`, `Body`, `Container`, `Section`, `Text`, `Button`, `Hr`). Props:
+- [ ] **Step 2: Verify**
 
-| Template | Props | Subject |
-|---|---|---|
-| `RequestReceivedEmail` | `{ name, documentName, quantity, total, requestUrl }` | `We received your ${documentName} request` |
-| `PaymentReceivedEmail` | `{ name, documentName, amount, paidAt }` | `Payment received — ${documentName}` |
-| `AppointmentConfirmedEmail` | `{ name, documentName, date, timeSlot, appointmentsUrl }` | `Your pickup is booked — ${documentName}` |
-| `RequestProgressEmail` | `{ name, documentName, status, requestsUrl }` | `Your ${documentName} request is ${status.toLowerCase()}` |
-
-Copy voice from the existing templates; keep each under ~50 lines.
+```bash
+npx tsc --noEmit
+```
 
 - [ ] **Step 3: Commit**
 
 ```bash
-npx tsc --noEmit
-git add src/lib/email.ts src/components/emails
-git commit -m "feat(email): add student email wrapper and templates"
+git add "src/app/(student)/dashboard/requests/actions.ts"
+git commit -m "feat(email): confirm new requests"
 ```
 
 ---
 
-### Task 21: Wire the four triggers
+### Task 21: Appointment-booked email
 
 **Files:**
-- Modify: `src/app/(student)/dashboard/requests/actions.ts`
-- Modify: `src/lib/payments.ts`
-- Modify: `src/lib/payments.test.ts`
-- Modify: `src/app/(admin)/admin/requests/actions.ts`
 - Modify: `src/app/(student)/dashboard/appointments/actions.ts`
 
-- [ ] **Step 1: Mock the email module in tests**
-
-At the top of `src/lib/payments.test.ts`:
-
-```ts
-vi.mock("@/lib/email", () => ({
-  sendStudentEmail: vi.fn().mockResolvedValue(undefined),
-}));
-
-import { sendStudentEmail } from "@/lib/email";
-```
-
-Add to the paid test:
-
-```ts
-expect(sendStudentEmail).toHaveBeenCalledTimes(1);
-```
-
-and to the no-op test:
-
-```ts
-expect(sendStudentEmail).not.toHaveBeenCalled();
-```
-
-- [ ] **Step 2: `confirmPaymentPaid`**
-
-Add `email: true` to the `user` select in `paymentContextSelect`. After the transaction commits, send the email once:
-
-```ts
-if (studentProfileId) {
-  // notification already created inside the transaction
-}
-
-await sendStudentEmail({
-  to: payment.documentRequest.user.email,
-  subject: `Payment received — ${payment.documentRequest.documentType.name}`,
-  react: PaymentReceivedEmail({
-    name: payment.documentRequest.user.name ?? "there",
-    documentName: payment.documentRequest.documentType.name,
-    amount: payment.amount,
-    paidAt: new Date().toLocaleDateString("en-PH", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }),
-  }),
-});
-```
-
-Place it after `return true` is impossible (the function returns inside the transaction callback), so restructure: have the transaction return the context it needs, then send after:
-
-```ts
-const result = await prisma.$transaction(async (tx) => { /* ... */ return { payment, studentProfileId }; });
-if (!result) return false;
-await sendStudentEmail({ ... });
-return true;
-```
-
-`user` select becomes `{ select: { id: true, name: true, email: true, studentProfile: { select: { id: true } } } }`.
-
-- [ ] **Step 3: Request created**
-
-In `createDocumentRequest`, after the transaction and only in the created branch (not the `P2002` recovery branch):
-
-```ts
-await sendStudentEmail({
-  to: session.user.email,
-  subject: `We received your ${documentType.name} request`,
-  react: RequestReceivedEmail({
-    name: session.user.name ?? "there",
-    documentName: documentType.name,
-    quantity,
-    total: totalPrice,
-    requestUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard/requests/${request.id}`,
-  }),
-});
-```
-
-- [ ] **Step 4: Appointment booked**
+- [ ] **Step 1: Send after booking**
 
 At the end of `createAppointment`, after the transaction resolves:
 
 ```ts
-await sendStudentEmail({
+await sendStudentNotificationEmail({
   to: session.user.email,
+  studentName: session.user.name ?? "Student",
   subject: `Your pickup is booked — ${request.documentType.name}`,
-  react: AppointmentConfirmedEmail({
-    name: session.user.name ?? "there",
-    documentName: request.documentType.name,
-    date: dateLabel,
-    timeSlot:
-      timeSlot === "AM"
-        ? "AM Session (8:00 - 12:00)"
-        : "PM Session (1:00 - 5:00)",
-    appointmentsUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard/appointments`,
-  }),
+  title: "Pickup booked",
+  message: `Your ${request.documentType.name} will be ready for pickup on ${dateLabel}.`,
+  tone: "success",
+  badgeText: "Scheduled",
+  details: [
+    { label: "Document", value: request.documentType.name },
+    {
+      label: "Session",
+      value:
+        timeSlot === "AM"
+          ? "AM Session (8:00 - 12:00)"
+          : "PM Session (1:00 - 5:00)",
+    },
+  ],
+  actionLabel: "View appointments",
+  actionPath: "/dashboard/appointments",
 });
 ```
 
-- [ ] **Step 5: Progress**
+For a rebooked (`Cancelled` → `Scheduled`) row, adjust the message to say
+"rescheduled" so it is not misleading.
 
-In `updateRequestStatus`, add `email: true` and `name: true` to the `user` select, capture `const previousStatus = request.status;`, and after the transaction:
+- [ ] **Step 2: Verify**
 
-```ts
-if (
-  previousStatus !== status &&
-  ["Processing", "Ready", "Completed"].includes(status)
-) {
-  await sendStudentEmail({
-    to: request.user.email,
-    subject: `Your ${request.documentType.name} request is ${status.toLowerCase()}`,
-    react: RequestProgressEmail({
-      name: request.user.name ?? "there",
-      documentName: request.documentType.name,
-      status,
-      requestsUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard/requests`,
-    }),
-  });
-}
+```bash
+npx tsc --noEmit
 ```
 
-- [ ] **Step 6: Full verification**
+- [ ] **Step 3: Commit**
+
+```bash
+git add "src/app/(student)/dashboard/appointments/actions.ts"
+git commit -m "feat(email): confirm booked pickups"
+```
+
+---
+
+### Task 22: Verify no duplicate payment email
+
+**Files:** none.
+
+- [ ] **Step 1: Confirm the admin path sends once**
+
+`adminMarkPaymentPaid` calls `confirmPaymentPaid`, which sends the email. That
+action must not send its own. Read `src/app/(admin)/admin/payments/actions.ts`
+and confirm there is no `sendEmail`/`sendStudentNotificationEmail` import.
+
+- [ ] **Step 2: Run everything**
 
 ```bash
 npm test && npm run lint && npm run build
 ```
 
 Expected: all suites pass, lint 0 errors, build succeeds.
-
-- [ ] **Step 7: Commit**
-
-```bash
-git add -A
-git commit -m "feat(email): notify students on request, payment, booking, and progress"
-```
-
----
 
 ## Manual QA
 
@@ -2427,4 +2347,4 @@ The highest-value checks:
 
 - **Timezone:** the window is computed in server-local time. If the deployment runs UTC, `today + 7` lands a day early for Manila users. Verify `TZ` on the host; the existing appointment code already has this assumption.
 - **Calendar prop drift:** `react-day-picker` v9 renamed several props. Task 18 depends on `onDayClick` / `modifiers`; check `src/components/ui/calendar.tsx` before wiring the availability editor.
-- **Double email:** `adminMarkPaymentPaid` calls `confirmPaymentPaid`, so it must not send its own payment email. The plan only wires the email inside `confirmPaymentPaid`.
+- **Double email:** `confirmPaymentPaid` already sends the payment email on main, and `adminMarkPaymentPaid` delegates to it. Do not add a second send in the admin action.
