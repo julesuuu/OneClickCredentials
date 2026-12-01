@@ -81,12 +81,10 @@ export function validatePaymentAmount(
     };
   }
 
-  const expected = paymentAmount * 100;
-
-  if (paidAmount !== expected) {
+  if (paidAmount !== paymentAmount) {
     return {
       valid: false,
-      reason: `Amount mismatch: expected ${expected} centavos (PHP), received ${paidAmount} ${currency}`,
+      reason: `Amount mismatch: expected ${paymentAmount} PHP, received ${paidAmount} PHP`,
     };
   }
 
