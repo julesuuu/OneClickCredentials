@@ -8,6 +8,7 @@ export const PAYMENT_EVENT_TYPES = [
   "REFUNDED",
   "CANCELLED",
   "AMOUNT_MISMATCH",
+  "METHOD_SELECTED",
 ] as const;
 
 export type PaymentEventType = (typeof PAYMENT_EVENT_TYPES)[number];
@@ -19,11 +20,12 @@ export const PAYMENT_EVENT_SOURCES = [
   "return_page",
   "admin",
   "system",
+  "student_flow",
 ] as const;
 
 export type PaymentEventSource = (typeof PAYMENT_EVENT_SOURCES)[number];
 
-export type PaymentActorType = "Student" | "Admin" | "System" | "PayMongo";
+export type PaymentActorType = "Student" | "Admin" | "System" | "Xendit";
 
 export interface PaymentActor {
   type: PaymentActorType;
@@ -44,12 +46,17 @@ export interface RecordPaymentEventInput {
   externalEventId?: string | null;
 }
 
-export type ExternalEventNamespace = "webhook" | "return" | "checkout";
+export type ExternalEventNamespace =
+  | "webhook"
+  | "return"
+  | "checkout"
+  | "xendit"
+  | "method";
 
 export function buildExternalEventId(
   namespace: ExternalEventNamespace,
   reference: string,
-  suffix?: "paid" | "failed" | "mismatch",
+  suffix?: "paid" | "failed" | "mismatch" | "expired" | "cash",
 ): string {
   return [namespace, reference, suffix].filter(Boolean).join(":");
 }

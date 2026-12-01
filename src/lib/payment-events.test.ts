@@ -21,6 +21,18 @@ describe("buildExternalEventId", () => {
   it("builds a checkout key without a suffix", () => {
     expect(buildExternalEventId("checkout", "cs_1")).toBe("checkout:cs_1");
   });
+
+  it("builds an xendit expiry key", () => {
+    expect(buildExternalEventId("xendit", "ps_1", "expired")).toBe(
+      "xendit:ps_1:expired",
+    );
+  });
+
+  it("builds a cash method key", () => {
+    expect(buildExternalEventId("method", "pay_1:Pending", "cash")).toBe(
+      "method:pay_1:Pending:cash",
+    );
+  });
 });
 
 describe("recordPaymentEvent", () => {
@@ -36,7 +48,7 @@ describe("recordPaymentEvent", () => {
       fromStatus: "Pending",
       toStatus: "Paid",
       amount: 100,
-      actor: { type: "PayMongo", userId: null, name: null },
+      actor: { type: "Xendit", userId: null, name: null },
       source: "webhook",
       message: "Payment confirmed.",
       metadata: { checkoutSessionId: "cs_1" },
@@ -53,7 +65,7 @@ describe("recordPaymentEvent", () => {
           fromStatus: "Pending",
           toStatus: "Paid",
           amount: 100,
-          actorType: "PayMongo",
+          actorType: "Xendit",
           actorUserId: null,
           actorName: null,
           source: "webhook",

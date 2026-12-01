@@ -51,7 +51,7 @@ export default function TermsPage() {
                   <li className="flex items-start gap-2">
                     <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
                     <span>
-                      Hybrid payment options (online via PayMongo or cash on
+                      Hybrid payment options (online via Xendit or cash on
                       pickup)
                     </span>
                   </li>
@@ -131,8 +131,8 @@ export default function TermsPage() {
                   </h3>
                   <p className="text-muted-foreground">
                     All document fees must be paid at the time of request
-                    submission. We accept payments via PayMongo (credit/debit
-                    cards, GCash, PayMaya) or cash on pickup. Additional fees
+                    submission. We accept payments via Xendit (GCash, Maya,
+                    or QR Ph) or cash on pickup. Additional fees
                     may apply for expedited processing.
                   </p>
                 </div>

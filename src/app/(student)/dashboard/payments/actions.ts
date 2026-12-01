@@ -3,9 +3,14 @@
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import {
-  createCheckoutSession,
-  retrieveCheckoutSession,
-} from "@/lib/paymongo";
+  CHANNEL_LABELS,
+  CHANNEL_MAX_AMOUNT,
+  cancelSession,
+  createSession,
+  getSession,
+  isXenditChannel,
+  type XenditChannel,
+} from "@/lib/xendit";
 import { canStartCheckout } from "@/lib/payment-rules";
 import {
   buildExternalEventId,
@@ -31,8 +36,15 @@ export async function getMyPayments() {
   });
 }
 
-export async function startOnlinePayment(paymentId: string) {
+export async function startOnlinePayment(
+  paymentId: string,
+  channel: XenditChannel,
+) {
   const session = await requireStudent();
+
+  if (!isXenditChannel(channel)) {
+    throw new Error("Unsupported payment channel.");
+  }
 
   const payment = await prisma.payment.findUnique({
     where: { id: paymentId },
@@ -53,33 +65,10 @@ export async function startOnlinePayment(paymentId: string) {
     throw new Error("This payment is no longer payable.");
   }
 
-  if (payment.checkoutSessionId) {
-    try {
-      const existing = await retrieveCheckoutSession(
-        payment.checkoutSessionId,
-      );
-
-      if (existing.status === "active" && existing.checkoutUrl) {
-        // Sessions created before the paymaya fix carry the invalid "maya"
-        // identifier and fail at checkout, so never reuse those.
-        if (existing.paymentMethodTypes.includes("maya")) {
-          console.warn(
-            "Discarding checkout session created with the invalid maya method",
-            { checkoutSessionId: existing.id },
-          );
-        } else {
-          if (payment.method !== "Online") {
-            await prisma.payment.update({
-              where: { id: payment.id },
-              data: { method: "Online" },
-            });
-          }
-          return { checkoutUrl: existing.checkoutUrl };
-        }
-      }
-    } catch (error) {
-      console.error("Could not reuse PayMongo checkout session", error);
-    }
+  if (payment.amount > CHANNEL_MAX_AMOUNT[channel]) {
+    throw new Error(
+      `${CHANNEL_LABELS[channel]} supports payments up to \u20b1${CHANNEL_MAX_AMOUNT[channel].toLocaleString()}.`,
+    );
   }
 
   const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL ?? "").replace(/\/$/, "");
@@ -87,21 +76,53 @@ export async function startOnlinePayment(paymentId: string) {
     throw new Error("NEXT_PUBLIC_BASE_URL is not configured");
   }
 
-  const checkout = await createCheckoutSession({
-    name: `${payment.documentRequest.documentType.name} x${payment.documentRequest.quantity}`,
-    amount: payment.amount * 100,
-    referenceNumber: payment.referenceNumber ?? payment.id,
+  const successUrl = `${baseUrl}/dashboard/payments/success?paymentId=${payment.id}`;
+  const cancelUrl = `${baseUrl}/dashboard/requests/${payment.documentRequestId}?step=payment`;
+
+  if (payment.provider === "xendit" && payment.providerCheckoutId) {
+    try {
+      const existing = await getSession(payment.providerCheckoutId);
+
+      if (
+        existing.status === "ACTIVE" &&
+        payment.channel === channel &&
+        existing.payment_link_url
+      ) {
+        return { checkoutUrl: existing.payment_link_url };
+      }
+
+      if (existing.status === "COMPLETED") {
+        return { checkoutUrl: successUrl };
+      }
+
+      if (existing.status === "ACTIVE") {
+        await cancelSession(payment.providerCheckoutId);
+      }
+    } catch (error) {
+      console.error("Could not reuse Xendit session", error);
+    }
+  }
+
+  const created = await createSession({
     paymentId: payment.id,
-    description: `Document request ${payment.documentRequestId}`,
-    successUrl: `${baseUrl}/dashboard/payments/success?paymentId=${payment.id}`,
-    cancelUrl: `${baseUrl}/dashboard/payments?canceled=1`,
+    amount: payment.amount,
+    channel,
+    description: `${payment.documentRequest.documentType.name} x${payment.documentRequest.quantity}`,
+    successUrl,
+    cancelUrl,
   });
+
+  if (!created.payment_link_url) {
+    throw new Error("Xendit did not return a checkout URL.");
+  }
 
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },
       data: {
-        checkoutSessionId: checkout.id,
+        provider: "xendit",
+        channel,
+        providerCheckoutId: created.payment_session_id,
         referenceNumber: payment.id,
         method: "Online",
         failureReason: null,
@@ -120,14 +141,18 @@ export async function startOnlinePayment(paymentId: string) {
         name: session.user.name ?? session.user.email,
       },
       source: "student_checkout",
-      message: "PayMongo checkout started.",
+      message: "Xendit checkout started.",
       metadata: {
-        checkoutSessionId: checkout.id,
+        channel,
+        paymentSessionId: created.payment_session_id,
         method: "Online",
       },
-      externalEventId: buildExternalEventId("checkout", checkout.id),
+      externalEventId: buildExternalEventId(
+        "checkout",
+        created.payment_session_id,
+      ),
     });
   });
 
-  return { checkoutUrl: checkout.checkoutUrl };
+  return { checkoutUrl: created.payment_link_url };
 }

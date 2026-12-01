@@ -13,8 +13,7 @@ import {
 import { sendStudentNotificationEmail } from "@/lib/email";
 
 interface ConfirmPaidInput {
-  paymongoPaymentId?: string | null;
-  paymentIntentId?: string | null;
+  providerPaymentId?: string | null;
   paymentMethodType?: string | null;
   method?: "Cash" | "Online";
   paidAt?: Date;
@@ -29,8 +28,8 @@ export interface PaymentTransitionContext {
 }
 
 export interface AmountMismatchInput {
-  expectedCentavos: number;
-  receivedCentavos: number;
+  expectedAmount: number;
+  receivedAmount: number;
   currency: string;
   source: "webhook" | "return_page";
   externalEventId: string;
@@ -40,6 +39,7 @@ export interface AmountMismatchInput {
 const paymentContextSelect = {
   status: true,
   amount: true,
+  channel: true,
   documentRequest: {
     select: {
       documentType: { select: { name: true } },
@@ -81,8 +81,7 @@ export async function confirmPaymentPaid(
       data: {
         status: "Paid",
         paidAt: details.paidAt ?? new Date(),
-        paymongoPaymentId: details.paymongoPaymentId ?? undefined,
-        paymentIntentId: details.paymentIntentId ?? undefined,
+        providerPaymentId: details.providerPaymentId ?? undefined,
         paymentMethodType: details.paymentMethodType ?? undefined,
         method: details.method ?? "Online",
         failureReason: null,
@@ -170,7 +169,11 @@ export async function confirmPaymentFailed(
   const result = await prisma.$transaction(async (tx) => {
     const payment = await getPaymentContext(tx, paymentId);
 
-    if (!payment || !canTransitionToFailed(payment.status)) {
+    if (
+      !payment ||
+      payment.channel === "CASH" ||
+      !canTransitionToFailed(payment.status)
+    ) {
       return { transitioned: false as const };
     }
 
@@ -276,7 +279,7 @@ export async function recordAmountMismatch(
       return false;
     }
 
-    const reason = `Amount mismatch: expected ${input.expectedCentavos} centavos (PHP), received ${input.receivedCentavos} ${input.currency}`;
+    const reason = `Amount mismatch: expected ${input.expectedAmount} PHP, received ${input.receivedAmount} PHP`;
 
     if (payment.failureReason !== reason) {
       await tx.payment.update({
@@ -292,7 +295,7 @@ export async function recordAmountMismatch(
       toStatus: null,
       amount: payment.amount,
       actor: {
-        type: input.source === "webhook" ? "PayMongo" : "System",
+        type: input.source === "webhook" ? "Xendit" : "System",
       },
       source: input.source,
       message: reason,

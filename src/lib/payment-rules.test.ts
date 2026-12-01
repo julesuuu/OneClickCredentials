@@ -77,35 +77,34 @@ describe("request guards", () => {
 });
 
 describe("validatePaymentAmount", () => {
-  it("accepts an exact PHP amount", () => {
+  it("accepts an exact peso amount", () => {
     expect(
       validatePaymentAmount({
-        paymentAmount: 100,
-        paidAmount: 10000,
+        paymentAmount: 500,
+        paidAmount: 500,
         currency: "PHP",
       }),
     ).toEqual({ valid: true });
   });
 
-  it("rejects a centavo mismatch", () => {
+  it("rejects the old centavo amount", () => {
     expect(
       validatePaymentAmount({
-        paymentAmount: 100,
-        paidAmount: 9999,
+        paymentAmount: 500,
+        paidAmount: 50000,
         currency: "PHP",
       }),
     ).toEqual({
       valid: false,
-      reason:
-        "Amount mismatch: expected 10000 centavos (PHP), received 9999 PHP",
+      reason: "Amount mismatch: expected 500 PHP, received 50000 PHP",
     });
   });
 
   it("rejects a non-PHP currency", () => {
     expect(
       validatePaymentAmount({
-        paymentAmount: 100,
-        paidAmount: 10000,
+        paymentAmount: 500,
+        paidAmount: 500,
         currency: "USD",
       }),
     ).toEqual({
@@ -118,7 +117,7 @@ describe("validatePaymentAmount", () => {
     expect(
       validatePaymentAmount({
         paymentAmount: amount,
-        paidAmount: 10000,
+        paidAmount: 500,
         currency: "PHP",
       }),
     ).toEqual({

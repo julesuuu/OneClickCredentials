@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { retrieveCheckoutSession } from "@/lib/paymongo";
+import { getSession } from "@/lib/xendit";
 import { validatePaymentAmount } from "@/lib/payment-rules";
 import { buildExternalEventId } from "@/lib/payment-events";
 import {
@@ -64,13 +64,15 @@ export default async function PaymentSuccessPage({
     redirect("/dashboard/payments");
   }
 
-  const hasCheckoutSession = Boolean(payment.checkoutSessionId);
+  const hasXenditSession =
+    payment.provider === "xendit" && Boolean(payment.providerCheckoutId);
+
   let viewState: ViewState =
     payment.status === "Paid"
       ? "paid"
       : payment.status === "Refunded" || payment.status === "Cancelled"
         ? "other"
-        : payment.status === "Failed" && !hasCheckoutSession
+        : payment.status === "Failed" && !hasXenditSession
           ? "failed"
           : "confirming";
   let failureReason = payment.failureReason;
@@ -83,38 +85,34 @@ export default async function PaymentSuccessPage({
     });
 
   const shouldCheck =
-    hasCheckoutSession &&
+    hasXenditSession &&
     (payment.status === "Pending" || payment.status === "Failed");
 
-  if (shouldCheck && payment.checkoutSessionId) {
+  if (shouldCheck && payment.providerCheckoutId) {
     try {
-      const checkout = await retrieveCheckoutSession(
-        payment.checkoutSessionId,
-      );
-      const paid = checkout.payments.find((p) => p.status === "paid");
-      const failed = checkout.payments.find((p) => p.status === "failed");
+      const xenditSession = await getSession(payment.providerCheckoutId);
 
-      if (paid) {
+      if (xenditSession.status === "COMPLETED") {
         const validation = validatePaymentAmount({
           paymentAmount: payment.amount,
-          paidAmount: paid.amount,
-          currency: paid.currency,
+          paidAmount: xenditSession.amount,
+          currency: xenditSession.currency,
         });
 
         if (!validation.valid) {
           const flagged = await recordAmountMismatch(payment.id, {
-            expectedCentavos: payment.amount * 100,
-            receivedCentavos: paid.amount,
-            currency: paid.currency,
+            expectedAmount: payment.amount,
+            receivedAmount: xenditSession.amount,
+            currency: xenditSession.currency,
             source: "return_page",
             externalEventId: buildExternalEventId(
               "return",
-              `${payment.checkoutSessionId}:${paid.id}`,
+              payment.providerCheckoutId,
               "mismatch",
             ),
             metadata: {
-              checkoutSessionId: payment.checkoutSessionId,
-              paymongoPaymentId: paid.id,
+              sessionId: payment.providerCheckoutId,
+              reason: validation.reason,
             },
           });
 
@@ -130,23 +128,19 @@ export default async function PaymentSuccessPage({
           const transitioned = await confirmPaymentPaid(
             payment.id,
             {
-              paymongoPaymentId: paid.id,
-              paymentIntentId: checkout.paymentIntentId,
-              paymentMethodType: paid.sourceType,
+              providerPaymentId: xenditSession.payment_id,
+              paymentMethodType: payment.channel,
             },
             {
               actor: { type: "System" },
               source: "return_page",
               externalEventId: buildExternalEventId(
                 "return",
-                `${payment.checkoutSessionId}:${paid.id}`,
+                payment.providerCheckoutId,
                 "paid",
               ),
               message: "Payment confirmed.",
-              metadata: {
-                checkoutSessionId: payment.checkoutSessionId,
-                paymongoPaymentId: paid.id,
-              },
+              metadata: { sessionId: payment.providerCheckoutId },
             },
           );
 
@@ -160,28 +154,26 @@ export default async function PaymentSuccessPage({
             viewState = current ? viewStateFor(current.status) : viewState;
           }
         }
-      } else if (failed) {
+      } else if (xenditSession.status === "EXPIRED") {
         if (payment.status === "Pending") {
           const transitioned = await confirmPaymentFailed(
             payment.id,
-            "Payment failed",
+            "Checkout session expired",
             {
               actor: { type: "System" },
               source: "return_page",
               externalEventId: buildExternalEventId(
                 "return",
-                `${payment.checkoutSessionId}:${failed.id}`,
-                "failed",
+                payment.providerCheckoutId,
+                "expired",
               ),
-              message: "Payment failed during checkout.",
-              metadata: {
-                checkoutSessionId: payment.checkoutSessionId,
-              },
+              message: "Checkout session expired.",
+              metadata: { sessionId: payment.providerCheckoutId },
             },
           );
 
           if (transitioned) {
-            viewState = "failed";
+            viewState = "expired";
             currentStatus = "Failed";
           } else {
             const current = await readCurrentState();
@@ -192,13 +184,11 @@ export default async function PaymentSuccessPage({
         } else {
           viewState = "failed";
         }
-      } else if (checkout.status === "expired") {
-        viewState = payment.status === "Failed" ? "failed" : "expired";
       } else {
         viewState = payment.status === "Failed" ? "failed" : "confirming";
       }
     } catch (error) {
-      console.error("Failed to confirm PayMongo checkout session", error);
+      console.error("Failed to confirm Xendit session", error);
       if (payment.status === "Failed") {
         viewState = "failed";
       }
