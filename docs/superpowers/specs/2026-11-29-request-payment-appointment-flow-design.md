@@ -13,7 +13,7 @@ This spec turns the three steps into one guided, resumable journey modelled on
 the NBI online appointment flow:
 
 1. Request a document.
-2. Pay online or choose to pay cash at pickup.
+2. Pick a payment channel — GCash, Maya, QR Ph, or cash at pickup.
 3. Book a pickup appointment on a date the admin has opened.
 
 **Goal:** a student submits a request, lands on a per-request stepper page, pays
@@ -41,13 +41,13 @@ the NBI online appointment flow:
 | Decision | Choice |
 |---|---|
 | Flow shape | One per-request stepper page: `/dashboard/requests/[id]` |
-| Appointment gate | `payment.status = "Paid"` **or** `payment.method = "Cash"` |
+| Appointment gate | `payment.status = "Paid"` **or** `payment.channel = "CASH"` |
 | Admin `Ready` | No longer gates booking; remains an admin fulfilment status |
 | Bookable dates | Admin explicitly opens dates; no per-slot capacity |
 | Earliest date | 7 days from today, enforced on both admin and student sides |
 | Latest date | 90 days from today |
 | Time slots | Existing `AM` / `PM` |
-| Cash | Student confirms "Pay in cash at pickup" in step 2; payment stays `Pending` until an admin marks it `Paid` |
+| Cash | Student selects the cash card in step 2 (`channel = "CASH"`); payment stays `Pending` until an admin marks it `Paid` |
 | Existing pages | Kept; roles adjusted so actions happen in one place |
 | Admin scope | Minimal: date open/close + existing queue actions; auto-cancel on reject/refund |
 | Request fields | Unchanged: document type, quantity, notes |
@@ -68,14 +68,14 @@ the NBI online appointment flow:
 /dashboard/requests/new
         │  submit (type, quantity, notes)
         ▼
-/dashboard/requests/[id]  ── stepper ──────────────────────────────┐
-   Step 1  Details      always complete                             │
-   Step 2  Payment      Pay online ──► PayMongo ──► success page ───┤
-                        Pay cash   ──► method = Cash, step done     │
-   Step 3  Appointment  enabled dates ≥ today + 7, AM/PM            │
-        │                                                           │
-        ▼                                                           │
-   Appointment created; request stays Pending for admin fulfilment ◄┘
+/dashboard/requests/[id]  ── stepper
+   Step 1  Details      always complete
+   Step 2  Payment      GCash / Maya / QR Ph ──► Xendit ──► success page
+                        Cash ──► channel = CASH, step done
+   Step 3  Appointment  enabled dates ≥ today + 7, AM/PM
+        │
+        ▼
+   Appointment created; request stays Pending for admin fulfilment
 ```
 
 ### Step rules
@@ -83,7 +83,7 @@ the NBI online appointment flow:
 | Step | Complete when |
 |---|---|
 | 1. Details | The request exists |
-| 2. Payment | `payment.status = "Paid"`, or `payment.status = "Pending"` with `method = "Cash"` and a recorded cash choice |
+| 2. Payment | `payment.status = "Paid"`, or `payment.status = "Pending"` with `channel = "CASH"` |
 | 3. Appointment | A `Scheduled` appointment exists |
 
 There are **three predicates**, and every surface composes them the same way:
@@ -91,29 +91,33 @@ There are **three predicates**, and every surface composes them the same way:
 - **`isTerminalRequest`** — the request is `Rejected`, `Cancelled`, or
   `Completed`, or the payment is `Refunded` or `Cancelled`.
 - **`isPaymentStepComplete`** — the payment is `Paid`, **or** it is `Pending`
-  with `method = "Cash"` and a recorded cash choice. A `Failed` payment is
-  never "complete". If a student chooses cash and later starts an online
-  payment, `method` flips to `Online` and step 3 locks again.
+  with `channel = "CASH"`. A `Failed` payment is never "complete". If a student
+  chooses cash and later starts an online payment, `channel` changes to the
+  online channel and step 3 locks again.
 - **`canBookAppointment`** — `!isTerminalRequest` **and** the payment is
-  `Pending` or `Paid` **and** (`Paid` or `method = "Cash"`) **and** the
+  `Pending` or `Paid` **and** (`Paid` or `channel = "CASH"`) **and** the
   existing appointment is `null` or `Cancelled`.
+
+`Payment.channel` is the single source of truth for the student's choice. It is
+`null` on a brand-new payment, `CASH` after the cash card, and one of `GCASH`,
+`PAYMAYA`, or `QRPH` after an online choice. The `METHOD_SELECTED` event is
+still written for the audit trail, but no gate reads it.
 
 **Step 3 unlocks only when `isPaymentStepComplete && !isTerminalRequest`.**
 Steps 2–3 are disabled whenever `isTerminalRequest` is true. The requests-list
 CTA, the fallback chooser, and deep-link clamping all use the same expressions,
 so a request cannot look bookable in one place and be rejected in another.
 
-Because `Payment.method` defaults to `Cash`, a brand-new request satisfies the
-method half of `canBookAppointment`, but not the recorded-choice half of
-`isPaymentStepComplete`. The stepper keeps step 3 **disabled** until the student
-acknowledges the payment step, while the server action remains permissive for a
-genuine cash student.
+Because `channel` starts `null`, a brand-new request satisfies neither half of
+`canBookAppointment`. The old `method` default of `Cash` made every new payment
+technically bookable; that loophole is gone, and the student must pick a channel
+before step 3 opens on either the client or the server.
 
 Deep links: `?step=` may select any step at or below the first incomplete step.
 A request for `step=appointment` is clamped to step 2 unless
-`isPaymentStepComplete && !isTerminalRequest` is true. Requests created before
-this change have no `METHOD_SELECTED` event, so their students confirm cash once
-before step 3 unlocks.
+`isPaymentStepComplete && !isTerminalRequest` is true. The Xendit migration
+backfills `channel = "CASH"` for pre-existing cash payments, so those students
+are not asked to choose again.
 
 Default step: the first incomplete step. When all three are complete, the page
 opens step 3 in its read-only booked state. When `isTerminalRequest` is true,
@@ -128,7 +132,7 @@ so it can distinguish never-booked from cancelled and from terminal:
 canBookAppointment({
   requestStatus,
   paymentStatus,
-  paymentMethod,
+  paymentChannel, // null | "CASH" | "GCASH" | "PAYMAYA" | "QRPH"
   existingAppointmentStatus, // null | "Scheduled" | "Cancelled" | "Completed" | "No-show"
 })
 ```
@@ -138,10 +142,10 @@ It returns true only when **all** hold:
 - `isTerminalRequest` is false.
 - `existingAppointmentStatus` is `null` or `"Cancelled"`.
 - `payment.status` is `Pending` or `Paid`.
-- `payment.status = "Paid"` **or** `payment.method = "Cash"`.
+- `payment.status = "Paid"` **or** `payment.channel = "CASH"`.
 
 A `Paid` online payment unlocks booking immediately. A cash request unlocks
-booking once the method is `Cash` and the payment is not terminal.
+booking once `channel` is `CASH` and the payment is not terminal.
 
 `createAppointment` looks up the existing appointment **before** calling
 `canBookAppointment`, so it can return the specific messages: "already has an
@@ -155,10 +159,11 @@ from a failed checkout by switching to cash. `Refunded` and `Cancelled` payments
 are never bookable.
 
 Because a stale online checkout can fail *after* the student switched to cash,
-`confirmPaymentFailed` must no-op when `payment.method === "Cash"` — return
+`confirmPaymentFailed` must no-op when `payment.channel === "CASH"` — return
 `false` without changing status or creating a notification. This closes the
 Cash + `Failed` gap at its source, in addition to `isPaymentStepComplete`
-requiring `Pending`.
+requiring `Pending`. The Xendit action also cancels the abandoned session when
+cash is selected, so this guard is a backstop rather than the main defence.
 
 ### Re-booking after cancellation
 
@@ -218,11 +223,14 @@ Deliberately **no** relation to `Appointment` and **no** capacity column:
 availability is a simple on/off calendar. Existing appointments are unaffected
 when a date is closed.
 
-### No other schema changes
+### Other schema changes
 
 - `Appointment` keeps `date`, `timeSlot`, `status`.
-- `Payment` keeps `method` and `status`. Cash choice is recorded as a
-  `PaymentEvent`, not a new column.
+- `Payment` keeps `method` and `status`, and gains `channel`
+  (`CASH` | `GCASH` | `PAYMAYA` | `QRPH` | `null`) plus the provider renames
+  described in `2026-11-30-xendit-payments-design.md`. `channel` is the source
+  of truth for the student's choice; `METHOD_SELECTED` is written for audit
+  only.
 - `DocumentRequest` is unchanged.
 
 ### Bug fix: appointment link
@@ -287,14 +295,13 @@ export function isTerminalRequest(input: {
 export function canBookAppointment(input: {
   requestStatus: string;
   paymentStatus: string | null;
-  paymentMethod: string | null;
+  paymentChannel: string | null;
   existingAppointmentStatus: string | null;
 }): boolean;
 
 export function isPaymentStepComplete(input: {
   paymentStatus: string | null;
-  paymentMethod: string | null;
-  cashChosen: boolean;
+  paymentChannel: string | null;
 }): boolean;
 ```
 
@@ -321,13 +328,13 @@ unit-tested; server actions and UI both call it so the rule exists once.
 | `src/app/(student)/dashboard/requests/[id]/flow-data.ts` | Create — server-only query (no `"use server"`) |
 | `src/app/(student)/dashboard/requests/[id]/RequestFlow.tsx` | Create — stepper shell |
 | `src/app/(student)/dashboard/requests/[id]/DetailsStep.tsx` | Create |
-| `src/app/(student)/dashboard/requests/[id]/PaymentStep.tsx` | Create |
+| `src/app/(student)/dashboard/requests/[id]/PaymentStep.tsx` | Create — four-card channel picker |
 | `src/app/(student)/dashboard/requests/[id]/AppointmentStep.tsx` | Create |
 | `src/app/(student)/dashboard/requests/flow-actions.ts` | Create — `selectCashPayment`, available dates |
 | `src/app/(student)/dashboard/requests/actions.ts` | Modify — return request id, honour `submitToken`, email on create |
 | `src/app/(student)/dashboard/requests/new/NewRequestForm.tsx` | Modify — redirect to the new stepper |
 | `src/app/(student)/dashboard/requests/RequestsList.tsx` | Modify — "Continue" CTA into stepper |
-| `src/app/(student)/dashboard/payments/actions.ts` | Modify — cancel URL |
+| `src/app/(student)/dashboard/payments/actions.ts` | Modify — `startOnlinePayment(paymentId, channel)`, cancel URL |
 | `src/app/(student)/dashboard/payments/PaymentActions.tsx` | Modify — link to stepper, accept `documentRequestId` |
 | `src/app/(student)/dashboard/payments/PaymentsList.tsx` | Modify — pass `documentRequestId` to `PaymentActions` |
 | `src/app/(student)/dashboard/payments/success/page.tsx` | Modify — "Continue to appointment" CTA |
@@ -384,11 +391,14 @@ selectCashPayment(paymentId: string)
 
 - Requires student ownership.
 - Rejects unless `canStartCheckout(payment.status, request.status)`.
-- In one transaction: set `payment.method = "Cash"`, `failureReason = null`;
+- If `providerCheckoutId` is set, cancels the open Xendit session first and
+  ignores failures. This makes the abandoned link unpayable.
+- In one transaction: set `payment.channel = "CASH"`,
+  `payment.method = "Cash"`, `failureReason = null`;
   if the current status is `Failed`, also set `status = "Pending"`; then write a
   `METHOD_SELECTED` `PaymentEvent` with
   `fromStatus` / `toStatus` reflecting that change (or the unchanged status),
-  `metadata: { method: "Cash" }`, `actor` = student,
+  `metadata: { method: "Cash", channel: "CASH" }`, `actor` = student,
   `source: "student_flow"`, and
   `externalEventId = buildExternalEventId("method", `${paymentId}:${payment.status}`, "cash")`.
   Including the previous status in the reference means a later recovery from
@@ -439,7 +449,7 @@ Validation order:
    - `Completed` / `No-show` → reject "This request can no longer be rebooked";
    - `Cancelled` or none → continue.
 4. `canBookAppointment` with `existingAppointmentStatus` — request status,
-   payment status/method, and not terminal.
+   payment status/channel, and not terminal.
 5. `timeSlot` is `AM` or `PM`.
 6. `parseDateOnly(date)` is a valid date within the booking window.
 7. An `AppointmentDate` exists for that date with `isOpen = true`.
@@ -458,11 +468,16 @@ and the server agree. The existing `Scheduled`-only check stays.
 
 ### `startOnlinePayment` (modified)
 
+- Signature becomes `startOnlinePayment(paymentId, channel)` where `channel` is
+  `GCASH`, `PAYMAYA`, or `QRPH`; anything else is rejected server-side.
+- Records `payment.channel` and `payment.provider = "xendit"`, and cancels a
+  previous session when the channel changed.
 - Cancel URL becomes
-  `${baseUrl}/dashboard/requests/${payment.documentRequestId}?step=payment&canceled=1`.
+  `${baseUrl}/dashboard/requests/${payment.documentRequestId}?step=payment`.
 - Success URL stays `/dashboard/payments/success?paymentId=...` so the existing
   amount validation, webhook reconciliation, and mismatch handling are reused.
-- No other logic changes.
+- Everything else about the Xendit call, amount handling, and webhook lives in
+  `2026-11-30-xendit-payments-design.md`.
 
 ### Admin availability actions
 
@@ -508,19 +523,26 @@ payment".
 
 **Step 2 — Payment.**
 
-- If `Paid`: green confirmation with amount, method, and paid date; button
-  "Continue to appointment".
-- Otherwise: amount due and two actions:
-  - **Pay online** — calls `startOnlinePayment(payment.id)` and redirects to the
-    returned `checkoutUrl`. Shows a spinner while redirecting. Switching from a
-    recorded cash choice back to online sets `method = "Online"`, which relocks
-    step 3 until the payment is confirmed.
+- If `Paid`: green confirmation with amount, channel label, and paid date;
+  button "Continue to appointment".
+- Otherwise: amount due and a 2×2 grid of channel cards — **GCash**, **Maya**,
+  **QR Ph**, **Cash at pickup** — matching the NBI screen. Each card is a
+  bordered button with an icon and label, a selected state (`aria-pressed`), and
+  one primary button below the grid that is disabled until a card is selected:
+  - **Continue to GCash** / **Continue to Maya** — calls
+    `startOnlinePayment(payment.id, channel)` and redirects to the returned
+    `checkoutUrl`. Shows a spinner and disables the cards while redirecting.
+  - **Show QR code** — same call with `QRPH`. Hidden when
+    `payment.amount > 50_000`.
   - **Pay in cash at pickup** — calls `selectCashPayment(payment.id)` and
     advances to step 3. Copy clarifies that the payment stays pending until the
     admin confirms it at pickup.
-- If `Failed`: show `failureReason` and let the student retry online or switch
-  to cash.
-- If `?canceled=1`: show a muted "Checkout cancelled — you can try again" note.
+- The selected card on load is `payment.channel`, so a resumed session shows the
+  same choice. Switching channel relocks step 3 until the new payment is
+  confirmed; the previous Xendit session is cancelled.
+- If `Failed`: show `failureReason` above the grid and keep every card usable.
+- Backing out of the hosted page returns to step 2 with the same card selected
+  and no error state.
 
 **Step 3 — Appointment.**
 
@@ -660,21 +682,23 @@ appointment notifications already cover these events.
 - `parseDateOnly` returns local midnight and rejects malformed input.
 - Exactly `today + 7` is bookable; `today + 6` is not.
 - `today + 90` is bookable; `today + 91` is not.
-- `canBookAppointment` is true for `Paid` regardless of method.
-- True for `Cash` + `Pending` with no appointment or a `Cancelled` appointment.
-- False for `Online` + `Pending`, and for any `Failed`, `Refunded`, or
-  `Cancelled` payment.
+- `canBookAppointment` is true for `Paid` regardless of channel.
+- True for `channel = "CASH"` + `Pending` with no appointment or a `Cancelled`
+  appointment.
+- False for `Pending` with `channel = "GCASH"`, and for any `Failed`,
+  `Refunded`, or `Cancelled` payment.
+- False for `Pending` with `channel = null`.
 - False when `existingAppointmentStatus` is `Scheduled`, `Completed`, or
   `No-show`.
 - False when `isTerminalRequest` is true (`Rejected` / `Cancelled` / `Completed`
   request, or `Refunded` / `Cancelled` payment).
-- `isPaymentStepComplete` is true for `Paid`, or for `Pending` + `Cash` + a
-  recorded cash choice; false for `Failed` even when cash was chosen; accepts a
-  `null` payment status.
+- `isPaymentStepComplete` is true for `Paid`, or for `Pending` + `channel =
+  "CASH"`; false for `Failed` even when cash was chosen, and false for `Pending`
+  with `channel = null` or an online channel; accepts a `null` payment status.
 
 ### Unit — `src/lib/payments.test.ts`
 
-- `confirmPaymentFailed` is a no-op when `payment.method === "Cash"` (no status
+- `confirmPaymentFailed` is a no-op when `payment.channel === "CASH"` (no status
   change, no notification).
 - The paid path sends one email; the email module is mocked so the suite stays
   offline.
@@ -689,32 +713,37 @@ appointment notifications already cover these events.
 
 1. Submit a new request → lands on `/dashboard/requests/[id]`, step 2 active,
    step 3 disabled.
-2. Pay online with a PayMongo test card → success page → "Continue to
-   appointment" → step 3 unlocked; booking succeeds.
-3. Choose cash → step 3 unlocks immediately; payment stays `Pending` in the
+2. Pick GCash in the channel grid → Xendit sandbox → pay → success page →
+   "Continue to appointment" → step 3 unlocked; booking succeeds.
+3. Pick Maya and QR Ph in turn; confirm each hosted page shows only the chosen
+   channel and the payment records that channel.
+4. Choose cash → step 3 unlocks immediately; payment stays `Pending` in the
    payments list; admin marks paid.
-4. Cancel PayMongo checkout → returns to step 2 with the cancelled note.
-5. Calendar hides unopened dates and dates inside 7 days.
-6. Admin opens/closes dates; the student calendar reflects it after refresh.
-7. Admin cannot open a date 6 days out.
-8. Duplicate booking attempt (double submit) is rejected with a friendly
+5. Back out of Xendit checkout → returns to step 2 with no cancelled note and
+   the same card still selected.
+6. Calendar hides unopened dates and dates inside 7 days.
+7. Admin opens/closes dates; the student calendar reflects it after refresh.
+8. Admin cannot open a date 6 days out.
+9. Duplicate booking attempt (double submit) is rejected with a friendly
    message.
-9. Cancel an appointment, then rebook → the same row returns to `Scheduled`
-   and the stepper shows the new date.
-10. Reschedule to a closed date is rejected by the server.
-11. A pre-existing `Pending` cash request asks for cash confirmation once
-    before unlocking step 3.
-12. A `Rejected` or `Completed` request shows a status banner with no
+10. Cancel an appointment, then rebook → the same row returns to `Scheduled`
+    and the stepper shows the new date.
+11. Reschedule to a closed date is rejected by the server.
+12. A pre-existing `Pending` cash payment is backfilled to `channel = "CASH"`
+    and opens step 3 without asking again.
+13. A `Rejected` or `Completed` request shows a status banner with no
     payment/booking steps.
-13. Requests list shows "Continue" until booked, then the appointment; a
+14. Requests list shows "Continue" until booked, then the appointment; a
     backfilled legacy booking shows its appointment, not "Continue".
-14. Rescheduling a legacy appointment requires its target date to be opened
+15. Rescheduling a legacy appointment requires its target date to be opened
     first.
-15. Choose cash, then let the abandoned online checkout fail → the payment
-    stays `Pending`/`Cash` and step 3 remains unlocked.
-16. Reject a request or refund its payment → a `Scheduled` appointment becomes
+16. Choose GCash, then switch to cash → the GCash link is dead, the payment
+    stays `Pending`/`CASH`, and step 3 remains unlocked.
+17. Choose cash, then let an abandoned online session expire → the payment
+    stays `Pending`/`CASH` and step 3 remains unlocked.
+18. Reject a request or refund its payment → a `Scheduled` appointment becomes
     `Cancelled` and the student sees the cancellation.
-17. Emails arrive for request created, payment paid, and appointment booked;
+19. Emails arrive for request created, payment paid, and appointment booked;
     a bad API key does not break the action.
 
 ## Suggested implementation order
@@ -736,18 +765,25 @@ phases so each lands with tests:
 Phase 1 is a hard prerequisite for phases 2–5. Phases 3–5 can land in any
 order after it.
 
+`2026-11-30-xendit-payments-design.md` lands **before** phase 2. It owns the
+`Payment.channel` column, the `startOnlinePayment(paymentId, channel)`
+signature, and the success-page confirmation logic that step 2 calls into.
+Phases 3–5 do not depend on it.
+
 ## Risks and open items
 
 - **Timezone:** date-only values use local server time, matching existing
   appointments. If the server runs outside Asia/Manila, the 7-day boundary can
   shift by hours. Accepted for now; a follow-up can standardise on UTC dates.
-- **Cash default:** `method` defaults to `Cash`, so a request is technically
-  bookable before the student clicks the cash button. This is intentional
-  ("cash books right away"); the stepper still presents payment first.
-- **Abandoned online checkout:** switching to cash does not expire the PayMongo
-  session. A later failure from that session is ignored while `method = "Cash"`
-  (see `confirmPaymentFailed`). If the student later pays online, the webhook
-  marks the payment `Paid` normally — acceptable, and no double charge occurs.
+- **No cash default:** `channel` starts `null`, so no request is bookable until
+  the student picks a channel. This replaces the old `method = "Cash"` default,
+  which made every new request technically bookable before the student saw the
+  payment step.
+- **Abandoned online checkout:** switching channels or switching to cash cancels
+  the open Xendit session, so the old link cannot be paid. If a cancel call
+  fails, a later completion callback for a session no longer stored on the
+  payment is logged and ignored; the money is still reconcilable in the Xendit
+  dashboard because `reference_id` is the payment id.
 - **Email volume:** each transition sends one email; no batching. Acceptable at
   current scale.
 - **No capacity:** two students can book the same date and session. Per the
