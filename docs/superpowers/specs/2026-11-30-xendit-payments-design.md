@@ -528,6 +528,21 @@ NEXT_PUBLIC_BASE_URL=http://localhost:3000
 - `NEXT_PUBLIC_BASE_URL` must be HTTPS for Xendit to accept the return URLs in
   production; use a tunnel during local testing.
 
+### Dashboard setup
+
+1. **API key** — Settings → Developers → API Keys → *Generate Secret Key* with
+   `Write` on Money-in, nothing else. `/sessions` needs no other permission.
+2. **Webhook endpoint** — Settings → Developers → Webhooks, add
+   `https://<base-url>/api/xendit/webhook`, then subscribe **Payment Session –
+   Completed** and **Payment Session – Expired** and click *Test & Save*.
+   Without both topics, payments succeed on Xendit but stay `Pending` here
+   forever.
+3. **Callback token** — copy it from the same page into `XENDIT_WEBHOOK_TOKEN`.
+   Test and live environments have different tokens.
+4. **Channels** — test mode exposes every channel by default. Live mode needs
+   GCash, Maya, and QR Ph activated under Dashboard → Payment Channels after
+   account verification, or session creation fails in production.
+
 ## Testing
 
 ### Unit (`npm test`)
@@ -590,9 +605,11 @@ NEXT_PUBLIC_BASE_URL=http://localhost:3000
   admin action still records the refund, but the money must be returned by
   bank transfer. This is documented in the refund dialog.
 - **24-hour sessions.** Xendit's default is 30 minutes and their guidance is to
-  keep sessions short. Confirm the API accepts `expires_at` 24 hours out; if it
-  caps lower, shorten the constant and keep the "start a new session" path,
-  which already handles expiry.
+  keep sessions short. Verified in sandbox on 2026-12-01: `expires_at` 24 hours
+  out is accepted and the session returns `ACTIVE`. Keep 24 hours.
+  `payment_session.expired` moves the payment to `Failed` and sends a "Payment
+  Failed" notification plus email, so a 60-minute TTL would turn ordinary
+  checkout abandonment into false failures.
 - **Orphaned sessions.** If a cancel call fails and the student then pays the
   old link, the completion webhook carries a session id no longer stored on the
   payment. It is logged and ignored, but the money is real. Because

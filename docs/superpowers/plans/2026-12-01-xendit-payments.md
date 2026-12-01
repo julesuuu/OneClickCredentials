@@ -36,7 +36,7 @@ Everything downstream depends on two assumptions. Verify them before writing cod
 
 **Files:** none.
 
-- [ ] **Step 1: Confirm a `PAY` session works without a `customer` object and honours a single channel**
+- [x] **Step 1: Confirm a `PAY` session works without a `customer` object and honours a single channel**
 
 ```bash
 curl -sS https://api.xendit.co/sessions \
@@ -56,15 +56,15 @@ curl -sS https://api.xendit.co/sessions \
 
 Expected: HTTP `200` or `201` with `payment_session_id`, `payment_link_url`, and `status: "ACTIVE"`.
 
-- [ ] **Step 2: Open `payment_link_url` in a browser**
+- [x] **Step 2: Open `payment_link_url` in a browser**
 
 Expected: the hosted page lists **GCash only** — no cards, no Maya, no QR Ph. If it lists more than one channel, stop and revisit the spec's "Channel restriction" risk before continuing. Do not build the picker on top of a filter that does not work.
 
-- [ ] **Step 3: Confirm the 24-hour `expires_at` was accepted**
+- [x] **Step 3: Confirm the 24-hour `expires_at` was accepted**
 
 Expected: `GET /sessions/{payment_session_id}` returns an `expires_at` roughly 24 hours after creation. If Xendit capped it, note the real cap and change `SESSION_TTL_MS` in Task 1 to match.
 
-- [ ] **Step 4: Cancel the scratch session**
+- [x] **Step 4: Cancel the scratch session**
 
 ```bash
 curl -sS -X POST "https://api.xendit.co/sessions/$SESSION_ID/cancel" \
@@ -72,6 +72,13 @@ curl -sS -X POST "https://api.xendit.co/sessions/$SESSION_ID/cancel" \
 ```
 
 Expected: `status: "CANCELED"`.
+
+**Result (2026-12-01, sandbox):** passed. A `GCASH` session with no `customer`
+object returned `201` / `ACTIVE` / `checkout-staging.xendit.co`, and cancel
+returned success. The hosted page listed GCash only, so the four-card picker is
+safe to build. The 24-hour `expires_at` was accepted, so `SESSION_TTL_MS` stays
+at 24 hours — see the TTL note in the spec's risk list for why shortening it
+would be worse.
 
 ---
 
