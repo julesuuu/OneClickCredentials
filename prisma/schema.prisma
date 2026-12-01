@@ -185,21 +185,22 @@ model DocumentRequest {
 }
 
 model Payment {
-  id                String          @id @default(cuid())
-  documentRequestId String          @unique
-  documentRequest   DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
-  method            String          @default("Cash")
-  referenceNumber   String?
-  amount            Int
-  status            String          @default("Pending")
-  checkoutSessionId String?  @unique
-  paymentIntentId   String?
-  paymongoPaymentId String?  @unique
-  paymentMethodType String?
-  paidAt            DateTime?
-  failureReason     String?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id                 String          @id @default(cuid())
+  documentRequestId  String          @unique
+  documentRequest    DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
+  method             String          @default("Cash")
+  referenceNumber    String?
+  amount             Int
+  status             String          @default("Pending")
+  provider           String?
+  channel            String?
+  providerCheckoutId String?         @unique
+  providerPaymentId  String?         @unique
+  paymentMethodType  String?
+  paidAt             DateTime?
+  failureReason      String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   uploads            Upload[]
   events             PaymentEvent[]
