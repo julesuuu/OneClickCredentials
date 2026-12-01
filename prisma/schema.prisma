@@ -261,6 +261,18 @@ model Appointment {
   @@map("appointment")
 }
 
+/// Pickup dates an admin has opened for booking. A row exists only once a date
+/// has been touched; `isOpen = false` hides it from students.
+model AppointmentDate {
+  id        String   @id @default(cuid())
+  date      DateTime @unique
+  isOpen    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("appointmentDate")
+}
+
 model Upload {
   id                String          @id @default(cuid())
   name              String
