@@ -51,7 +51,8 @@ function useTransaction(tx: FakeTransaction) {
 
 const paymentRow = {
   status: "Pending",
-  amount: 100,
+  amount: 500,
+  channel: null,
   documentRequest: {
     documentType: { name: "Transcript" },
     user: { studentProfile: { id: "sp_1" } },
@@ -72,13 +73,13 @@ describe("confirmPaymentPaid", () => {
     await expect(
       confirmPaymentPaid(
         "pay_1",
-        { paymongoPaymentId: "paymongo_1" },
+        { providerPaymentId: "py_1" },
         {
-          actor: { type: "PayMongo" },
+          actor: { type: "Xendit" },
           source: "webhook",
-          externalEventId: "webhook:evt_1:paid",
+          externalEventId: "xendit:ps_1:paid",
           message: "Payment confirmed.",
-          metadata: { checkoutSessionId: "cs_1" },
+          metadata: { sessionId: "ps_1" },
         },
       ),
     ).resolves.toBe(true);
@@ -91,7 +92,7 @@ describe("confirmPaymentPaid", () => {
       where: { id: "pay_1", status: { in: ["Pending", "Failed"] } },
       data: expect.objectContaining({
         status: "Paid",
-        paymongoPaymentId: "paymongo_1",
+        providerPaymentId: "py_1",
         failureReason: null,
       }),
     });
@@ -103,11 +104,11 @@ describe("confirmPaymentPaid", () => {
           type: "PAID",
           fromStatus: "Pending",
           toStatus: "Paid",
-          amount: 100,
-          actorType: "PayMongo",
+          amount: 500,
+          actorType: "Xendit",
           source: "webhook",
           message: "Payment confirmed.",
-          externalEventId: "webhook:evt_1:paid",
+          externalEventId: "xendit:ps_1:paid",
         }),
       ],
       skipDuplicates: true,
@@ -191,9 +192,9 @@ describe("confirmPaymentFailed", () => {
 
     await expect(
       confirmPaymentFailed("pay_1", "Card declined", {
-        actor: { type: "PayMongo" },
+        actor: { type: "Xendit" },
         source: "webhook",
-        externalEventId: "webhook:evt_2:failed",
+        externalEventId: "xendit:ps_1:expired",
       }),
     ).resolves.toBe(true);
 
@@ -209,11 +210,27 @@ describe("confirmPaymentFailed", () => {
           fromStatus: "Pending",
           toStatus: "Failed",
           message: "Card declined",
-          externalEventId: "webhook:evt_2:failed",
+          externalEventId: "xendit:ps_1:expired",
         }),
       ],
       skipDuplicates: true,
     });
+  });
+
+  it("does not fail a cash payment", async () => {
+    const tx = makeTransaction();
+    tx.payment.findUnique.mockResolvedValue({
+      ...paymentRow,
+      channel: "CASH",
+    });
+    useTransaction(tx);
+
+    await expect(
+      confirmPaymentFailed("pay_1", "Checkout session expired"),
+    ).resolves.toBe(false);
+
+    expect(tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(tx.notification.create).not.toHaveBeenCalled();
   });
 
   it("does not fail a paid payment", async () => {
@@ -234,7 +251,7 @@ describe("recordAmountMismatch", () => {
     const tx = makeTransaction();
     tx.payment.findUnique.mockResolvedValue({
       status: "Pending",
-      amount: 100,
+      amount: 500,
       failureReason: null,
     });
     tx.payment.update.mockResolvedValue({});
@@ -242,19 +259,18 @@ describe("recordAmountMismatch", () => {
 
     await expect(
       recordAmountMismatch("pay_1", {
-        expectedCentavos: 10000,
-        receivedCentavos: 9999,
+        expectedAmount: 500,
+        receivedAmount: 499,
         currency: "PHP",
         source: "webhook",
-        externalEventId: "webhook:evt_3:mismatch",
+        externalEventId: "xendit:ps_1:mismatch",
       }),
     ).resolves.toBe(true);
 
     expect(tx.payment.update).toHaveBeenCalledWith({
       where: { id: "pay_1" },
       data: {
-        failureReason:
-          "Amount mismatch: expected 10000 centavos (PHP), received 9999 PHP",
+        failureReason: "Amount mismatch: expected 500 PHP, received 499 PHP",
       },
     });
     expect(tx.paymentEvent.createMany).toHaveBeenCalledWith({
@@ -264,8 +280,8 @@ describe("recordAmountMismatch", () => {
           fromStatus: "Pending",
           toStatus: null,
           source: "webhook",
-          actorType: "PayMongo",
-          externalEventId: "webhook:evt_3:mismatch",
+          actorType: "Xendit",
+          externalEventId: "xendit:ps_1:mismatch",
         }),
       ],
       skipDuplicates: true,
@@ -278,18 +294,18 @@ describe("recordAmountMismatch", () => {
       const tx = makeTransaction();
       tx.payment.findUnique.mockResolvedValue({
         status,
-        amount: 100,
+        amount: 500,
         failureReason: null,
       });
       useTransaction(tx);
 
       await expect(
         recordAmountMismatch("pay_1", {
-          expectedCentavos: 10000,
-          receivedCentavos: 9999,
+          expectedAmount: 500,
+          receivedAmount: 499,
           currency: "PHP",
           source: "webhook",
-          externalEventId: "webhook:evt_4:mismatch",
+          externalEventId: "xendit:ps_2:mismatch",
         }),
       ).resolves.toBe(false);
 
