@@ -969,7 +969,7 @@ In `recordAmountMismatch`, change the reason and actor:
 
 Run: `npx vitest run src/lib/payments.test.ts`
 
-Expected: PASS, 11 tests (4 paid, 3 failed including the cash guard, 4 mismatch).
+Expected: PASS, 13 tests (6 paid, 3 failed including the cash guard, 4 mismatch).
 
 - [ ] **Step 5: Commit**
 

@@ -227,8 +227,9 @@ export function PaymentDetailDialog({
                     Mark this payment refunded?
                   </AlertDialogTitle>
                   <AlertDialogDescription>
-                    Refund the transaction in the PayMongo dashboard first, then
-                    record it here. This does not move money by itself.
+                    Refund the transaction in the Xendit dashboard for GCash or
+                    Maya, or by bank transfer for QR Ph, then record it here.
+                    This does not move money by itself.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
