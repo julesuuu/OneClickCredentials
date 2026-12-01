@@ -1666,3 +1666,24 @@ schema-independent.
 **Type consistency:** `XenditChannel`, `providerCheckoutId`,
 `providerPaymentId`, `expectedAmount`/`receivedAmount`, and the
 `"xendit" | "method"` namespaces are used with the same names in every task.
+
+---
+
+## Execution notes (2026-12-01)
+
+Deviations while running this plan against the development database:
+
+- **Task 0 was not run.** No `XENDIT_*` keys exist in `.env.local` yet. The
+  single-channel assumption is still unverified and is the plan's biggest risk.
+- **Task 4 used `prisma db push`.** `prisma migrate status` reports all 18
+  existing migrations as unapplied, so the database was built with `db push`.
+  `migrate dev` would have replayed every migration. The rename-based
+  `migration.sql` is committed for fresh environments; `db push
+  --accept-data-loss` applied the columns here (the `payment` table was empty
+  after the reset, so nothing was lost).
+- **Task 9 also updated the legal pages and landing copy**, which the plan's
+  grep check assumed were PayMongo-free. They are not.
+- **`PaymentActions.tsx` shims `startOnlinePayment(paymentId, "GCASH")`** so the
+  legacy payments page keeps compiling until the flow plan replaces it.
+- **Task 10 was skipped.** The `payment` table was emptied before this work, so
+  there are no stored PayMongo session ids to expire.
