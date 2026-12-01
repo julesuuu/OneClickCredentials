@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildExternalEventId,
+  PAYMENT_EVENT_SOURCES,
+  PAYMENT_EVENT_TYPES,
   recordPaymentEvent,
   type RecordPaymentEventInput,
 } from "./payment-events";
@@ -20,6 +22,13 @@ describe("buildExternalEventId", () => {
 
   it("builds a checkout key without a suffix", () => {
     expect(buildExternalEventId("checkout", "cs_1")).toBe("checkout:cs_1");
+  });
+});
+
+describe("flow event vocabulary", () => {
+  it("accepts the cash selection type and source", () => {
+    expect(PAYMENT_EVENT_TYPES).toContain("METHOD_SELECTED");
+    expect(PAYMENT_EVENT_SOURCES).toContain("student_flow");
   });
 });
 
