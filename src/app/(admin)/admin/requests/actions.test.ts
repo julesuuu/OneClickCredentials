@@ -144,6 +144,10 @@ describe("rejectRequest", () => {
       },
       paymentEvent: { createMany: vi.fn() },
       notification: { create: vi.fn() },
+      appointment: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        update: vi.fn(),
+      },
     };
     transactionMock.mockImplementation(
       async (callback: (transaction: typeof tx) => Promise<void>) =>
@@ -185,5 +189,50 @@ describe("rejectRequest", () => {
     );
     expect(findUniqueMock).not.toHaveBeenCalled();
     expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("cancels a scheduled appointment and clears the request link", async () => {
+    findUniqueMock.mockResolvedValue(baseRequest);
+    const tx = {
+      documentRequest: { update: vi.fn() },
+      payment: {
+        findUnique: vi.fn().mockResolvedValue({ status: "Pending", amount: 200 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      paymentEvent: { createMany: vi.fn() },
+      notification: { create: vi.fn() },
+      appointment: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ id: "appt_1", status: "Scheduled" }),
+        update: vi.fn(),
+      },
+    };
+    transactionMock.mockImplementation(
+      async (callback: (transaction: typeof tx) => Promise<void>) =>
+        callback(tx),
+    );
+
+    await rejectRequest("req_1", "Incomplete clearance");
+
+    expect(tx.appointment.update).toHaveBeenCalledWith({
+      where: { id: "appt_1" },
+      data: { status: "Cancelled", notes: "Cancelled: request rejected" },
+    });
+    expect(tx.documentRequest.update).toHaveBeenCalledWith({
+      where: { id: "req_1" },
+      data: { appointmentId: null },
+    });
+    expect(tx.notification.create).toHaveBeenCalledWith({
+      data: {
+        studentProfileId: "sp_1",
+        title: "Appointment Cancelled",
+        message:
+          "Your appointment for Transcript of Records was cancelled because the request was rejected.",
+        type: "APPOINTMENT_CANCELLED",
+        relatedEntityType: "appointment",
+        relatedEntityId: "appt_1",
+      },
+    });
   });
 });
