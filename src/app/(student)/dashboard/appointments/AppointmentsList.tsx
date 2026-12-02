@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { cancelAppointment, rescheduleAppointment } from "./actions";
+import { getAvailableAppointmentDates } from "../requests/flow-actions";
 
 interface Appointment {
   id: string;
@@ -166,11 +167,21 @@ function RescheduleDialog({
   );
   const [timeSlot, setTimeSlot] = useState(appointment?.timeSlot ?? "");
   const [submitting, setSubmitting] = useState(false);
+  const [openDates, setOpenDates] = useState<string[]>([]);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + 30);
+  useEffect(() => {
+    let cancelled = false;
+    getAvailableAppointmentDates()
+      .then((rows) => {
+        if (!cancelled) setOpenDates(rows.map((row) => row.date));
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Could not load pickup dates");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (appointment) {
@@ -179,8 +190,11 @@ function RescheduleDialog({
     }
   }, [appointment]);
 
-  async function handleSave() {
-    if (!appointment || !date || !timeSlot) return;
+  const dateIsOpen = date
+    ? openDates.includes(format(date, "yyyy-MM-dd"))
+    : false;
+
+  async function handleSave() {    if (!appointment || !date || !timeSlot) return;
     setSubmitting(true);
     try {
       await rescheduleAppointment(appointment.id, format(date, "yyyy-MM-dd"), timeSlot);
@@ -232,7 +246,7 @@ function RescheduleDialog({
                   mode="single"
                   selected={date}
                   onSelect={setDate}
-                  disabled={(d) => d < today || d > maxDate}
+                  disabled={(d) => !openDates.includes(format(d, "yyyy-MM-dd"))}
                   initialFocus
                 />
               </PopoverContent>
@@ -280,7 +294,7 @@ function RescheduleDialog({
           >
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={!date || !timeSlot || submitting}>
+          <Button onClick={handleSave} disabled={!dateIsOpen || !timeSlot || submitting}>
             {submitting ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>
