@@ -154,27 +154,25 @@ model DocumentType {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  requests DocumentRequest[]
+  requestItems DocumentRequestItem[]
 
   @@map("documentType")
 }
 
 model DocumentRequest {
-  id             String       @id @default(cuid())
-  userId         String
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  documentTypeId String
-  documentType   DocumentType @relation(fields: [documentTypeId], references: [id])
-  quantity       Int
-  totalPrice     Int
-  status         String       @default("Pending")
-  notes          String?
-  declineReason  String?
-  submitToken    String?      @unique
+  id              String       @id @default(cuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceNumber String       @unique
+  totalPrice      Int
+  status          String       @default("Pending")
+  declineReason   String?
+  submitToken     String?      @unique
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  items         DocumentRequestItem[]
   paymentId     String?      @unique
   payment       Payment?
   appointmentId String?      @unique
@@ -182,6 +180,26 @@ model DocumentRequest {
 
   @@index([userId])
   @@map("documentRequest")
+}
+
+model DocumentRequestItem {
+  id                String          @id @default(cuid())
+  documentRequestId String
+  documentRequest   DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
+  documentTypeId    String
+  documentType      DocumentType    @relation(fields: [documentTypeId], references: [id])
+  unitPrice         Int
+
+  @@unique([documentRequestId, documentTypeId])
+  @@index([documentTypeId])
+  @@map("documentRequestItem")
+}
+
+model RequestReferenceCounter {
+  year       Int @id
+  lastNumber Int
+
+  @@map("requestReferenceCounter")
 }
 
 model Payment {
