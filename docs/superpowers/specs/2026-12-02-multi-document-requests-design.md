@@ -117,9 +117,10 @@ Validation errors surface through the existing toast path in `NewRequestForm`.
 - `flow-types.ts`:
   - `request` gains `documents: { name: string; unitPrice: number }[]`.
   - Remove `quantity` and `notes`; keep `totalPrice`, status, createdAt.
-- `flow-data.ts`: include `items: { documentType: { name, price } }`; map to `documents`. `documentTypeName` is replaced by `documentSummary` (helper below) for compact headers.
+  - `request.documentSummary: string` is the compact label computed with `summarizeDocuments()` (helper below); it is a view field, not a database column.
+- `flow-data.ts`: include `items: { unitPrice: true, documentType: { select: { name: true } } }` and map `documents` to `{ name, unitPrice }` from the **item's snapshotted `unitPrice`**. Use the request's stored `totalPrice` for the total; never re-derive it from `documentType.price`, which may have changed since the order was placed.
 - `RequestFlow.tsx` header subtitle uses the summary; total is unchanged.
-- `DetailsStep.tsx` renders a list of documents with each line's price, then the total and requested date. Quantity and Notes rows disappear.
+- `DetailsStep.tsx` renders a list of documents with each line's `unitPrice`, then the total and requested date. Quantity and Notes rows disappear.
 - `PaymentStep.tsx`/`AppointmentStep.tsx` use the summary in their copy and confirmation text.
 - Gating, deep-link clamping, cash selection, open-date loading, and rebooking are unchanged.
 
@@ -133,7 +134,20 @@ Validation errors surface through the existing toast path in `NewRequestForm`.
 
 - `startOnlinePayment` description becomes the document summary (e.g. `"Transcript of Records + 1 more"`).
 - Student payments list/detail and admin payments list/detail use the summary; list rows may show the item count.
+- The payment success page copy (`₱{amount} for {documentName}`) uses the summary too.
 - Amounts and transitions are unchanged.
+
+### Student-side consumers
+
+These files read `documentType`/`quantity` from a request today and must switch to `items` + the summary helper:
+
+- `src/app/(student)/dashboard/requests/page.tsx` and `RequestsList.tsx`
+- `src/app/(student)/dashboard/requests/[id]/flow-data.ts`, `flow-types.ts`, `RequestFlow.tsx`, `DetailsStep.tsx`, `PaymentStep.tsx`, `AppointmentStep.tsx`
+- `src/app/(student)/dashboard/actions.ts` (dashboard activity items) and `dashboard/page.tsx`
+- `src/app/(student)/dashboard/appointments/actions.ts`, `AppointmentsList.tsx`, `new/EligibleRequestChooser.tsx`
+- `src/app/(student)/dashboard/payments/actions.ts`, `page.tsx`, `PaymentsList.tsx`, `PaymentActions.tsx`
+- `src/app/(student)/dashboard/payments/success/page.tsx`
+- `src/components/dashboard/activity-feed.tsx` and `components/dashboard/upcoming-appointment.tsx`
 
 ## Admin
 
@@ -202,8 +216,8 @@ The database currently has 0 requests, 0 payments, and 0 appointments, so no bac
 Unit tests:
 
 - `src/lib/request-documents.test.ts` — summary and count label.
-- `createDocumentRequest` — empty selection, dedupe, inactive/missing document, total from DB prices, replay recovery.
-- Update existing fixtures in `admin/requests/actions.test.ts`, `admin/activity.test.ts`, `lib/payments.test.ts`, `lib/email.test.ts`, and any flow tests that build request shapes.
+- `src/app/(student)/dashboard/requests/actions.test.ts` (new) — empty selection, dedupe, inactive/missing document, total from DB prices, replay recovery.
+- Update existing fixtures in `admin/requests/actions.test.ts`, `admin/activity.test.ts`, `lib/payments.test.ts`, and `lib/email.test.ts`.
 
 Verification:
 
@@ -220,12 +234,12 @@ Manual QA after reset:
 4. Pay online; confirm the success page returns to the stepper and only one payment row exists.
 5. Request list, payment list, admin request queue, admin payment queue, and appointment cards show the summary.
 6. Admin marks the request Ready; the status email lists both documents and links to the stepper.
-7. Reject a paid request or refund it; confirm the appointment cancels and the link clears.
+7. Reject an unpaid request, then separately refund a paid one; confirm each cancels the appointment and clears the link.
 8. Cancel and rebook a pickup; confirm the same appointment row is reused.
 
 ## Risks
 
-- **Wide surface area.** Roughly 25 files read `documentType`/`quantity` off a request. TypeScript catches most of it, but list/dashboard/email copy must be checked manually.
+- **Wide surface area.** About 35 source files reference `documentType`; roughly a dozen are unaffected document-type admin pages. The request-facing set is enumerated under "Student-side consumers" and "Admin". TypeScript catches most of it, but list/dashboard/email copy must be checked manually.
 - **Notes removal is destructive at the product level.** No student free-text field remains; the schema column is dropped. Approved explicitly.
 - **One status for mixed documents.** An order is only Ready when all its documents are ready. Approved; per-item status is out of scope.
 - **Reset wipes accounts.** Users must re-register; the seed creates profiles but not credential accounts, so seeded users cannot log in without signing up.
