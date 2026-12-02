@@ -5,6 +5,8 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
+import { formatRequestReference } from "@/lib/request-reference";
 import { headers } from "next/headers";
 
 export async function getDocumentTypes() {
@@ -34,11 +36,11 @@ export async function getMyDocumentRequests() {
   const requests = await prisma.documentRequest.findMany({
     where: { userId: session.user.id },
     include: {
-      documentType: {
-        select: {
-          name: true,
-          description: true,
-          price: true,
+      items: {
+        include: {
+          documentType: {
+            select: { name: true, description: true, price: true },
+          },
         },
       },
       payment: true,
@@ -59,45 +61,60 @@ export async function createDocumentRequest(formData: FormData) {
     throw new Error("Unauthorized");
   }
 
-  const documentTypeId = formData.get("documentTypeId") as string;
-  const quantity = parseInt(formData.get("quantity") as string, 10);
-  const notes = formData.get("notes") as string;
   const submitToken = (formData.get("submitToken") as string | null) || null;
+  const documentTypeIds = Array.from(
+    new Set(
+      formData
+        .getAll("documentTypeId")
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  );
 
-  if (!documentTypeId) {
-    throw new Error("Document type is required");
+  if (documentTypeIds.length === 0) {
+    throw new Error("Select at least one document");
   }
 
-  if (!quantity || quantity < 1) {
-    throw new Error("Quantity must be at least 1");
-  }
-
-  const MAX_QUANTITY = 5;
-  if (quantity > MAX_QUANTITY) {
-    throw new Error(`Maximum quantity allowed is ${MAX_QUANTITY}`);
-  }
-
-  const documentType = await prisma.documentType.findUnique({
-    where: { id: documentTypeId },
+  const documentTypes = await prisma.documentType.findMany({
+    where: { id: { in: documentTypeIds }, isActive: true },
+    select: { id: true, name: true, price: true },
   });
 
-  if (!documentType) {
-    throw new Error("Invalid document type");
+  if (documentTypes.length !== documentTypeIds.length) {
+    throw new Error("One or more selected documents are no longer available");
   }
 
-  const totalPrice = documentType.price * quantity;
+  const byId = new Map(documentTypes.map((type) => [type.id, type]));
+  const ordered = documentTypeIds.map((id) => byId.get(id)!);
+  const documentNames = ordered.map((type) => type.name);
+  const totalPrice = ordered.reduce((sum, type) => sum + type.price, 0);
 
   try {
     const request = await prisma.$transaction(async (tx) => {
+      const year = new Date().getFullYear();
+      const [counter] = await tx.$queryRaw<{ lastNumber: number }[]>`
+        INSERT INTO "requestReferenceCounter" ("year", "lastNumber")
+        VALUES (${year}, 1)
+        ON CONFLICT ("year") DO UPDATE
+        SET "lastNumber" = "requestReferenceCounter"."lastNumber" + 1
+        RETURNING "lastNumber"
+      `;
+      const referenceNumber = formatRequestReference(year, counter.lastNumber);
+
       const created = await tx.documentRequest.create({
         data: {
           userId: session.user.id,
-          documentTypeId,
-          quantity,
+          referenceNumber,
           totalPrice,
-          notes: notes || null,
           status: "Pending",
           submitToken,
+          items: {
+            create: ordered.map((type) => ({
+              documentTypeId: type.id,
+              unitPrice: type.price,
+            })),
+          },
         },
       });
 
@@ -136,14 +153,14 @@ export async function createDocumentRequest(formData: FormData) {
     await sendStudentNotificationEmail({
       to: session.user.email,
       studentName: session.user.name ?? "Student",
-      subject: `We received your ${documentType.name} request`,
+      subject: `We received your ${summarizeDocuments(documentNames)} request`,
       title: "Request received",
-      message: `We received your request for ${quantity} × ${documentType.name}. Choose a payment method to continue.`,
+      message: `We received your request for ${documentNames.join(", ")}. Choose a payment method to continue.`,
       tone: "info",
       badgeText: "Pending",
       details: [
-        { label: "Document", value: documentType.name },
-        { label: "Quantity", value: String(quantity) },
+        { label: "Reference", value: request.referenceNumber },
+        { label: "Documents", value: documentNames.join(", ") },
         { label: "Total", value: `₱${totalPrice.toLocaleString()}` },
       ],
       actionLabel: "Continue your request",
@@ -155,18 +172,25 @@ export async function createDocumentRequest(formData: FormData) {
     // A double submit reuses the token, so the unique index rejects the second
     // insert. Return the request the first attempt created instead of failing.
     if (
-      submitToken &&
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      const existing = await prisma.documentRequest.findUnique({
-        where: { submitToken },
-        select: { id: true, userId: true },
-      });
+      if (submitToken) {
+        const existing = await prisma.documentRequest.findUnique({
+          where: { submitToken },
+          select: { id: true, userId: true },
+        });
 
-      if (existing && existing.userId === session.user.id) {
-        return { success: true as const, requestId: existing.id };
+        if (existing && existing.userId === session.user.id) {
+          return { success: true as const, requestId: existing.id };
+        }
       }
+
+      // A collision on referenceNumber means the counter drifted. Do not
+      // leak a Prisma error to the student.
+      throw new Error(
+        "Could not allocate a request reference. Please try again.",
+      );
     }
 
     throw error;
