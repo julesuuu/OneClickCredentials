@@ -94,7 +94,7 @@ export function RequestsList({ requests }: RequestsListProps) {
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Payment</TableHead>
-                  <TableHead>Appointment</TableHead>
+                  <TableHead>Next Step</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -155,14 +155,13 @@ export function RequestsList({ requests }: RequestsListProps) {
                             <div>{format(new Date(request.appointment.date), "MMM d, yyyy")}</div>
                             <div className="text-xs text-muted-foreground">{request.appointment.timeSlot}</div>
                           </div>
-                        ) : request.status === "Ready" ? (
-                          <Button asChild variant="outline" size="sm">
-                            <Link href={`/dashboard/appointments/new?requestId=${request.id}`}>
-                              Book Appointment
-                            </Link>
-                          </Button>
+                        ) : ["Rejected", "Cancelled", "Completed"].includes(request.status) ||
+                          ["Refunded", "Cancelled"].includes(request.payment?.status ?? "") ? (
+                          <span className="text-muted-foreground text-sm">No action needed</span>
                         ) : (
-                          <span className="text-muted-foreground text-sm">Not scheduled</span>
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={`/dashboard/requests/${request.id}`}>Continue</Link>
+                          </Button>
                         )}
                       </TableCell>
                     </TableRow>
