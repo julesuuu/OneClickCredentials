@@ -135,7 +135,14 @@ export function AvailabilityManager() {
             }}
             modifiers={{
               open: (day) => dates.get(format(day, "yyyy-MM-dd")) === true,
-              closed: (day) => dates.get(format(day, "yyyy-MM-dd")) === false,
+              closed: (day) => {
+                const current = startOfLocalDay(day);
+                return (
+                  current >= bookableFrom &&
+                  current <= bookableTo &&
+                  dates.get(format(day, "yyyy-MM-dd")) !== true
+                );
+              },
               pending: (day) =>
                 pendingDates.has(format(day, "yyyy-MM-dd")),
             }}
