@@ -117,18 +117,23 @@ model RequestReferenceCounter {
 Generation runs inside the same `$transaction` as the request insert:
 
 1. `year = new Date().getFullYear()` — server-local year, consistent with the booking rules' timezone assumption.
-2. Upsert the counter atomically:
+2. Increment the counter atomically with a single statement:
    ```ts
-   const counter = await tx.requestReferenceCounter.upsert({
-     where: { year },
-     create: { year, lastNumber: 1 },
-     update: { lastNumber: { increment: 1 } },
-   });
+   const [counter] = await tx.$queryRaw<{ lastNumber: number }[]>`
+     INSERT INTO "requestReferenceCounter" ("year", "lastNumber")
+     VALUES (${year}, 1)
+     ON CONFLICT ("year") DO UPDATE
+     SET "lastNumber" = "requestReferenceCounter"."lastNumber" + 1
+     RETURNING "lastNumber"
+   `;
    ```
+   Raw SQL is used instead of `upsert` because two concurrent first requests of a year would both attempt the create branch; `ON CONFLICT` handles that race.
 3. `referenceNumber = formatRequestReference(year, counter.lastNumber)`.
 4. Create the request with that string.
 
 Because the counter increment shares the transaction, a failed insert (including the `submitToken` `P2002` replay path) rolls the number back, so the visible sequence stays gap-free for failures.
+
+The counter row is locked for the remainder of each request-creation transaction, so concurrent submissions serialize briefly. That is acceptable at this volume and is why the increment must stay inside the transaction and must not be moved to a separate pre-step.
 
 ### Why not `autoincrement()`
 
@@ -138,10 +143,12 @@ A global autoincrement would not reset in January: the first request of 2027 wou
 
 - **Stepper:** the header shows the reference instead of the truncated request id; the Details step has a "Reference" row.
 - **Requests list:** new Reference column.
+- **Student appointments page:** each appointment card shows the reference; the appointment chooser also shows it.
 - **Appointment booked view:** show the reference next to the date/session.
 - **Payment success page:** show the reference under the amount.
-- **Admin requests queue and detail:** show the reference and include it in search.
-- **Admin appointment detail:** show the reference for counter lookup.
+- **Admin requests queue and detail:** show the reference; the queue search matches it.
+- **Admin payments queue and detail:** show the request reference; the queue search matches it in addition to the payment reference.
+- **Admin appointments list and detail:** show the request reference; the list search matches it.
 - **No QR code** in this change; the reference is the pickup artifact.
 
 ## Student Flow
@@ -209,12 +216,14 @@ These files read `documentType`/`quantity` from a request today and must switch 
 ## Admin
 
 - `admin/requests/actions.ts`: replace `documentType` selects with `items` + `documentType`; select `referenceNumber`; derive the summary for notifications and status emails.
-- `updateRequestStatus` / `rejectRequest` messages say e.g. `Your request for Transcript of Records + 1 more is ready for pickup.` and include the reference where the message has room.
+- `updateRequestStatus` / `rejectRequest` messages say e.g. `Your request for Transcript of Records + 1 more is ready for pickup.` The reference appears in the status email details and the request-received email, not in the short in-app notification body.
 - `RequestsManager.tsx` and `RequestDetailDialog.tsx`:
   - Table shows the reference and the summary; Quantity column and notes disappear.
   - Search matches the reference in addition to student name/number.
   - Detail dialog lists every document with its unit price and the total, and shows the reference.
 - `admin/activity.ts`, `admin/actions.ts`, and `admin/page.tsx` use the summary wherever they currently read `documentType.name`.
+- Admin payments queue/detail use the summary and the request reference; the queue search matches `documentRequest.referenceNumber` as well as the existing payment reference.
+- Admin appointments list/detail use the summary and the request reference; the list search matches the reference in addition to student name/number.
 - Appointment admin list/detail and payment admin detail use the summary; the appointment detail lists the documents for the order and shows the request reference.
 
 ## Emails and Notifications
@@ -266,6 +275,7 @@ export function formatRequestReference(year: number, sequence: number): string;
 | Unknown or inactive document | `One or more selected documents are no longer available` |
 | Duplicate ids in payload | Deduped server-side; unique index is the backstop |
 | Replayed `submitToken` | Return the existing request id (unchanged) |
+| Reference counter drift (`P2002` on `referenceNumber`) | `Could not allocate a request reference. Please try again.` No Prisma internals leak; the counter is not auto-repaired |
 | Payment amount over channel cap | Existing `startOnlinePayment` error; no new UI |
 
 ## Migration and Database Reset
