@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
+import { sendStudentNotificationEmail } from "@/lib/email";
 import { headers } from "next/headers";
 
 export async function getDocumentTypes() {
@@ -130,6 +131,23 @@ export async function createDocumentRequest(formData: FormData) {
       });
 
       return created;
+    });
+
+    await sendStudentNotificationEmail({
+      to: session.user.email,
+      studentName: session.user.name ?? "Student",
+      subject: `We received your ${documentType.name} request`,
+      title: "Request received",
+      message: `We received your request for ${quantity} × ${documentType.name}. Choose a payment method to continue.`,
+      tone: "info",
+      badgeText: "Pending",
+      details: [
+        { label: "Document", value: documentType.name },
+        { label: "Quantity", value: String(quantity) },
+        { label: "Total", value: `₱${totalPrice.toLocaleString()}` },
+      ],
+      actionLabel: "Continue your request",
+      actionPath: `/dashboard/requests/${request.id}`,
     });
 
     return { success: true as const, requestId: request.id };
