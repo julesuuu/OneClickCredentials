@@ -65,8 +65,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
           // token so a later submit (e.g. navigation failed and the user edited
           // the form) is treated as a new order.
           submitTokenRef.current = null;
-          toast.success("Request submitted successfully");
-          router.push("/dashboard/requests");
+          router.push(`/dashboard/requests/${result.requestId}`);
         }
       } catch (error) {
         toast.error(

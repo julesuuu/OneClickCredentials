@@ -1,5 +1,6 @@
 "use server";
 
+import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
@@ -60,6 +61,7 @@ export async function createDocumentRequest(formData: FormData) {
   const documentTypeId = formData.get("documentTypeId") as string;
   const quantity = parseInt(formData.get("quantity") as string, 10);
   const notes = formData.get("notes") as string;
+  const submitToken = (formData.get("submitToken") as string | null) || null;
 
   if (!documentTypeId) {
     throw new Error("Document type is required");
@@ -84,47 +86,71 @@ export async function createDocumentRequest(formData: FormData) {
 
   const totalPrice = documentType.price * quantity;
 
-  await prisma.$transaction(async (tx) => {
-    const request = await tx.documentRequest.create({
-      data: {
-        userId: session.user.id,
-        documentTypeId,
-        quantity,
-        totalPrice,
-        notes: notes || null,
-        status: "Pending",
-      },
+  try {
+    const request = await prisma.$transaction(async (tx) => {
+      const created = await tx.documentRequest.create({
+        data: {
+          userId: session.user.id,
+          documentTypeId,
+          quantity,
+          totalPrice,
+          notes: notes || null,
+          status: "Pending",
+          submitToken,
+        },
+      });
+
+      const payment = await tx.payment.create({
+        data: {
+          documentRequestId: created.id,
+          method: "Cash",
+          amount: totalPrice,
+          status: "Pending",
+        },
+      });
+
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { referenceNumber: payment.id },
+      });
+
+      await recordPaymentEvent(tx, {
+        paymentId: payment.id,
+        type: "CREATED",
+        fromStatus: null,
+        toStatus: "Pending",
+        amount: payment.amount,
+        actor: {
+          type: "Student",
+          userId: session.user.id,
+          name: session.user.name ?? session.user.email,
+        },
+        source: "request_created",
+        message: "Payment created with document request.",
+      });
+
+      return created;
     });
 
-    const payment = await tx.payment.create({
-      data: {
-        documentRequestId: request.id,
-        method: "Cash",
-        amount: totalPrice,
-        status: "Pending",
-      },
-    });
+    return { success: true as const, requestId: request.id };
+  } catch (error) {
+    // A double submit reuses the token, so the unique index rejects the second
+    // insert. Return the request the first attempt created instead of failing.
+    if (
+      submitToken &&
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      const existing = await prisma.documentRequest.findUnique({
+        where: { submitToken },
+        select: { id: true, userId: true },
+      });
 
-    await tx.payment.update({
-      where: { id: payment.id },
-      data: { referenceNumber: payment.id },
-    });
+      if (existing && existing.userId === session.user.id) {
+        return { success: true as const, requestId: existing.id };
+      }
+    }
 
-    await recordPaymentEvent(tx, {
-      paymentId: payment.id,
-      type: "CREATED",
-      fromStatus: null,
-      toStatus: "Pending",
-      amount: payment.amount,
-      actor: {
-        type: "Student",
-        userId: session.user.id,
-        name: session.user.name ?? session.user.email,
-      },
-      source: "request_created",
-      message: "Payment created with document request.",
-    });
-  });
-
-  return { success: true };
+    throw error;
+  }
 }
