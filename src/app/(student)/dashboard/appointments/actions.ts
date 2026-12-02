@@ -11,6 +11,7 @@ import {
   isWithinBookingWindow,
   parseDateOnly,
 } from "@/lib/appointment-rules";
+import { sendStudentNotificationEmail } from "@/lib/email";
 import { headers } from "next/headers";
 
 export async function getMyAppointments() {
@@ -147,8 +148,8 @@ export async function createAppointment(
   });
 
   try {
-    return await prisma.$transaction(async (tx) => {
-      const appointment = existing
+    const appointment = await prisma.$transaction(async (tx) => {
+      const booked = existing
         ? await tx.appointment.update({
             where: { id: existing.id },
             data: {
@@ -164,7 +165,7 @@ export async function createAppointment(
 
       await tx.documentRequest.update({
         where: { id: documentRequestId },
-        data: { appointmentId: appointment.id },
+        data: { appointmentId: booked.id },
       });
 
       await tx.notification.create({
@@ -178,12 +179,38 @@ export async function createAppointment(
           }) has been scheduled.`,
           type: "APPOINTMENT_SCHEDULED",
           relatedEntityType: "appointment",
-          relatedEntityId: appointment.id,
+          relatedEntityId: booked.id,
         },
       });
 
-      return appointment;
+      return booked;
     });
+
+    await sendStudentNotificationEmail({
+      to: session.user.email,
+      studentName: session.user.name ?? "Student",
+      subject: `Your pickup is booked — ${request.documentType.name}`,
+      title: "Pickup booked",
+      message: existing
+        ? `Your ${request.documentType.name} pickup has been rescheduled to ${dateLabel}.`
+        : `Your ${request.documentType.name} will be ready for pickup on ${dateLabel}.`,
+      tone: "success",
+      badgeText: "Scheduled",
+      details: [
+        { label: "Document", value: request.documentType.name },
+        {
+          label: "Session",
+          value:
+            timeSlot === "AM"
+              ? "AM Session (8:00 - 12:00)"
+              : "PM Session (1:00 - 5:00)",
+        },
+      ],
+      actionLabel: "View appointments",
+      actionPath: "/dashboard/appointments",
+    });
+
+    return appointment;
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
