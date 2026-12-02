@@ -2973,6 +2973,7 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
+import { documentCountLabel } from "@/lib/request-documents";
 
 export interface DocumentRequestStatusEmailProps {
   studentName: string;
@@ -2995,7 +2996,7 @@ interface StatusCopy {
 function getStatusCopy(status: string, documentNames: string[]): StatusCopy {
   const count = documentNames.length;
   const itemLabel =
-    count === 1 ? documentNames[0] : `${count} documents`;
+    count === 1 ? documentNames[0] : documentCountLabel(count);
 
   switch (status) {
     case "Processing":
@@ -3152,7 +3153,13 @@ export default DocumentRequestStatusEmail;
 
 - [ ] **Step 6: Update the email sender**
 
-In `src/lib/email.ts`, replace `DocumentRequestEmailInput`:
+In `src/lib/email.ts`, add the import:
+
+```ts
+import { documentCountLabel } from "@/lib/request-documents";
+```
+
+Replace `DocumentRequestEmailInput`:
 
 ```ts
 export interface DocumentRequestEmailInput {
@@ -3176,7 +3183,7 @@ function getDocumentRequestEmailSubject(
   const label =
     documentNames.length === 1
       ? documentNames[0]
-      : `${documentNames.length} documents`;
+      : documentCountLabel(documentNames.length);
 
   switch (status) {
     case "Processing":
