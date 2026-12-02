@@ -277,9 +277,22 @@ export default async function PaymentSuccessPage({
                 </Link>
               </Button>
             )}
-            <Button asChild>
-              <Link href="/dashboard/payments">Back to payments</Link>
-            </Button>
+            {viewState === "paid" ? (
+              <>
+                <Button asChild>
+                  <Link href={`/dashboard/requests/${payment.documentRequest.id}`}>
+                    Continue to appointment
+                  </Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/dashboard/payments">Back to payments</Link>
+                </Button>
+              </>
+            ) : (
+              <Button asChild>
+                <Link href="/dashboard/payments">Back to payments</Link>
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

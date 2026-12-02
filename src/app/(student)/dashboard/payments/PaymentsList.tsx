@@ -217,6 +217,7 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
                       <TableCell className="text-right">
                         <PaymentActions
                           paymentId={payment.id}
+                          documentRequestId={payment.documentRequest.id}
                           canPay={
                             payment.status === "Pending" ||
                             payment.status === "Failed"

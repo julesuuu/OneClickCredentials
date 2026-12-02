@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,10 +13,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { UploadWithUrl } from "@/components/upload/upload-with-url";
-import { startOnlinePayment } from "./actions";
 
 interface PaymentActionsProps {
   paymentId: string;
+  documentRequestId: string;
   canPay: boolean;
   hasReceipt: boolean;
   receiptUrl?: string;
@@ -23,31 +24,14 @@ interface PaymentActionsProps {
 
 export function PaymentActions({
   paymentId,
+  documentRequestId,
   canPay,
   hasReceipt,
   receiptUrl,
 }: PaymentActionsProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [uploadUrl, setUploadUrl] = useState("");
-
-  const handlePay = () => {
-    startTransition(async () => {
-      try {
-        // The per-request stepper replaces this legacy entry point and lets the
-        // student pick a channel; until then, default to GCash.
-        const { checkoutUrl } = await startOnlinePayment(paymentId, "GCASH");
-        window.location.assign(checkoutUrl);
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "Could not start checkout. Please try again.",
-        );
-      }
-    });
-  };
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -60,8 +44,10 @@ export function PaymentActions({
       )}
 
       {canPay && (
-        <Button size="sm" onClick={handlePay} disabled={isPending}>
-          {isPending ? "Redirecting..." : "Pay Online"}
+        <Button asChild size="sm">
+          <Link href={`/dashboard/requests/${documentRequestId}?step=payment`}>
+            Pay
+          </Link>
         </Button>
       )}
 
