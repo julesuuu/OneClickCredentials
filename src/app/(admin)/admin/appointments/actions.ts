@@ -1,7 +1,15 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
+import {
+  earliestBookableDate,
+  latestBookableDate,
+  parseDateOnly,
+  startOfLocalDay,
+} from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
 
 export interface AppointmentWithRelations {
@@ -213,6 +221,49 @@ export async function updateAppointmentStatus(
       actionPath: "/dashboard/appointments",
     });
   }
+
+  return { success: true };
+}
+
+export async function getAppointmentDates(from: string, to: string) {
+  await requireAdmin();
+
+  const dates = await prisma.appointmentDate.findMany({
+    where: {
+      date: {
+        gte: startOfLocalDay(parseDateOnly(from)),
+        lte: startOfLocalDay(parseDateOnly(to)),
+      },
+    },
+    orderBy: { date: "asc" },
+    select: { date: true, isOpen: true },
+  });
+
+  return dates.map((row) => ({
+    date: format(row.date, "yyyy-MM-dd"),
+    isOpen: row.isOpen,
+  }));
+}
+
+export async function setAppointmentDate(date: string, isOpen: boolean) {
+  await requireAdmin();
+
+  const target = parseDateOnly(date);
+
+  if (isOpen) {
+    if (target < earliestBookableDate() || target > latestBookableDate()) {
+      throw new Error("That date is outside the booking window.");
+    }
+  }
+
+  await prisma.appointmentDate.upsert({
+    where: { date: target },
+    update: { isOpen },
+    create: { date: target, isOpen },
+  });
+
+  revalidatePath("/admin/appointments");
+  revalidatePath("/dashboard/requests");
 
   return { success: true };
 }
