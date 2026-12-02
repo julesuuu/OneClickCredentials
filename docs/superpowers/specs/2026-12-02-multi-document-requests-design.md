@@ -118,7 +118,7 @@ Validation errors surface through the existing toast path in `NewRequestForm`.
   - `request` gains `documents: { name: string; unitPrice: number }[]`.
   - Remove `quantity` and `notes`; keep `totalPrice`, status, createdAt.
   - `request.documentSummary: string` is the compact label computed with `summarizeDocuments()` (helper below); it is a view field, not a database column.
-- `flow-data.ts`: include `items: { unitPrice: true, documentType: { select: { name: true } } }` and map `documents` to `{ name, unitPrice }` from the **item's snapshotted `unitPrice`**. Use the request's stored `totalPrice` for the total; never re-derive it from `documentType.price`, which may have changed since the order was placed.
+- `flow-data.ts`: include `items: { select: { unitPrice: true, documentType: { select: { name: true } } } }` and map `documents` to `{ name, unitPrice }` from the **item's snapshotted `unitPrice`**. Use the request's stored `totalPrice` for the total; never re-derive it from `documentType.price`, which may have changed since the order was placed.
 - `RequestFlow.tsx` header subtitle uses the summary; total is unchanged.
 - `DetailsStep.tsx` renders a list of documents with each line's `unitPrice`, then the total and requested date. Quantity and Notes rows disappear.
 - `PaymentStep.tsx`/`AppointmentStep.tsx` use the summary in their copy and confirmation text.
@@ -145,7 +145,7 @@ These files read `documentType`/`quantity` from a request today and must switch 
 - `src/app/(student)/dashboard/requests/[id]/flow-data.ts`, `flow-types.ts`, `RequestFlow.tsx`, `DetailsStep.tsx`, `PaymentStep.tsx`, `AppointmentStep.tsx`
 - `src/app/(student)/dashboard/actions.ts` (dashboard activity items) and `dashboard/page.tsx`
 - `src/app/(student)/dashboard/appointments/actions.ts`, `AppointmentsList.tsx`, `new/EligibleRequestChooser.tsx`
-- `src/app/(student)/dashboard/payments/actions.ts`, `page.tsx`, `PaymentsList.tsx`, `PaymentActions.tsx`
+- `src/app/(student)/dashboard/payments/actions.ts`, `page.tsx`, `PaymentsList.tsx`
 - `src/app/(student)/dashboard/payments/success/page.tsx`
 - `src/components/dashboard/activity-feed.tsx` and `components/dashboard/upcoming-appointment.tsx`
 
@@ -236,6 +236,7 @@ Manual QA after reset:
 6. Admin marks the request Ready; the status email lists both documents and links to the stepper.
 7. Reject an unpaid request, then separately refund a paid one; confirm each cancels the appointment and clears the link.
 8. Cancel and rebook a pickup; confirm the same appointment row is reused.
+9. Edit a document type's price after an order exists; confirm the stepper still shows the original line `unitPrice` and the unchanged `totalPrice`.
 
 ## Risks
 
