@@ -1,7 +1,16 @@
 "use server";
 
+import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth-guards";
+import {
+  APPOINTMENT_LEAD_DAYS,
+  APPOINTMENT_MAX_DAYS,
+  canBookAppointment,
+  isWithinBookingWindow,
+  parseDateOnly,
+} from "@/lib/appointment-rules";
 import { headers } from "next/headers";
 
 export async function getMyAppointments() {
@@ -59,38 +68,63 @@ export async function getEligibleRequests() {
 export async function createAppointment(
   documentRequestId: string,
   date: string,
-  timeSlot: string
+  timeSlot: string,
 ) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error("Not authenticated");
+  const session = await requireStudent();
 
   const request = await prisma.documentRequest.findFirst({
-    where: {
-      id: documentRequestId,
-      userId: session.user.id,
-      status: "Ready",
-      appointment: null,
-    },
+    where: { id: documentRequestId, userId: session.user.id },
     include: {
       documentType: { select: { name: true } },
+      payment: { select: { status: true, channel: true } },
     },
   });
 
-  if (!request) throw new Error("Invalid or ineligible request");
+  if (!request) throw new Error("Invalid request");
+
+  const existing = await prisma.appointment.findUnique({
+    where: { documentRequestId },
+    select: { id: true, status: true },
+  });
+
+  if (existing?.status === "Scheduled") {
+    throw new Error("This request already has an appointment");
+  }
+
+  if (existing && ["Completed", "No-show"].includes(existing.status)) {
+    throw new Error("This request can no longer be rebooked");
+  }
+
+  if (
+    !canBookAppointment({
+      requestStatus: request.status,
+      paymentStatus: request.payment?.status ?? null,
+      paymentChannel: request.payment?.channel ?? null,
+      existingAppointmentStatus: existing?.status ?? null,
+    })
+  ) {
+    throw new Error("Complete payment before booking an appointment");
+  }
 
   if (!["AM", "PM"].includes(timeSlot)) {
     throw new Error("Time slot must be AM or PM");
   }
 
-  const appointmentDate = new Date(date + "T00:00:00");
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const appointmentDate = parseDateOnly(date);
 
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + 30);
+  if (!isWithinBookingWindow(appointmentDate)) {
+    throw new Error(
+      `Date must be between ${APPOINTMENT_LEAD_DAYS} and ${APPOINTMENT_MAX_DAYS} days from today`,
+    );
+  }
 
-  if (appointmentDate < today || appointmentDate > maxDate) {
-    throw new Error("Date must be between today and 30 days from now");
+  const openDate = await prisma.appointmentDate.findUnique({
+    where: { date: appointmentDate },
+    select: { isOpen: true },
+  });
+
+  if (!openDate?.isOpen) {
+    throw new Error("That date is not open for pickup");
   }
 
   const profile = await prisma.studentProfile.findUnique({
@@ -100,41 +134,60 @@ export async function createAppointment(
 
   if (!profile) throw new Error("Student profile not found");
 
-  const [appointment] = await prisma.$transaction(async (tx) => {
-    const appointment = await tx.appointment.create({
-      data: {
-        documentRequestId,
-        date: appointmentDate,
-        timeSlot,
-      },
-      include: {
-        documentRequest: {
-          select: {
-            documentType: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    await tx.notification.create({
-      data: {
-        studentProfileId: profile.id,
-        title: "Appointment Confirmed",
-        message: `Your appointment for ${request.documentType.name} on ${appointmentDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} (${timeSlot === "AM" ? "AM Session (8:00 - 12:00)" : "PM Session (1:00 - 5:00)"}) has been scheduled.`,
-        type: "APPOINTMENT_SCHEDULED",
-        relatedEntityType: "appointment",
-        relatedEntityId: appointment.id,
-      },
-    });
-
-    return [appointment];
+  const dateLabel = appointmentDate.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
   });
 
-  return appointment;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const appointment = existing
+        ? await tx.appointment.update({
+            where: { id: existing.id },
+            data: {
+              date: appointmentDate,
+              timeSlot,
+              status: "Scheduled",
+              notes: null,
+            },
+          })
+        : await tx.appointment.create({
+            data: { documentRequestId, date: appointmentDate, timeSlot },
+          });
+
+      await tx.documentRequest.update({
+        where: { id: documentRequestId },
+        data: { appointmentId: appointment.id },
+      });
+
+      await tx.notification.create({
+        data: {
+          studentProfileId: profile.id,
+          title: "Appointment Confirmed",
+          message: `Your appointment for ${request.documentType.name} on ${dateLabel} (${
+            timeSlot === "AM"
+              ? "AM Session (8:00 - 12:00)"
+              : "PM Session (1:00 - 5:00)"
+          }) has been scheduled.`,
+          type: "APPOINTMENT_SCHEDULED",
+          relatedEntityType: "appointment",
+          relatedEntityId: appointment.id,
+        },
+      });
+
+      return appointment;
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new Error("This request already has an appointment");
+    }
+    throw error;
+  }
 }
 
 export async function cancelAppointment(appointmentId: string) {
@@ -238,15 +291,21 @@ export async function rescheduleAppointment(
     throw new Error("Time slot must be AM or PM");
   }
 
-  const newDate = new Date(date + "T00:00:00");
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const newDate = parseDateOnly(date);
 
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + 30);
+  if (!isWithinBookingWindow(newDate)) {
+    throw new Error(
+      `Date must be between ${APPOINTMENT_LEAD_DAYS} and ${APPOINTMENT_MAX_DAYS} days from today`,
+    );
+  }
 
-  if (newDate < today || newDate > maxDate) {
-    throw new Error("Date must be between today and 30 days from now");
+  const openDate = await prisma.appointmentDate.findUnique({
+    where: { date: newDate },
+    select: { isOpen: true },
+  });
+
+  if (!openDate?.isOpen) {
+    throw new Error("That date is not open for pickup");
   }
 
   const profile = await prisma.studentProfile.findUnique({
