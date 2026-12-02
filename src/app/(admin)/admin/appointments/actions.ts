@@ -155,15 +155,23 @@ export async function updateAppointmentStatus(
       ? `Cancelled by admin: ${options.reason ?? ""}`.trim()
       : undefined;
 
-  await prisma.$transaction([
-    prisma.appointment.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.appointment.update({
       where: { id },
       data: {
         status,
         ...(notesUpdate !== undefined ? { notes: notesUpdate } : {}),
       },
-    }),
-    prisma.notification.create({
+    });
+
+    if (status === "Cancelled") {
+      await tx.documentRequest.update({
+        where: { id: appointment.documentRequestId },
+        data: { appointmentId: null },
+      });
+    }
+
+    await tx.notification.create({
       data: {
         studentProfileId,
         title: content.title,
@@ -172,8 +180,8 @@ export async function updateAppointmentStatus(
         relatedEntityType: "appointment",
         relatedEntityId: id,
       },
-    }),
-  ]);
+    });
+  });
 
   const recipientEmail = appointment.documentRequest.user.email;
   const studentName =
