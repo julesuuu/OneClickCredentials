@@ -1,7 +1,7 @@
 import { getEligibleRequests } from "../actions";
-import { BookingForm } from "./BookingForm";
+import { EligibleRequestChooser } from "./EligibleRequestChooser";
 
 export default async function NewAppointmentPage() {
-  const eligibleRequests = await getEligibleRequests();
-  return <BookingForm eligibleRequests={eligibleRequests} />;
+  const requests = await getEligibleRequests();
+  return <EligibleRequestChooser requests={requests} />;
 }
