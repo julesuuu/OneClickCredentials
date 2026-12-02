@@ -227,6 +227,34 @@ export async function rejectRequest(requestId: string, reason: string) {
         relatedEntityId: requestId,
       },
     });
+
+    const scheduled = await tx.appointment.findUnique({
+      where: { documentRequestId: requestId },
+      select: { id: true, status: true },
+    });
+
+    if (scheduled?.status === "Scheduled") {
+      await tx.appointment.update({
+        where: { id: scheduled.id },
+        data: { status: "Cancelled", notes: `Cancelled: request rejected` },
+      });
+
+      await tx.documentRequest.update({
+        where: { id: requestId },
+        data: { appointmentId: null },
+      });
+
+      await tx.notification.create({
+        data: {
+          studentProfileId,
+          title: "Appointment Cancelled",
+          message: `Your appointment for ${request.documentType.name} was cancelled because the request was rejected.`,
+          type: "APPOINTMENT_CANCELLED",
+          relatedEntityType: "appointment",
+          relatedEntityId: scheduled.id,
+        },
+      });
+    }
   });
 
   const emailResult = request.user.email

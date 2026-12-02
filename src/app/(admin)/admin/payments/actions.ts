@@ -147,6 +147,36 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
       message: "Refund recorded manually by admin.",
       metadata: { manual: true },
     });
+
+    const scheduled = await tx.appointment.findUnique({
+      where: { documentRequestId: payment.documentRequestId },
+      select: { id: true, status: true },
+    });
+
+    if (scheduled?.status === "Scheduled") {
+      await tx.appointment.update({
+        where: { id: scheduled.id },
+        data: { status: "Cancelled", notes: "Cancelled: payment refunded" },
+      });
+
+      await tx.documentRequest.update({
+        where: { id: payment.documentRequestId },
+        data: { appointmentId: null },
+      });
+
+      if (studentProfileId) {
+        await tx.notification.create({
+          data: {
+            studentProfileId,
+            title: "Appointment Cancelled",
+            message: `Your appointment for ${payment.documentRequest.documentType.name} was cancelled because the payment was refunded.`,
+            type: "APPOINTMENT_CANCELLED",
+            relatedEntityType: "appointment",
+            relatedEntityId: scheduled.id,
+          },
+        });
+      }
+    }
   });
 
   if (payment.documentRequest.user.email) {
