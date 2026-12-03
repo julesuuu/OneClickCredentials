@@ -122,7 +122,8 @@ describe("createDocumentRequest", () => {
     });
     expect(emailMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: expect.stringContaining("Transcript of Records"),
+        subject:
+          "We received your Certificate of Enrollment, Transcript of Records request",
         details: expect.arrayContaining([
           {
             label: "Reference",

@@ -516,7 +516,8 @@ describe("createDocumentRequest", () => {
     });
     expect(emailMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: expect.stringContaining("Transcript of Records"),
+        subject:
+          "We received your Certificate of Enrollment, Transcript of Records request",
         details: expect.arrayContaining([
           {
             label: "Reference",
@@ -731,7 +732,7 @@ export async function createDocumentRequest(formData: FormData) {
     await sendStudentNotificationEmail({
       to: session.user.email,
       studentName: session.user.name ?? "Student",
-      subject: `We received your ${summarizeDocuments(documentNames, 1)} request`,
+      subject: `We received your ${summarizeDocuments(documentNames)} request`,
       title: "Request received",
       message: `We received your request for ${documentNames.join(", ")}. Choose a payment method to continue.`,
       tone: "info",
