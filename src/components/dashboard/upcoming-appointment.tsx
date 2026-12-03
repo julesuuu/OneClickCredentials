@@ -9,9 +9,8 @@ interface Appointment {
   date: Date;
   timeSlot: string;
   documentRequest: {
-    documentType: {
-      name: string;
-    };
+    referenceNumber: string;
+    documentSummary: string;
   };
 }
 
@@ -56,8 +55,11 @@ export function UpcomingAppointment({ appointment }: UpcomingAppointmentProps) {
             <Clock className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm">{appointment.timeSlot}</span>
           </div>
-          <div className="text-xs text-muted-foreground pt-1 border-t">
-            For: {appointment.documentRequest.documentType.name}
+          <div className="space-y-1 border-t pt-1 text-xs text-muted-foreground">
+            <div className="font-mono">
+              {appointment.documentRequest.referenceNumber}
+            </div>
+            <div>For: {appointment.documentRequest.documentSummary}</div>
           </div>
         </div>
       </CardContent>

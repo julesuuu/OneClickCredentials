@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { getDashboardData } from "./actions";
+import { summarizeDocuments } from "@/lib/request-documents";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
@@ -63,9 +64,14 @@ export default async function DashboardPage() {
                     date: data.upcomingAppointment.date,
                     timeSlot: data.upcomingAppointment.timeSlot,
                     documentRequest: {
-                      documentType: {
-                        name: data.upcomingAppointment.documentRequest.documentType.name,
-                      },
+                      referenceNumber:
+                        data.upcomingAppointment.documentRequest
+                          .referenceNumber,
+                      documentSummary: summarizeDocuments(
+                        data.upcomingAppointment.documentRequest.items.map(
+                          (item) => item.documentType.name,
+                        ),
+                      ),
                     },
                   }
                 : null
