@@ -12,6 +12,7 @@ import {
   parseDateOnly,
 } from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
 import { headers } from "next/headers";
 
 export async function getMyAppointments() {
@@ -27,11 +28,8 @@ export async function getMyAppointments() {
     include: {
       documentRequest: {
         select: {
-          documentType: {
-            select: {
-              name: true,
-            },
-          },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
         },
       },
     },
@@ -54,7 +52,8 @@ export async function getEligibleRequests() {
       id: true,
       createdAt: true,
       status: true,
-      documentType: { select: { name: true } },
+      referenceNumber: true,
+      items: { select: { documentType: { select: { name: true } } } },
       payment: { select: { status: true, channel: true } },
       appointment: { select: { status: true } },
     },
@@ -81,7 +80,7 @@ export async function createAppointment(
   const request = await prisma.documentRequest.findFirst({
     where: { id: documentRequestId, userId: session.user.id },
     include: {
-      documentType: { select: { name: true } },
+      items: { select: { documentType: { select: { name: true } } } },
       payment: { select: { status: true, channel: true } },
     },
   });
@@ -133,6 +132,10 @@ export async function createAppointment(
     throw new Error("That date is not open for pickup");
   }
 
+  const documentSummary = summarizeDocuments(
+    request.items.map((item) => item.documentType.name),
+  );
+
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
     select: { id: true },
@@ -172,7 +175,7 @@ export async function createAppointment(
         data: {
           studentProfileId: profile.id,
           title: "Appointment Confirmed",
-          message: `Your appointment for ${request.documentType.name} on ${dateLabel} (${
+          message: `Your appointment for ${documentSummary} on ${dateLabel} (${
             timeSlot === "AM"
               ? "AM Session (8:00 - 12:00)"
               : "PM Session (1:00 - 5:00)"
@@ -189,15 +192,16 @@ export async function createAppointment(
     await sendStudentNotificationEmail({
       to: session.user.email,
       studentName: session.user.name ?? "Student",
-      subject: `Your pickup is booked — ${request.documentType.name}`,
+      subject: `Your pickup is booked — ${documentSummary}`,
       title: "Pickup booked",
       message: existing
-        ? `Your ${request.documentType.name} pickup has been rescheduled to ${dateLabel}.`
-        : `Your ${request.documentType.name} will be ready for pickup on ${dateLabel}.`,
+        ? `Your ${documentSummary} pickup has been rescheduled to ${dateLabel}.`
+        : `Your ${documentSummary} will be ready for pickup on ${dateLabel}.`,
       tone: "success",
       badgeText: "Scheduled",
       details: [
-        { label: "Document", value: request.documentType.name },
+        { label: "Reference", value: request.referenceNumber },
+        { label: "Documents", value: documentSummary },
         {
           label: "Session",
           value:
@@ -237,17 +241,15 @@ export async function cancelAppointment(appointmentId: string) {
     include: {
       documentRequest: {
         select: {
-          documentType: {
-            select: {
-              name: true,
-            },
-          },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
         },
       },
     },
   });
 
-  if (!appointment) throw new Error("Appointment not found or cannot be cancelled");
+  if (!appointment)
+    throw new Error("Appointment not found or cannot be cancelled");
 
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
@@ -256,6 +258,10 @@ export async function cancelAppointment(appointmentId: string) {
 
   if (!profile) throw new Error("Student profile not found");
 
+  const documentSummary = summarizeDocuments(
+    appointment.documentRequest.items.map((item) => item.documentType.name),
+  );
+
   const [updatedAppointment] = await prisma.$transaction([
     prisma.appointment.update({
       where: { id: appointmentId },
@@ -263,11 +269,8 @@ export async function cancelAppointment(appointmentId: string) {
       include: {
         documentRequest: {
           select: {
-            documentType: {
-              select: {
-                name: true,
-              },
-            },
+            referenceNumber: true,
+            items: { select: { documentType: { select: { name: true } } } },
           },
         },
       },
@@ -280,7 +283,7 @@ export async function cancelAppointment(appointmentId: string) {
       data: {
         studentProfileId: profile.id,
         title: "Appointment Cancelled",
-        message: `Your appointment for ${appointment.documentRequest.documentType.name} on ${appointment.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} has been cancelled.`,
+        message: `Your appointment for ${documentSummary} on ${appointment.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} has been cancelled.`,
         type: "APPOINTMENT_CANCELLED",
         relatedEntityType: "appointment",
         relatedEntityId: appointment.id,
@@ -294,7 +297,7 @@ export async function cancelAppointment(appointmentId: string) {
 export async function rescheduleAppointment(
   appointmentId: string,
   date: string,
-  timeSlot: string
+  timeSlot: string,
 ) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) throw new Error("Not authenticated");
@@ -311,13 +314,15 @@ export async function rescheduleAppointment(
       documentRequest: {
         select: {
           id: true,
-          documentType: { select: { name: true } },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
         },
       },
     },
   });
 
-  if (!appointment) throw new Error("Appointment not found or cannot be rescheduled");
+  if (!appointment)
+    throw new Error("Appointment not found or cannot be rescheduled");
 
   if (!["AM", "PM"].includes(timeSlot)) {
     throw new Error("Time slot must be AM or PM");
@@ -359,6 +364,10 @@ export async function rescheduleAppointment(
       ? "AM Session (8:00 - 12:00)"
       : "PM Session (1:00 - 5:00)";
 
+  const documentSummary = summarizeDocuments(
+    appointment.documentRequest.items.map((item) => item.documentType.name),
+  );
+
   const [updated] = await prisma.$transaction([
     prisma.appointment.update({
       where: { id: appointmentId },
@@ -366,7 +375,8 @@ export async function rescheduleAppointment(
       include: {
         documentRequest: {
           select: {
-            documentType: { select: { name: true } },
+            referenceNumber: true,
+            items: { select: { documentType: { select: { name: true } } } },
           },
         },
       },
@@ -375,7 +385,7 @@ export async function rescheduleAppointment(
       data: {
         studentProfileId: profile.id,
         title: "Appointment Rescheduled",
-        message: `Your appointment for ${appointment.documentRequest.documentType.name} has been rescheduled to ${formattedDate} (${timeSlotLabel}).`,
+        message: `Your appointment for ${documentSummary} has been rescheduled to ${formattedDate} (${timeSlotLabel}).`,
         type: "APPOINTMENT_RESCHEDULED",
         relatedEntityType: "appointment",
         relatedEntityId: appointment.id,
