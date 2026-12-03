@@ -2,7 +2,6 @@ import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import {
-  canBookAppointment,
   isPaymentStepComplete,
   isTerminalRequest,
 } from "@/lib/appointment-rules";
@@ -19,9 +18,11 @@ export async function getRequestFlow(
     include: {
       items: {
         select: {
+          documentTypeId: true,
           unitPrice: true,
           documentType: { select: { name: true } },
         },
+        orderBy: { documentType: { name: "asc" } },
       },
       payment: true,
     },
@@ -45,12 +46,6 @@ export async function getRequestFlow(
     requestStatus: request.status,
     paymentStatus,
   });
-  const appointmentBookable = canBookAppointment({
-    requestStatus: request.status,
-    paymentStatus,
-    paymentChannel,
-    existingAppointmentStatus: appointment?.status ?? null,
-  });
   const appointmentDone = appointment?.status === "Scheduled";
 
   const steps = {
@@ -63,11 +58,10 @@ export async function getRequestFlow(
     ? "details"
     : !paymentDone
       ? "payment"
-      : !appointmentDone && appointmentBookable
-        ? "appointment"
-        : "appointment";
+      : "appointment";
 
   const documents = request.items.map((item) => ({
+    documentTypeId: item.documentTypeId,
     name: item.documentType.name,
     unitPrice: item.unitPrice,
   }));

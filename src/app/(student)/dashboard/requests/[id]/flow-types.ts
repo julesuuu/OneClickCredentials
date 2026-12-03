@@ -18,6 +18,7 @@ export interface FlowAppointment {
 }
 
 export interface FlowDocument {
+  documentTypeId: string;
   name: string;
   unitPrice: number;
 }

@@ -9,7 +9,7 @@ export function DetailsStep({
   onContinue,
 }: {
   flow: RequestFlowData;
-  onContinue: () => void;
+  onContinue?: () => void;
 }) {
   const { request } = flow;
 
@@ -21,7 +21,10 @@ export function DetailsStep({
       <CardContent className="space-y-4">
         <div className="space-y-2 rounded-lg border p-4 text-sm">
           {request.documents.map((document) => (
-            <div key={document.name} className="flex justify-between gap-4">
+            <div
+              key={document.documentTypeId}
+              className="flex justify-between gap-4"
+            >
               <span>{document.name}</span>
               <span>₱{document.unitPrice.toLocaleString()}</span>
             </div>
@@ -38,7 +41,9 @@ export function DetailsStep({
           <dt className="text-muted-foreground">Requested</dt>
           <dd>{request.createdAt}</dd>
         </dl>
-        <Button onClick={onContinue}>Continue to payment</Button>
+        {onContinue && (
+          <Button onClick={onContinue}>Continue to payment</Button>
+        )}
       </CardContent>
     </Card>
   );

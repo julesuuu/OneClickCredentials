@@ -12,15 +12,15 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
 import { getAvailableAppointmentDates } from "../flow-actions";
-import type { RequestFlowData } from "./flow-types";
+import type { FlowAppointment, RequestFlowData } from "./flow-types";
 
 export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   const [openDates, setOpenDates] = useState<string[]>([]);
   const [datesLoaded, setDatesLoaded] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
   const [slot, setSlot] = useState("AM");
-  const [booked, setBooked] = useState(
-    flow.appointment?.status === "Scheduled",
+  const [booked, setBooked] = useState<FlowAppointment | null>(
+    flow.appointment?.status === "Scheduled" ? flow.appointment : null,
   );
   const [isPending, startTransition] = useTransition();
 
@@ -46,7 +46,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   const terminal =
     appointment && ["Completed", "No-show"].includes(appointment.status);
 
-  if (booked || appointment?.status === "Scheduled") {
+  if (booked) {
     return (
       <Card>
         <CardHeader>
@@ -57,12 +57,9 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
             {flow.request.referenceNumber}
           </p>
           <p>
-            {format(
-              new Date(`${appointment!.date}T00:00:00`),
-              "EEEE, MMMM d, yyyy",
-            )}
+            {format(new Date(`${booked.date}T00:00:00`), "EEEE, MMMM d, yyyy")}
             {" · "}
-            {appointment!.timeSlot === "AM"
+            {booked.timeSlot === "AM"
               ? "AM Session (8:00 - 12:00)"
               : "PM Session (1:00 - 5:00)"}
           </p>
@@ -121,12 +118,17 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
     if (!date) return;
     startTransition(async () => {
       try {
-        await createAppointment(
+        const created = await createAppointment(
           flow.request.id,
           format(date, "yyyy-MM-dd"),
           slot,
         );
-        setBooked(true);
+        setBooked({
+          id: created.id,
+          date: format(date, "yyyy-MM-dd"),
+          timeSlot: slot,
+          status: created.status,
+        });
         toast.success("Appointment booked");
       } catch (error) {
         toast.error(

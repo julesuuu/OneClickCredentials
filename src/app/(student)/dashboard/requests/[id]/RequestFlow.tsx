@@ -59,7 +59,12 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
       </Card>
 
       {activeStep === "details" && (
-        <DetailsStep flow={flow} onContinue={() => setActiveStep("payment")} />
+        <DetailsStep
+          flow={flow}
+          onContinue={
+            flow.isTerminal ? undefined : () => setActiveStep("payment")
+          }
+        />
       )}
       {activeStep === "payment" && (
         <PaymentStep
