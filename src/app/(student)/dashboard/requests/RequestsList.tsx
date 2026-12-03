@@ -166,7 +166,10 @@ export function RequestsList({ requests }: RequestsListProps) {
                         )}
                       </TableCell>
                       <TableCell>
-                        {request.appointment ? (
+                        {request.appointment &&
+                        ["Scheduled", "Completed"].includes(
+                          request.appointment.status,
+                        ) ? (
                           <div className="text-sm">
                             <div>
                               {format(
@@ -178,7 +181,8 @@ export function RequestsList({ requests }: RequestsListProps) {
                               {request.appointment.timeSlot}
                             </div>
                           </div>
-                        ) : ["Rejected", "Cancelled", "Completed"].includes(
+                        ) : request.appointment?.status === "No-show" ||
+                          ["Rejected", "Cancelled", "Completed"].includes(
                             request.status,
                           ) ||
                           ["Refunded", "Cancelled"].includes(

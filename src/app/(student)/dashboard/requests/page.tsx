@@ -23,9 +23,14 @@ export default async function RequestsPage() {
     include: {
       items: {
         select: { documentType: { select: { name: true } } },
+        orderBy: { documentType: { name: "asc" } },
       },
-      payment: true,
-      appointment: true,
+      payment: {
+        select: { id: true, status: true, method: true, channel: true },
+      },
+      appointment: {
+        select: { id: true, date: true, timeSlot: true, status: true },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
