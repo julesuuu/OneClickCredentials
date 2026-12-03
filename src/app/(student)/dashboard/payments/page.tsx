@@ -1,3 +1,4 @@
+import { summarizeDocuments } from "@/lib/request-documents";
 import { getMyPayments } from "./actions";
 import { PaymentsList } from "./PaymentsList";
 
@@ -31,12 +32,14 @@ export default async function PaymentsPage({
           paidAt: payment.paidAt,
           documentRequest: {
             id: payment.documentRequest.id,
-            quantity: payment.documentRequest.quantity,
+            referenceNumber: payment.documentRequest.referenceNumber,
+            documentSummary: summarizeDocuments(
+              payment.documentRequest.items.map(
+                (item) => item.documentType.name,
+              ),
+            ),
             totalPrice: payment.documentRequest.totalPrice,
             status: payment.documentRequest.status,
-            documentType: {
-              name: payment.documentRequest.documentType.name,
-            },
           },
           uploads: payment.uploads,
         }))}

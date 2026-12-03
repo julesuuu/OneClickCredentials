@@ -6,12 +6,7 @@ import { format } from "date-fns";
 import { CreditCard } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -33,10 +28,10 @@ export interface PaymentListItem {
   paidAt: Date | null;
   documentRequest: {
     id: string;
-    quantity: number;
+    referenceNumber: string;
+    documentSummary: string;
     totalPrice: number;
     status: string;
-    documentType: { name: string };
   };
   uploads: Array<{
     id: string;
@@ -120,12 +115,8 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
             <CardTitle className="text-base">Paid</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="text-2xl font-bold">
-              ₱{collected.toLocaleString()}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Confirmed payments
-            </p>
+            <p className="text-2xl font-bold">₱{collected.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">Confirmed payments</p>
           </CardContent>
         </Card>
       </div>
@@ -185,12 +176,10 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
                     <TableRow key={payment.id}>
                       <TableCell>
                         <div className="font-medium">
-                          {payment.documentRequest.documentType.name}
+                          {payment.documentRequest.documentSummary}
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {payment.documentRequest.quantity > 1
-                            ? `Quantity: ${payment.documentRequest.quantity}`
-                            : "Single copy"}
+                        <div className="font-mono text-xs text-muted-foreground">
+                          {payment.documentRequest.referenceNumber}
                         </div>
                         {payment.failureReason && (
                           <div className="text-xs text-destructive">
@@ -198,15 +187,11 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>
-                        ₱{payment.amount.toLocaleString()}
-                      </TableCell>
+                      <TableCell>₱{payment.amount.toLocaleString()}</TableCell>
                       <TableCell>{payment.method}</TableCell>
                       <TableCell>
                         <Badge
-                          variant={
-                            statusVariant[payment.status] ?? "secondary"
-                          }
+                          variant={statusVariant[payment.status] ?? "secondary"}
                         >
                           {payment.status}
                         </Badge>

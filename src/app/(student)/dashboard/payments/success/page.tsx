@@ -1,23 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/xendit";
 import { validatePaymentAmount } from "@/lib/payment-rules";
 import { buildExternalEventId } from "@/lib/payment-events";
+import { summarizeDocuments } from "@/lib/request-documents";
 import {
   confirmPaymentFailed,
   confirmPaymentPaid,
@@ -54,7 +45,7 @@ export default async function PaymentSuccessPage({
     include: {
       documentRequest: {
         include: {
-          documentType: { select: { name: true } },
+          items: { select: { documentType: { select: { name: true } } } },
         },
       },
     },
@@ -195,7 +186,10 @@ export default async function PaymentSuccessPage({
     }
   }
 
-  const documentName = payment.documentRequest.documentType.name;
+  const documentName = summarizeDocuments(
+    payment.documentRequest.items.map((item) => item.documentType.name),
+  );
+  const referenceNumber = payment.documentRequest.referenceNumber;
   const amount = payment.amount;
 
   return (
@@ -227,9 +221,14 @@ export default async function PaymentSuccessPage({
         </CardHeader>
         <CardContent className="space-y-4 text-center">
           {viewState === "paid" && (
-            <p className="text-muted-foreground">
-              ₱{amount.toLocaleString()} for {documentName} has been received.
-            </p>
+            <>
+              <p className="text-muted-foreground">
+                ₱{amount.toLocaleString()} for {documentName} has been received.
+              </p>
+              <p className="font-mono text-sm text-muted-foreground">
+                {referenceNumber}
+              </p>
+            </>
           )}
 
           {viewState === "confirming" && (
@@ -280,7 +279,9 @@ export default async function PaymentSuccessPage({
             {viewState === "paid" ? (
               <>
                 <Button asChild>
-                  <Link href={`/dashboard/requests/${payment.documentRequest.id}`}>
+                  <Link
+                    href={`/dashboard/requests/${payment.documentRequest.id}`}
+                  >
                     Continue to appointment
                   </Link>
                 </Button>
