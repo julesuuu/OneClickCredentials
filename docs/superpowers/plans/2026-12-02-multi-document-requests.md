@@ -589,7 +589,7 @@ describe("createDocumentRequest", () => {
     });
   });
 
-  it("surfaces a retryable error when a reference number collides", async () => {
+  it("surfaces a reference allocation error when the counter drifts", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
     const duplicate = Object.assign(new Error("duplicate"), {
       code: "P2002",
@@ -754,7 +754,9 @@ export async function createDocumentRequest(formData: FormData) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      if (submitToken) {
+      const target = p2002Target(error);
+
+      if (submitToken && target.includes("submitToken")) {
         const existing = await prisma.documentRequest.findUnique({
           where: { submitToken },
           select: { id: true, userId: true },
@@ -765,11 +767,21 @@ export async function createDocumentRequest(formData: FormData) {
         }
       }
 
-      // A collision on referenceNumber means the counter drifted. Do not
-      // leak a Prisma error to the student.
-      throw new Error(
-        "Could not allocate a request reference. Please try again.",
-      );
+      // A collision on referenceNumber means the counter drifted. The counter
+      // increment rolls back with the transaction, so retrying immediately
+      // would reuse the same number; say so instead of promising a retry.
+      if (target.includes("referenceNumber")) {
+        console.error(
+          "Request reference collision; the reference counter may be out of sync.",
+          error,
+        );
+        throw new Error(
+          "Could not allocate a request reference. Please contact the registrar.",
+        );
+      }
+
+      // Some other unique index broke; do not disguise it as a reference error.
+      throw error;
     }
 
     throw error;
@@ -3368,3 +3380,14 @@ git push origin feat/request-flow
 ```
 
 Expected: all commits pushed. Open the PR in the browser if `gh` is unavailable.
+
+---
+
+## Execution Notes
+
+Adjustments made while executing the plan, folded into the landed code:
+
+- **Task 3:** added a server-side `MAX_DOCUMENTS = 10` cap with a matching client guard; `P2002` handling now inspects `error.meta.target` so only `submitToken` replays and `referenceNumber` drift are interpreted (other unique violations are rethrown); the drift message is `Could not allocate a request reference. Please contact the registrar.` because the counter increment rolls back with the transaction, so an immediate retry would reuse the same number.
+- **Task 4:** `FlowDocument` carries `documentTypeId` so the details list keys on identity rather than a non-unique name; items are ordered by document name for stable presentation; the booked-appointment view keeps the created appointment in state (previously it dereferenced a still-null `flow.appointment` after the first booking); a terminal request no longer offers "Continue to payment"; shipped requirement — Ready must not gate booking.
+- **Task 5:** the Next Step column is status-driven: `Scheduled`/`Completed` appointments show the date, `Cancelled` appointments offer Continue (the stepper allows rebooking and reuses the row), `No-show` and terminal requests show "No action needed". The query selects only the payment/appointment fields the table renders.
+- **Task 8:** the Ready email/notification links to the stepper so the student can book after pickup is ready.

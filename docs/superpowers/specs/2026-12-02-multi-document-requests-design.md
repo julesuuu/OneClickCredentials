@@ -275,7 +275,9 @@ export function formatRequestReference(year: number, sequence: number): string;
 | Unknown or inactive document | `One or more selected documents are no longer available` |
 | Duplicate ids in payload | Deduped server-side; unique index is the backstop |
 | Replayed `submitToken` | Return the existing request id (unchanged) |
-| Reference counter drift (`P2002` on `referenceNumber`) | `Could not allocate a request reference. Please try again.` No Prisma internals leak; the counter is not auto-repaired |
+| More than 10 distinct documents | Server error `You can request up to 10 documents at once`; the form refuses an 11th selection |
+| Reference counter drift (`P2002` on `referenceNumber`) | `Could not allocate a request reference. Please contact the registrar.` logged with `console.error`; no Prisma internals leak and no false promise that a retry will work (the counter increment rolls back with the transaction, so the counter must be repaired manually) |
+| Unexpected `P2002` (item, payment, id) | Rethrown unchanged; only `submitToken` and `referenceNumber` targets are interpreted |
 | Payment amount over channel cap | Existing `startOnlinePayment` error; no new UI |
 
 ## Migration and Database Reset
