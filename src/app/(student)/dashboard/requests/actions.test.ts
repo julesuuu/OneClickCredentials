@@ -75,7 +75,7 @@ function makeTransaction() {
   };
 }
 
-function makeDuplicateError(meta: { target: string[] }): Error {
+function makeDuplicateError(meta?: { target?: string | string[] }): Error {
   const error = Object.assign(new Error("duplicate"), {
     code: "P2002",
     name: "PrismaClientKnownRequestError",
@@ -282,8 +282,42 @@ describe("createDocumentRequest", () => {
         expect.stringContaining("reference collision"),
         expect.objectContaining({ code: "P2002" }),
       );
+      expect(findUniqueMock).not.toHaveBeenCalled();
     } finally {
       consoleErrorSpy.mockRestore();
     }
+  });
+
+  it("handles a string-shaped target for the reference collision", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    findManyMock.mockResolvedValue([documents[0]]);
+    transactionMock.mockRejectedValue(
+      makeDuplicateError({ target: "documentRequest_referenceNumber_key" }),
+    );
+
+    try {
+      await expect(
+        createDocumentRequest(makeFormData(["doc_1"])),
+      ).rejects.toThrow(
+        "Could not allocate a request reference. Please contact the registrar.",
+      );
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
+  });
+
+  it("rethrows an unrecognized unique violation unchanged", async () => {
+    findManyMock.mockResolvedValue([documents[0]]);
+    const collision = makeDuplicateError({
+      target: ["documentRequestItem_documentRequestId_documentTypeId_key"],
+    });
+    transactionMock.mockRejectedValue(collision);
+
+    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toBe(
+      collision,
+    );
+    expect(findUniqueMock).not.toHaveBeenCalled();
   });
 });
