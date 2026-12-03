@@ -17,16 +17,20 @@ export interface FlowAppointment {
   status: string;
 }
 
+export interface FlowDocument {
+  name: string;
+  unitPrice: number;
+}
+
 export interface RequestFlowData {
   request: {
     id: string;
-    quantity: number;
+    referenceNumber: string;
+    documents: FlowDocument[];
+    documentSummary: string;
     totalPrice: number;
-    notes: string | null;
     status: string;
     createdAt: string;
-    documentTypeName: string;
-    unitPrice: number;
   };
   payment: FlowPayment | null;
   appointment: FlowAppointment | null;

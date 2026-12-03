@@ -19,19 +19,22 @@ export function DetailsStep({
         <CardTitle>Request details</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className="space-y-2 rounded-lg border p-4 text-sm">
+          {request.documents.map((document) => (
+            <div key={document.name} className="flex justify-between gap-4">
+              <span>{document.name}</span>
+              <span>₱{document.unitPrice.toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+
         <dl className="grid grid-cols-2 gap-3 text-sm">
-          <dt className="text-muted-foreground">Document</dt>
-          <dd>{request.documentTypeName}</dd>
-          <dt className="text-muted-foreground">Quantity</dt>
-          <dd>{request.quantity}</dd>
-          <dt className="text-muted-foreground">Unit price</dt>
-          <dd>₱{request.unitPrice.toLocaleString()}</dd>
+          <dt className="text-muted-foreground">Reference</dt>
+          <dd className="font-mono">{request.referenceNumber}</dd>
           <dt className="text-muted-foreground">Total</dt>
           <dd className="font-semibold">
             ₱{request.totalPrice.toLocaleString()}
           </dd>
-          <dt className="text-muted-foreground">Notes</dt>
-          <dd>{request.notes ?? "—"}</dd>
           <dt className="text-muted-foreground">Requested</dt>
           <dd>{request.createdAt}</dd>
         </dl>

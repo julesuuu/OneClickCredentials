@@ -31,8 +31,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
             <div>
               <CardTitle>Complete your order</CardTitle>
               <p className="text-sm text-muted-foreground">
-                {flow.request.documentTypeName} · Request{" "}
-                {flow.request.id.slice(0, 8)}
+                {flow.request.documentSummary} · {flow.request.referenceNumber}
               </p>
             </div>
             <div className="text-right">

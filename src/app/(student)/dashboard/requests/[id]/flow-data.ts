@@ -6,6 +6,7 @@ import {
   isPaymentStepComplete,
   isTerminalRequest,
 } from "@/lib/appointment-rules";
+import { summarizeDocuments } from "@/lib/request-documents";
 import type { FlowStep, RequestFlowData } from "./flow-types";
 
 export async function getRequestFlow(
@@ -16,7 +17,12 @@ export async function getRequestFlow(
   const request = await prisma.documentRequest.findFirst({
     where: { id: requestId, userId: session.user.id },
     include: {
-      documentType: { select: { name: true, price: true } },
+      items: {
+        select: {
+          unitPrice: true,
+          documentType: { select: { name: true } },
+        },
+      },
       payment: true,
     },
   });
@@ -61,16 +67,22 @@ export async function getRequestFlow(
         ? "appointment"
         : "appointment";
 
+  const documents = request.items.map((item) => ({
+    name: item.documentType.name,
+    unitPrice: item.unitPrice,
+  }));
+
   return {
     request: {
       id: request.id,
-      quantity: request.quantity,
+      referenceNumber: request.referenceNumber,
+      documents,
+      documentSummary: summarizeDocuments(
+        documents.map((document) => document.name),
+      ),
       totalPrice: request.totalPrice,
-      notes: request.notes,
       status: request.status,
       createdAt: format(request.createdAt, "yyyy-MM-dd"),
-      documentTypeName: request.documentType.name,
-      unitPrice: request.documentType.price,
     },
     payment: request.payment
       ? {

@@ -19,7 +19,9 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   const [datesLoaded, setDatesLoaded] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
   const [slot, setSlot] = useState("AM");
-  const [booked, setBooked] = useState(flow.appointment?.status === "Scheduled");
+  const [booked, setBooked] = useState(
+    flow.appointment?.status === "Scheduled",
+  );
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -51,6 +53,9 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           <CardTitle>Appointment booked</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <p className="font-mono text-sm text-muted-foreground">
+            {flow.request.referenceNumber}
+          </p>
           <p>
             {format(
               new Date(`${appointment!.date}T00:00:00`),
@@ -157,7 +162,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
 
         {date && (
           <p className="text-sm text-muted-foreground">
-            {flow.request.documentTypeName} ·{" "}
+            {flow.request.documentSummary} ·{" "}
             {format(date, "EEEE, MMMM d, yyyy")} · {slot}
           </p>
         )}
