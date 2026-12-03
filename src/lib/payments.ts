@@ -11,6 +11,7 @@ import {
   type PaymentEventSource,
 } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 interface ConfirmPaidInput {
   providerPaymentId?: string | null;
@@ -42,7 +43,8 @@ const paymentContextSelect = {
   channel: true,
   documentRequest: {
     select: {
-      documentType: { select: { name: true } },
+      referenceNumber: true,
+      items: { select: { documentType: { select: { name: true } } } },
       user: {
         select: {
           email: true,
@@ -94,7 +96,9 @@ export async function confirmPaymentPaid(
 
     const studentProfileId =
       payment.documentRequest.user.studentProfile?.id ?? null;
-    const documentName = payment.documentRequest.documentType.name;
+    const documentName = summarizeDocuments(
+      payment.documentRequest.items.map((item) => item.documentType.name),
+    );
 
     if (studentProfileId) {
       await tx.notification.create({
@@ -193,7 +197,9 @@ export async function confirmPaymentFailed(
 
     const studentProfileId =
       payment.documentRequest.user.studentProfile?.id ?? null;
-    const documentName = payment.documentRequest.documentType.name;
+    const documentName = summarizeDocuments(
+      payment.documentRequest.items.map((item) => item.documentType.name),
+    );
 
     if (studentProfileId) {
       await tx.notification.create({
@@ -272,9 +278,7 @@ export async function recordAmountMismatch(
 
     if (
       !payment ||
-      !(PAYABLE_PAYMENT_STATUSES as readonly string[]).includes(
-        payment.status,
-      )
+      !(PAYABLE_PAYMENT_STATUSES as readonly string[]).includes(payment.status)
     ) {
       return false;
     }
