@@ -26,6 +26,8 @@ interface NewRequestFormProps {
   documentTypes: DocumentType[];
 }
 
+const MAX_DOCUMENTS = 10;
+
 export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
   const router = useRouter();
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
@@ -33,12 +35,16 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
   const submittingRef = React.useRef(false);
   const submitTokenRef = React.useRef<string | null>(null);
 
-  const selectedDocs = documentTypes.filter((doc) =>
-    selectedIds.includes(doc.id),
-  );
+  const selectedDocs = selectedIds
+    .map((id) => documentTypes.find((doc) => doc.id === id))
+    .filter((doc): doc is DocumentType => Boolean(doc));
   const total = selectedDocs.reduce((sum, doc) => sum + doc.price, 0);
 
   const toggle = (id: string) => {
+    if (!selectedIds.includes(id) && selectedIds.length >= MAX_DOCUMENTS) {
+      toast.error(`You can select up to ${MAX_DOCUMENTS} documents`);
+      return;
+    }
     setSelectedIds((current) =>
       current.includes(id)
         ? current.filter((value) => value !== id)

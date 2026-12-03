@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { recordPaymentEvent } from "@/lib/payment-events";
+import { Prisma } from "@/generated/prisma/client";
 import { createDocumentRequest } from "./actions";
 
 vi.mock("@/lib/prisma", () => ({
@@ -40,6 +42,9 @@ const transactionMock = prisma.$transaction as unknown as ReturnType<
 const emailMock = sendStudentNotificationEmail as unknown as ReturnType<
   typeof vi.fn
 >;
+const recordPaymentEventMock = recordPaymentEvent as unknown as ReturnType<
+  typeof vi.fn
+>;
 
 const documents = [
   { id: "doc_1", name: "Transcript of Records", price: 200 },
@@ -54,12 +59,13 @@ function makeFormData(ids: string[], token: string | null = "token_1") {
 }
 
 function makeTransaction() {
+  const year = new Date().getFullYear();
   return {
     $queryRaw: vi.fn().mockResolvedValue([{ lastNumber: 7 }]),
     documentRequest: {
       create: vi.fn().mockResolvedValue({
         id: "req_1",
-        referenceNumber: "OCC-2026-0007",
+        referenceNumber: `OCC-${year}-0007`,
       }),
     },
     payment: {
@@ -67,6 +73,16 @@ function makeTransaction() {
       update: vi.fn(),
     },
   };
+}
+
+function makeDuplicateError(meta: { target: string[] }): Error {
+  const error = Object.assign(new Error("duplicate"), {
+    code: "P2002",
+    name: "PrismaClientKnownRequestError",
+    meta,
+  });
+  Object.setPrototypeOf(error, Prisma.PrismaClientKnownRequestError.prototype);
+  return error;
 }
 
 beforeEach(() => {
@@ -116,10 +132,24 @@ describe("createDocumentRequest", () => {
     expect(tx.payment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         documentRequestId: "req_1",
+        method: "Cash",
         amount: 300,
         status: "Pending",
       }),
     });
+    expect(tx.payment.update).toHaveBeenCalledWith({
+      where: { id: "pay_1" },
+      data: { referenceNumber: "pay_1" },
+    });
+    expect(recordPaymentEventMock).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        paymentId: "pay_1",
+        type: "CREATED",
+        toStatus: "Pending",
+        amount: 300,
+      }),
+    );
     expect(emailMock).toHaveBeenCalledWith(
       expect.objectContaining({
         subject:
@@ -166,6 +196,16 @@ describe("createDocumentRequest", () => {
     expect(findManyMock).not.toHaveBeenCalled();
   });
 
+  it("rejects more than ten documents without querying document types", async () => {
+    const elevenIds = Array.from({ length: 11 }, (_, index) => `doc_${index}`);
+
+    await expect(
+      createDocumentRequest(makeFormData(elevenIds)),
+    ).rejects.toThrow("You can request up to 10 documents at once");
+    expect(findManyMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
   it("rejects a document that is missing or inactive", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
 
@@ -175,19 +215,31 @@ describe("createDocumentRequest", () => {
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
+  it("rejects an unauthenticated request", async () => {
+    sessionMock.mockResolvedValue(null);
+
+    await expect(
+      createDocumentRequest(makeFormData(["doc_1"])),
+    ).rejects.toThrow("Unauthorized");
+    expect(findManyMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it("propagates a non-P2002 transaction error unchanged", async () => {
+    findManyMock.mockResolvedValue([documents[0]]);
+    const boom = new Error("boom");
+    transactionMock.mockRejectedValue(boom);
+
+    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toBe(
+      boom,
+    );
+  });
+
   it("returns the first request when a submit token is replayed", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
-    const duplicate = Object.assign(new Error("duplicate"), {
-      code: "P2002",
-      name: "PrismaClientKnownRequestError",
-      meta: { target: ["submitToken"] },
-    });
-    const { Prisma } = await import("@/generated/prisma/client");
-    Object.setPrototypeOf(
-      duplicate,
-      Prisma.PrismaClientKnownRequestError.prototype,
+    transactionMock.mockRejectedValue(
+      makeDuplicateError({ target: ["submitToken"] }),
     );
-    transactionMock.mockRejectedValue(duplicate);
     findUniqueMock.mockResolvedValue({ id: "req_existing", userId: "user_1" });
 
     const result = await createDocumentRequest(makeFormData(["doc_1"]));
@@ -199,25 +251,39 @@ describe("createDocumentRequest", () => {
     });
   });
 
-  it("surfaces a retryable error when a reference number collides", async () => {
+  it("rethrows a submit token collision owned by another user", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
-    const duplicate = Object.assign(new Error("duplicate"), {
-      code: "P2002",
-      name: "PrismaClientKnownRequestError",
-      meta: { target: ["referenceNumber"] },
-    });
-    const { Prisma } = await import("@/generated/prisma/client");
-    Object.setPrototypeOf(
-      duplicate,
-      Prisma.PrismaClientKnownRequestError.prototype,
-    );
+    const duplicate = makeDuplicateError({ target: ["submitToken"] });
     transactionMock.mockRejectedValue(duplicate);
+    findUniqueMock.mockResolvedValue({ id: "req_other", userId: "user_2" });
+
+    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toBe(
+      duplicate,
+    );
+  });
+
+  it("reports a reference collision without promising a retry", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    findManyMock.mockResolvedValue([documents[0]]);
+    transactionMock.mockRejectedValue(
+      makeDuplicateError({ target: ["referenceNumber"] }),
+    );
     findUniqueMock.mockResolvedValue(null);
 
-    await expect(
-      createDocumentRequest(makeFormData(["doc_1"])),
-    ).rejects.toThrow(
-      "Could not allocate a request reference. Please try again.",
-    );
+    try {
+      await expect(
+        createDocumentRequest(makeFormData(["doc_1"])),
+      ).rejects.toThrow(
+        "Could not allocate a request reference. Please contact the registrar.",
+      );
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("reference collision"),
+        expect.objectContaining({ code: "P2002" }),
+      );
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

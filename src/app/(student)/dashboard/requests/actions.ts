@@ -9,6 +9,14 @@ import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
 import { headers } from "next/headers";
 
+const MAX_DOCUMENTS = 10;
+
+function p2002Target(error: Prisma.PrismaClientKnownRequestError): string {
+  const target = error.meta?.target;
+  if (Array.isArray(target)) return target.join(",");
+  return typeof target === "string" ? target : "";
+}
+
 export async function getDocumentTypes() {
   const types = await prisma.documentType.findMany({
     where: { isActive: true },
@@ -74,6 +82,10 @@ export async function createDocumentRequest(formData: FormData) {
 
   if (documentTypeIds.length === 0) {
     throw new Error("Select at least one document");
+  }
+
+  if (documentTypeIds.length > MAX_DOCUMENTS) {
+    throw new Error(`You can request up to ${MAX_DOCUMENTS} documents at once`);
   }
 
   const documentTypes = await prisma.documentType.findMany({
@@ -175,7 +187,9 @@ export async function createDocumentRequest(formData: FormData) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      if (submitToken) {
+      const target = p2002Target(error);
+
+      if (submitToken && target.includes("submitToken")) {
         const existing = await prisma.documentRequest.findUnique({
           where: { submitToken },
           select: { id: true, userId: true },
@@ -186,11 +200,17 @@ export async function createDocumentRequest(formData: FormData) {
         }
       }
 
-      // A collision on referenceNumber means the counter drifted. Do not
-      // leak a Prisma error to the student.
-      throw new Error(
-        "Could not allocate a request reference. Please try again.",
-      );
+      if (target.includes("referenceNumber")) {
+        console.error(
+          "Request reference collision; the reference counter may be out of sync.",
+          error,
+        );
+        throw new Error(
+          "Could not allocate a request reference. Please contact the registrar.",
+        );
+      }
+
+      throw error;
     }
 
     throw error;
