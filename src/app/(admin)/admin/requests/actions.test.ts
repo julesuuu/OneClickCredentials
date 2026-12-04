@@ -37,9 +37,9 @@ const sendDocumentRequestStatusEmailMock =
 const baseRequest = {
   id: "req_1",
   status: "Pending",
-  quantity: 2,
   payment: { id: "pay_1", status: "Pending" },
-  documentType: { name: "Transcript of Records" },
+  referenceNumber: "OCC-2026-0042",
+  items: [{ documentType: { name: "Transcript of Records" } }],
   user: {
     email: "student@example.com",
     name: "Juan Dela Cruz",
@@ -88,10 +88,35 @@ describe("updateRequestStatus", () => {
       to: "student@example.com",
       studentName: "Juan Dela Cruz",
       requestId: "req_1",
-      documentName: "Transcript of Records",
-      quantity: 2,
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
       status: "Ready",
     });
+  });
+
+  it("summarises multiple documents in the notification", async () => {
+    findUniqueMock.mockResolvedValue({
+      ...baseRequest,
+      items: [
+        { documentType: { name: "Transcript of Records" } },
+        { documentType: { name: "Good Moral Certificate" } },
+      ],
+    });
+    transactionMock.mockResolvedValue([{}, {}]);
+
+    await updateRequestStatus("req_1", "Ready");
+
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        message:
+          "Your Transcript of Records, Good Moral Certificate request is ready for pickup.",
+      }),
+    });
+    expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        documentNames: ["Transcript of Records", "Good Moral Certificate"],
+      }),
+    );
   });
 
   it("still succeeds when email delivery returns sent=false", async () => {
@@ -176,8 +201,8 @@ describe("rejectRequest", () => {
       to: "student@example.com",
       studentName: "Juan Dela Cruz",
       requestId: "req_1",
-      documentName: "Transcript of Records",
-      quantity: 2,
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
       status: "Rejected",
       declineReason: "Incomplete clearance",
     });

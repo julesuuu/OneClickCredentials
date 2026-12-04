@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export type AdminActivityType =
   | "request"
@@ -23,10 +24,9 @@ interface ActivityUser {
 
 export interface ActivityRequest {
   id: string;
-  quantity: number;
   status: string;
   updatedAt: Date;
-  documentType: { name: string };
+  items: { documentType: { name: string } }[];
   user: ActivityUser;
 }
 
@@ -36,7 +36,8 @@ export interface ActivityPayment {
   status: string;
   updatedAt: Date;
   documentRequest: {
-    documentType: { name: string };
+    referenceNumber: string;
+    items: { documentType: { name: string } }[];
     user: ActivityUser;
   };
 }
@@ -48,7 +49,8 @@ export interface ActivityAppointment {
   status: string;
   updatedAt: Date;
   documentRequest: {
-    documentType: { name: string };
+    referenceNumber: string;
+    items: { documentType: { name: string } }[];
     user: ActivityUser;
   };
 }
@@ -88,9 +90,9 @@ export function buildAdminActivity({
     ...requests.map((request) => ({
       id: `request-${request.id}`,
       type: "request" as const,
-      title: `${request.documentType.name}${
-        request.quantity > 1 ? ` ×${request.quantity}` : ""
-      }`,
+      title: summarizeDocuments(
+        request.items.map((item) => item.documentType.name),
+      ),
       description: `${displayStudentName(request.user)} requested`,
       status: request.status,
       timestamp: request.updatedAt,
@@ -102,7 +104,9 @@ export function buildAdminActivity({
       title: `₱${payment.amount.toLocaleString()}`,
       description: `${displayStudentName(
         payment.documentRequest.user,
-      )} • ${payment.documentRequest.documentType.name}`,
+      )} • ${summarizeDocuments(
+        payment.documentRequest.items.map((item) => item.documentType.name),
+      )}`,
       status: payment.status,
       timestamp: payment.updatedAt,
       href: "/admin/payments",
@@ -113,10 +117,11 @@ export function buildAdminActivity({
       title: `${appointment.timeSlot} session`,
       description: `${displayStudentName(
         appointment.documentRequest.user,
-      )} • ${appointment.documentRequest.documentType.name} • ${format(
-        appointment.date,
-        "MMM d",
-      )}`,
+      )} • ${summarizeDocuments(
+        appointment.documentRequest.items.map(
+          (item) => item.documentType.name,
+        ),
+      )} • ${format(appointment.date, "MMM d")}`,
       status: appointment.status,
       timestamp: appointment.updatedAt,
       href: "/admin/appointments",

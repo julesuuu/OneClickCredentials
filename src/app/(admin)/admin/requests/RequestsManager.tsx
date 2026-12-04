@@ -19,13 +19,13 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { getAllRequests, updateRequestStatus, rejectRequest } from "./actions";
 import { RequestDetailDialog } from "./RequestDetailDialog";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export interface RequestWithRelations {
   id: string;
-  quantity: number;
+  referenceNumber: string;
   totalPrice: number;
   status: string;
-  notes: string | null;
   declineReason: string | null;
   createdAt: Date;
   user: {
@@ -37,10 +37,12 @@ export interface RequestWithRelations {
       yearLevel: string;
     } | null;
   };
-  documentType: {
-    name: string;
-    price: number;
-  };
+  items: {
+    unitPrice: number;
+    documentType: {
+      name: string;
+    };
+  }[];
   payment: {
     method: string;
     status: string;
@@ -161,7 +163,12 @@ export default function RequestsManager() {
         const q = search.toLowerCase();
         const name = r.user.studentProfile?.fullName ?? "";
         const num = r.user.studentProfile?.studentNumber ?? "";
-        return name.toLowerCase().includes(q) || num.toLowerCase().includes(q);
+        const reference = r.referenceNumber;
+        return (
+          name.toLowerCase().includes(q) ||
+          num.toLowerCase().includes(q) ||
+          reference.toLowerCase().includes(q)
+        );
       });
 
   return (
@@ -174,7 +181,7 @@ export default function RequestsManager() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by student name or number..."
+            placeholder="Search by student name, number, or reference..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -198,9 +205,9 @@ export default function RequestsManager() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Reference</TableHead>
               <TableHead>Student</TableHead>
-              <TableHead>Document</TableHead>
-              <TableHead className="text-center">Qty</TableHead>
+              <TableHead>Documents</TableHead>
               <TableHead>Total</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Date</TableHead>
@@ -226,6 +233,9 @@ export default function RequestsManager() {
                     className="cursor-pointer"
                     onClick={() => setSelectedRequest(request)}
                   >
+                    <TableCell className="font-mono text-xs">
+                      {request.referenceNumber}
+                    </TableCell>
                     <TableCell>
                       <p className="font-medium">
                         {request.user.studentProfile?.fullName ?? "Unknown"}
@@ -234,9 +244,10 @@ export default function RequestsManager() {
                         {request.user.studentProfile?.studentNumber ?? "—"}
                       </p>
                     </TableCell>
-                    <TableCell>{request.documentType.name}</TableCell>
-                    <TableCell className="text-center">
-                      {request.quantity}
+                    <TableCell>
+                      {summarizeDocuments(
+                        request.items.map((item) => item.documentType.name),
+                      )}
                     </TableCell>
                     <TableCell>
                       ₱{request.totalPrice.toLocaleString()}

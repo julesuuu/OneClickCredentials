@@ -17,10 +17,9 @@ describe("buildAdminActivity", () => {
       requests: [
         {
           id: "req_1",
-          quantity: 2,
           status: "Pending",
           updatedAt: requestDate,
-          documentType: { name: "Transcript of Records" },
+          items: [{ documentType: { name: "Transcript of Records" } }],
           user: student,
         },
       ],
@@ -31,7 +30,8 @@ describe("buildAdminActivity", () => {
           status: "Paid",
           updatedAt: paymentDate,
           documentRequest: {
-            documentType: { name: "Transcript of Records" },
+            referenceNumber: "OCC-2026-0042",
+            items: [{ documentType: { name: "Transcript of Records" } }],
             user: student,
           },
         },
@@ -44,7 +44,8 @@ describe("buildAdminActivity", () => {
           status: "Scheduled",
           updatedAt: appointmentDate,
           documentRequest: {
-            documentType: { name: "Transcript of Records" },
+            referenceNumber: "OCC-2026-0042",
+            items: [{ documentType: { name: "Transcript of Records" } }],
             user: student,
           },
         },
@@ -69,7 +70,7 @@ describe("buildAdminActivity", () => {
 
     expect(items.find((item) => item.type === "request")).toMatchObject({
       id: "request-req_1",
-      title: "Transcript of Records ×2",
+      title: "Transcript of Records",
       description: "Juan Dela Cruz requested",
       status: "Pending",
       href: "/admin/requests",
@@ -106,10 +107,9 @@ describe("buildAdminActivity", () => {
       requests: [
         {
           id: "req_1",
-          quantity: 1,
           status: "Ready",
           updatedAt: requestDate,
-          documentType: { name: "Certificate of Enrollment" },
+          items: [{ documentType: { name: "Certificate of Enrollment" } }],
           user: { name: "Alex Cruz", studentProfile: null },
         },
       ],
@@ -162,10 +162,9 @@ describe("buildAdminActivity", () => {
   it("keeps only the 10 newest items across all modules", () => {
     const requests = Array.from({ length: 6 }, (_, index) => ({
       id: `req_${index}`,
-      quantity: 1,
       status: "Pending",
       updatedAt: new Date(`2026-11-27T10:0${index}:00Z`),
-      documentType: { name: "Transcript of Records" },
+      items: [{ documentType: { name: "Transcript of Records" } }],
       user: student,
     }));
     const payments = Array.from({ length: 6 }, (_, index) => ({
@@ -174,7 +173,8 @@ describe("buildAdminActivity", () => {
       status: "Paid",
       updatedAt: new Date(`2026-11-27T11:0${index}:00Z`),
       documentRequest: {
-        documentType: { name: "Transcript of Records" },
+        referenceNumber: "OCC-2026-0042",
+        items: [{ documentType: { name: "Transcript of Records" } }],
         user: student,
       },
     }));

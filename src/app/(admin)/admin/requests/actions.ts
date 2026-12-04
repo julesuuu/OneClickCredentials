@@ -9,6 +9,7 @@ import {
 } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendDocumentRequestStatusEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export async function getAllRequests() {
   const requests = await prisma.documentRequest.findMany({
@@ -27,10 +28,10 @@ export async function getAllRequests() {
           },
         },
       },
-      documentType: {
+      items: {
         select: {
-          name: true,
-          price: true,
+          unitPrice: true,
+          documentType: { select: { name: true } },
         },
       },
       payment: {
@@ -70,7 +71,7 @@ export async function updateRequestStatus(
           studentProfile: { select: { id: true, fullName: true } },
         },
       },
-      documentType: { select: { name: true } },
+      items: { select: { documentType: { select: { name: true } } } },
     },
   });
 
@@ -87,18 +88,22 @@ export async function updateRequestStatus(
   const studentProfileId = request.user.studentProfile?.id;
   if (!studentProfileId) throw new Error("Student profile not found");
 
+  const documentSummary = summarizeDocuments(
+    request.items.map((item) => item.documentType.name),
+  );
+
   const notificationData: Record<string, { title: string; message: string }> = {
     Processing: {
       title: "Request Being Processed",
-      message: `Your request for ${request.documentType.name} is now being processed.`,
+      message: `Your request for ${documentSummary} is now being processed.`,
     },
     Ready: {
       title: "Ready for Pickup",
-      message: `Your ${request.documentType.name} request is ready for pickup.`,
+      message: `Your ${documentSummary} request is ready for pickup.`,
     },
     Completed: {
       title: "Request Completed",
-      message: `Your ${request.documentType.name} request has been marked as completed.`,
+      message: `Your ${documentSummary} request has been marked as completed.`,
     },
   };
 
@@ -129,8 +134,8 @@ export async function updateRequestStatus(
           request.user.name ??
           "Student",
         requestId,
-        documentName: request.documentType.name,
-        quantity: request.quantity,
+        documentNames: request.items.map((item) => item.documentType.name),
+        referenceNumber: request.referenceNumber,
         status,
       })
     : { sent: false };
@@ -156,7 +161,7 @@ export async function rejectRequest(requestId: string, reason: string) {
           studentProfile: { select: { id: true, fullName: true } },
         },
       },
-      documentType: { select: { name: true } },
+      items: { select: { documentType: { select: { name: true } } } },
     },
   });
 
@@ -168,6 +173,10 @@ export async function rejectRequest(requestId: string, reason: string) {
 
   const studentProfileId = request.user.studentProfile?.id;
   if (!studentProfileId) throw new Error("Student profile not found");
+
+  const documentSummary = summarizeDocuments(
+    request.items.map((item) => item.documentType.name),
+  );
 
   await prisma.$transaction(async (tx) => {
     await tx.documentRequest.update({
@@ -221,7 +230,7 @@ export async function rejectRequest(requestId: string, reason: string) {
       data: {
         studentProfileId,
         title: "Request Rejected",
-        message: `Your request for ${request.documentType.name} was rejected. Reason: ${trimmedReason}`,
+        message: `Your request for ${documentSummary} was rejected. Reason: ${trimmedReason}`,
         type: "REJECTED",
         relatedEntityType: "document_request",
         relatedEntityId: requestId,
@@ -248,7 +257,7 @@ export async function rejectRequest(requestId: string, reason: string) {
         data: {
           studentProfileId,
           title: "Appointment Cancelled",
-          message: `Your appointment for ${request.documentType.name} was cancelled because the request was rejected.`,
+          message: `Your appointment for ${documentSummary} was cancelled because the request was rejected.`,
           type: "APPOINTMENT_CANCELLED",
           relatedEntityType: "appointment",
           relatedEntityId: scheduled.id,
@@ -265,8 +274,8 @@ export async function rejectRequest(requestId: string, reason: string) {
           request.user.name ??
           "Student",
         requestId,
-        documentName: request.documentType.name,
-        quantity: request.quantity,
+        documentNames: request.items.map((item) => item.documentType.name),
+        referenceNumber: request.referenceNumber,
         status: "Rejected",
         declineReason: trimmedReason,
       })
