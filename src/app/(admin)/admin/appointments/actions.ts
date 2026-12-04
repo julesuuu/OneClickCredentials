@@ -11,6 +11,7 @@ import {
   startOfLocalDay,
 } from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export interface AppointmentWithRelations {
   id: string;
@@ -22,7 +23,8 @@ export interface AppointmentWithRelations {
   updatedAt: Date;
   documentRequest: {
     id: string;
-    documentType: { name: string };
+    referenceNumber: string;
+    items: { documentType: { name: string } }[];
     user: {
       email: string;
       studentProfile: {
@@ -44,7 +46,8 @@ export async function getAllAppointments(): Promise<AppointmentWithRelations[]> 
       documentRequest: {
         select: {
           id: true,
-          documentType: { select: { name: true } },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
           user: {
             select: {
               email: true,
@@ -92,7 +95,8 @@ export async function updateAppointmentStatus(
     include: {
       documentRequest: {
         select: {
-          documentType: { select: { name: true } },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
           user: {
             select: {
               email: true,
@@ -130,7 +134,10 @@ export async function updateAppointmentStatus(
     throw new Error("Student profile not found");
   }
 
-  const documentName = appointment.documentRequest.documentType.name;
+  const documentSummary = summarizeDocuments(
+    appointment.documentRequest.items.map((item) => item.documentType.name),
+  );
+  const documentName = documentSummary;
   const dateLabel = DATE_FORMAT.format(appointment.date);
 
   const notificationContent: Record<
@@ -212,7 +219,11 @@ export async function updateAppointmentStatus(
       tone: status === "Completed" ? "success" : "danger",
       badgeText: status,
       details: [
-        { label: "Document", value: documentName },
+        {
+          label: "Reference",
+          value: appointment.documentRequest.referenceNumber,
+        },
+        { label: "Documents", value: documentName },
         { label: "Date", value: dateLabel },
         { label: "Session", value: sessionLabel },
       ],

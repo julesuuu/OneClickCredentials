@@ -12,6 +12,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdminActivityFeed } from "./AdminActivityFeed";
 import { getAdminDashboardData } from "./actions";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 const requestStatuses = [
   "Pending",
@@ -29,9 +30,11 @@ export default async function AdminDashboardPage() {
   );
 
   const nextAppointmentLabel = data.nextAppointment
-    ? `Next: ${format(new Date(data.nextAppointment.date), "MMM d")} • ${
-        data.nextAppointment.documentRequest.documentType.name
-      }`
+    ? `Next: ${format(new Date(data.nextAppointment.date), "MMM d")} • ${summarizeDocuments(
+        data.nextAppointment.documentRequest.items.map(
+          (item) => item.documentType.name,
+        ),
+      )}`
     : "No upcoming appointments";
 
   return (

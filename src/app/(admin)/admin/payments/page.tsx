@@ -1,3 +1,4 @@
+import { summarizeDocuments } from "@/lib/request-documents";
 import { getAllPayments } from "./actions";
 import { PaymentsManager } from "./PaymentsManager";
 
@@ -18,12 +19,12 @@ export default async function AdminPaymentsPage() {
         paidAt: payment.paidAt,
         documentRequest: {
           id: payment.documentRequest.id,
-          quantity: payment.documentRequest.quantity,
+          referenceNumber: payment.documentRequest.referenceNumber,
+          documentSummary: summarizeDocuments(
+            payment.documentRequest.items.map((item) => item.documentType.name),
+          ),
           totalPrice: payment.documentRequest.totalPrice,
           status: payment.documentRequest.status,
-          documentType: {
-            name: payment.documentRequest.documentType.name,
-          },
           user: {
             email: payment.documentRequest.user.email,
             studentProfile: payment.documentRequest.user.studentProfile,

@@ -6,6 +6,7 @@ import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { confirmPaymentPaid } from "@/lib/payments";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export async function getAllPayments() {
   await requireAdmin();
@@ -13,8 +14,12 @@ export async function getAllPayments() {
   return prisma.payment.findMany({
     include: {
       documentRequest: {
-        include: {
-          documentType: { select: { name: true } },
+        select: {
+          id: true,
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
+          totalPrice: true,
+          status: true,
           user: {
             select: {
               email: true,
@@ -87,8 +92,9 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
     where: { id: paymentId },
     include: {
       documentRequest: {
-        include: {
-          documentType: { select: { name: true } },
+        select: {
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
           user: {
             select: {
               email: true,
@@ -105,6 +111,10 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
   if (!canRefund(payment.status)) {
     throw new Error("Only paid payments can be refunded.");
   }
+
+  const documentSummary = summarizeDocuments(
+    payment.documentRequest.items.map((item) => item.documentType.name),
+  );
 
   await prisma.$transaction(async (tx) => {
     const updated = await tx.payment.updateMany({
@@ -124,7 +134,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
         data: {
           studentProfileId,
           title: "Payment Refunded",
-          message: `Your payment of ₱${payment.amount.toLocaleString()} for ${payment.documentRequest.documentType.name} has been refunded.`,
+          message: `Your payment of ₱${payment.amount.toLocaleString()} for ${documentSummary} has been refunded.`,
           type: "PAYMENT_REFUNDED",
           relatedEntityType: "payment",
           relatedEntityId: paymentId,
@@ -169,7 +179,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
           data: {
             studentProfileId,
             title: "Appointment Cancelled",
-            message: `Your appointment for ${payment.documentRequest.documentType.name} was cancelled because the payment was refunded.`,
+            message: `Your appointment for ${documentSummary} was cancelled because the payment was refunded.`,
             type: "APPOINTMENT_CANCELLED",
             relatedEntityType: "appointment",
             relatedEntityId: scheduled.id,
@@ -180,7 +190,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
   });
 
   if (payment.documentRequest.user.email) {
-    const documentName = payment.documentRequest.documentType.name;
+    const documentName = documentSummary;
     await sendStudentNotificationEmail({
       to: payment.documentRequest.user.email,
       studentName:
@@ -193,6 +203,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
       tone: "info",
       badgeText: "Refunded",
       details: [
+        { label: "Reference", value: payment.documentRequest.referenceNumber },
         { label: "Document", value: documentName },
         { label: "Amount", value: `₱${payment.amount.toLocaleString()}` },
       ],
