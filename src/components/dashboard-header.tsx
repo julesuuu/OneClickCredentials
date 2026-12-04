@@ -18,18 +18,28 @@ import { Separator } from "@/components/ui/separator";
 import { Home } from "lucide-react";
 const routeLabels: Record<string, string> = {
   onboarding: "Onboarding",
-  requests: "Requests",
-  documents: "Documents",
-  appointments: "Appointments",
-  settings: "Settings",
+  verification: "Verification",
+  applications: "Applications",
+  transactions: "Transactions",
+  profile: "Profile",
+  new: "New Application",
 };
 
 export function DashboardHeader() {
   const pathname = usePathname();
   const segments = pathname.split("/").filter(Boolean);
 
+  const section = segments[1];
   const currentSegment = segments[segments.length - 1];
-  const currentLabel = currentSegment ? routeLabels[currentSegment] : null;
+  const isApplicationDetail =
+    section === "applications" &&
+    segments.length > 2 &&
+    currentSegment !== "new";
+  const currentLabel = isApplicationDetail
+    ? "Applications"
+    : currentSegment
+      ? routeLabels[currentSegment]
+      : null;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
