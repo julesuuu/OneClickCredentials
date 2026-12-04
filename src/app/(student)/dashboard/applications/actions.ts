@@ -8,6 +8,10 @@ import { sendStudentNotificationEmail } from "@/lib/email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { requireStudent } from "@/lib/auth-guards";
+import { canCancelApplication } from "@/lib/application-rules";
+import { cancelSession } from "@/lib/xendit";
 
 const MAX_DOCUMENTS = 10;
 
@@ -215,4 +219,125 @@ export async function createDocumentRequest(formData: FormData) {
 
     throw error;
   }
+}
+
+export async function cancelApplication(requestId: string) {
+  const session = await requireStudent();
+
+  const request = await prisma.documentRequest.findFirst({
+    where: { id: requestId, userId: session.user.id },
+    include: {
+      payment: {
+        select: {
+          id: true,
+          status: true,
+          amount: true,
+          providerCheckoutId: true,
+        },
+      },
+      appointment: { select: { status: true } },
+    },
+  });
+
+  if (!request) {
+    throw new Error("Application not found");
+  }
+
+  const profile = await prisma.studentProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true },
+  });
+
+  if (!profile) {
+    throw new Error("Student profile not found");
+  }
+
+  if (
+    !canCancelApplication({
+      requestStatus: request.status,
+      paymentStatus: request.payment?.status ?? null,
+      appointmentStatus: request.appointment?.status ?? null,
+    })
+  ) {
+    throw new Error("This application can no longer be cancelled.");
+  }
+
+  if (request.payment?.providerCheckoutId) {
+    try {
+      await cancelSession(request.payment.providerCheckoutId);
+    } catch (error) {
+      console.error("Could not cancel Xendit session for application", error);
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const current = await tx.documentRequest.findFirst({
+      where: { id: requestId, userId: session.user.id },
+      include: {
+        payment: { select: { id: true, status: true, amount: true } },
+        appointment: { select: { status: true } },
+      },
+    });
+
+    if (!current) {
+      throw new Error("Application not found");
+    }
+
+    if (
+      !canCancelApplication({
+        requestStatus: current.status,
+        paymentStatus: current.payment?.status ?? null,
+        appointmentStatus: current.appointment?.status ?? null,
+      })
+    ) {
+      throw new Error("This application can no longer be cancelled.");
+    }
+
+    await tx.documentRequest.update({
+      where: { id: current.id },
+      data: { status: "Cancelled" },
+    });
+
+    if (
+      current.payment &&
+      ["Pending", "Failed"].includes(current.payment.status)
+    ) {
+      await tx.payment.update({
+        where: { id: current.payment.id },
+        data: { status: "Cancelled", failureReason: null },
+      });
+
+      await recordPaymentEvent(tx, {
+        paymentId: current.payment.id,
+        type: "CANCELLED",
+        fromStatus: current.payment.status,
+        toStatus: "Cancelled",
+        amount: current.payment.amount,
+        actor: {
+          type: "Student",
+          userId: session.user.id,
+          name: session.user.name ?? session.user.email,
+        },
+        source: "student_flow",
+        message: "Cancelled by student",
+      });
+    }
+
+    await tx.notification.create({
+      data: {
+        studentProfileId: profile.id,
+        title: "Application Cancelled",
+        message: `Your application ${current.referenceNumber} has been cancelled.`,
+        type: "CANCELLED",
+        relatedEntityType: "document_request",
+        relatedEntityId: current.id,
+      },
+    });
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/applications");
+  revalidatePath("/dashboard/transactions");
+
+  return { success: true as const };
 }
