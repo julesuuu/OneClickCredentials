@@ -61,16 +61,16 @@ export function RequestsList({ requests }: RequestsListProps) {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            My Document Requests
+            My Applications
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Track and manage your document requests
+            Track and manage your applications
           </p>
         </div>
         <Button asChild>
           <Link href="/dashboard/applications/new">
             <Plus className="mr-2 h-4 w-4" />
-            New Request
+            New Application
           </Link>
         </Button>
       </div>
@@ -79,13 +79,13 @@ export function RequestsList({ requests }: RequestsListProps) {
         <Card>
           <CardContent className="py-10 text-center">
             <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-            <h3 className="text-lg font-semibold">No Requests Yet</h3>
+            <h3 className="text-lg font-semibold">No Applications Yet</h3>
             <p className="mt-2 text-muted-foreground">
-              You haven&apos;t made any document requests yet.
+              You haven&apos;t submitted any applications yet.
             </p>
             <Button className="mt-4" asChild>
               <Link href="/dashboard/applications/new">
-                Make Your First Request
+                Start Your First Application
               </Link>
             </Button>
           </CardContent>
