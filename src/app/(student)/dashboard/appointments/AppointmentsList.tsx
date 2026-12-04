@@ -387,10 +387,10 @@ export function AppointmentsList({ appointments }: AppointmentsListProps) {
   };
 
   return (
-    <div className="container mx-auto py-10">
-      <div className="flex justify-between items-center mb-6">
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">My Appointments</h1>
+          <h2 className="text-xl font-semibold">Pickup appointments</h2>
           <p className="text-muted-foreground mt-1">
             View and manage your scheduled appointments
           </p>
