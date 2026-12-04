@@ -24,14 +24,20 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
       : ["appointment"];
 
   return (
-    <div className="container mx-auto max-w-4xl space-y-6 py-8">
-      <Card>
+    <div
+      data-request-flow
+      className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col gap-3 sm:gap-4"
+    >
+      <Card className="shrink-0">
         <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+            <div className="min-w-0">
               <CardTitle>Application progress</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {flow.request.documentSummary} · {flow.request.referenceNumber}
+              <p className="line-clamp-2 wrap-anywhere text-sm text-muted-foreground">
+                {flow.request.documentSummary}
+              </p>
+              <p className="wrap-anywhere text-sm text-muted-foreground">
+                {flow.request.referenceNumber}
               </p>
             </div>
             <div className="text-right">
@@ -42,9 +48,12 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
             </div>
           </div>
           {flow.isTerminal && (
-            <Badge variant="destructive">
-              This application is {flow.request.status.toLowerCase()} — no further
-              steps are available.
+            <Badge
+              variant="destructive"
+              className="w-fit max-w-full whitespace-normal"
+            >
+              This application is {flow.request.status.toLowerCase()} — no
+              further steps are available.
             </Badge>
           )}
         </CardHeader>
@@ -58,21 +67,28 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
         </CardContent>
       </Card>
 
-      {activeStep === "details" && (
-        <DetailsStep
-          flow={flow}
-          onContinue={
-            flow.isTerminal ? undefined : () => setActiveStep("payment")
-          }
-        />
-      )}
-      {activeStep === "payment" && (
-        <PaymentStep
-          flow={flow}
-          onContinue={() => setActiveStep("appointment")}
-        />
-      )}
-      {activeStep === "appointment" && <AppointmentStep flow={flow} />}
+      <section
+        key={activeStep}
+        aria-label="Active application step"
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-card p-px wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
+      >
+        {activeStep === "details" && (
+          <DetailsStep
+            flow={flow}
+            onContinue={
+              flow.isTerminal ? undefined : () => setActiveStep("payment")
+            }
+          />
+        )}
+        {activeStep === "payment" && (
+          <PaymentStep
+            flow={flow}
+            onContinue={() => setActiveStep("appointment")}
+          />
+        )}
+        {activeStep === "appointment" && <AppointmentStep flow={flow} />}
+      </section>
     </div>
   );
 }
