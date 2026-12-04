@@ -65,6 +65,18 @@ interface PaymentsListProps {
   canceled: boolean;
 }
 
+function PaymentControls({ payment }: { payment: PaymentListItem }) {
+  return (
+    <PaymentActions
+      paymentId={payment.id}
+      documentRequestId={payment.documentRequest.id}
+      canPay={payment.status === "Pending" || payment.status === "Failed"}
+      hasReceipt={payment.uploads.length > 0}
+      receiptUrl={payment.uploads[0]?.url}
+    />
+  );
+}
+
 export function PaymentsList({ payments, canceled }: PaymentsListProps) {
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -89,7 +101,7 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
   }, [filter, payments]);
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {canceled && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
           Checkout canceled — no payment was taken.
@@ -127,6 +139,7 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
             key={value}
             size="sm"
             variant={filter === value ? "default" : "outline"}
+            aria-pressed={filter === value}
             onClick={() => setFilter(value)}
           >
             {label}
@@ -147,32 +160,55 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
             </Button>
           </CardContent>
         </Card>
+      ) : filtered.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No payments match this filter.
+        </p>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Document</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
+        <>
+          <ul aria-label="Payments" className="divide-y border-y @4xl:hidden">
+            {filtered.map((payment) => (
+              <li key={payment.id} className="space-y-3 py-5 wrap-anywhere">
+                <h3 className="font-semibold">
+                  {payment.documentRequest.documentSummary}
+                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong>₱{payment.amount.toLocaleString()}</strong>
+                  <Badge variant={statusVariant[payment.status] ?? "secondary"}>
+                    {payment.status}
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {payment.method}
+                  <br />
+                  {payment.documentRequest.referenceNumber}
+                  <br />
+                  {format(new Date(payment.createdAt), "MMM d, yyyy")}
+                </p>
+                {payment.failureReason && (
+                  <p className="text-sm text-destructive">
+                    {payment.failureReason}
+                  </p>
+                )}
+                <PaymentControls payment={payment} />
+              </li>
+            ))}
+          </ul>
+          <Card className="hidden @4xl:flex">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No payments match this filter.
-                    </TableCell>
+                    <TableHead>Document</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Method</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
-                ) : (
-                  filtered.map((payment) => (
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((payment) => (
                     <TableRow key={payment.id}>
                       <TableCell>
                         <div className="font-medium">
@@ -200,24 +236,15 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
                         {format(new Date(payment.createdAt), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell className="text-right">
-                        <PaymentActions
-                          paymentId={payment.id}
-                          documentRequestId={payment.documentRequest.id}
-                          canPay={
-                            payment.status === "Pending" ||
-                            payment.status === "Failed"
-                          }
-                          hasReceipt={payment.uploads.length > 0}
-                          receiptUrl={payment.uploads[0]?.url}
-                        />
+                        <PaymentControls payment={payment} />
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </>
       )}
     </div>
   );

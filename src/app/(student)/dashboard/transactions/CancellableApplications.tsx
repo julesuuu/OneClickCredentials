@@ -61,7 +61,7 @@ export function CancellableApplications({
             key={application.id}
             className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="min-w-0">
+            <div className="min-w-0 wrap-anywhere">
               <p className="font-mono text-xs text-muted-foreground">
                 {application.referenceNumber}
               </p>

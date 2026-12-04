@@ -34,7 +34,7 @@ export function PaymentActions({
   const [uploadUrl, setUploadUrl] = useState("");
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex flex-wrap items-center gap-2 @4xl:justify-end @max-4xl:*:min-h-11">
       {receiptUrl && (
         <Button asChild size="sm" variant="ghost">
           <a href={receiptUrl} target="_blank" rel="noopener noreferrer">

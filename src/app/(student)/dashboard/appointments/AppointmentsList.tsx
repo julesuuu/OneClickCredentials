@@ -103,7 +103,7 @@ function AppointmentCard({
 
   return (
     <Card>
-      <CardContent className="p-4 flex items-center gap-4">
+      <CardContent className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 p-4 @2xl:flex @2xl:gap-4">
         <div className="flex flex-col items-center justify-center bg-muted rounded-lg px-3 py-2 min-w-[60px]">
           <span className="text-xs text-muted-foreground uppercase">
             {format(date, "EEE")}
@@ -117,14 +117,14 @@ function AppointmentCard({
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{documentSummary}</p>
+          <p className="font-medium wrap-anywhere">{documentSummary}</p>
           <div className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
             <Clock className="h-3.5 w-3.5" />
             <span>{getTimeSlotLabel(appointment.timeSlot)}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="col-span-full flex flex-wrap items-center gap-2 @max-2xl:[&>button]:min-h-11">
           <Badge variant={config.variant}>{config.label}</Badge>
           {canCancel && (
             <>
@@ -267,7 +267,7 @@ function RescheduleDialog({
                   {date ? format(date, "MMMM d, yyyy") : "Pick a date"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent className="w-auto p-0" align="center">
                 <CalendarComponent
                   mode="single"
                   selected={date}
@@ -387,7 +387,7 @@ export function AppointmentsList({ appointments }: AppointmentsListProps) {
   };
 
   return (
-    <div>
+    <div className="@container">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Pickup appointments</h2>
