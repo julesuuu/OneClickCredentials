@@ -63,6 +63,7 @@ const statusBadge: Record<
   Ready: "outline",
   Completed: "default",
   Rejected: "destructive",
+  Cancelled: "outline",
 };
 
 const filterOptions = [
@@ -72,6 +73,7 @@ const filterOptions = [
   { value: "Ready", label: "Ready" },
   { value: "Completed", label: "Completed" },
   { value: "Rejected", label: "Rejected" },
+  { value: "Cancelled", label: "Cancelled" },
 ];
 
 const nextActionLabel: Record<string, string> = {

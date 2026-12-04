@@ -22,6 +22,7 @@ const statusBadge: Record<
   Ready: "outline",
   Completed: "default",
   Rejected: "destructive",
+  Cancelled: "outline",
 };
 
 const nextActions: Record<
@@ -33,6 +34,7 @@ const nextActions: Record<
   Ready: { label: "Mark Completed", nextStatus: "Completed", variant: "default" },
   Completed: null,
   Rejected: null,
+  Cancelled: null,
 };
 
 interface RequestDetailDialogProps {
