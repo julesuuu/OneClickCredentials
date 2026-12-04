@@ -29,7 +29,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <CardTitle>Complete your order</CardTitle>
+              <CardTitle>Application progress</CardTitle>
               <p className="text-sm text-muted-foreground">
                 {flow.request.documentSummary} · {flow.request.referenceNumber}
               </p>
@@ -43,7 +43,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
           </div>
           {flow.isTerminal && (
             <Badge variant="destructive">
-              This request is {flow.request.status.toLowerCase()} — no further
+              This application is {flow.request.status.toLowerCase()} — no further
               steps are available.
             </Badge>
           )}

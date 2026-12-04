@@ -349,7 +349,7 @@ function EmptyState({
         <p className="text-muted-foreground mt-2">{description}</p>
         {showCta && (
           <Button className="mt-4" asChild>
-            <Link href="/dashboard/appointments/new">Book New Appointment</Link>
+            <Link href="/dashboard/applications">Choose an application</Link>
           </Button>
         )}
       </CardContent>
@@ -396,9 +396,9 @@ export function AppointmentsList({ appointments }: AppointmentsListProps) {
           </p>
         </div>
         <Button asChild>
-          <Link href="/dashboard/appointments/new">
+          <Link href="/dashboard/applications">
             <Plus className="mr-2 h-4 w-4" />
-            Book New Appointment
+            Choose an application
           </Link>
         </Button>
       </div>

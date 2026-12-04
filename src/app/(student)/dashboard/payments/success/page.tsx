@@ -36,7 +36,7 @@ export default async function PaymentSuccessPage({
   searchParams: Promise<{ paymentId?: string }>;
 }) {
   const { paymentId } = await searchParams;
-  if (!paymentId) redirect("/dashboard/payments");
+  if (!paymentId) redirect("/dashboard/transactions");
 
   const session = await requireStudent();
 
@@ -52,7 +52,7 @@ export default async function PaymentSuccessPage({
   });
 
   if (!payment || payment.documentRequest.userId !== session.user.id) {
-    redirect("/dashboard/payments");
+    redirect("/dashboard/transactions");
   }
 
   const hasXenditSession =
@@ -255,7 +255,7 @@ export default async function PaymentSuccessPage({
           {viewState === "review" && (
             <p className="text-muted-foreground">
               We received a payment, but the amount or currency does not match
-              this request. An admin will review it before it is marked paid.
+              this application. An admin will review it before it is marked paid.
             </p>
           )}
 
@@ -280,18 +280,18 @@ export default async function PaymentSuccessPage({
               <>
                 <Button asChild>
                   <Link
-                    href={`/dashboard/requests/${payment.documentRequest.id}`}
+                    href={`/dashboard/applications/${payment.documentRequest.id}`}
                   >
                     Continue to appointment
                   </Link>
                 </Button>
                 <Button asChild variant="outline">
-                  <Link href="/dashboard/payments">Back to payments</Link>
+                  <Link href="/dashboard/transactions">Back to transactions</Link>
                 </Button>
               </>
             ) : (
               <Button asChild>
-                <Link href="/dashboard/payments">Back to payments</Link>
+                <Link href="/dashboard/transactions">Back to transactions</Link>
               </Button>
             )}
           </div>

@@ -90,7 +90,7 @@ export async function createDocumentRequest(formData: FormData) {
   }
 
   if (documentTypeIds.length > MAX_DOCUMENTS) {
-    throw new Error(`You can request up to ${MAX_DOCUMENTS} documents at once`);
+    throw new Error(`An application can include up to ${MAX_DOCUMENTS} documents`);
   }
 
   const documentTypes = await prisma.documentType.findMany({
@@ -170,9 +170,9 @@ export async function createDocumentRequest(formData: FormData) {
     await sendStudentNotificationEmail({
       to: session.user.email,
       studentName: session.user.name ?? "Student",
-      subject: `We received your ${summarizeDocuments(documentNames)} request`,
-      title: "Request received",
-      message: `We received your request for ${documentNames.join(", ")}. Choose a payment method to continue.`,
+      subject: `We received your ${summarizeDocuments(documentNames)} application`,
+      title: "Application received",
+      message: `We received your application for ${documentNames.join(", ")}. Choose a payment method to continue.`,
       tone: "info",
       badgeText: "Pending",
       details: [
@@ -180,7 +180,7 @@ export async function createDocumentRequest(formData: FormData) {
         { label: "Documents", value: documentNames.join(", ") },
         { label: "Total", value: `₱${totalPrice.toLocaleString()}` },
       ],
-      actionLabel: "Continue your request",
+      actionLabel: "Continue your application",
       actionPath: `/dashboard/applications/${request.id}`,
     });
 
@@ -211,7 +211,7 @@ export async function createDocumentRequest(formData: FormData) {
           error,
         );
         throw new Error(
-          "Could not allocate a request reference. Please contact the registrar.",
+          "Could not allocate an application reference. Please contact the registrar.",
         );
       }
 

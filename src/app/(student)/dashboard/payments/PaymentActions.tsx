@@ -45,7 +45,7 @@ export function PaymentActions({
 
       {canPay && (
         <Button asChild size="sm">
-          <Link href={`/dashboard/requests/${documentRequestId}?step=payment`}>
+          <Link href={`/dashboard/applications/${documentRequestId}?step=payment`}>
             Pay
           </Link>
         </Button>

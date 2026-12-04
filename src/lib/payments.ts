@@ -158,7 +158,7 @@ export async function confirmPaymentPaid(
         { label: "Method", value: result.method },
       ],
       actionLabel: "View Payments",
-      actionPath: "/dashboard/payments",
+      actionPath: "/dashboard/transactions",
     });
   }
 
@@ -259,7 +259,7 @@ export async function confirmPaymentFailed(
       ],
       reason: result.failureReason,
       actionLabel: "Retry Payment",
-      actionPath: "/dashboard/payments",
+      actionPath: "/dashboard/transactions",
     });
   }
 

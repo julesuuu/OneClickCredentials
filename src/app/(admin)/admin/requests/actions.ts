@@ -94,16 +94,16 @@ export async function updateRequestStatus(
 
   const notificationData: Record<string, { title: string; message: string }> = {
     Processing: {
-      title: "Request Being Processed",
-      message: `Your request for ${documentSummary} is now being processed.`,
+      title: "Application Being Processed",
+      message: `Your application for ${documentSummary} is now being processed.`,
     },
     Ready: {
       title: "Ready for Pickup",
-      message: `Your ${documentSummary} request is ready for pickup.`,
+      message: `Your ${documentSummary} application is ready for pickup.`,
     },
     Completed: {
-      title: "Request Completed",
-      message: `Your ${documentSummary} request has been marked as completed.`,
+      title: "Application Completed",
+      message: `Your ${documentSummary} application has been marked as completed.`,
     },
   };
 
@@ -118,7 +118,7 @@ export async function updateRequestStatus(
         title: notificationData[status]?.title ?? "Status Updated",
         message:
           notificationData[status]?.message ??
-          `Your request status has been updated to ${status}.`,
+          `Your application status has been updated to ${status}.`,
         type: status.toUpperCase(),
         relatedEntityType: "document_request",
         relatedEntityId: requestId,
@@ -229,8 +229,8 @@ export async function rejectRequest(requestId: string, reason: string) {
     await tx.notification.create({
       data: {
         studentProfileId,
-        title: "Request Rejected",
-        message: `Your request for ${documentSummary} was rejected. Reason: ${trimmedReason}`,
+        title: "Application Rejected",
+        message: `Your application for ${documentSummary} was rejected. Reason: ${trimmedReason}`,
         type: "REJECTED",
         relatedEntityType: "document_request",
         relatedEntityId: requestId,
@@ -257,7 +257,7 @@ export async function rejectRequest(requestId: string, reason: string) {
         data: {
           studentProfileId,
           title: "Appointment Cancelled",
-          message: `Your appointment for ${documentSummary} was cancelled because the request was rejected.`,
+          message: `Your appointment for ${documentSummary} was cancelled because the application was rejected.`,
           type: "APPOINTMENT_CANCELLED",
           relatedEntityType: "appointment",
           relatedEntityId: scheduled.id,

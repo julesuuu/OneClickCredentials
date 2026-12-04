@@ -39,16 +39,16 @@ function getStatusCopy(status: string, documentNames: string[]): StatusCopy {
   switch (status) {
     case "Processing":
       return {
-        preview: `Your request for ${itemLabel} is now being processed`,
-        heading: "Request Being Processed",
+        preview: `Your application for ${itemLabel} is now being processed`,
+        heading: "Application Being Processed",
         badgeText: "Processing",
         badgeClassName: "bg-blue-50 text-blue-700 border border-blue-200",
-        body: `Your request for ${itemLabel} is now being processed by the registrar's office. We will send you another update as soon as it is ready.`,
-        ctaLabel: "View Request Status",
+        body: `Your application for ${itemLabel} is now being processed by the registrar's office. We will send you another update as soon as it is ready.`,
+        ctaLabel: "View Application Status",
       };
     case "Ready":
       return {
-        preview: `Your request for ${itemLabel} is ready for pickup`,
+        preview: `Your application for ${itemLabel} is ready for pickup`,
         heading: "Ready for Pickup",
         badgeText: "Ready for Pickup",
         badgeClassName: "bg-green-50 text-green-700 border border-green-200",
@@ -59,31 +59,31 @@ function getStatusCopy(status: string, documentNames: string[]): StatusCopy {
       };
     case "Completed":
       return {
-        preview: `Your request for ${itemLabel} has been completed`,
-        heading: "Request Completed",
+        preview: `Your application for ${itemLabel} has been completed`,
+        heading: "Application Completed",
         badgeText: "Completed",
         badgeClassName:
           "bg-emerald-50 text-emerald-700 border border-emerald-200",
-        body: `Your request for ${itemLabel} has been marked as completed. Thank you for using OneClickCredentials.`,
-        ctaLabel: "View My Requests",
+        body: `Your application for ${itemLabel} has been marked as completed. Thank you for using OneClickCredentials.`,
+        ctaLabel: "View My Applications",
       };
     case "Rejected":
       return {
-        preview: `Update on your request for ${itemLabel}`,
-        heading: "Request Rejected",
+        preview: `Update on your application for ${itemLabel}`,
+        heading: "Application Rejected",
         badgeText: "Rejected",
         badgeClassName: "bg-red-50 text-red-700 border border-red-200",
-        body: `Unfortunately, your request for ${itemLabel} could not be approved.`,
-        ctaLabel: "View My Requests",
+        body: `Unfortunately, your application for ${itemLabel} could not be approved.`,
+        ctaLabel: "View My Applications",
       };
     default:
       return {
-        preview: `Your request for ${itemLabel} was updated to ${status}`,
-        heading: "Request Status Updated",
+        preview: `Application update: ${itemLabel}`,
+        heading: "Application Update",
         badgeText: status,
         badgeClassName: "bg-gray-100 text-gray-700 border border-gray-200",
-        body: `The status of your request for ${itemLabel} has been updated to ${status}.`,
-        ctaLabel: "View My Requests",
+        body: `Your application for ${itemLabel} has a new status: ${status}.`,
+        ctaLabel: "View My Applications",
       };
   }
 }
@@ -126,7 +126,7 @@ const DocumentRequestStatusEmail = ({
 
               <Section className="bg-gray-50 rounded-[6px] px-5 py-4 mb-6 border border-gray-200">
                 <Text className="text-[13px] font-semibold text-gray-500 uppercase tracking-wide m-0 mb-2">
-                  Request Summary
+                  Application Summary
                 </Text>
                 <Text className="text-[14px] text-gray-800 m-0 mb-1">
                   <strong>Reference:</strong> {referenceNumber}
@@ -172,8 +172,8 @@ const DocumentRequestStatusEmail = ({
 
             <Section>
               <Text className="text-[12px] text-gray-400 text-center m-0 mb-1">
-                You are receiving this email because you submitted a document
-                request on OneClickCredentials.
+                You are receiving this email because you submitted an application
+                on OneClickCredentials.
               </Text>
               <Text className="text-[12px] text-gray-400 text-center m-0">
                 © 2026 OneClickCredentials. All rights reserved.

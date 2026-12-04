@@ -107,11 +107,11 @@ export async function verifyStudent(
         subject: "Student Verification Approved",
         title,
         message:
-          "Congratulations! Your student profile has been verified. You can now submit document requests online.",
+          "Congratulations! Your student profile has been verified. You can now submit applications online.",
         tone: "success",
         badgeText: "Verified",
-        actionLabel: "Request a Document",
-        actionPath: "/dashboard/requests/new",
+        actionLabel: "Start an Application",
+        actionPath: "/dashboard/applications/new",
       });
       emailSent = result.sent;
     }

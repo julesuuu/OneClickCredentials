@@ -82,7 +82,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to create request",
+        error instanceof Error ? error.message : "Failed to create application",
       );
     } finally {
       submittingRef.current = false;
@@ -100,7 +100,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
               No Document Types Available
             </h3>
             <p className="mt-2 text-muted-foreground">
-              There are no active document types available for request at this
+              There are no active document types available at this
               time.
             </p>
             <Button
@@ -108,7 +108,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
               className="mt-4"
               onClick={() => router.push("/dashboard/applications")}
             >
-              Back to Requests
+              Back to Applications
             </Button>
           </CardContent>
         </Card>
@@ -120,7 +120,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
     <div className="container mx-auto max-w-3xl py-10">
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight">
-          New Document Request
+          New Application
         </h1>
         <p className="mt-1 text-muted-foreground">
           Select one or more documents you need
@@ -218,7 +218,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
                 Submitting...
               </>
             ) : (
-              "Submit Request"
+              "Submit Application"
             )}
           </Button>
         </div>

@@ -16,7 +16,7 @@ export function DetailsStep({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Request details</CardTitle>
+        <CardTitle>Application details</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2 rounded-lg border p-4 text-sm">
@@ -38,7 +38,7 @@ export function DetailsStep({
           <dd className="font-semibold">
             ₱{request.totalPrice.toLocaleString()}
           </dd>
-          <dt className="text-muted-foreground">Requested</dt>
+          <dt className="text-muted-foreground">Submitted</dt>
           <dd>{request.createdAt}</dd>
         </dl>
         {onContinue && (

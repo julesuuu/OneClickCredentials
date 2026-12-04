@@ -5,7 +5,7 @@ import type { FlowStep } from "@/app/(student)/dashboard/applications/[id]/flow-
 const STEPS: { id: FlowStep; label: string }[] = [
   { id: "details", label: "Details" },
   { id: "payment", label: "Payment" },
-  { id: "appointment", label: "Appointment" },
+  { id: "appointment", label: "Pickup appointment" },
 ];
 
 interface FlowStepIndicatorProps {

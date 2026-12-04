@@ -140,10 +140,10 @@ export function PaymentsList({ payments, canceled }: PaymentsListProps) {
             <CreditCard className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
             <h3 className="text-lg font-semibold">No payments yet</h3>
             <p className="mt-2 text-muted-foreground">
-              Create a document request to get started.
+              Create an application to get started.
             </p>
             <Button className="mt-4" asChild>
-              <Link href="/dashboard/requests/new">New Request</Link>
+              <Link href="/dashboard/applications/new">New Application</Link>
             </Button>
           </CardContent>
         </Card>
