@@ -7,11 +7,12 @@ import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
-import { headers } from "next/headers";
-import { revalidatePath } from "next/cache";
 import { requireStudent } from "@/lib/auth-guards";
 import { canCancelApplication } from "@/lib/application-rules";
+import { canCancelPayment } from "@/lib/payment-rules";
 import { cancelSession } from "@/lib/xendit";
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 
 const MAX_DOCUMENTS = 10;
 
@@ -221,6 +222,20 @@ export async function createDocumentRequest(formData: FormData) {
   }
 }
 
+interface CancellationCandidate {
+  status: string;
+  payment: { status: string } | null;
+  appointment: { status: string } | null;
+}
+
+function cancellationInput(request: CancellationCandidate) {
+  return {
+    requestStatus: request.status,
+    paymentStatus: request.payment?.status ?? null,
+    appointmentStatus: request.appointment?.status ?? null,
+  };
+}
+
 export async function cancelApplication(requestId: string) {
   const session = await requireStudent();
 
@@ -231,7 +246,6 @@ export async function cancelApplication(requestId: string) {
         select: {
           id: true,
           status: true,
-          amount: true,
           providerCheckoutId: true,
         },
       },
@@ -252,13 +266,7 @@ export async function cancelApplication(requestId: string) {
     throw new Error("Student profile not found");
   }
 
-  if (
-    !canCancelApplication({
-      requestStatus: request.status,
-      paymentStatus: request.payment?.status ?? null,
-      appointmentStatus: request.appointment?.status ?? null,
-    })
-  ) {
+  if (!canCancelApplication(cancellationInput(request))) {
     throw new Error("This application can no longer be cancelled.");
   }
 
@@ -283,29 +291,34 @@ export async function cancelApplication(requestId: string) {
       throw new Error("Application not found");
     }
 
-    if (
-      !canCancelApplication({
-        requestStatus: current.status,
-        paymentStatus: current.payment?.status ?? null,
-        appointmentStatus: current.appointment?.status ?? null,
-      })
-    ) {
+    if (!canCancelApplication(cancellationInput(current))) {
       throw new Error("This application can no longer be cancelled.");
     }
 
-    await tx.documentRequest.update({
-      where: { id: current.id },
+    const cancelledRequest = await tx.documentRequest.updateMany({
+      where: {
+        id: current.id,
+        status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+      },
       data: { status: "Cancelled" },
     });
 
-    if (
-      current.payment &&
-      ["Pending", "Failed"].includes(current.payment.status)
-    ) {
-      await tx.payment.update({
-        where: { id: current.payment.id },
+    if (cancelledRequest.count === 0) {
+      throw new Error("This application can no longer be cancelled.");
+    }
+
+    if (current.payment && canCancelPayment(current.payment.status)) {
+      const cancelledPayment = await tx.payment.updateMany({
+        where: {
+          id: current.payment.id,
+          status: { in: ["Pending", "Failed"] },
+        },
         data: { status: "Cancelled", failureReason: null },
       });
+
+      if (cancelledPayment.count === 0) {
+        throw new Error("This application can no longer be cancelled.");
+      }
 
       await recordPaymentEvent(tx, {
         paymentId: current.payment.id,

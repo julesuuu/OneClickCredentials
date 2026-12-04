@@ -30,10 +30,6 @@ vi.mock("@/lib/payment-events", () => ({
   recordPaymentEvent: vi.fn(),
 }));
 
-vi.mock("@/lib/email", () => ({
-  sendStudentNotificationEmail: vi.fn(),
-}));
-
 vi.mock("@/lib/xendit", () => ({
   cancelSession: vi.fn(),
 }));
@@ -70,11 +66,17 @@ function makeTransaction(current = request) {
   return {
     documentRequest: {
       findFirst: vi.fn().mockResolvedValue(current),
-      update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
-    payment: { update: vi.fn() },
+    payment: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     notification: { create: vi.fn() },
   };
+}
+
+function runTransaction(tx: ReturnType<typeof makeTransaction>) {
+  transactionMock.mockImplementation(
+    async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+  );
 }
 
 beforeEach(() => {
@@ -88,24 +90,29 @@ beforeEach(() => {
   });
   profileMock.mockResolvedValue({ id: "profile_1" });
   findFirstMock.mockResolvedValue(request);
+  cancelSessionMock.mockResolvedValue(undefined);
 });
 
 describe("cancelApplication", () => {
   it("cancels an unpaid application and records the event and notification", async () => {
     const tx = makeTransaction();
-    transactionMock.mockImplementation(
-      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
-    );
+    runTransaction(tx);
 
     const result = await cancelApplication("req_1");
 
     expect(result).toEqual({ success: true });
-    expect(tx.documentRequest.update).toHaveBeenCalledWith({
-      where: { id: "req_1" },
+    expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "req_1",
+        status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+      },
       data: { status: "Cancelled" },
     });
-    expect(tx.payment.update).toHaveBeenCalledWith({
-      where: { id: "pay_1" },
+    expect(tx.payment.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "pay_1",
+        status: { in: ["Pending", "Failed"] },
+      },
       data: { status: "Cancelled", failureReason: null },
     });
     expect(recordPaymentEventMock).toHaveBeenCalledWith(
@@ -127,8 +134,22 @@ describe("cancelApplication", () => {
         relatedEntityId: "req_1",
       }),
     });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard");
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/applications");
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/transactions");
+  });
+
+  it("scopes the request lookup to the signed-in student", async () => {
+    const tx = makeTransaction();
+    runTransaction(tx);
+
+    await cancelApplication("req_1");
+
+    expect(findFirstMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "req_1", userId: "user_1" },
+      }),
+    );
   });
 
   it("rejects a paid application before starting a transaction", async () => {
@@ -164,18 +185,119 @@ describe("cancelApplication", () => {
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
+  it("rejects when the student profile is missing", async () => {
+    profileMock.mockResolvedValue(null);
+
+    await expect(cancelApplication("req_1")).rejects.toThrow(
+      "Student profile not found",
+    );
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it("re-checks eligibility inside the transaction before writing", async () => {
+    const tx = makeTransaction({
+      ...request,
+      payment: { ...request.payment, status: "Paid" },
+    });
+    runTransaction(tx);
+
+    await expect(cancelApplication("req_1")).rejects.toThrow(
+      "This application can no longer be cancelled.",
+    );
+    expect(tx.documentRequest.updateMany).not.toHaveBeenCalled();
+    expect(tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(tx.notification.create).not.toHaveBeenCalled();
+    expect(recordPaymentEventMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("rolls back when the request was cancelled by a concurrent update", async () => {
+    const tx = makeTransaction();
+    tx.documentRequest.updateMany.mockResolvedValue({ count: 0 });
+    runTransaction(tx);
+
+    await expect(cancelApplication("req_1")).rejects.toThrow(
+      "This application can no longer be cancelled.",
+    );
+    expect(tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(tx.notification.create).not.toHaveBeenCalled();
+  });
+
+  it("cancels a failed payment and records the transition", async () => {
+    const failedRequest = {
+      ...request,
+      payment: { ...request.payment, status: "Failed" },
+    };
+    findFirstMock.mockResolvedValue(failedRequest);
+    const tx = makeTransaction(failedRequest);
+    runTransaction(tx);
+
+    await cancelApplication("req_1");
+
+    expect(tx.payment.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "pay_1",
+        status: { in: ["Pending", "Failed"] },
+      },
+      data: { status: "Cancelled", failureReason: null },
+    });
+    expect(recordPaymentEventMock).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        paymentId: "pay_1",
+        type: "CANCELLED",
+        fromStatus: "Failed",
+        toStatus: "Cancelled",
+      }),
+    );
+  });
+
   it("cancels the provider checkout when one exists", async () => {
     findFirstMock.mockResolvedValue({
       ...request,
       payment: { ...request.payment, providerCheckoutId: "session_1" },
     });
     const tx = makeTransaction();
-    transactionMock.mockImplementation(
-      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
-    );
+    runTransaction(tx);
 
     await cancelApplication("req_1");
 
     expect(cancelSessionMock).toHaveBeenCalledWith("session_1");
+  });
+
+  it("still cancels locally when the provider cancel fails", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    findFirstMock.mockResolvedValue({
+      ...request,
+      payment: { ...request.payment, providerCheckoutId: "session_1" },
+    });
+    cancelSessionMock.mockRejectedValue(new Error("xendit down"));
+    const tx = makeTransaction();
+    runTransaction(tx);
+
+    try {
+      const result = await cancelApplication("req_1");
+
+      expect(result).toEqual({ success: true });
+      expect(tx.documentRequest.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: "Cancelled" },
+        }),
+      );
+      expect(tx.payment.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: "Cancelled", failureReason: null },
+        }),
+      );
+      expect(tx.notification.create).toHaveBeenCalled();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Could not cancel Xendit session for application",
+        expect.any(Error),
+      );
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });
