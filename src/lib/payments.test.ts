@@ -54,7 +54,8 @@ const paymentRow = {
   amount: 500,
   channel: null,
   documentRequest: {
-    documentType: { name: "Transcript" },
+    referenceNumber: "OCC-2026-0042",
+    items: [{ documentType: { name: "Transcript" } }],
     user: { studentProfile: { id: "sp_1" } },
   },
 };
@@ -123,9 +124,9 @@ describe("confirmPaymentPaid", () => {
 
     await confirmPaymentPaid("pay_1");
 
-    expect(
-      tx.payment.findUnique.mock.invocationCallOrder[0],
-    ).toBeLessThan(tx.payment.updateMany.mock.invocationCallOrder[0]);
+    expect(tx.payment.findUnique.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.payment.updateMany.mock.invocationCallOrder[0],
+    );
   });
 
   it("is a no-op when the atomic guard updates nothing", async () => {

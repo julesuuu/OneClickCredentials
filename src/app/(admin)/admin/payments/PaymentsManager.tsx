@@ -34,10 +34,10 @@ export interface AdminPayment {
   paidAt: Date | null;
   documentRequest: {
     id: string;
-    quantity: number;
+    referenceNumber: string;
+    documentSummary: string;
     totalPrice: number;
     status: string;
-    documentType: { name: string };
     user: {
       email: string;
       studentProfile: {
@@ -116,7 +116,7 @@ export function PaymentsManager({ payments }: PaymentsManagerProps) {
         payment.documentRequest.user.studentProfile?.fullName ?? "";
       const number =
         payment.documentRequest.user.studentProfile?.studentNumber ?? "";
-      const reference = payment.referenceNumber ?? "";
+      const reference = payment.documentRequest.referenceNumber;
 
       return (
         name.toLowerCase().includes(query) ||
@@ -249,7 +249,10 @@ export function PaymentsManager({ payments }: PaymentsManagerProps) {
                     </p>
                   </TableCell>
                   <TableCell>
-                    {payment.documentRequest.documentType.name}
+                    <div>{payment.documentRequest.documentSummary}</div>
+                    <div className="font-mono text-xs text-muted-foreground">
+                      {payment.documentRequest.referenceNumber}
+                    </div>
                   </TableCell>
                   <TableCell>
                     ₱{payment.amount.toLocaleString()}

@@ -1,5 +1,5 @@
-import AppointmentsManager from "./AppointmentsManager";
+import { AppointmentsTabs } from "./AppointmentsTabs";
 
 export default function AdminAppointmentsPage() {
-  return <AppointmentsManager />;
+  return <AppointmentsTabs />;
 }

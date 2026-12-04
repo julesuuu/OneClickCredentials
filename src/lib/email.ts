@@ -5,6 +5,7 @@ import NotificationUpdateEmail, {
   type NotificationEmailDetail,
   type NotificationTone,
 } from "@/components/emails/notification-update";
+import { documentCountLabel } from "@/lib/request-documents";
 
 export interface SendEmailResult {
   sent: boolean;
@@ -22,8 +23,8 @@ export interface DocumentRequestEmailInput {
   to: string;
   studentName: string;
   requestId: string;
-  documentName: string;
-  quantity: number;
+  documentNames: string[];
+  referenceNumber: string;
   status: string;
   declineReason?: string | null;
 }
@@ -61,8 +62,7 @@ function getEmailSender(): string | null {
 
   if (!address) return null;
 
-  const name =
-    process.env.EMAIL_SENDER_NAME?.trim() || "OneClickCredentials";
+  const name = process.env.EMAIL_SENDER_NAME?.trim() || "OneClickCredentials";
 
   return `${name} <${address}>`;
 }
@@ -129,19 +129,26 @@ export async function sendEmail({
 
 function getDocumentRequestEmailSubject(
   status: string,
-  documentName: string,
+  documentNames: string[],
 ): string {
+  const label =
+    documentNames.length === 1
+      ? documentNames[0]
+      : documentCountLabel(documentNames.length);
+
   switch (status) {
     case "Processing":
-      return `Your ${documentName} request is being processed`;
+      return `Your ${label} request is being processed`;
     case "Ready":
-      return `Your ${documentName} is ready for pickup`;
+      return documentNames.length === 1
+        ? `Your ${label} is ready for pickup`
+        : `Your ${label} are ready for pickup`;
     case "Completed":
-      return `Your ${documentName} request has been completed`;
+      return `Your ${label} request has been completed`;
     case "Rejected":
-      return `Your ${documentName} request was rejected`;
+      return `Your ${label} request was rejected`;
     default:
-      return `Document request update: ${documentName} (${status})`;
+      return `Document request update: ${label} (${status})`;
   }
 }
 
@@ -149,23 +156,23 @@ export async function sendDocumentRequestStatusEmail({
   to,
   studentName,
   requestId,
-  documentName,
-  quantity,
+  documentNames,
+  referenceNumber,
   status,
   declineReason,
 }: DocumentRequestEmailInput): Promise<SendEmailResult> {
   const actionPath =
     status === "Ready"
-      ? `/dashboard/appointments/new?requestId=${encodeURIComponent(requestId)}`
+      ? `/dashboard/requests/${encodeURIComponent(requestId)}?step=appointment`
       : "/dashboard/requests";
 
   return sendEmail({
     to,
-    subject: getDocumentRequestEmailSubject(status, documentName),
+    subject: getDocumentRequestEmailSubject(status, documentNames),
     react: DocumentRequestStatusEmail({
       studentName: studentName || "Student",
-      documentName,
-      quantity,
+      documentNames,
+      referenceNumber,
       status,
       declineReason,
       actionUrl: getAppUrl(actionPath),

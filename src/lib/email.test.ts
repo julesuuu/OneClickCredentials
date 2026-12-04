@@ -138,7 +138,7 @@ describe("sendDocumentRequestStatusEmail", () => {
       status: "Ready",
       expectedSubject: "Your Transcript of Records is ready for pickup",
       expectedUrl:
-        "https://oneclickapp.online/dashboard/appointments/new?requestId=req_1",
+        "https://oneclickapp.online/dashboard/requests/req_1?step=appointment",
       expectedText: "Book Pickup Appointment",
     },
     {
@@ -162,8 +162,8 @@ describe("sendDocumentRequestStatusEmail", () => {
         to: "student@example.com",
         studentName: "Juan Dela Cruz",
         requestId: "req_1",
-        documentName: "Transcript of Records",
-        quantity: 2,
+        documentNames: ["Transcript of Records"],
+        referenceNumber: "OCC-2026-0042",
         status,
         declineReason: status === "Rejected" ? "Missing clearance" : undefined,
       });
@@ -181,10 +181,31 @@ describe("sendDocumentRequestStatusEmail", () => {
       const html = await render(payload.react);
       expect(html).toContain("Juan Dela Cruz");
       expect(html).toContain("Transcript of Records");
+      expect(html).toContain("OCC-2026-0042");
       expect(html).toContain(expectedUrl);
       expect(html).toContain(expectedText);
     },
   );
+
+  it("renders every document and a count-aware subject", async () => {
+    sendMock.mockResolvedValue({ data: { id: "email_multi" }, error: null });
+
+    await sendDocumentRequestStatusEmail({
+      to: "student@example.com",
+      studentName: "Juan Dela Cruz",
+      requestId: "req_2",
+      documentNames: ["Transcript of Records", "Good Moral Certificate"],
+      referenceNumber: "OCC-2026-0043",
+      status: "Ready",
+    });
+
+    const payload = sendMock.mock.calls[0][0];
+    expect(payload.subject).toBe("Your 2 documents are ready for pickup");
+    const html = await render(payload.react);
+    expect(html).toContain("Transcript of Records");
+    expect(html).toContain("Good Moral Certificate");
+    expect(html).toContain("OCC-2026-0043");
+  });
 });
 
 describe("sendStudentNotificationEmail", () => {
@@ -210,8 +231,6 @@ describe("sendStudentNotificationEmail", () => {
     expect(html).toContain("Maria Santos");
     expect(html).toContain("Verification Approved");
     expect(html).toContain("2024-0001");
-    expect(html).toContain(
-      "https://oneclickapp.online/dashboard/requests/new",
-    );
+    expect(html).toContain("https://oneclickapp.online/dashboard/requests/new");
   });
 });

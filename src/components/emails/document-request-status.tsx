@@ -12,11 +12,12 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
+import { documentCountLabel } from "@/lib/request-documents";
 
 export interface DocumentRequestStatusEmailProps {
   studentName: string;
-  documentName: string;
-  quantity: number;
+  documentNames: string[];
+  referenceNumber: string;
   status: string;
   declineReason?: string | null;
   actionUrl: string;
@@ -31,18 +32,14 @@ interface StatusCopy {
   ctaLabel: string;
 }
 
-function getStatusCopy(
-  status: string,
-  documentName: string,
-  quantity: number,
-): StatusCopy {
-  const itemLabel =
-    quantity > 1 ? `${quantity} copies of ${documentName}` : documentName;
+function getStatusCopy(status: string, documentNames: string[]): StatusCopy {
+  const count = documentNames.length;
+  const itemLabel = count === 1 ? documentNames[0] : documentCountLabel(count);
 
   switch (status) {
     case "Processing":
       return {
-        preview: `Your request for ${documentName} is now being processed`,
+        preview: `Your request for ${itemLabel} is now being processed`,
         heading: "Request Being Processed",
         badgeText: "Processing",
         badgeClassName: "bg-blue-50 text-blue-700 border border-blue-200",
@@ -51,25 +48,28 @@ function getStatusCopy(
       };
     case "Ready":
       return {
-        preview: `Your ${documentName} request is ready for pickup`,
+        preview: `Your request for ${itemLabel} is ready for pickup`,
         heading: "Ready for Pickup",
         badgeText: "Ready for Pickup",
         badgeClassName: "bg-green-50 text-green-700 border border-green-200",
-        body: `Great news! Your request for ${itemLabel} is now ready for pickup. Please schedule an appointment to claim your document.`,
+        body: `Great news! Your ${itemLabel} ${
+          count === 1 ? "is" : "are"
+        } now ready for pickup. Please schedule an appointment to claim your documents.`,
         ctaLabel: "Book Pickup Appointment",
       };
     case "Completed":
       return {
-        preview: `Your ${documentName} request has been completed`,
+        preview: `Your request for ${itemLabel} has been completed`,
         heading: "Request Completed",
         badgeText: "Completed",
-        badgeClassName: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+        badgeClassName:
+          "bg-emerald-50 text-emerald-700 border border-emerald-200",
         body: `Your request for ${itemLabel} has been marked as completed. Thank you for using OneClickCredentials.`,
         ctaLabel: "View My Requests",
       };
     case "Rejected":
       return {
-        preview: `Update on your ${documentName} request`,
+        preview: `Update on your request for ${itemLabel}`,
         heading: "Request Rejected",
         badgeText: "Rejected",
         badgeClassName: "bg-red-50 text-red-700 border border-red-200",
@@ -78,7 +78,7 @@ function getStatusCopy(
       };
     default:
       return {
-        preview: `Your ${documentName} request status was updated to ${status}`,
+        preview: `Your request for ${itemLabel} was updated to ${status}`,
         heading: "Request Status Updated",
         badgeText: status,
         badgeClassName: "bg-gray-100 text-gray-700 border border-gray-200",
@@ -90,13 +90,13 @@ function getStatusCopy(
 
 const DocumentRequestStatusEmail = ({
   studentName,
-  documentName,
-  quantity,
+  documentNames,
+  referenceNumber,
   status,
   declineReason,
   actionUrl,
 }: DocumentRequestStatusEmailProps) => {
-  const copy = getStatusCopy(status, documentName, quantity);
+  const copy = getStatusCopy(status, documentNames);
 
   return (
     <Html lang="en" dir="ltr">
@@ -129,12 +129,20 @@ const DocumentRequestStatusEmail = ({
                   Request Summary
                 </Text>
                 <Text className="text-[14px] text-gray-800 m-0 mb-1">
-                  <strong>Document:</strong> {documentName}
+                  <strong>Reference:</strong> {referenceNumber}
                 </Text>
                 <Text className="text-[14px] text-gray-800 m-0 mb-1">
-                  <strong>Quantity:</strong> {quantity}
+                  <strong>Documents:</strong>
                 </Text>
-                <Text className="text-[14px] text-gray-800 m-0">
+                {documentNames.map((name) => (
+                  <Text
+                    key={name}
+                    className="text-[14px] text-gray-800 m-0 mb-1 pl-3"
+                  >
+                    • {name}
+                  </Text>
+                ))}
+                <Text className="text-[14px] text-gray-800 m-0 mt-1">
                   <strong>Status:</strong> {status}
                 </Text>
               </Section>

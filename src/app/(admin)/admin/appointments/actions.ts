@@ -1,8 +1,17 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
+import {
+  earliestBookableDate,
+  latestBookableDate,
+  parseDateOnly,
+  startOfLocalDay,
+} from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export interface AppointmentWithRelations {
   id: string;
@@ -14,7 +23,8 @@ export interface AppointmentWithRelations {
   updatedAt: Date;
   documentRequest: {
     id: string;
-    documentType: { name: string };
+    referenceNumber: string;
+    items: { documentType: { name: string } }[];
     user: {
       email: string;
       studentProfile: {
@@ -36,7 +46,8 @@ export async function getAllAppointments(): Promise<AppointmentWithRelations[]> 
       documentRequest: {
         select: {
           id: true,
-          documentType: { select: { name: true } },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
           user: {
             select: {
               email: true,
@@ -84,7 +95,8 @@ export async function updateAppointmentStatus(
     include: {
       documentRequest: {
         select: {
-          documentType: { select: { name: true } },
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
           user: {
             select: {
               email: true,
@@ -122,7 +134,10 @@ export async function updateAppointmentStatus(
     throw new Error("Student profile not found");
   }
 
-  const documentName = appointment.documentRequest.documentType.name;
+  const documentSummary = summarizeDocuments(
+    appointment.documentRequest.items.map((item) => item.documentType.name),
+  );
+  const documentName = documentSummary;
   const dateLabel = DATE_FORMAT.format(appointment.date);
 
   const notificationContent: Record<
@@ -155,15 +170,23 @@ export async function updateAppointmentStatus(
       ? `Cancelled by admin: ${options.reason ?? ""}`.trim()
       : undefined;
 
-  await prisma.$transaction([
-    prisma.appointment.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.appointment.update({
       where: { id },
       data: {
         status,
         ...(notesUpdate !== undefined ? { notes: notesUpdate } : {}),
       },
-    }),
-    prisma.notification.create({
+    });
+
+    if (status === "Cancelled") {
+      await tx.documentRequest.update({
+        where: { id: appointment.documentRequestId },
+        data: { appointmentId: null },
+      });
+    }
+
+    await tx.notification.create({
       data: {
         studentProfileId,
         title: content.title,
@@ -172,8 +195,8 @@ export async function updateAppointmentStatus(
         relatedEntityType: "appointment",
         relatedEntityId: id,
       },
-    }),
-  ]);
+    });
+  });
 
   const recipientEmail = appointment.documentRequest.user.email;
   const studentName =
@@ -196,7 +219,11 @@ export async function updateAppointmentStatus(
       tone: status === "Completed" ? "success" : "danger",
       badgeText: status,
       details: [
-        { label: "Document", value: documentName },
+        {
+          label: "Reference",
+          value: appointment.documentRequest.referenceNumber,
+        },
+        { label: "Documents", value: documentName },
         { label: "Date", value: dateLabel },
         { label: "Session", value: sessionLabel },
       ],
@@ -205,6 +232,49 @@ export async function updateAppointmentStatus(
       actionPath: "/dashboard/appointments",
     });
   }
+
+  return { success: true };
+}
+
+export async function getAppointmentDates(from: string, to: string) {
+  await requireAdmin();
+
+  const dates = await prisma.appointmentDate.findMany({
+    where: {
+      date: {
+        gte: startOfLocalDay(parseDateOnly(from)),
+        lte: startOfLocalDay(parseDateOnly(to)),
+      },
+    },
+    orderBy: { date: "asc" },
+    select: { date: true, isOpen: true },
+  });
+
+  return dates.map((row) => ({
+    date: format(row.date, "yyyy-MM-dd"),
+    isOpen: row.isOpen,
+  }));
+}
+
+export async function setAppointmentDate(date: string, isOpen: boolean) {
+  await requireAdmin();
+
+  const target = parseDateOnly(date);
+
+  if (isOpen) {
+    if (target < earliestBookableDate() || target > latestBookableDate()) {
+      throw new Error("That date is outside the booking window.");
+    }
+  }
+
+  await prisma.appointmentDate.upsert({
+    where: { date: target },
+    update: { isOpen },
+    create: { date: target, isOpen },
+  });
+
+  revalidatePath("/admin/appointments");
+  revalidatePath("/dashboard/requests");
 
   return { success: true };
 }

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { summarizeDocuments } from "@/lib/request-documents";
 import {
   Dialog,
   DialogContent,
@@ -155,8 +156,18 @@ export function AppointmentDetailDialog({
                   Appointment Details
                 </h3>
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <dt className="text-muted-foreground">Document</dt>
-                  <dd>{appointment.documentRequest.documentType.name}</dd>
+                  <dt className="text-muted-foreground">Reference</dt>
+                  <dd className="font-mono">
+                    {appointment.documentRequest.referenceNumber}
+                  </dd>
+                  <dt className="text-muted-foreground">Documents</dt>
+                  <dd>
+                    {summarizeDocuments(
+                      appointment.documentRequest.items.map(
+                        (item) => item.documentType.name,
+                      ),
+                    )}
+                  </dd>
                   <dt className="text-muted-foreground">Created</dt>
                   <dd>
                     {format(

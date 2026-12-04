@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { summarizeDocuments } from "@/lib/request-documents";
 import {
   Table,
   TableBody,
@@ -114,8 +115,12 @@ export default function AppointmentsManager() {
       const profile = a.documentRequest.user.studentProfile;
       const name = profile?.fullName?.toLowerCase() ?? "";
       const number = profile?.studentNumber?.toLowerCase() ?? "";
+      const reference = a.documentRequest.referenceNumber.toLowerCase();
       const matchesSearch =
-        !search || name.includes(searchLower) || number.includes(searchLower);
+        !search ||
+        name.includes(searchLower) ||
+        number.includes(searchLower) ||
+        reference.includes(searchLower);
       if (!matchesSearch) return false;
       if (filter === "all") return true;
       if (filter === "Overdue") return isOverdue(a);
@@ -159,7 +164,7 @@ export default function AppointmentsManager() {
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name or student number..."
+            placeholder="Search by name, student number, or reference..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -218,7 +223,16 @@ export default function AppointmentsManager() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {a.documentRequest.documentType.name}
+                      <div>
+                        {summarizeDocuments(
+                          a.documentRequest.items.map(
+                            (item) => item.documentType.name,
+                          ),
+                        )}
+                      </div>
+                      <div className="font-mono text-xs text-muted-foreground">
+                        {a.documentRequest.referenceNumber}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">

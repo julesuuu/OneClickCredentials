@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { format } from "date-fns";
 import type { RequestWithRelations } from "./RequestsManager";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 const statusBadge: Record<
   string,
@@ -85,13 +86,25 @@ export function RequestDetailDialog({
                 {format(new Date(request.createdAt), "MMM dd, yyyy")}
               </p>
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Document</p>
-              <p className="font-medium">{request.documentType.name}</p>
+            <div className="col-span-2">
+              <p className="text-sm text-muted-foreground">Reference</p>
+              <p className="font-mono text-sm font-medium">
+                {request.referenceNumber}
+              </p>
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Quantity</p>
-              <p className="font-medium">{request.quantity}</p>
+            <div className="col-span-2">
+              <p className="text-sm text-muted-foreground">Documents</p>
+              <div className="mt-1 space-y-1">
+                {request.items.map((item) => (
+                  <div
+                    key={item.documentType.name}
+                    className="flex justify-between gap-4 text-sm"
+                  >
+                    <span>{item.documentType.name}</span>
+                    <span>₱{item.unitPrice.toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total Price</p>
@@ -115,13 +128,6 @@ export function RequestDetailDialog({
             </div>
           </div>
 
-          {request.notes && (
-            <div>
-              <p className="text-sm text-muted-foreground">Notes</p>
-              <p className="text-sm">{request.notes}</p>
-            </div>
-          )}
-
           {request.declineReason && (
             <div>
               <p className="text-sm text-muted-foreground">Rejection Reason</p>
@@ -130,7 +136,14 @@ export function RequestDetailDialog({
           )}
 
           <div>
-            <p className="text-sm text-muted-foreground mb-3">Timeline</p>
+            <p className="text-sm text-muted-foreground mb-3">
+              Timeline
+            </p>
+            <p className="mb-3 text-sm text-muted-foreground">
+              {summarizeDocuments(
+                request.items.map((item) => item.documentType.name),
+              )}
+            </p>
             <div className="space-y-2">
               {statusSteps.map((step, i) => {
                 const isActive = i <= currentStepIndex;

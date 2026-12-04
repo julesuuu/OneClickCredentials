@@ -37,7 +37,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { summarizeDocuments } from "@/lib/request-documents";
 import { cancelAppointment, rescheduleAppointment } from "./actions";
+import { getAvailableAppointmentDates } from "../requests/flow-actions";
 
 interface Appointment {
   id: string;
@@ -47,7 +49,8 @@ interface Appointment {
   notes: string | null;
   createdAt: Date;
   documentRequest: {
-    documentType: { name: string };
+    referenceNumber: string;
+    items: { documentType: { name: string } }[];
   };
 }
 
@@ -55,7 +58,13 @@ interface AppointmentsListProps {
   appointments: Appointment[];
 }
 
-const statusConfig: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
+const statusConfig: Record<
+  string,
+  {
+    variant: "default" | "secondary" | "destructive" | "outline";
+    label: string;
+  }
+> = {
   Scheduled: { variant: "default", label: "Scheduled" },
   Completed: { variant: "default", label: "Completed" },
   Cancelled: { variant: "secondary", label: "Cancelled" },
@@ -63,7 +72,9 @@ const statusConfig: Record<string, { variant: "default" | "secondary" | "destruc
 };
 
 function getTimeSlotLabel(timeSlot: string): string {
-  return timeSlot === "AM" ? "AM Session (8:00 - 12:00)" : "PM Session (1:00 - 5:00)";
+  return timeSlot === "AM"
+    ? "AM Session (8:00 - 12:00)"
+    : "PM Session (1:00 - 5:00)";
 }
 
 function AppointmentCard({
@@ -78,8 +89,17 @@ function AppointmentCard({
   isCancelling?: boolean;
 }) {
   const date = new Date(appointment.date);
-  const config = statusConfig[appointment.status] ?? { variant: "outline" as const, label: appointment.status };
-  const canCancel = appointment.status === "Scheduled" && date >= new Date(new Date().toDateString());
+  const config = statusConfig[appointment.status] ?? {
+    variant: "outline" as const,
+    label: appointment.status,
+  };
+  const canCancel =
+    appointment.status === "Scheduled" &&
+    date >= new Date(new Date().toDateString());
+
+  const documentSummary = summarizeDocuments(
+    appointment.documentRequest.items.map((item) => item.documentType.name),
+  );
 
   return (
     <Card>
@@ -97,9 +117,7 @@ function AppointmentCard({
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">
-            {appointment.documentRequest.documentType.name}
-          </p>
+          <p className="font-medium truncate">{documentSummary}</p>
           <div className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
             <Clock className="h-3.5 w-3.5" />
             <span>{getTimeSlotLabel(appointment.timeSlot)}</span>
@@ -131,8 +149,7 @@ function AppointmentCard({
                     <AlertDialogTitle>Cancel Appointment</AlertDialogTitle>
                     <AlertDialogDescription>
                       Are you sure you want to cancel your appointment for{" "}
-                      {appointment.documentRequest.documentType.name} on{" "}
-                      {format(date, "EEEE, MMMM d, yyyy")}?
+                      {documentSummary} on {format(date, "EEEE, MMMM d, yyyy")}?
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -162,15 +179,25 @@ function RescheduleDialog({
 }) {
   const router = useRouter();
   const [date, setDate] = useState<Date | undefined>(
-    appointment ? new Date(appointment.date) : undefined
+    appointment ? new Date(appointment.date) : undefined,
   );
   const [timeSlot, setTimeSlot] = useState(appointment?.timeSlot ?? "");
   const [submitting, setSubmitting] = useState(false);
+  const [openDates, setOpenDates] = useState<string[]>([]);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + 30);
+  useEffect(() => {
+    let cancelled = false;
+    getAvailableAppointmentDates()
+      .then((rows) => {
+        if (!cancelled) setOpenDates(rows.map((row) => row.date));
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Could not load pickup dates");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (appointment) {
@@ -179,17 +206,31 @@ function RescheduleDialog({
     }
   }, [appointment]);
 
+  const dateIsOpen = date
+    ? openDates.includes(format(date, "yyyy-MM-dd"))
+    : false;
+
+  const documentSummary = appointment
+    ? summarizeDocuments(
+        appointment.documentRequest.items.map((item) => item.documentType.name),
+      )
+    : "";
+
   async function handleSave() {
     if (!appointment || !date || !timeSlot) return;
     setSubmitting(true);
     try {
-      await rescheduleAppointment(appointment.id, format(date, "yyyy-MM-dd"), timeSlot);
+      await rescheduleAppointment(
+        appointment.id,
+        format(date, "yyyy-MM-dd"),
+        timeSlot,
+      );
       toast.success("Appointment rescheduled successfully");
       onOpenChange(false);
       router.refresh();
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to reschedule appointment"
+        err instanceof Error ? err.message : "Failed to reschedule appointment",
       );
     } finally {
       setSubmitting(false);
@@ -202,9 +243,8 @@ function RescheduleDialog({
         <DialogHeader>
           <DialogTitle>Reschedule Appointment</DialogTitle>
           <DialogDescription>
-            {appointment?.documentRequest.documentType.name}
-            &ensp;&middot;&ensp;
-            Currently{" "}
+            {documentSummary}
+            &ensp;&middot;&ensp; Currently{" "}
             {appointment
               ? `${format(new Date(appointment.date), "MMM d, yyyy")} \u00B7 ${appointment.timeSlot === "AM" ? "AM Session (8:00 - 12:00)" : "PM Session (1:00 - 5:00)"}`
               : ""}
@@ -220,7 +260,7 @@ function RescheduleDialog({
                   variant="outline"
                   className={cn(
                     "w-full justify-start text-left font-normal",
-                    !date && "text-muted-foreground"
+                    !date && "text-muted-foreground",
                   )}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
@@ -232,7 +272,7 @@ function RescheduleDialog({
                   mode="single"
                   selected={date}
                   onSelect={setDate}
-                  disabled={(d) => d < today || d > maxDate}
+                  disabled={(d) => !openDates.includes(format(d, "yyyy-MM-dd"))}
                   initialFocus
                 />
               </PopoverContent>
@@ -280,7 +320,10 @@ function RescheduleDialog({
           >
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={!date || !timeSlot || submitting}>
+          <Button
+            onClick={handleSave}
+            disabled={!dateIsOpen || !timeSlot || submitting}
+          >
             {submitting ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>
@@ -321,10 +364,10 @@ export function AppointmentsList({ appointments }: AppointmentsListProps) {
   const todayStart = new Date(new Date().toDateString());
 
   const upcoming = appointments.filter(
-    (a) => a.status === "Scheduled" && new Date(a.date) >= todayStart
+    (a) => a.status === "Scheduled" && new Date(a.date) >= todayStart,
   );
   const past = appointments.filter(
-    (a) => a.status !== "Scheduled" || new Date(a.date) < todayStart
+    (a) => a.status !== "Scheduled" || new Date(a.date) < todayStart,
   );
 
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -368,7 +411,10 @@ export function AppointmentsList({ appointments }: AppointmentsListProps) {
         />
       ) : (
         <>
-          <div className="flex gap-1 mb-6 bg-muted rounded-lg p-1 w-fit" role="tablist">
+          <div
+            className="flex gap-1 mb-6 bg-muted rounded-lg p-1 w-fit"
+            role="tablist"
+          >
             <button
               type="button"
               role="tab"

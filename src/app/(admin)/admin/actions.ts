@@ -59,7 +59,8 @@ export async function getAdminDashboardData() {
         timeSlot: true,
         documentRequest: {
           select: {
-            documentType: { select: { name: true } },
+            referenceNumber: true,
+            items: { select: { documentType: { select: { name: true } } } },
             user: {
               select: {
                 name: true,
@@ -92,10 +93,10 @@ export async function getAdminDashboardData() {
       take: 10,
       select: {
         id: true,
-        quantity: true,
         status: true,
         updatedAt: true,
-        documentType: { select: { name: true } },
+        referenceNumber: true,
+        items: { select: { documentType: { select: { name: true } } } },
         user: {
           select: {
             name: true,
@@ -114,7 +115,8 @@ export async function getAdminDashboardData() {
         updatedAt: true,
         documentRequest: {
           select: {
-            documentType: { select: { name: true } },
+            referenceNumber: true,
+            items: { select: { documentType: { select: { name: true } } } },
             user: {
               select: {
                 name: true,
@@ -136,7 +138,8 @@ export async function getAdminDashboardData() {
         updatedAt: true,
         documentRequest: {
           select: {
-            documentType: { select: { name: true } },
+            referenceNumber: true,
+            items: { select: { documentType: { select: { name: true } } } },
             user: {
               select: {
                 name: true,

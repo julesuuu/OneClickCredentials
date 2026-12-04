@@ -37,9 +37,9 @@ const sendDocumentRequestStatusEmailMock =
 const baseRequest = {
   id: "req_1",
   status: "Pending",
-  quantity: 2,
   payment: { id: "pay_1", status: "Pending" },
-  documentType: { name: "Transcript of Records" },
+  referenceNumber: "OCC-2026-0042",
+  items: [{ documentType: { name: "Transcript of Records" } }],
   user: {
     email: "student@example.com",
     name: "Juan Dela Cruz",
@@ -88,10 +88,35 @@ describe("updateRequestStatus", () => {
       to: "student@example.com",
       studentName: "Juan Dela Cruz",
       requestId: "req_1",
-      documentName: "Transcript of Records",
-      quantity: 2,
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
       status: "Ready",
     });
+  });
+
+  it("summarises multiple documents in the notification", async () => {
+    findUniqueMock.mockResolvedValue({
+      ...baseRequest,
+      items: [
+        { documentType: { name: "Transcript of Records" } },
+        { documentType: { name: "Good Moral Certificate" } },
+      ],
+    });
+    transactionMock.mockResolvedValue([{}, {}]);
+
+    await updateRequestStatus("req_1", "Ready");
+
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        message:
+          "Your Transcript of Records, Good Moral Certificate request is ready for pickup.",
+      }),
+    });
+    expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        documentNames: ["Transcript of Records", "Good Moral Certificate"],
+      }),
+    );
   });
 
   it("still succeeds when email delivery returns sent=false", async () => {
@@ -144,6 +169,10 @@ describe("rejectRequest", () => {
       },
       paymentEvent: { createMany: vi.fn() },
       notification: { create: vi.fn() },
+      appointment: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        update: vi.fn(),
+      },
     };
     transactionMock.mockImplementation(
       async (callback: (transaction: typeof tx) => Promise<void>) =>
@@ -172,8 +201,8 @@ describe("rejectRequest", () => {
       to: "student@example.com",
       studentName: "Juan Dela Cruz",
       requestId: "req_1",
-      documentName: "Transcript of Records",
-      quantity: 2,
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
       status: "Rejected",
       declineReason: "Incomplete clearance",
     });
@@ -185,5 +214,50 @@ describe("rejectRequest", () => {
     );
     expect(findUniqueMock).not.toHaveBeenCalled();
     expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("cancels a scheduled appointment and clears the request link", async () => {
+    findUniqueMock.mockResolvedValue(baseRequest);
+    const tx = {
+      documentRequest: { update: vi.fn() },
+      payment: {
+        findUnique: vi.fn().mockResolvedValue({ status: "Pending", amount: 200 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      paymentEvent: { createMany: vi.fn() },
+      notification: { create: vi.fn() },
+      appointment: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ id: "appt_1", status: "Scheduled" }),
+        update: vi.fn(),
+      },
+    };
+    transactionMock.mockImplementation(
+      async (callback: (transaction: typeof tx) => Promise<void>) =>
+        callback(tx),
+    );
+
+    await rejectRequest("req_1", "Incomplete clearance");
+
+    expect(tx.appointment.update).toHaveBeenCalledWith({
+      where: { id: "appt_1" },
+      data: { status: "Cancelled", notes: "Cancelled: request rejected" },
+    });
+    expect(tx.documentRequest.update).toHaveBeenCalledWith({
+      where: { id: "req_1" },
+      data: { appointmentId: null },
+    });
+    expect(tx.notification.create).toHaveBeenCalledWith({
+      data: {
+        studentProfileId: "sp_1",
+        title: "Appointment Cancelled",
+        message:
+          "Your appointment for Transcript of Records was cancelled because the request was rejected.",
+        type: "APPOINTMENT_CANCELLED",
+        relatedEntityType: "appointment",
+        relatedEntityId: "appt_1",
+      },
+    });
   });
 });

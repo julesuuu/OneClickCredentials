@@ -9,9 +9,7 @@ interface Request {
   id: string;
   status: string;
   createdAt: Date;
-  documentType: {
-    name: string;
-  };
+  documentSummary: string;
 }
 
 interface ActivityFeedProps {
@@ -74,7 +72,7 @@ export function ActivityFeed({ requests }: ActivityFeedProps) {
                   <FileText className="h-4 w-4 text-muted-foreground" />
                   <div>
                     <p className="text-sm font-medium">
-                      {request.documentType.name}
+                      {request.documentSummary}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatDistanceToNow(new Date(request.createdAt))} ago

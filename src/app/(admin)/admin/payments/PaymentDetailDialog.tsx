@@ -112,13 +112,15 @@ export function PaymentDetailDialog({
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-sm text-muted-foreground">Document</p>
+              <p className="text-sm text-muted-foreground">Documents</p>
               <p className="font-medium break-words">
-                {payment.documentRequest.documentType.name}
+                {payment.documentRequest.documentSummary}
+              </p>
+              <p className="font-mono text-xs text-muted-foreground">
+                {payment.documentRequest.referenceNumber}
               </p>
               <p className="text-sm text-muted-foreground">
-                Qty {payment.documentRequest.quantity} • Request{" "}
-                {payment.documentRequest.status}
+                Request {payment.documentRequest.status}
               </p>
             </div>
             <div className="min-w-0">

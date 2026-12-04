@@ -12,10 +12,8 @@ import {
   type XenditChannel,
 } from "@/lib/xendit";
 import { canStartCheckout } from "@/lib/payment-rules";
-import {
-  buildExternalEventId,
-  recordPaymentEvent,
-} from "@/lib/payment-events";
+import { buildExternalEventId, recordPaymentEvent } from "@/lib/payment-events";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 export async function getMyPayments() {
   const session = await requireStudent();
@@ -25,7 +23,7 @@ export async function getMyPayments() {
     include: {
       documentRequest: {
         include: {
-          documentType: { select: { name: true } },
+          items: { select: { documentType: { select: { name: true } } } },
         },
       },
       uploads: {
@@ -51,7 +49,7 @@ export async function startOnlinePayment(
     include: {
       documentRequest: {
         include: {
-          documentType: { select: { name: true } },
+          items: { select: { documentType: { select: { name: true } } } },
         },
       },
     },
@@ -103,11 +101,15 @@ export async function startOnlinePayment(
     }
   }
 
+  const documentSummary = summarizeDocuments(
+    payment.documentRequest.items.map((item) => item.documentType.name),
+  );
+
   const created = await createSession({
     paymentId: payment.id,
     amount: payment.amount,
     channel,
-    description: `${payment.documentRequest.documentType.name} x${payment.documentRequest.quantity}`,
+    description: documentSummary,
     successUrl,
     cancelUrl,
   });

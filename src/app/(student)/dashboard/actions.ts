@@ -3,10 +3,26 @@
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { summarizeDocuments } from "@/lib/request-documents";
 
 type ActivityItem =
-  | { id: string; type: "request"; documentTypeName: string; status: string; declineReason: string | null; createdAt: Date }
-  | { id: string; type: "appointment"; documentTypeName: string; status: string; date: Date; timeSlot: string; createdAt: Date };
+  | {
+      id: string;
+      type: "request";
+      documentSummary: string;
+      status: string;
+      declineReason: string | null;
+      createdAt: Date;
+    }
+  | {
+      id: string;
+      type: "appointment";
+      documentSummary: string;
+      status: string;
+      date: Date;
+      timeSlot: string;
+      createdAt: Date;
+    };
 
 export async function getDashboardData() {
   const session = await auth.api.getSession({
@@ -50,9 +66,7 @@ export async function getDashboardData() {
       orderBy: { createdAt: "desc" },
       take: 5,
       include: {
-        documentType: {
-          select: { name: true },
-        },
+        items: { select: { documentType: { select: { name: true } } } },
       },
     }),
     prisma.appointment.findFirst({
@@ -69,9 +83,7 @@ export async function getDashboardData() {
       include: {
         documentRequest: {
           include: {
-            documentType: {
-              select: { name: true },
-            },
+            items: { select: { documentType: { select: { name: true } } } },
           },
         },
       },
@@ -104,9 +116,7 @@ export async function getDashboardData() {
       include: {
         documentRequest: {
           include: {
-            documentType: {
-              select: { name: true },
-            },
+            items: { select: { documentType: { select: { name: true } } } },
           },
         },
       },
@@ -120,27 +130,43 @@ export async function getDashboardData() {
   const requestActivityItems: ActivityItem[] = recentRequests.map((r) => ({
     id: r.id,
     type: "request" as const,
-    documentTypeName: r.documentType.name,
+    documentSummary: summarizeDocuments(
+      r.items.map((item) => item.documentType.name),
+    ),
     status: r.status,
     declineReason: r.declineReason,
     createdAt: r.createdAt,
   }));
 
-  const appointmentActivityItems: ActivityItem[] = recentAppointments.map((a) => ({
-    id: a.id,
-    type: "appointment" as const,
-    documentTypeName: a.documentRequest.documentType.name,
-    status: a.status,
-    date: a.date,
-    timeSlot: a.timeSlot,
-    createdAt: a.createdAt,
-  }));
+  const appointmentActivityItems: ActivityItem[] = recentAppointments.map(
+    (a) => ({
+      id: a.id,
+      type: "appointment" as const,
+      documentSummary: summarizeDocuments(
+        a.documentRequest.items.map((item) => item.documentType.name),
+      ),
+      status: a.status,
+      date: a.date,
+      timeSlot: a.timeSlot,
+      createdAt: a.createdAt,
+    }),
+  );
 
   const recentActivity = [...requestActivityItems, ...appointmentActivityItems]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 5);
 
-  const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const recentRequestItems = recentRequests.map((r) => ({
+    id: r.id,
+    status: r.status,
+    createdAt: r.createdAt,
+    documentSummary: summarizeDocuments(
+      r.items.map((item) => item.documentType.name),
+    ),
+  }));
+
+  const completionRate =
+    totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return {
     userName: session.user.name,
@@ -153,7 +179,7 @@ export async function getDashboardData() {
     },
     requestsThisMonth,
     completionRate,
-    recentRequests,
+    recentRequests: recentRequestItems,
     recentActivity,
     upcomingAppointment,
     pendingAmount: pendingBalance._sum.amount ?? 0,

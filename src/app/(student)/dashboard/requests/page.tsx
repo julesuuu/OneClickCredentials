@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { summarizeDocuments } from "@/lib/request-documents";
 import { RequestsList } from "./RequestsList";
 
 export default async function RequestsPage() {
@@ -20,39 +21,34 @@ export default async function RequestsPage() {
   const requests = await prisma.documentRequest.findMany({
     where: { userId: session.user.id },
     include: {
-      documentType: {
-        select: {
-          name: true,
-          description: true,
-          price: true,
-        },
+      items: {
+        select: { documentType: { select: { name: true } } },
+        orderBy: { documentType: { name: "asc" } },
       },
-      payment: true,
-      appointment: true,
+      payment: {
+        select: { id: true, status: true, method: true, channel: true },
+      },
+      appointment: {
+        select: { id: true, date: true, timeSlot: true, status: true },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
 
   return (
     <RequestsList
-      requests={requests.map((r) => ({
-        id: r.id,
-        userId: r.userId,
-        documentTypeId: r.documentTypeId,
-        quantity: r.quantity,
-        totalPrice: r.totalPrice,
-        notes: r.notes,
-        declineReason: r.declineReason,
-        status: r.status,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-        documentType: {
-          name: r.documentType.name,
-          description: r.documentType.description,
-          price: r.documentType.price,
-        },
-        payment: r.payment,
-        appointment: r.appointment,
+      requests={requests.map((request) => ({
+        id: request.id,
+        referenceNumber: request.referenceNumber,
+        documentSummary: summarizeDocuments(
+          request.items.map((item) => item.documentType.name),
+        ),
+        totalPrice: request.totalPrice,
+        declineReason: request.declineReason,
+        status: request.status,
+        createdAt: request.createdAt,
+        payment: request.payment,
+        appointment: request.appointment,
       }))}
     />
   );
