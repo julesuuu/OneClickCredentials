@@ -31,7 +31,8 @@ student-action change.
 ## Non-Goals
 
 - Renaming database models, tables, or the admin dashboard.
-- Changing payment channel limits, booking windows, or status transitions.
+- Changing existing payment channel limits, booking windows, or status
+  transitions, except for the new student cancellation.
 - Adding an address or other new profile fields.
 - Adding Contact Us or Account Security pages.
 - Deleting historical applications or reusing reference numbers.
@@ -65,15 +66,17 @@ active styling.
 ### Top bar
 
 The dashboard header keeps its current structure: sidebar trigger, breadcrumb,
-theme toggle, notification bell, and user button. Only the breadcrumb label map
-changes:
+theme toggle, notification bell, and user button. The breadcrumb label map
+becomes:
 
 - `applications` → Applications
 - `transactions` → Transactions
 - `profile` → Profile
-- `new` continues to display its parent context where needed
+- `new` → New Application
 
-The notification bell remains the only notifications entry point.
+For `/dashboard/applications/<id>`, the last segment is an opaque ID, so the
+header shows “Applications” when the path starts with `applications` and the
+second segment is not `new`. The home breadcrumb still reads “Dashboard”.
 
 ## Routes
 
@@ -112,12 +115,28 @@ query strings where relevant, especially `?step=` on application detail and
 `/dashboard/payments/success` is not redirected because it is the Xendit return
 URL.
 
-### Removed pages
+### File moves and redirect pages
 
-Remove the page files for documents, notifications, settings, appointments, and
-payments. Their server actions and list components may stay in place as
-non-routable modules and be imported by the new pages. Route folders without a
-`page.tsx` are not routable.
+The application flow is moved, not copied:
+
+- Move the whole `dashboard/requests` tree to `dashboard/applications`
+  (page, `[id]` stepper, `new` form, list component, actions, and flow actions).
+- Recreate `dashboard/requests/page.tsx`, `dashboard/requests/new/page.tsx`, and
+  `dashboard/requests/[id]/page.tsx` as redirect-only pages targeting the
+  corresponding `/dashboard/applications` URL. The `[id]` redirect must forward
+  `?step=` unchanged.
+- Keep the document, notification, settings, appointment, and payment **action
+  modules and list components** where they are useful, but replace each
+  `page.tsx` with a redirect-only page per the table above.
+- Keep `dashboard/payments/success/page.tsx` and the onboarding/verification
+  pages as real pages.
+- Remove the standalone appointment chooser (`dashboard/appointments/new` page
+  and `EligibleRequestChooser`) and its `getEligibleRequests` action if nothing
+  else uses them. `/dashboard/appointments/new` redirects to
+  `/dashboard/applications`.
+- The `RequestsList`, `AppointmentsList`, and `PaymentsList` components may live
+  under their current folders and be imported by the new pages; those folders
+  remain non-routable once their `page.tsx` is a redirect or removed.
 
 ## Dashboard Profile Overview
 
@@ -126,15 +145,27 @@ replaces the current stats/quick-actions/activity/balance dashboard.
 
 ### Data
 
-Reuse the profile query behind the current settings page. It must return:
+Reuse the profile query behind the current settings page, extending its select
+with any fields the overview needs. It must return:
 
 - User: name, email, image
 - Profile: full name, gender, birth date, phone number, LRN, student number,
   course, year level, verification status, decline reason
-- Whether the profile is complete
 
-If the student has no profile, render the existing onboarding prompt instead of
-the cards.
+The layout already loads `isProfileComplete` for the global completion banner,
+so the overview page does not query it again.
+
+### Page states
+
+- **No profile:** render a single centered card with the copy “Complete your
+  profile to see your student information.” and a **Complete Profile** button
+  linking to `/dashboard/onboarding`. Do not render the cards or avatar upload.
+- **Profile exists:** render the header and all cards, even if
+  `isProfileComplete` is false. The existing global `ProfileCompletionBanner`
+  already prompts incomplete profiles and links to onboarding.
+- **Declined verification:** when the profile is unverified and has a
+  `declineReason`, show an alert above the cards: “Verification declined:
+  <reason>.” The header badge reads Unverified.
 
 ### Header
 
@@ -210,8 +241,10 @@ payment links return to the application stepper.
 ### 3. Pickup appointments
 
 Reuses the current appointments list, including reschedule and cancel. Copy
-changes where it refers to requests. Booking links target the application
-stepper when a specific application is involved.
+changes where it refers to requests. The list’s “Book New Appointment” CTAs
+(header and empty state) are replaced with “Choose an application”, linking to
+`/dashboard/applications`; booking stays inside the application stepper. There
+is no standalone booking chooser after this change.
 
 ## Student Cancellation
 
@@ -248,8 +281,12 @@ Behavior:
    - Set the application status to `Cancelled`.
    - If a payment exists with status `Pending` or `Failed`, set it to
      `Cancelled` and record a `CANCELLED` payment event with actor type
-     `Student`, source `student`, and the reason “Cancelled by student”.
-   - Create an in-app notification titled “Application Cancelled”.
+     `Student`, source `student_flow` (an existing `PAYMENT_EVENT_SOURCES`
+     value), and the reason “Cancelled by student”.
+   - Create an in-app notification titled “Application Cancelled”, type
+     `CANCELLED`, `relatedEntityType` `document_request`, and
+     `relatedEntityId` set to the application ID so
+     `getNotificationUrl` links to `/dashboard/applications`.
 5. Revalidate `/dashboard`, `/dashboard/applications`, and
    `/dashboard/transactions`.
 6. Return `{ success: true }`.
@@ -303,7 +340,9 @@ No schema changes.
 
 Student cancellations must not break the admin queue:
 
-- Add `Cancelled` to the request status badge map and filter options.
+- Add `Cancelled` to both admin status badge maps
+  (`RequestsManager.tsx` and `RequestDetailDialog.tsx`) and to the request
+  filter options.
 - The existing next-action map returns `null` for `Cancelled`, so no action
   button appears.
 - Admin actions must not transition a `Cancelled` application back to an active
@@ -328,6 +367,9 @@ Update all student-facing destinations:
   `/dashboard/settings`, `/dashboard/payments`, `/dashboard/documents`, or
   `/dashboard/notifications` string in student UI or notifications is updated or
   intentionally redirected.
+- Student-facing status emails, payment notifications, and their subjects rename
+  Request to Application. Admin-facing copy is unchanged. Update the email
+  tests that assert subjects and bodies.
 
 ## Testing
 
@@ -359,5 +401,6 @@ Manual:
 
 - Build on `feat/dashboard-hub` branched from `feat/request-flow`.
 - Ship as one change set because the redirects, renames, and layout are
-  interdependent.
+  interdependent. The implementation plan may still phase the work into
+  routing/layout, profile overview, and transactions/cancellation.
 - No database migration or data backfill.
