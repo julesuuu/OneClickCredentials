@@ -176,7 +176,7 @@ export async function createDocumentRequest(formData: FormData) {
         { label: "Total", value: `₱${totalPrice.toLocaleString()}` },
       ],
       actionLabel: "Continue your request",
-      actionPath: `/dashboard/requests/${request.id}`,
+      actionPath: `/dashboard/applications/${request.id}`,
     });
 
     return { success: true as const, requestId: request.id };

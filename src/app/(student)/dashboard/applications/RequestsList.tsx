@@ -68,7 +68,7 @@ export function RequestsList({ requests }: RequestsListProps) {
           </p>
         </div>
         <Button asChild>
-          <Link href="/dashboard/requests/new">
+          <Link href="/dashboard/applications/new">
             <Plus className="mr-2 h-4 w-4" />
             New Request
           </Link>
@@ -84,7 +84,7 @@ export function RequestsList({ requests }: RequestsListProps) {
               You haven&apos;t made any document requests yet.
             </p>
             <Button className="mt-4" asChild>
-              <Link href="/dashboard/requests/new">
+              <Link href="/dashboard/applications/new">
                 Make Your First Request
               </Link>
             </Button>
@@ -193,7 +193,7 @@ export function RequestsList({ requests }: RequestsListProps) {
                           </span>
                         ) : (
                           <Button asChild variant="outline" size="sm">
-                            <Link href={`/dashboard/requests/${request.id}`}>
+                            <Link href={`/dashboard/applications/${request.id}`}>
                               Continue
                             </Link>
                           </Button>

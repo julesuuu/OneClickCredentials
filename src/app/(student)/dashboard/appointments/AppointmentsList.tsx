@@ -39,7 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { cancelAppointment, rescheduleAppointment } from "./actions";
-import { getAvailableAppointmentDates } from "../requests/flow-actions";
+import { getAvailableAppointmentDates } from "../applications/flow-actions";
 
 interface Appointment {
   id: string;

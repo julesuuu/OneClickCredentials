@@ -78,7 +78,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
         // A received response means this submit attempt is settled. Clear the
         // token so a later submit is treated as a new order.
         submitTokenRef.current = null;
-        router.push(`/dashboard/requests/${result.requestId}`);
+        router.push(`/dashboard/applications/${result.requestId}`);
       }
     } catch (error) {
       toast.error(
@@ -106,7 +106,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
             <Button
               variant="outline"
               className="mt-4"
-              onClick={() => router.push("/dashboard/requests")}
+              onClick={() => router.push("/dashboard/applications")}
             >
               Back to Requests
             </Button>
@@ -203,7 +203,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push("/dashboard/requests")}
+            onClick={() => router.push("/dashboard/applications")}
           >
             Cancel
           </Button>
