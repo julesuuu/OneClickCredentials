@@ -39,37 +39,6 @@ export async function getMyAppointments() {
   return appointments;
 }
 
-export async function getEligibleRequests() {
-  const session = await requireStudent();
-
-  const requests = await prisma.documentRequest.findMany({
-    where: {
-      userId: session.user.id,
-      status: { notIn: ["Rejected", "Cancelled", "Completed"] },
-      payment: { status: { in: ["Pending", "Paid"] } },
-    },
-    select: {
-      id: true,
-      createdAt: true,
-      status: true,
-      referenceNumber: true,
-      items: { select: { documentType: { select: { name: true } } } },
-      payment: { select: { status: true, channel: true } },
-      appointment: { select: { status: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return requests.filter((request) =>
-    canBookAppointment({
-      requestStatus: request.status,
-      paymentStatus: request.payment?.status ?? null,
-      paymentChannel: request.payment?.channel ?? null,
-      existingAppointmentStatus: request.appointment?.status ?? null,
-    }),
-  );
-}
-
 export async function createAppointment(
   documentRequestId: string,
   date: string,

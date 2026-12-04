@@ -16,9 +16,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { updateProfile } from "./actions";
-import { updateProfileImage } from "../actions";
+import { updateProfileImage } from "./image-actions";
 import { useUploadThing } from "@/utils/uploadthing";
-import { course, yearLevel, gender } from "../../onboarding/data";
+import { course, yearLevel, gender } from "../onboarding/data";
 import { User, GraduationCap, FileText, ShieldCheck } from "lucide-react";
 
 interface ProfileFormProps {
