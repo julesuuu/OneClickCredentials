@@ -145,13 +145,14 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
       </CardHeader>
       <CardContent className="space-y-6">
         <Calendar
+          className="mx-auto"
           mode="single"
           selected={date}
           onSelect={setDate}
           disabled={(day) => !openDates.includes(format(day, "yyyy-MM-dd"))}
         />
 
-        <RadioGroup value={slot} onValueChange={setSlot}>
+        <RadioGroup className="mx-auto w-fit max-w-full" value={slot} onValueChange={setSlot}>
           <div className="flex items-center gap-2">
             <RadioGroupItem value="AM" id="flow-am" />
             <Label htmlFor="flow-am">AM Session (8:00 - 12:00)</Label>
@@ -163,13 +164,17 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
         </RadioGroup>
 
         {date && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-center text-sm text-muted-foreground">
             {flow.request.documentSummary} ·{" "}
             {format(date, "EEEE, MMMM d, yyyy")} · {slot}
           </p>
         )}
 
-        <Button onClick={handleConfirm} disabled={!date || isPending}>
+        <Button
+          className="mx-auto flex w-fit"
+          onClick={handleConfirm}
+          disabled={!date || isPending}
+        >
           Confirm appointment
         </Button>
       </CardContent>

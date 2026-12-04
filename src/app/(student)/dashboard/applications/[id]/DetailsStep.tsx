@@ -42,7 +42,9 @@ export function DetailsStep({
           <dd>{request.createdAt}</dd>
         </dl>
         {onContinue && (
-          <Button onClick={onContinue}>Continue to payment</Button>
+          <Button className="mx-auto flex w-fit" onClick={onContinue}>
+            Continue to payment
+          </Button>
         )}
       </CardContent>
     </Card>
