@@ -3,18 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FileText,
-  ClipboardList,
-  Calendar,
-  Bell,
-  Settings,
-  Lock,
-  Scale,
-  ShieldCheck,
-  PhilippinePeso,
-} from "lucide-react";
+import { ClipboardList, CreditCard, Lock, Scale, ShieldCheck } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -34,44 +23,19 @@ import {
   UserButton,
 } from "@daveyplate/better-auth-ui";
 
-const mainNavigation = [
+const studentNavigation = [
   {
-    title: "Application",
+    title: "Menu",
     items: [
       {
-        title: "Dashboard",
-        url: "/dashboard",
-        icon: LayoutDashboard,
-      },
-      {
-        title: "Document",
-        url: "/dashboard/documents",
-        icon: FileText,
-      },
-      {
-        title: "Request",
-        url: "/dashboard/requests",
+        title: "Application",
+        url: "/dashboard/applications",
         icon: ClipboardList,
       },
       {
-        title: "Appointment",
-        url: "/dashboard/appointments",
-        icon: Calendar,
-      },
-      {
-        title: "Payments",
-        url: "/dashboard/payments",
-        icon: PhilippinePeso,
-      },
-      {
-        title: "Notifications",
-        url: "/dashboard/notifications",
-        icon: Bell,
-      },
-      {
-        title: "Settings",
-        url: "/dashboard/settings",
-        icon: Settings,
+        title: "Transactions",
+        url: "/dashboard/transactions",
+        icon: CreditCard,
       },
     ],
   },
@@ -112,35 +76,37 @@ export function AppSidebar() {
           <SidebarHeader>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton size="lg">
-                  {/* <Link href="/dashboard"> */}
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg ">
-                    <Image
-                      src="/icon.svg"
-                      alt="OneClick Credentials"
-                      width={20}
-                      height={20}
-                      className="size-7"
-                    />
-                  </div>
-                  <div className="grid flex-1 text-left leading-tight text-base">
-                    <span className="truncate font-semibold">
-                      OneClick Credentials
-                    </span>
-                  </div>
-                  {/* </Link> */}
+                <SidebarMenuButton size="lg" asChild>
+                  <Link href="/dashboard" onClick={() => setOpenMobile(false)}>
+                    <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
+                      <Image
+                        src="/icon.svg"
+                        alt="OneClick Credentials"
+                        width={20}
+                        height={20}
+                        className="size-7"
+                      />
+                    </div>
+                    <div className="grid flex-1 text-left leading-tight text-base">
+                      <span className="truncate font-semibold">
+                        OneClick Credentials
+                      </span>
+                    </div>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarHeader>
           <SidebarContent>
-            {mainNavigation.map((group) => (
+            {studentNavigation.map((group) => (
               <SidebarGroup key={group.title}>
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map((item) => {
-                      const isActive = pathname === item.url;
+                      const isActive =
+                        pathname === item.url ||
+                        pathname.startsWith(`${item.url}/`);
                       return (
                         <SidebarMenuItem key={item.title} className="pb-1">
                           <SidebarMenuButton asChild isActive={isActive}>
