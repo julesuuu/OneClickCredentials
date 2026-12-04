@@ -84,6 +84,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
 
     if (result.success) {
       toast.success("Profile updated successfully");
+      router.push("/dashboard");
     } else {
       toast.error(result.error ?? "Failed to update profile");
     }
