@@ -59,6 +59,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         type="button"
         onClick={() => fileInputRef.current?.click()}
         disabled={uploading}
+        aria-busy={uploading}
         className="group relative flex size-24 items-center justify-center overflow-hidden rounded-full border bg-muted"
         aria-label={`Upload profile picture for ${name}`}
       >
@@ -74,7 +75,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         ) : (
           <User className="size-12 text-muted-foreground" aria-hidden />
         )}
-        <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+        <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-busy:opacity-100">
           {uploading ? (
             <Loader2 className="size-5 animate-spin text-white" />
           ) : (

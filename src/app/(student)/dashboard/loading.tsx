@@ -7,6 +7,7 @@ export default function DashboardLoading() {
       <div className="grid gap-4 md:grid-cols-2">
         <Skeleton className="h-56 rounded-xl" />
         <Skeleton className="h-56 rounded-xl" />
+        <Skeleton className="h-56 rounded-xl" />
       </div>
     </div>
   );

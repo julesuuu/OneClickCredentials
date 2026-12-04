@@ -28,7 +28,9 @@ export function InfoCard({ title, icon: Icon, rows }: InfoCardProps) {
             className="flex items-start justify-between gap-4 text-sm"
           >
             <span className="text-muted-foreground">{row.label}</span>
-            <span className="text-right font-medium">{row.value}</span>
+            <span className="min-w-0 wrap-anywhere text-right font-medium">
+              {row.value}
+            </span>
           </div>
         ))}
       </CardContent>
