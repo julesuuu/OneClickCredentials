@@ -73,6 +73,8 @@ becomes:
 - `transactions` → Transactions
 - `profile` → Profile
 - `new` → New Application
+- `onboarding` → Onboarding
+- `verification` → Verification
 
 For `/dashboard/applications/<id>`, the last segment is an opaque ID, so the
 header shows “Applications” when the path starts with `applications` and the
@@ -134,9 +136,10 @@ The application flow is moved, not copied:
   and `EligibleRequestChooser`) and its `getEligibleRequests` action if nothing
   else uses them. `/dashboard/appointments/new` redirects to
   `/dashboard/applications`.
-- The `RequestsList`, `AppointmentsList`, and `PaymentsList` components may live
-  under their current folders and be imported by the new pages; those folders
-  remain non-routable once their `page.tsx` is a redirect or removed.
+- The `RequestsList` component moves with the applications tree.
+  `AppointmentsList` and `PaymentsList` may stay in their current folders and be
+  imported by the Transactions page. Those folders redirect instead of rendering
+  their old content.
 
 ## Dashboard Profile Overview
 
@@ -273,10 +276,12 @@ Behavior:
 
 1. Require a student session and load the application with its payment and
    appointment, restricted to the signed-in user.
-2. Verify `canCancelApplication`. Throw a clear error if not allowed.
-3. If the payment has a `providerCheckoutId`, best-effort cancel the Xendit
+2. Look up the student profile ID for notifications. If it is missing, throw
+   “Student profile not found” before any mutation.
+3. Verify `canCancelApplication`. Throw a clear error if not allowed.
+4. If the payment has a `providerCheckoutId`, best-effort cancel the Xendit
    session.
-4. In a transaction:
+5. In a transaction:
    - Re-check the eligibility inside the transaction to avoid races.
    - Set the application status to `Cancelled`.
    - If a payment exists with status `Pending` or `Failed`, set it to
@@ -287,9 +292,9 @@ Behavior:
      `CANCELLED`, `relatedEntityType` `document_request`, and
      `relatedEntityId` set to the application ID so
      `getNotificationUrl` links to `/dashboard/applications`.
-5. Revalidate `/dashboard`, `/dashboard/applications`, and
+6. Revalidate `/dashboard`, `/dashboard/applications`, and
    `/dashboard/transactions`.
-6. Return `{ success: true }`.
+7. Return `{ success: true }`.
 
 No schema migration is needed because `DocumentRequest.status` is a string.
 
@@ -307,8 +312,10 @@ No schema migration is needed because `DocumentRequest.status` is a string.
 
 - Heading “Profile”
 - Subtitle about managing personal information
-- Save and Cancel behavior unchanged
-- On successful save, show the toast and navigate back to `/dashboard`
+- Save and Cancel validation behavior unchanged. On a successful save, show the
+  toast and then navigate to `/dashboard` (a deliberate change from the current
+  stay-on-page behavior). Cancel still resets the fields without leaving the
+  page.
 - Avatar upload stays available on the overview; the edit form continues to
   show the current image or placeholder
 
@@ -323,8 +330,10 @@ No schema changes.
 
 ## Error Handling and Edge Cases
 
-- **No profile:** the overview shows the onboarding prompt; edit and
-  transactions pages keep their existing guards.
+- **No profile:** the overview shows the onboarding prompt. Transactions
+  requires a student session and redirects to `/dashboard/onboarding` when no
+  profile exists. The existing layout guard still redirects admins to `/admin`
+  and signed-out visitors to sign-in.
 - **Already cancelled:** action re-check rejects it; UI no longer offers cancel.
 - **Paid or refunded:** no cancel button; server action rejects.
 - **Active appointment:** no cancel button; server action rejects.
