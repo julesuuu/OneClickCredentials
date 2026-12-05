@@ -17,6 +17,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -71,6 +72,9 @@ export function PaymentDetailDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Payment Details</DialogTitle>
+          <DialogDescription className="sr-only">
+            Payment status and transaction history for this document request.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="min-w-0 space-y-6">
