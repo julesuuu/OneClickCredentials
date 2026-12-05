@@ -6,7 +6,6 @@
  * `toISOString()` is avoided everywhere because it shifts the day backwards.
  */
 
-export const APPOINTMENT_LEAD_DAYS = 7;
 export const APPOINTMENT_MAX_DAYS = 90;
 
 const TERMINAL_REQUEST_STATUSES: readonly string[] = [
@@ -50,10 +49,9 @@ export function parseDateOnly(value: string): Date {
   return date;
 }
 
+/** Same-day pickups are allowed; the earliest bookable date is today. */
 export function earliestBookableDate(today: Date = new Date()): Date {
-  const date = startOfLocalDay(today);
-  date.setDate(date.getDate() + APPOINTMENT_LEAD_DAYS);
-  return date;
+  return startOfLocalDay(today);
 }
 
 export function latestBookableDate(today: Date = new Date()): Date {
@@ -105,7 +103,9 @@ export function canBookAppointment(input: {
     return false;
   }
 
-  if (!BOOKABLE_APPOINTMENT_STATUSES.includes(input.existingAppointmentStatus)) {
+  if (
+    !BOOKABLE_APPOINTMENT_STATUSES.includes(input.existingAppointmentStatus)
+  ) {
     return false;
   }
 

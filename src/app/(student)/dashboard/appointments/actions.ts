@@ -5,7 +5,6 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { requireStudent } from "@/lib/auth-guards";
 import {
-  APPOINTMENT_LEAD_DAYS,
   APPOINTMENT_MAX_DAYS,
   canBookAppointment,
   isWithinBookingWindow,
@@ -88,7 +87,7 @@ export async function createAppointment(
 
   if (!isWithinBookingWindow(appointmentDate)) {
     throw new Error(
-      `Date must be between ${APPOINTMENT_LEAD_DAYS} and ${APPOINTMENT_MAX_DAYS} days from today`,
+      `Date must be between today and ${APPOINTMENT_MAX_DAYS} days from today`,
     );
   }
 
@@ -301,7 +300,7 @@ export async function rescheduleAppointment(
 
   if (!isWithinBookingWindow(newDate)) {
     throw new Error(
-      `Date must be between ${APPOINTMENT_LEAD_DAYS} and ${APPOINTMENT_MAX_DAYS} days from today`,
+      `Date must be between today and ${APPOINTMENT_MAX_DAYS} days from today`,
     );
   }
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  APPOINTMENT_LEAD_DAYS,
   APPOINTMENT_MAX_DAYS,
   canBookAppointment,
   earliestBookableDate,
@@ -31,11 +30,10 @@ describe("parseDateOnly", () => {
 });
 
 describe("booking window", () => {
-  it("starts exactly 7 days out", () => {
-    expect(APPOINTMENT_LEAD_DAYS).toBe(7);
-    expect(earliestBookableDate(today).getDate()).toBe(22);
-    expect(isWithinBookingWindow(new Date(2026, 0, 22), today)).toBe(true);
-    expect(isWithinBookingWindow(new Date(2026, 0, 21), today)).toBe(false);
+  it("starts today", () => {
+    expect(earliestBookableDate(today).getDate()).toBe(15);
+    expect(isWithinBookingWindow(new Date(2026, 0, 15), today)).toBe(true);
+    expect(isWithinBookingWindow(new Date(2026, 0, 14), today)).toBe(false);
   });
 
   it("ends exactly 90 days out", () => {
@@ -50,9 +48,9 @@ describe("isTerminalRequest", () => {
   it.each(["Rejected", "Cancelled", "Completed"])(
     "is terminal for a %s request",
     (requestStatus) => {
-      expect(
-        isTerminalRequest({ requestStatus, paymentStatus: "Paid" }),
-      ).toBe(true);
+      expect(isTerminalRequest({ requestStatus, paymentStatus: "Paid" })).toBe(
+        true,
+      );
     },
   );
 
