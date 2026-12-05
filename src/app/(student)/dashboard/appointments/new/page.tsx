@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function NewAppointmentRedirectPage() {
-  redirect("/dashboard/applications");
+  redirect("/dashboard/transactions");
 }

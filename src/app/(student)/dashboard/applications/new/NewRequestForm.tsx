@@ -106,9 +106,9 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
             <Button
               variant="outline"
               className="mt-4"
-              onClick={() => router.push("/dashboard/applications")}
+              onClick={() => router.push("/dashboard/transactions")}
             >
-              Back to Applications
+              Back to Transactions
             </Button>
           </CardContent>
         </Card>
@@ -203,7 +203,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push("/dashboard/applications")}
+            onClick={() => router.push("/dashboard/transactions")}
           >
             Cancel
           </Button>

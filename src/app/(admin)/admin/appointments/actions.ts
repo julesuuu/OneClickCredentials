@@ -274,7 +274,7 @@ export async function setAppointmentDate(date: string, isOpen: boolean) {
   });
 
   revalidatePath("/admin/appointments");
-  revalidatePath("/dashboard/applications");
+  revalidatePath("/dashboard/transactions");
 
   return { success: true };
 }

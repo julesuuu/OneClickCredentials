@@ -164,7 +164,7 @@ export async function sendDocumentRequestStatusEmail({
   const actionPath =
     status === "Ready"
       ? `/dashboard/applications/${encodeURIComponent(requestId)}?step=appointment`
-      : "/dashboard/applications";
+      : "/dashboard/transactions";
 
   return sendEmail({
     to,

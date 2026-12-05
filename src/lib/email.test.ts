@@ -131,7 +131,7 @@ describe("sendDocumentRequestStatusEmail", () => {
     {
       status: "Processing",
       expectedSubject: "Your Transcript of Records application is being processed",
-      expectedUrl: "https://oneclickapp.online/dashboard/applications",
+      expectedUrl: "https://oneclickapp.online/dashboard/transactions",
       expectedText: "Application Being Processed",
     },
     {
@@ -144,13 +144,13 @@ describe("sendDocumentRequestStatusEmail", () => {
     {
       status: "Completed",
       expectedSubject: "Your Transcript of Records application has been completed",
-      expectedUrl: "https://oneclickapp.online/dashboard/applications",
+      expectedUrl: "https://oneclickapp.online/dashboard/transactions",
       expectedText: "Application Completed",
     },
     {
       status: "Rejected",
       expectedSubject: "Your Transcript of Records application was rejected",
-      expectedUrl: "https://oneclickapp.online/dashboard/applications",
+      expectedUrl: "https://oneclickapp.online/dashboard/transactions",
       expectedText: "Missing clearance",
     },
   ])(
