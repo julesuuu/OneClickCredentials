@@ -75,5 +75,15 @@
   },
   "overrides": {
     "effect": "^3.21.2"
+  },
+  "allowScripts": {
+    "@prisma/engines": true,
+    "core-js": true,
+    "esbuild": true,
+    "msgpackr-extract": true,
+    "msw": true,
+    "prisma": true,
+    "sharp": true,
+    "unrs-resolver": true
   }
 }
