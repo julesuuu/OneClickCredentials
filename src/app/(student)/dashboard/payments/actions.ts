@@ -26,9 +26,6 @@ export async function getMyPayments() {
           items: { select: { documentType: { select: { name: true } } } },
         },
       },
-      uploads: {
-        select: { id: true, url: true, name: true, fileType: true },
-      },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -75,7 +72,7 @@ export async function startOnlinePayment(
   }
 
   const successUrl = `${baseUrl}/dashboard/payments/success?paymentId=${payment.id}`;
-  const cancelUrl = `${baseUrl}/dashboard/requests/${payment.documentRequestId}?step=payment`;
+  const cancelUrl = `${baseUrl}/dashboard/applications/${payment.documentRequestId}?step=payment`;
 
   if (payment.provider === "xendit" && payment.providerCheckoutId) {
     try {

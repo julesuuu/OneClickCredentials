@@ -1,84 +1,103 @@
+import Link from "next/link";
 import { format } from "date-fns";
-import { getDashboardData } from "./actions";
-import { summarizeDocuments } from "@/lib/request-documents";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { QuickActions } from "@/components/dashboard/quick-actions";
-import { ActivityFeed } from "@/components/dashboard/activity-feed";
-import { UpcomingAppointment } from "@/components/dashboard/upcoming-appointment";
-import { BalanceCard } from "@/components/dashboard/balance-card";
-import { FileText, Clock, CheckCircle, XCircle } from "lucide-react";
+import { GraduationCap, Mail, User } from "lucide-react";
+import { getProfile } from "./profile/actions";
+import { InfoCard } from "@/components/dashboard/info-card";
+import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { parseDateOnly } from "@/lib/appointment-rules";
+import { course, gender, yearLevel } from "./onboarding/data";
+
+function labelFor(
+  options: { value: string; name: string }[],
+  value: string,
+): string {
+  return options.find((option) => option.value === value)?.name ?? value;
+}
 
 export default async function DashboardPage() {
-  const data = await getDashboardData();
+  const data = await getProfile();
 
-  if (!data) return null;
-
-  const today = format(new Date(), "EEEE, MMMM d, yyyy");
+  if (!data) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center">
+          <p className="text-muted-foreground">
+            Complete your profile to see your student information.
+          </p>
+          <Button className="mt-4" asChild>
+            <Link href="/dashboard/onboarding">Complete Profile</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Welcome back, {data.userName}
-        </h1>
-        <p className="text-muted-foreground mt-1">{today}</p>
-      </div>
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+          <ProfileAvatar image={data.image} name={data.fullName} />
 
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Total Requests"
-          value={data.stats.total}
-          icon={FileText}
-          colorVariant="blue"
-        />
-        <StatCard
-          label="Pending"
-          value={data.stats.pending}
-          icon={Clock}
-          colorVariant="yellow"
-        />
-        <StatCard
-          label="Completed"
-          value={data.stats.completed}
-          icon={CheckCircle}
-          colorVariant="green"
-        />
-        <StatCard
-          label="Declined"
-          value={data.stats.declined}
-          icon={XCircle}
-          colorVariant="red"
-        />
-      </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <h1 className="truncate text-2xl font-bold tracking-tight">
+              {data.fullName}
+            </h1>
+            <p className="truncate text-sm text-muted-foreground">
+              {data.email}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="outline">{data.studentNumber}</Badge>
+            </div>
+          </div>
 
-      <QuickActions />
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/dashboard/applications/new">New Application</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/dashboard/profile">Edit Information</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
-        <ActivityFeed requests={data.recentRequests} />
-        <div className="space-y-6">
-          <UpcomingAppointment
-            appointment={
-              data.upcomingAppointment
-                ? {
-                    id: data.upcomingAppointment.id,
-                    date: data.upcomingAppointment.date,
-                    timeSlot: data.upcomingAppointment.timeSlot,
-                    documentRequest: {
-                      referenceNumber:
-                        data.upcomingAppointment.documentRequest
-                          .referenceNumber,
-                      documentSummary: summarizeDocuments(
-                        data.upcomingAppointment.documentRequest.items.map(
-                          (item) => item.documentType.name,
-                        ),
-                      ),
-                    },
-                  }
-                : null
-            }
-          />
-          <BalanceCard pendingAmount={data.pendingAmount} />
-        </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <InfoCard
+          title="School Information"
+          icon={GraduationCap}
+          rows={[
+            { label: "Student Number", value: data.studentNumber },
+            { label: "LRN", value: data.lrn },
+            { label: "Course", value: labelFor(course, data.course) },
+            { label: "Year Level", value: labelFor(yearLevel, data.yearLevel) },
+          ]}
+        />
+
+        <InfoCard
+          title="Personal Information"
+          icon={User}
+          rows={[
+            { label: "Full Name", value: data.fullName },
+            { label: "Gender", value: labelFor(gender, data.gender) },
+            {
+              label: "Birth Date",
+              value: format(parseDateOnly(data.birthDate), "MMMM d, yyyy"),
+            },
+          ]}
+        />
+
+        <InfoCard
+          title="Contact Details"
+          icon={Mail}
+          rows={[
+            { label: "Email", value: data.email },
+            { label: "Phone Number", value: data.phoneNumber },
+          ]}
+        />
       </div>
     </div>
   );

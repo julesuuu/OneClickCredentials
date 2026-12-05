@@ -45,7 +45,7 @@ const statusVariant: Record<
   Refunded: "outline",
   Scheduled: "secondary",
   "No-show": "destructive",
-  Verified: "default",
+  Complete: "default",
   Declined: "destructive",
 };
 

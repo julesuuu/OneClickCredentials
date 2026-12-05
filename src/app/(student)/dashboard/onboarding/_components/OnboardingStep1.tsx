@@ -44,6 +44,7 @@ interface OnboardingStep1Props {
 
 export const OnboardingStep1 = ({ form, onNext }: OnboardingStep1Props) => {
   const [open, setOpen] = React.useState(false);
+  const [validationError, setValidationError] = React.useState("");
 
   const handleNext = async () => {
     const values = form.state.values;
@@ -57,15 +58,17 @@ export const OnboardingStep1 = ({ form, onNext }: OnboardingStep1Props) => {
     if (result.success) {
       onNext();
     } else {
-      form.validateAllFields("submit");
+      setValidationError(result.error.issues[0].message);
     }
   };
 
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
-        <CardTitle>Personal Information</CardTitle>
-        <CardDescription>Tell us about yourself</CardDescription>
+        <CardTitle>Personal details</CardTitle>
+        <CardDescription>
+          Enter the details that identify your student record.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <FieldSet>
@@ -116,7 +119,7 @@ export const OnboardingStep1 = ({ form, onNext }: OnboardingStep1Props) => {
               )}
             </form.Field>
 
-            <div className="flex gap-4 mt-4 w-full">
+            <div className="flex flex-col gap-4 sm:flex-row">
               <form.Field name="birthDate">
                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 {(field: any) => (
@@ -185,11 +188,16 @@ export const OnboardingStep1 = ({ form, onNext }: OnboardingStep1Props) => {
         </FieldSet>
       </CardContent>
 
+      {validationError && (
+        <p role="alert" className="px-4 text-sm text-destructive">
+          {validationError}
+        </p>
+      )}
       <CardFooter className="flex gap-4 mt-4 justify-center">
         <Button type="reset" variant={"outline"} onClick={() => form.reset()}>
           Reset
         </Button>
-        <Button onClick={handleNext}>Next</Button>
+        <Button onClick={handleNext}>Continue</Button>
       </CardFooter>
     </Card>
   );

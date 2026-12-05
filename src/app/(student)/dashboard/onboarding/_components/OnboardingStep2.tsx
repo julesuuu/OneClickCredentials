@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
 import { course, yearLevel } from "../data";
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -29,15 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { UploadWithUrl } from "@/components/upload/upload-with-url";
 import { step2Schema } from "../types";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 interface OnboardingStep2Props {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,7 +42,7 @@ export const OnboardingStep2 = ({
   onNext,
   onBack,
 }: OnboardingStep2Props) => {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState("");
   const handleNext = async () => {
     const values = form.state.values;
     const result = step2Schema.safeParse({
@@ -59,21 +50,22 @@ export const OnboardingStep2 = ({
       studentNumber: values.studentNumber,
       course: values.course,
       yearLevel: values.yearLevel,
-      proofOfEnrollmentUrl: values.proofOfEnrollmentUrl,
     });
 
     if (result.success) {
       onNext();
     } else {
-      form.validateAllFields("submit");
+      setValidationError(result.error.issues[0].message);
     }
   };
 
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
-        <CardTitle>Student Information</CardTitle>
-        <CardDescription>Tell us more about your profile</CardDescription>
+        <CardTitle>School information</CardTitle>
+        <CardDescription>
+          Enter your school identifiers and current program.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <FieldSet>
@@ -183,81 +175,21 @@ export const OnboardingStep2 = ({
                 </Field>
               )}
             </form.Field>
-
-            <form.Field
-              name="proofOfEnrollmentUrl"
-              validators={{
-                onChange: ({ value }: { value: string }) => {
-                  if (!value) return "Please upload your proof of enrollment";
-                  return undefined;
-                },
-              }}
-            >
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <UploadWithUrl
-                    endpoint="proofOfEnrollment"
-                    field={field}
-                    label="Proof of Enrollment"
-                    description={
-                      <>
-                        Acceptable documents include:
-                        <span className="block">&bull; Valid Student ID</span>
-                        <span className="block">&bull; Current Enrollment Form</span>
-                        <span className="block">
-                          &bull; Certificate of Registration (COR)
-                        </span>
-                      </>
-                    }
-                    onPreview={(url) => setPreviewUrl(url)}
-                  />
-                  <FieldDescription>
-                    {field.state.meta.errors ? (
-                      <span className="text-destructive">
-                        {field.state.meta.errors}
-                      </span>
-                    ) : null}
-                  </FieldDescription>
-                </Field>
-              )}
-            </form.Field>
           </FieldGroup>
         </FieldSet>
       </CardContent>
 
+      {validationError && (
+        <p role="alert" className="px-4 text-sm text-destructive">
+          {validationError}
+        </p>
+      )}
       <CardFooter className="flex gap-4 mt-4 justify-center">
         <Button variant="outline" onClick={onBack}>
           Back
         </Button>
-        <Button onClick={handleNext}>Next</Button>
+        <Button onClick={handleNext}>Continue</Button>
       </CardFooter>
-
-      <Dialog open={!!previewUrl} onOpenChange={() => setPreviewUrl(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-auto">
-          <DialogHeader>
-            <DialogTitle>Proof of Enrollment</DialogTitle>
-            <DialogDescription>Document preview</DialogDescription>
-          </DialogHeader>
-          {previewUrl &&
-            (previewUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-              <Image
-                src={previewUrl}
-                alt="Proof of Enrollment"
-                width={800}
-                height={600}
-                className="w-full h-auto object-contain max-h-[70vh]"
-                unoptimized
-              />
-            ) : (
-              <iframe
-                src={previewUrl}
-                className="w-full h-125"
-                title="Proof of Enrollment"
-              />
-            ))}
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 };

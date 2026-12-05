@@ -22,9 +22,9 @@ export const OnboardingStep3 = ({ form, onBack }: OnboardingStep3Props) => {
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
-        <CardTitle>Review &amp; Submit</CardTitle>
+        <CardTitle>Review and finish</CardTitle>
         <CardDescription>
-          Please review your information before submitting
+          Check your details. Use Back to make a correction before saving.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -34,7 +34,7 @@ export const OnboardingStep3 = ({ form, onBack }: OnboardingStep3Props) => {
         >
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {(values: any) => (
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-2 gap-4 text-sm wrap-anywhere">
               <div className="font-semibold">Full Name:</div>
               <div>{values.fullName}</div>
 
@@ -60,13 +60,6 @@ export const OnboardingStep3 = ({ form, onBack }: OnboardingStep3Props) => {
 
               <div className="font-semibold">Year Level:</div>
               <div>{formatEnumValue(values.yearLevel)}</div>
-
-              <div className="font-semibold">Proof of Enrollment:</div>
-              <div>
-                {values.proofOfEnrollmentUrl instanceof File
-                  ? values.proofOfEnrollmentUrl.name
-                  : "Uploaded"}
-              </div>
             </div>
           )}
         </form.Subscribe>
@@ -81,7 +74,7 @@ export const OnboardingStep3 = ({ form, onBack }: OnboardingStep3Props) => {
             form.handleSubmit();
           }}
         >
-          Confirm &amp; Submit
+          Save profile
         </Button>
       </CardFooter>
     </Card>

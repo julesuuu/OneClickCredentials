@@ -23,19 +23,16 @@ export async function markAllAsRead(): Promise<void> {
 
 export function getNotificationUrl(notification: Pick<Notification, "relatedEntityType" | "type">): string {
   if (notification.relatedEntityType === "payment") {
-    return "/dashboard/payments";
+    return "/dashboard/transactions";
   }
   if (notification.relatedEntityType === "document_request") {
-    return "/dashboard/requests";
-  }
-  if (notification.relatedEntityType === "verification") {
-    return "/dashboard/verification";
+    return "/dashboard/transactions";
   }
   if (notification.relatedEntityType === "appointment") {
-    return "/dashboard/appointments";
+    return "/dashboard/transactions";
   }
   if (["PROCESSING", "READY", "COMPLETED"].includes(notification.type)) {
-    return "/dashboard/requests";
+    return "/dashboard/transactions";
   }
-  return "/dashboard/verification";
+  return "/dashboard";
 }

@@ -1,29 +1,28 @@
-import { notFound } from "next/navigation";
-import { getRequestFlow } from "./flow-data";
-import { RequestFlow } from "./RequestFlow";
-import type { FlowStep } from "./flow-types";
+import { redirect } from "next/navigation";
 
-const STEPS: FlowStep[] = ["details", "payment", "appointment"];
-
-export default async function RequestFlowPage({
+export default async function RequestDetailRedirectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ step?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const { step } = await searchParams;
-  const flow = await getRequestFlow(id);
+  const search = await searchParams;
+  const query = new URLSearchParams();
 
-  if (!flow) notFound();
+  for (const [key, value] of Object.entries(search)) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => query.append(key, entry));
+    } else if (value !== undefined) {
+      query.set(key, value);
+    }
+  }
 
-  const requested = STEPS.find((candidate) => candidate === step);
-  const maxIndex = flow.isTerminal ? 0 : flow.steps.payment ? 2 : 1;
-  const clamped =
-    requested && STEPS.indexOf(requested) <= maxIndex
-      ? requested
-      : flow.nextStep;
-
-  return <RequestFlow flow={flow} initialStep={clamped} />;
+  const suffix = query.toString();
+  redirect(
+    `/dashboard/applications/${encodeURIComponent(id)}${
+      suffix ? `?${suffix}` : ""
+    }`,
+  );
 }

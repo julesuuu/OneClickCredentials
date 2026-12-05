@@ -78,11 +78,11 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
         // A received response means this submit attempt is settled. Clear the
         // token so a later submit is treated as a new order.
         submitTokenRef.current = null;
-        router.push(`/dashboard/requests/${result.requestId}`);
+        router.push(`/dashboard/applications/${result.requestId}`);
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to create request",
+        error instanceof Error ? error.message : "Failed to create application",
       );
     } finally {
       submittingRef.current = false;
@@ -100,15 +100,15 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
               No Document Types Available
             </h3>
             <p className="mt-2 text-muted-foreground">
-              There are no active document types available for request at this
+              There are no active document types available at this
               time.
             </p>
             <Button
               variant="outline"
               className="mt-4"
-              onClick={() => router.push("/dashboard/requests")}
+              onClick={() => router.push("/dashboard/transactions")}
             >
-              Back to Requests
+              Back to Transactions
             </Button>
           </CardContent>
         </Card>
@@ -120,7 +120,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
     <div className="container mx-auto max-w-3xl py-10">
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight">
-          New Document Request
+          New Application
         </h1>
         <p className="mt-1 text-muted-foreground">
           Select one or more documents you need
@@ -203,7 +203,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push("/dashboard/requests")}
+            onClick={() => router.push("/dashboard/transactions")}
           >
             Cancel
           </Button>
@@ -218,7 +218,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
                 Submitting...
               </>
             ) : (
-              "Submit Request"
+              "Submit Application"
             )}
           </Button>
         </div>

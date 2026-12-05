@@ -138,17 +138,17 @@ function getDocumentRequestEmailSubject(
 
   switch (status) {
     case "Processing":
-      return `Your ${label} request is being processed`;
+      return `Your ${label} application is being processed`;
     case "Ready":
       return documentNames.length === 1
         ? `Your ${label} is ready for pickup`
         : `Your ${label} are ready for pickup`;
     case "Completed":
-      return `Your ${label} request has been completed`;
+      return `Your ${label} application has been completed`;
     case "Rejected":
-      return `Your ${label} request was rejected`;
+      return `Your ${label} application was rejected`;
     default:
-      return `Document request update: ${label} (${status})`;
+      return `Application update: ${label} (${status})`;
   }
 }
 
@@ -163,8 +163,8 @@ export async function sendDocumentRequestStatusEmail({
 }: DocumentRequestEmailInput): Promise<SendEmailResult> {
   const actionPath =
     status === "Ready"
-      ? `/dashboard/requests/${encodeURIComponent(requestId)}?step=appointment`
-      : "/dashboard/requests";
+      ? `/dashboard/applications/${encodeURIComponent(requestId)}?step=appointment`
+      : "/dashboard/transactions";
 
   return sendEmail({
     to,

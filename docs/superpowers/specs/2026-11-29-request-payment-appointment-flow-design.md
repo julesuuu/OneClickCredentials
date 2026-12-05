@@ -1,5 +1,9 @@
 # Request → Payment → Appointment Flow
 
+> **Amended 2026-12-05:** the 7-day lead time was removed. Students can book a
+> pickup for today; the bookable window is now today through 90 days out, and
+> admins may open same-day dates.
+
 ## Overview
 
 Today the three student steps — requesting a document, paying for it, and

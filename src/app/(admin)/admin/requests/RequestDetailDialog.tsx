@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -22,17 +23,27 @@ const statusBadge: Record<
   Ready: "outline",
   Completed: "default",
   Rejected: "destructive",
+  Cancelled: "outline",
 };
 
 const nextActions: Record<
   string,
-  { label: string; nextStatus: string; variant: "default" | "destructive"} | null
+  {
+    label: string;
+    nextStatus: string;
+    variant: "default" | "destructive";
+  } | null
 > = {
   Pending: { label: "Process", nextStatus: "Processing", variant: "default" },
   Processing: { label: "Mark Ready", nextStatus: "Ready", variant: "default" },
-  Ready: { label: "Mark Completed", nextStatus: "Completed", variant: "default" },
+  Ready: {
+    label: "Mark Completed",
+    nextStatus: "Completed",
+    variant: "default",
+  },
   Completed: null,
   Rejected: null,
+  Cancelled: null,
 };
 
 interface RequestDetailDialogProps {
@@ -64,6 +75,10 @@ export function RequestDetailDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Request Details</DialogTitle>
+          <DialogDescription className="sr-only">
+            Requested documents and processing status for{" "}
+            {request.referenceNumber}.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -131,14 +146,14 @@ export function RequestDetailDialog({
           {request.declineReason && (
             <div>
               <p className="text-sm text-muted-foreground">Rejection Reason</p>
-              <p className="text-sm text-destructive">{request.declineReason}</p>
+              <p className="text-sm text-destructive">
+                {request.declineReason}
+              </p>
             </div>
           )}
 
           <div>
-            <p className="text-sm text-muted-foreground mb-3">
-              Timeline
-            </p>
+            <p className="text-sm text-muted-foreground mb-3">Timeline</p>
             <p className="mb-3 text-sm text-muted-foreground">
               {summarizeDocuments(
                 request.items.map((item) => item.documentType.name),
@@ -175,20 +190,26 @@ export function RequestDetailDialog({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4 border-t">
+        <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-end">
+          {action?.nextStatus === "Completed" &&
+            request.payment?.status !== "Paid" && (
+              <p className="text-sm text-muted-foreground sm:mr-auto">
+                Mark the payment as paid before completing this request.
+              </p>
+            )}
           {action ? (
             <>
               <Button
                 variant="destructive"
                 onClick={() => {
                   const textarea = document.getElementById(
-                    `reject-${request.id}`
+                    `reject-${request.id}`,
                   ) as HTMLTextAreaElement;
                   if (textarea) {
                     textarea.value = "";
                   }
                   const form = document.getElementById(
-                    `reject-form-${request.id}`
+                    `reject-form-${request.id}`,
                   );
                   form?.classList.toggle("hidden");
                 }}
@@ -245,7 +266,7 @@ export function RequestDetailDialog({
               size="sm"
               onClick={() => {
                 const form = document.getElementById(
-                  `reject-form-${request.id}`
+                  `reject-form-${request.id}`,
                 );
                 form?.classList.add("hidden");
               }}

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import {
+  APPOINTMENT_MAX_DAYS,
   earliestBookableDate,
   latestBookableDate,
   startOfLocalDay,
@@ -47,7 +48,10 @@ export function AvailabilityManager() {
     void loadMonth(month);
   }, [month, loadMonth]);
 
-  const bookableFrom = useMemo(() => startOfLocalDay(earliestBookableDate()), []);
+  const bookableFrom = useMemo(
+    () => startOfLocalDay(earliestBookableDate()),
+    [],
+  );
   const bookableTo = useMemo(() => startOfLocalDay(latestBookableDate()), []);
 
   const openCount = useMemo(
@@ -63,7 +67,10 @@ export function AvailabilityManager() {
     const current = dates.get(key) ?? false;
     const next = !current;
 
-    if (next && (startOfLocalDay(day) < bookableFrom || startOfLocalDay(day) > bookableTo)) {
+    if (
+      next &&
+      (startOfLocalDay(day) < bookableFrom || startOfLocalDay(day) > bookableTo)
+    ) {
       toast.error("That date is outside the booking window.");
       return;
     }
@@ -94,8 +101,9 @@ export function AvailabilityManager() {
           Pickup Availability
         </h1>
         <p className="text-muted-foreground mt-1">
-          Open the dates students can book. Dates outside the{" "}
-          <span className="font-medium">7–90 day</span> window cannot be opened.
+          Open the dates students can book. Dates more than{" "}
+          <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> out
+          cannot be opened.
         </p>
       </div>
 
@@ -143,8 +151,7 @@ export function AvailabilityManager() {
                   dates.get(format(day, "yyyy-MM-dd")) !== true
                 );
               },
-              pending: (day) =>
-                pendingDates.has(format(day, "yyyy-MM-dd")),
+              pending: (day) => pendingDates.has(format(day, "yyyy-MM-dd")),
             }}
             modifiersClassNames={{
               open: "bg-primary/10 text-primary font-semibold",
@@ -163,7 +170,7 @@ export function AvailabilityManager() {
             </span>
             <span className="flex items-center gap-2">
               <span className="h-3 w-3 rounded-sm border border-dashed" /> Not
-              bookable (outside 7–90 days)
+              bookable (more than {APPOINTMENT_MAX_DAYS} days out)
             </span>
           </div>
 

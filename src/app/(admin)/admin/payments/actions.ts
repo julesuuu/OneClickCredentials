@@ -208,7 +208,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
         { label: "Amount", value: `₱${payment.amount.toLocaleString()}` },
       ],
       actionLabel: "View Payments",
-      actionPath: "/dashboard/payments",
+      actionPath: "/dashboard/transactions",
     });
   }
 

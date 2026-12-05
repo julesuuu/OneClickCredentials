@@ -34,7 +34,7 @@ export default async function Layout({
   return (
     <SidebarProvider defaultOpen={true}>
       <AppSidebar />
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden has-[main>[data-request-flow]]:h-dvh">
         <DashboardHeader />
         <ProfileCompletionBanner isProfileComplete={isProfileComplete} />
         <main className="flex-1 overflow-auto p-6">{children}</main>

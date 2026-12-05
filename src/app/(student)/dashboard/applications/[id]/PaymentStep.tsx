@@ -74,7 +74,9 @@ export function PaymentStep({
             {payment.channel ? ` via ${labelFor(payment.channel)}` : ""}
             {payment.paidAt ? ` on ${payment.paidAt}` : ""}.
           </p>
-          <Button onClick={onContinue}>Continue to appointment</Button>
+          <Button className="mx-auto flex w-fit" onClick={onContinue}>
+            Continue to appointment
+          </Button>
         </CardContent>
       </Card>
     );
@@ -154,7 +156,11 @@ export function PaymentStep({
           })}
         </div>
 
-        <Button onClick={handleContinue} disabled={!selected || isPending}>
+        <Button
+          className="mx-auto flex w-fit"
+          onClick={handleContinue}
+          disabled={!selected || isPending}
+        >
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {selected === "CASH"
             ? "Pay in cash at pickup"

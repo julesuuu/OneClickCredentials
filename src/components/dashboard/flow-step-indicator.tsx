@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { FlowStep } from "@/app/(student)/dashboard/requests/[id]/flow-types";
+import type { FlowStep } from "@/app/(student)/dashboard/applications/[id]/flow-types";
 
 const STEPS: { id: FlowStep; label: string }[] = [
   { id: "details", label: "Details" },
   { id: "payment", label: "Payment" },
-  { id: "appointment", label: "Appointment" },
+  { id: "appointment", label: "Pickup appointment" },
 ];
 
 interface FlowStepIndicatorProps {
@@ -22,21 +22,24 @@ export function FlowStepIndicator({
   onSelect,
 }: FlowStepIndicatorProps) {
   return (
-    <ol className="flex items-center gap-2">
+    <ol
+      aria-label="Application steps"
+      className="grid grid-cols-3 items-start gap-1"
+    >
       {STEPS.map((step, index) => {
         const isDone = completed[step.id];
         const isCurrent = currentStep === step.id;
         const isDisabled = disabled.includes(step.id);
 
         return (
-          <li key={step.id} className="flex flex-1 items-center gap-2">
+          <li key={step.id} className="min-w-0">
             <button
               type="button"
               onClick={() => onSelect(step.id)}
               disabled={isDisabled}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "flex items-center gap-2 rounded-md px-2 py-1 text-sm",
+                "flex min-h-11 w-full flex-col items-center gap-1 rounded-md px-1 py-1 text-center text-sm leading-tight focus-visible:outline-2 focus-visible:outline-ring",
                 isCurrent && "font-semibold text-primary",
                 isDisabled && "cursor-not-allowed opacity-50",
               )}
@@ -50,11 +53,8 @@ export function FlowStepIndicator({
               >
                 {isDone ? <Check className="h-3.5 w-3.5" /> : index + 1}
               </span>
-              {step.label}
+              <span className="max-w-full wrap-anywhere">{step.label}</span>
             </button>
-            {index < STEPS.length - 1 && (
-              <span className="h-px flex-1 bg-border" aria-hidden />
-            )}
           </li>
         );
       })}

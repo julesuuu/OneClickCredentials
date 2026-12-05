@@ -17,10 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PaymentDetailDialog } from "./PaymentDetailDialog";
-import {
-  adminMarkPaymentPaid,
-  adminMarkPaymentRefunded,
-} from "./actions";
+import { adminMarkPaymentPaid, adminMarkPaymentRefunded } from "./actions";
 
 export interface AdminPayment {
   id: string;
@@ -112,8 +109,7 @@ export function PaymentsManager({ payments }: PaymentsManagerProps) {
       if (!search) return true;
 
       const query = search.toLowerCase();
-      const name =
-        payment.documentRequest.user.studentProfile?.fullName ?? "";
+      const name = payment.documentRequest.user.studentProfile?.fullName ?? "";
       const number =
         payment.documentRequest.user.studentProfile?.studentNumber ?? "";
       const reference = payment.documentRequest.referenceNumber;
@@ -161,7 +157,7 @@ export function PaymentsManager({ payments }: PaymentsManagerProps) {
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Payments</h1>
         <p className="mt-1 text-muted-foreground">
-          Review payments and verify cash receipts.
+          Review payments and confirm cash collected at pickup.
         </p>
       </div>
 
@@ -217,7 +213,7 @@ export function PaymentsManager({ payments }: PaymentsManagerProps) {
               <TableHead>Amount</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Proof</TableHead>
+              <TableHead>Receipts</TableHead>
               <TableHead>Date</TableHead>
             </TableRow>
           </TableHeader>
@@ -254,9 +250,7 @@ export function PaymentsManager({ payments }: PaymentsManagerProps) {
                       {payment.documentRequest.referenceNumber}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    ₱{payment.amount.toLocaleString()}
-                  </TableCell>
+                  <TableCell>₱{payment.amount.toLocaleString()}</TableCell>
                   <TableCell>{payment.method}</TableCell>
                   <TableCell>
                     <Badge

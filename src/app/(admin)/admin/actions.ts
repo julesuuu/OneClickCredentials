@@ -17,7 +17,6 @@ export async function getAdminDashboardData() {
   const [
     totalStudents,
     newStudentsThisMonth,
-    pendingVerifications,
     activeRequests,
     readyForPickup,
     todaysAppointments,
@@ -35,9 +34,6 @@ export async function getAdminDashboardData() {
     prisma.studentProfile.count(),
     prisma.studentProfile.count({
       where: { createdAt: { gte: firstOfMonth } },
-    }),
-    prisma.studentProfile.count({
-      where: { isVerified: false, declineReason: null },
     }),
     prisma.documentRequest.count({
       where: { status: { in: ["Pending", "Processing"] } },
@@ -156,8 +152,7 @@ export async function getAdminDashboardData() {
       select: {
         id: true,
         fullName: true,
-        isVerified: true,
-        declineReason: true,
+        isProfileComplete: true,
         updatedAt: true,
       },
     }),
@@ -177,7 +172,6 @@ export async function getAdminDashboardData() {
   return {
     totalStudents,
     newStudentsThisMonth,
-    pendingVerifications,
     activeRequests,
     readyForPickup,
     todaysAppointments,

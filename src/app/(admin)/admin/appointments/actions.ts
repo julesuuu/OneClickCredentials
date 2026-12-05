@@ -229,7 +229,7 @@ export async function updateAppointmentStatus(
       ],
       reason: status === "Cancelled" ? options.reason : undefined,
       actionLabel: "View Appointments",
-      actionPath: "/dashboard/appointments",
+      actionPath: "/dashboard/transactions",
     });
   }
 
@@ -274,7 +274,7 @@ export async function setAppointmentDate(date: string, isOpen: boolean) {
   });
 
   revalidatePath("/admin/appointments");
-  revalidatePath("/dashboard/requests");
+  revalidatePath("/dashboard/transactions");
 
   return { success: true };
 }

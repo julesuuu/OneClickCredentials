@@ -58,8 +58,7 @@ export interface ActivityAppointment {
 export interface ActivityStudent {
   id: string;
   fullName: string;
-  isVerified: boolean;
-  declineReason: string | null;
+  isProfileComplete: boolean;
   updatedAt: Date;
 }
 
@@ -72,12 +71,6 @@ interface BuildAdminActivityInput {
 
 function displayStudentName(user: ActivityUser) {
   return user.studentProfile?.fullName ?? user.name;
-}
-
-function studentStatus(student: ActivityStudent) {
-  if (student.isVerified) return "Verified";
-  if (student.declineReason) return "Declined";
-  return "Pending";
 }
 
 export function buildAdminActivity({
@@ -118,9 +111,7 @@ export function buildAdminActivity({
       description: `${displayStudentName(
         appointment.documentRequest.user,
       )} • ${summarizeDocuments(
-        appointment.documentRequest.items.map(
-          (item) => item.documentType.name,
-        ),
+        appointment.documentRequest.items.map((item) => item.documentType.name),
       )} • ${format(appointment.date, "MMM d")}`,
       status: appointment.status,
       timestamp: appointment.updatedAt,
@@ -130,8 +121,8 @@ export function buildAdminActivity({
       id: `student-${student.id}`,
       type: "student" as const,
       title: student.fullName,
-      description: "Verification",
-      status: studentStatus(student),
+      description: "Student profile",
+      status: student.isProfileComplete ? "Complete" : "Incomplete",
       timestamp: student.updatedAt,
       href: "/admin/students",
     })),

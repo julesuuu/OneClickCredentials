@@ -22,6 +22,10 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers()),
 }));
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
 vi.mock("@/lib/email", () => ({
   sendStudentNotificationEmail: vi.fn(),
 }));
@@ -153,7 +157,7 @@ describe("createDocumentRequest", () => {
     expect(emailMock).toHaveBeenCalledWith(
       expect.objectContaining({
         subject:
-          "We received your Certificate of Enrollment, Transcript of Records request",
+          "We received your Certificate of Enrollment, Transcript of Records application",
         details: expect.arrayContaining([
           {
             label: "Reference",
@@ -201,7 +205,7 @@ describe("createDocumentRequest", () => {
 
     await expect(
       createDocumentRequest(makeFormData(elevenIds)),
-    ).rejects.toThrow("You can request up to 10 documents at once");
+    ).rejects.toThrow("An application can include up to 10 documents");
     expect(findManyMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -276,7 +280,7 @@ describe("createDocumentRequest", () => {
       await expect(
         createDocumentRequest(makeFormData(["doc_1"])),
       ).rejects.toThrow(
-        "Could not allocate a request reference. Please contact the registrar.",
+        "Could not allocate an application reference. Please contact the registrar.",
       );
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining("reference collision"),
@@ -301,7 +305,7 @@ describe("createDocumentRequest", () => {
       await expect(
         createDocumentRequest(makeFormData(["doc_1"])),
       ).rejects.toThrow(
-        "Could not allocate a request reference. Please contact the registrar.",
+        "Could not allocate an application reference. Please contact the registrar.",
       );
     } finally {
       consoleErrorSpy.mockRestore();

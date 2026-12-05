@@ -5,7 +5,6 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { requireStudent } from "@/lib/auth-guards";
 import {
-  APPOINTMENT_LEAD_DAYS,
   APPOINTMENT_MAX_DAYS,
   canBookAppointment,
   isWithinBookingWindow,
@@ -39,37 +38,6 @@ export async function getMyAppointments() {
   return appointments;
 }
 
-export async function getEligibleRequests() {
-  const session = await requireStudent();
-
-  const requests = await prisma.documentRequest.findMany({
-    where: {
-      userId: session.user.id,
-      status: { notIn: ["Rejected", "Cancelled", "Completed"] },
-      payment: { status: { in: ["Pending", "Paid"] } },
-    },
-    select: {
-      id: true,
-      createdAt: true,
-      status: true,
-      referenceNumber: true,
-      items: { select: { documentType: { select: { name: true } } } },
-      payment: { select: { status: true, channel: true } },
-      appointment: { select: { status: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return requests.filter((request) =>
-    canBookAppointment({
-      requestStatus: request.status,
-      paymentStatus: request.payment?.status ?? null,
-      paymentChannel: request.payment?.channel ?? null,
-      existingAppointmentStatus: request.appointment?.status ?? null,
-    }),
-  );
-}
-
 export async function createAppointment(
   documentRequestId: string,
   date: string,
@@ -85,7 +53,7 @@ export async function createAppointment(
     },
   });
 
-  if (!request) throw new Error("Invalid request");
+  if (!request) throw new Error("Invalid application");
 
   const existing = await prisma.appointment.findUnique({
     where: { documentRequestId },
@@ -93,11 +61,11 @@ export async function createAppointment(
   });
 
   if (existing?.status === "Scheduled") {
-    throw new Error("This request already has an appointment");
+    throw new Error("This application already has an appointment");
   }
 
   if (existing && ["Completed", "No-show"].includes(existing.status)) {
-    throw new Error("This request can no longer be rebooked");
+    throw new Error("This application can no longer be rebooked");
   }
 
   if (
@@ -119,7 +87,7 @@ export async function createAppointment(
 
   if (!isWithinBookingWindow(appointmentDate)) {
     throw new Error(
-      `Date must be between ${APPOINTMENT_LEAD_DAYS} and ${APPOINTMENT_MAX_DAYS} days from today`,
+      `Date must be between today and ${APPOINTMENT_MAX_DAYS} days from today`,
     );
   }
 
@@ -211,7 +179,7 @@ export async function createAppointment(
         },
       ],
       actionLabel: "View appointments",
-      actionPath: "/dashboard/appointments",
+      actionPath: "/dashboard/transactions",
     });
 
     return appointment;
@@ -220,7 +188,7 @@ export async function createAppointment(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new Error("This request already has an appointment");
+      throw new Error("This application already has an appointment");
     }
     throw error;
   }
@@ -332,7 +300,7 @@ export async function rescheduleAppointment(
 
   if (!isWithinBookingWindow(newDate)) {
     throw new Error(
-      `Date must be between ${APPOINTMENT_LEAD_DAYS} and ${APPOINTMENT_MAX_DAYS} days from today`,
+      `Date must be between today and ${APPOINTMENT_MAX_DAYS} days from today`,
     );
   }
 
