@@ -17,27 +17,14 @@ export default async function OnboardingPage() {
     redirect("/admin");
   }
 
-  const studentProfile = await prisma.studentProfile.upsert({
+  const studentProfile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
-    create: {
-      userId: session.user.id,
-      fullName: "",
-      gender: "MALE",
-      birthDate: new Date(),
-      phoneNumber: "",
-      lrn: `temp_${session.user.id}`,
-      studentNumber: "",
-      course: "BSIT",
-      yearLevel: "FIRST_YEAR",
-      isProfileComplete: false,
-    },
-    update: {},
-    select: { id: true, isProfileComplete: true },
+    select: { isProfileComplete: true },
   });
 
-  if (studentProfile.isProfileComplete) {
+  if (studentProfile?.isProfileComplete) {
     redirect("/dashboard");
   }
 
-  return <OnboardingForm studentProfileId={studentProfile.id} />;
+  return <OnboardingForm />;
 }

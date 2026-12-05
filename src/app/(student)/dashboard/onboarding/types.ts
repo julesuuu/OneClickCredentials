@@ -55,20 +55,9 @@ export const step2Schema = z.object({
     .transform((val) => (val === "" || !val ? "N/A" : val)),
   course: z.enum(courseOptions),
   yearLevel: z.enum(yearLevelOptions),
-  proofOfEnrollmentUrl: z
-    .any()
-    .refine(
-      (val) =>
-        val instanceof File || (typeof val === "string" && val.length > 0),
-      {
-        message: "Please upload your proof of enrollment",
-      },
-    ),
 });
 
-export const studentFormSchema = step1Schema.extend(step2Schema.shape).extend({
-  proofOfEnrollmentUrl: z.url("A valid proof of enrollment URL is required"),
-});
+export const studentFormSchema = step1Schema.extend(step2Schema.shape);
 
 export type StudentFormValues = z.infer<typeof studentFormSchema>;
 export type Step1Values = z.infer<typeof step1Schema>;
