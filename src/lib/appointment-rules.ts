@@ -1,11 +1,13 @@
 /**
  * Pure booking rules for the request → payment → appointment flow.
  *
- * Server actions and UI both call these, so nothing here may import Prisma or
- * read the current time implicitly. Dates are local (Asia/Manila in production);
- * `toISOString()` is avoided everywhere because it shifts the day backwards.
+ * Pickup dates are calendar dates (stored as PostgreSQL `DATE` / UTC midnight
+ * in Prisma). All date-key parsing and formatting operates in UTC so server and
+ * browser timezones never shift a date by a day; "today" is computed explicitly
+ * in `Asia/Manila`.
  */
 
+export const CLINIC_TIME_ZONE = "Asia/Manila";
 export const APPOINTMENT_MAX_DAYS = 90;
 
 const TERMINAL_REQUEST_STATUSES: readonly string[] = [
@@ -21,12 +23,38 @@ const BOOKABLE_APPOINTMENT_STATUSES: readonly (string | null)[] = [
   "Cancelled",
 ];
 
-export function startOfLocalDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/** Returns the current calendar date in Manila as `yyyy-MM-dd`. */
+export function todayKeyInManila(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: CLINIC_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+
+  if (!year || !month || !day) {
+    throw new Error("Could not resolve Manila calendar date");
+  }
+
+  return `${year}-${month}-${day}`;
+}
+
+export function startOfUtcDay(date: Date): Date {
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+  );
 }
 
 /**
- * Parses `yyyy-MM-dd` into local midnight, rejecting both malformed input and
+ * Parses `yyyy-MM-dd` into UTC midnight, rejecting both malformed input and
  * calendar overflow such as `2026-02-31`.
  */
 export function parseDateOnly(value: string): Date {
@@ -36,12 +64,12 @@ export function parseDateOnly(value: string): Date {
   const year = Number(match[1]);
   const month = Number(match[2]) - 1;
   const day = Number(match[3]);
-  const date = new Date(year, month, day);
+  const date = new Date(Date.UTC(year, month, day));
 
   if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month ||
-    date.getDate() !== day
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month ||
+    date.getUTCDate() !== day
   ) {
     throw new Error(`Invalid date: ${value}`);
   }
@@ -49,22 +77,77 @@ export function parseDateOnly(value: string): Date {
   return date;
 }
 
-/** Same-day pickups are allowed; the earliest bookable date is today. */
-export function earliestBookableDate(today: Date = new Date()): Date {
-  return startOfLocalDay(today);
+/** Formats a UTC-midnight calendar date (or ISO string) as `yyyy-MM-dd`. */
+export function formatDateKey(value: Date | string): string {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    parseDateOnly(value);
+    return value;
+  }
+
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`Invalid date: ${String(value)}`);
+  }
+
+  return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
 }
 
-export function latestBookableDate(today: Date = new Date()): Date {
-  const date = startOfLocalDay(today);
-  date.setDate(date.getDate() + APPOINTMENT_MAX_DAYS);
+/** Formats a UTC-midnight calendar date without shifting across timezones. */
+export function formatDateOnly(
+  value: Date | string,
+  options: Intl.DateTimeFormatOptions = {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  },
+): string {
+  const date =
+    typeof value === "string"
+      ? /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? parseDateOnly(value)
+        : new Date(value)
+      : value;
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`Invalid date: ${String(value)}`);
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    ...options,
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/**
+ * Converts a UTC-midnight calendar date (or `yyyy-MM-dd`) into a local
+ * calendar `Date` for UI widgets like `react-day-picker` that inspect local
+ * `getFullYear()` / `getMonth()` / `getDate()`.
+ */
+export function toLocalCalendarDate(value: Date | string): Date {
+  const [year, month, day] = formatDateKey(value).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function manilaToday(now: Date = new Date()): Date {
+  return parseDateOnly(todayKeyInManila(now));
+}
+
+/** Same-day pickups are allowed; the earliest bookable date is Manila today. */
+export function earliestBookableDate(today: Date = manilaToday()): Date {
+  return startOfUtcDay(today);
+}
+
+export function latestBookableDate(today: Date = manilaToday()): Date {
+  const date = startOfUtcDay(today);
+  date.setUTCDate(date.getUTCDate() + APPOINTMENT_MAX_DAYS);
   return date;
 }
 
 export function isWithinBookingWindow(
   date: Date,
-  today: Date = new Date(),
+  today: Date = manilaToday(),
 ): boolean {
-  const day = startOfLocalDay(date);
+  const day = startOfUtcDay(date);
   return day >= earliestBookableDate(today) && day <= latestBookableDate(today);
 }
 

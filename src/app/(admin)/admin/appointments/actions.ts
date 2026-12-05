@@ -1,14 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import {
   earliestBookableDate,
+  formatDateKey,
+  formatDateOnly,
   latestBookableDate,
   parseDateOnly,
-  startOfLocalDay,
+  startOfUtcDay,
 } from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { summarizeDocuments } from "@/lib/request-documents";
@@ -76,13 +77,6 @@ interface UpdateAppointmentStatusOptions {
   reason?: string;
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-});
-
 export async function updateAppointmentStatus(
   id: string,
   status: AppointmentTransitionStatus,
@@ -116,10 +110,8 @@ export async function updateAppointmentStatus(
     throw new Error(`Cannot transition from ${appointment.status} to ${status}`);
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const appointmentDate = new Date(appointment.date);
-  appointmentDate.setHours(0, 0, 0, 0);
+  const today = earliestBookableDate();
+  const appointmentDate = startOfUtcDay(appointment.date);
 
   if (status === "Completed" && appointmentDate > today) {
     throw new Error("Cannot mark a future appointment as completed");
@@ -138,7 +130,12 @@ export async function updateAppointmentStatus(
     appointment.documentRequest.items.map((item) => item.documentType.name),
   );
   const documentName = documentSummary;
-  const dateLabel = DATE_FORMAT.format(appointment.date);
+  const dateLabel = formatDateOnly(appointment.date, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 
   const notificationContent: Record<
     AppointmentTransitionStatus,
@@ -242,8 +239,8 @@ export async function getAppointmentDates(from: string, to: string) {
   const dates = await prisma.appointmentDate.findMany({
     where: {
       date: {
-        gte: startOfLocalDay(parseDateOnly(from)),
-        lte: startOfLocalDay(parseDateOnly(to)),
+        gte: parseDateOnly(from),
+        lte: parseDateOnly(to),
       },
     },
     orderBy: { date: "asc" },
@@ -251,7 +248,7 @@ export async function getAppointmentDates(from: string, to: string) {
   });
 
   return dates.map((row) => ({
-    date: format(row.date, "yyyy-MM-dd"),
+    date: formatDateKey(row.date),
     isOpen: row.isOpen,
   }));
 }

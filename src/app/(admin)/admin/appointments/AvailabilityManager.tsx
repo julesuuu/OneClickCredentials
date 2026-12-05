@@ -17,12 +17,16 @@ import {
   APPOINTMENT_MAX_DAYS,
   earliestBookableDate,
   latestBookableDate,
-  startOfLocalDay,
+  parseDateOnly,
+  todayKeyInManila,
+  toLocalCalendarDate,
 } from "@/lib/appointment-rules";
 import { getAppointmentDates, setAppointmentDate } from "./actions";
 
 export function AvailabilityManager() {
-  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [month, setMonth] = useState(() =>
+    startOfMonth(toLocalCalendarDate(todayKeyInManila())),
+  );
   const [dates, setDates] = useState<Map<string, boolean>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [pendingDates, setPendingDates] = useState<Set<string>>(new Set());
@@ -48,11 +52,8 @@ export function AvailabilityManager() {
     void loadMonth(month);
   }, [month, loadMonth]);
 
-  const bookableFrom = useMemo(
-    () => startOfLocalDay(earliestBookableDate()),
-    [],
-  );
-  const bookableTo = useMemo(() => startOfLocalDay(latestBookableDate()), []);
+  const bookableFrom = useMemo(() => earliestBookableDate(), []);
+  const bookableTo = useMemo(() => latestBookableDate(), []);
 
   const openCount = useMemo(
     () => Array.from(dates.values()).filter(Boolean).length,
@@ -61,6 +62,7 @@ export function AvailabilityManager() {
 
   const toggleDate = async (day: Date) => {
     const key = format(day, "yyyy-MM-dd");
+    const selectedDate = parseDateOnly(key);
 
     if (pendingDates.has(key)) return;
 
@@ -69,7 +71,7 @@ export function AvailabilityManager() {
 
     if (
       next &&
-      (startOfLocalDay(day) < bookableFrom || startOfLocalDay(day) > bookableTo)
+      (selectedDate < bookableFrom || selectedDate > bookableTo)
     ) {
       toast.error("That date is outside the booking window.");
       return;
@@ -144,11 +146,12 @@ export function AvailabilityManager() {
             modifiers={{
               open: (day) => dates.get(format(day, "yyyy-MM-dd")) === true,
               closed: (day) => {
-                const current = startOfLocalDay(day);
+                const key = format(day, "yyyy-MM-dd");
+                const current = parseDateOnly(key);
                 return (
                   current >= bookableFrom &&
                   current <= bookableTo &&
-                  dates.get(format(day, "yyyy-MM-dd")) !== true
+                  dates.get(key) !== true
                 );
               },
               pending: (day) => pendingDates.has(format(day, "yyyy-MM-dd")),

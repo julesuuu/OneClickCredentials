@@ -2,17 +2,21 @@
 
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
+import {
+  earliestBookableDate,
+  todayKeyInManila,
+} from "@/lib/appointment-rules";
 import { buildAdminActivity } from "./activity";
 
 export async function getAdminDashboardData() {
   await requireAdmin();
 
-  const now = new Date();
-  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
+  const firstOfMonth = new Date(
+    `${todayKeyInManila().slice(0, 7)}-01T00:00:00+08:00`,
+  );
+  const startOfToday = earliestBookableDate();
   const startOfTomorrow = new Date(startOfToday);
-  startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+  startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
 
   const [
     totalStudents,

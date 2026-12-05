@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 export type AdminActivityType =
@@ -112,7 +112,7 @@ export function buildAdminActivity({
         appointment.documentRequest.user,
       )} • ${summarizeDocuments(
         appointment.documentRequest.items.map((item) => item.documentType.name),
-      )} • ${format(appointment.date, "MMM d")}`,
+      )} • ${formatDateOnly(appointment.date, { month: "short", day: "numeric" })}`,
       status: appointment.status,
       timestamp: appointment.updatedAt,
       href: "/admin/appointments",

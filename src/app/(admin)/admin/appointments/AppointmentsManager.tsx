@@ -2,13 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { AlertTriangle, Calendar, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  earliestBookableDate,
+  formatDateOnly,
+  startOfUtcDay,
+} from "@/lib/appointment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 import {
   Table,
@@ -50,10 +54,8 @@ const statusBadgeVariant: Record<
 
 function isOverdue(appointment: AppointmentWithRelations): boolean {
   if (appointment.status !== "Scheduled") return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const date = new Date(appointment.date);
-  date.setHours(0, 0, 0, 0);
+  const today = earliestBookableDate();
+  const date = startOfUtcDay(new Date(appointment.date));
   return date < today;
 }
 
@@ -208,7 +210,11 @@ export default function AppointmentsManager() {
                     }`}
                   >
                     <TableCell className="font-medium">
-                      {format(new Date(a.date), "MMM d, yyyy")}
+                      {formatDateOnly(a.date, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {a.timeSlot === "AM" ? "AM" : "PM"}

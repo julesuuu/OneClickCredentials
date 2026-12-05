@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import {
+  formatDateKey,
   isPaymentStepComplete,
   isTerminalRequest,
 } from "@/lib/appointment-rules";
@@ -94,7 +95,7 @@ export async function getRequestFlow(
     appointment: appointment
       ? {
           id: appointment.id,
-          date: format(appointment.date, "yyyy-MM-dd"),
+          date: formatDateKey(appointment.date),
           timeSlot: appointment.timeSlot,
           status: appointment.status,
         }

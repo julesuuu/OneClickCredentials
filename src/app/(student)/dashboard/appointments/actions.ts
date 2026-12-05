@@ -7,6 +7,7 @@ import { requireStudent } from "@/lib/auth-guards";
 import {
   APPOINTMENT_MAX_DAYS,
   canBookAppointment,
+  formatDateOnly,
   isWithinBookingWindow,
   parseDateOnly,
 } from "@/lib/appointment-rules";
@@ -111,7 +112,7 @@ export async function createAppointment(
 
   if (!profile) throw new Error("Student profile not found");
 
-  const dateLabel = appointmentDate.toLocaleDateString("en-US", {
+  const dateLabel = formatDateOnly(appointmentDate, {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -251,7 +252,7 @@ export async function cancelAppointment(appointmentId: string) {
       data: {
         studentProfileId: profile.id,
         title: "Appointment Cancelled",
-        message: `Your appointment for ${documentSummary} on ${appointment.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} has been cancelled.`,
+        message: `Your appointment for ${documentSummary} on ${formatDateOnly(appointment.date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })} has been cancelled.`,
         type: "APPOINTMENT_CANCELLED",
         relatedEntityType: "appointment",
         relatedEntityId: appointment.id,
@@ -320,7 +321,7 @@ export async function rescheduleAppointment(
 
   if (!profile) throw new Error("Student profile not found");
 
-  const formattedDate = newDate.toLocaleDateString("en-US", {
+  const formattedDate = formatDateOnly(newDate, {
     weekday: "long",
     month: "long",
     day: "numeric",

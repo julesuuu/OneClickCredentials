@@ -11,6 +11,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import { getAvailableAppointmentDates } from "../flow-actions";
 import type { FlowAppointment, RequestFlowData } from "./flow-types";
 
@@ -57,7 +58,12 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
             {flow.request.referenceNumber}
           </p>
           <p>
-            {format(new Date(`${booked.date}T00:00:00`), "EEEE, MMMM d, yyyy")}
+            {formatDateOnly(booked.date, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
             {" · "}
             {booked.timeSlot === "AM"
               ? "AM Session (8:00 - 12:00)"

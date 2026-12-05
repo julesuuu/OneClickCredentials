@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { format } from "date-fns";
 import { GraduationCap, Mail, User } from "lucide-react";
 import { getProfile } from "./profile/actions";
 import { InfoCard } from "@/components/dashboard/info-card";
@@ -7,7 +6,7 @@ import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { parseDateOnly } from "@/lib/appointment-rules";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import { course, gender, yearLevel } from "./onboarding/data";
 
 function labelFor(
@@ -85,7 +84,11 @@ export default async function DashboardPage() {
             { label: "Gender", value: labelFor(gender, data.gender) },
             {
               label: "Birth Date",
-              value: format(parseDateOnly(data.birthDate), "MMMM d, yyyy"),
+              value: formatDateOnly(data.birthDate, {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              }),
             },
           ]}
         />

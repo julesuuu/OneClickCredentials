@@ -39,7 +39,7 @@ describe("buildAdminActivity", () => {
       appointments: [
         {
           id: "apt_1",
-          date: new Date(2026, 10, 28),
+          date: new Date("2026-11-28T00:00:00Z"),
           timeSlot: "AM",
           status: "Scheduled",
           updatedAt: appointmentDate,

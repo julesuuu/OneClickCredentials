@@ -3,22 +3,26 @@ import {
   APPOINTMENT_MAX_DAYS,
   canBookAppointment,
   earliestBookableDate,
+  formatDateKey,
+  formatDateOnly,
   isPaymentStepComplete,
   isTerminalRequest,
   isWithinBookingWindow,
   latestBookableDate,
   parseDateOnly,
+  todayKeyInManila,
+  toLocalCalendarDate,
 } from "./appointment-rules";
 
-const today = new Date(2026, 0, 15); // local 15 Jan 2026
+const today = parseDateOnly("2026-01-15");
 
 describe("parseDateOnly", () => {
-  it("returns local midnight", () => {
+  it("returns UTC midnight", () => {
     const date = parseDateOnly("2026-02-01");
-    expect(date.getFullYear()).toBe(2026);
-    expect(date.getMonth()).toBe(1);
-    expect(date.getDate()).toBe(1);
-    expect(date.getHours()).toBe(0);
+    expect(date.getUTCFullYear()).toBe(2026);
+    expect(date.getUTCMonth()).toBe(1);
+    expect(date.getUTCDate()).toBe(1);
+    expect(date.getUTCHours()).toBe(0);
   });
 
   it.each(["", "2026-2-1", "not-a-date", "2026-02-31"])(
@@ -29,18 +33,41 @@ describe("parseDateOnly", () => {
   );
 });
 
+describe("Manila calendar helpers", () => {
+  it("computes the Manila calendar date across UTC midnight boundaries", () => {
+    expect(todayKeyInManila(new Date("2026-12-04T15:59:59Z"))).toBe("2026-12-04");
+    expect(todayKeyInManila(new Date("2026-12-04T16:00:00Z"))).toBe("2026-12-05");
+  });
+
+  it("formats UTC-midnight dates consistently", () => {
+    const date = parseDateOnly("2026-12-05");
+    expect(formatDateKey(date)).toBe("2026-12-05");
+    expect(formatDateOnly(date, { month: "short", day: "numeric", year: "numeric" })).toBe(
+      "Dec 5, 2026",
+    );
+    const local = toLocalCalendarDate(date);
+    expect(local.getFullYear()).toBe(2026);
+    expect(local.getMonth()).toBe(11);
+    expect(local.getDate()).toBe(5);
+  });
+});
+
 describe("booking window", () => {
   it("starts today", () => {
-    expect(earliestBookableDate(today).getDate()).toBe(15);
-    expect(isWithinBookingWindow(new Date(2026, 0, 15), today)).toBe(true);
-    expect(isWithinBookingWindow(new Date(2026, 0, 14), today)).toBe(false);
+    expect(earliestBookableDate(today).getUTCDate()).toBe(15);
+    expect(isWithinBookingWindow(parseDateOnly("2026-01-15"), today)).toBe(true);
+    expect(isWithinBookingWindow(parseDateOnly("2026-01-14"), today)).toBe(
+      false,
+    );
   });
 
   it("ends exactly 90 days out", () => {
     expect(APPOINTMENT_MAX_DAYS).toBe(90);
-    expect(latestBookableDate(today).getDate()).toBe(15);
-    expect(isWithinBookingWindow(new Date(2026, 3, 15), today)).toBe(true);
-    expect(isWithinBookingWindow(new Date(2026, 3, 16), today)).toBe(false);
+    expect(latestBookableDate(today).getUTCDate()).toBe(15);
+    expect(isWithinBookingWindow(parseDateOnly("2026-04-15"), today)).toBe(true);
+    expect(isWithinBookingWindow(parseDateOnly("2026-04-16"), today)).toBe(
+      false,
+    );
   });
 });
 

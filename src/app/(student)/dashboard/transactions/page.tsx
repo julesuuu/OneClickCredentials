@@ -9,9 +9,11 @@ import prisma from "@/lib/prisma";
 import { canCancelApplication } from "@/lib/application-rules";
 import {
   canBookAppointment,
+  earliestBookableDate,
+  formatDateOnly,
   isPaymentStepComplete,
   isTerminalRequest,
-  startOfLocalDay,
+  startOfUtcDay,
 } from "@/lib/appointment-rules";
 import { canStartCheckout } from "@/lib/payment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
@@ -179,13 +181,17 @@ export default async function TransactionsPage({
               {appointment && (
                 <p className="text-sm">
                   <strong>Pickup:</strong>{" "}
-                  {format(appointment.date, "MMM d, yyyy")} (
-                  {appointment.timeSlot}) — {appointment.status}
+                  {formatDateOnly(appointment.date, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}{" "}
+                  ({appointment.timeSlot}) — {appointment.status}
                 </p>
               )}
               {!terminal &&
                 appointment?.status === "Scheduled" &&
-                appointment.date >= startOfLocalDay(new Date()) && (
+                startOfUtcDay(appointment.date) >= earliestBookableDate() && (
                   <ManagePickup
                     appointment={appointment}
                     documents={documents}

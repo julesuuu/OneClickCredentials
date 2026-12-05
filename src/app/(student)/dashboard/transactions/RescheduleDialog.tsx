@@ -21,6 +21,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  formatDateOnly,
+  toLocalCalendarDate,
+} from "@/lib/appointment-rules";
 import { cn } from "@/lib/utils";
 import { rescheduleAppointment } from "../appointments/actions";
 import { getAvailableAppointmentDates } from "../applications/flow-actions";
@@ -35,8 +39,8 @@ export function RescheduleDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [date, setDate] = useState<Date | undefined>(
-    new Date(appointment.date),
+  const [date, setDate] = useState<Date | undefined>(() =>
+    toLocalCalendarDate(appointment.date),
   );
   const [timeSlot, setTimeSlot] = useState(appointment.timeSlot);
   const [submitting, setSubmitting] = useState(false);
@@ -89,8 +93,12 @@ export function RescheduleDialog({
           <DialogDescription>
             {documentSummary}
             &ensp;&middot;&ensp; Currently{" "}
-            {format(appointment.date, "MMM d, yyyy")} · {appointment.timeSlot}{" "}
-            session
+            {formatDateOnly(appointment.date, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}{" "}
+            · {appointment.timeSlot} session
           </DialogDescription>
         </DialogHeader>
 

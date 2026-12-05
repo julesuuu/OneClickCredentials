@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import {
   Calendar,
   CreditCard,
@@ -9,6 +8,10 @@ import {
 } from "lucide-react";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  formatDateOnly,
+  todayKeyInManila,
+} from "@/lib/appointment-rules";
 import { AdminActivityFeed } from "./AdminActivityFeed";
 import { getAdminDashboardData } from "./actions";
 import { summarizeDocuments } from "@/lib/request-documents";
@@ -29,7 +32,7 @@ export default async function AdminDashboardPage() {
   );
 
   const nextAppointmentLabel = data.nextAppointment
-    ? `Next: ${format(new Date(data.nextAppointment.date), "MMM d")} • ${summarizeDocuments(
+    ? `Next: ${formatDateOnly(data.nextAppointment.date, { month: "short", day: "numeric" })} • ${summarizeDocuments(
         data.nextAppointment.documentRequest.items.map(
           (item) => item.documentType.name,
         ),
@@ -41,7 +44,12 @@ export default async function AdminDashboardPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
         <p className="text-muted-foreground mt-1">
-          {format(new Date(), "EEEE, MMMM d, yyyy")}
+          {formatDateOnly(todayKeyInManila(), {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          })}
         </p>
       </div>
 

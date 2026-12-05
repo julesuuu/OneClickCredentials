@@ -1,6 +1,5 @@
 "use server";
 
-import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import { canStartCheckout } from "@/lib/payment-rules";
@@ -11,6 +10,7 @@ import {
 import { cancelSession } from "@/lib/xendit";
 import {
   earliestBookableDate,
+  formatDateKey,
   latestBookableDate,
 } from "@/lib/appointment-rules";
 
@@ -91,5 +91,5 @@ export async function getAvailableAppointmentDates() {
     select: { date: true },
   });
 
-  return dates.map((row) => ({ date: format(row.date, "yyyy-MM-dd") }));
+  return dates.map((row) => ({ date: formatDateKey(row.date) }));
 }

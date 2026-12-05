@@ -9,6 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  earliestBookableDate,
+  formatDateOnly,
+  startOfUtcDay,
+} from "@/lib/appointment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 import {
   Dialog,
@@ -96,10 +101,8 @@ export function AppointmentDetailDialog({
 
   if (!appointment) return null;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const date = new Date(appointment.date);
-  date.setHours(0, 0, 0, 0);
+  const today = earliestBookableDate();
+  const date = startOfUtcDay(new Date(appointment.date));
   const isScheduled = appointment.status === "Scheduled";
   const canComplete = isScheduled && date <= today;
   const canMarkNoShow = isScheduled && date < today;
@@ -110,7 +113,14 @@ export function AppointmentDetailDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{format(date, "EEEE, MMMM d, yyyy")}</DialogTitle>
+            <DialogTitle>
+              {formatDateOnly(date, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </DialogTitle>
             <DialogDescription>
               {getTimeSlotLabel(appointment.timeSlot)}
             </DialogDescription>

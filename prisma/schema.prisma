@@ -269,7 +269,7 @@ model Appointment {
   id                String          @id @default(cuid())
   documentRequestId String          @unique
   documentRequest   DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
-  date              DateTime
+  date              DateTime        @db.Date
   timeSlot          String
   status            String          @default("Scheduled")
   notes             String?
@@ -283,7 +283,7 @@ model Appointment {
 /// has been touched; `isOpen = false` hides it from students.
 model AppointmentDate {
   id        String   @id @default(cuid())
-  date      DateTime @unique
+  date      DateTime @unique @db.Date
   isOpen    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
