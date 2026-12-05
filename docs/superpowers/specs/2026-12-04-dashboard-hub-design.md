@@ -4,6 +4,10 @@
 **Branch:** `feat/dashboard-hub`
 **Status:** Approved for planning
 
+> **Current behavior:** see
+> [Dashboard Hub — Current State](../../dashboard-hub-current-state.md).
+> That document supersedes the details below where they differ.
+
 ## Context
 
 The student dashboard currently has an overview page plus separate pages for
