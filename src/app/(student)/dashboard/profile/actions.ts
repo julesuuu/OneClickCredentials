@@ -16,7 +16,13 @@ const profileUpdateSchema = z.object({
       /^09\d{9}$/,
       "Must be a valid 11-digit PH mobile number starting with 09",
     ),
-  gender: z.enum(["MALE", "FEMALE", "NON_BINARY", "PREFER_NOT_TO_SAY", "OTHER"]),
+  gender: z.enum([
+    "MALE",
+    "FEMALE",
+    "NON_BINARY",
+    "PREFER_NOT_TO_SAY",
+    "OTHER",
+  ]),
   birthDate: z.coerce.date(),
   course: z.enum(["BSIT", "BSHM", "BSBA", "BEED", "BSED", "BSCRIM"]),
   yearLevel: z.enum([
@@ -45,6 +51,7 @@ export async function getProfile() {
         studentNumber: true,
         course: true,
         yearLevel: true,
+        isProfileComplete: true,
       },
     }),
     prisma.user.findUnique({
@@ -53,7 +60,7 @@ export async function getProfile() {
     }),
   ]);
 
-  if (!profile) return null;
+  if (!profile?.isProfileComplete) return null;
 
   return {
     ...profile,
