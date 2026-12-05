@@ -95,12 +95,13 @@ export default function PrivacyPage() {
                       Email address (for account creation and notifications)
                     </li>
                     <li>
-                      Phone number (for SMS notifications and verification)
+                      Phone number (for contact about your applications)
                     </li>
                     <li>
-                      Student ID number (for verification with institutions)
+                      Student number and learner reference number (for your
+                      student profile)
                     </li>
-                    <li>Date of birth (for identity verification)</li>
+                    <li>Date of birth (for your student profile)</li>
                     <li>
                       Current address (for document delivery if applicable)
                     </li>
@@ -158,8 +159,8 @@ export default function PrivacyPage() {
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1">2.</span>
                     <span>
-                      <strong>Identity Verification</strong> - To verify you are
-                      a legitimate student or alumni of the institution
+                      <strong>Student Profile</strong> - To keep your school and
+                      contact details available when you apply for documents
                     </span>
                   </li>
                   <li className="flex items-start gap-2">

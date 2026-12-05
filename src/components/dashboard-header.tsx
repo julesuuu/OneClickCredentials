@@ -18,7 +18,6 @@ import { Separator } from "@/components/ui/separator";
 import { Home } from "lucide-react";
 const routeLabels: Record<string, string> = {
   onboarding: "Onboarding",
-  verification: "Verification",
   applications: "Applications",
   transactions: "Transactions",
   profile: "Profile",

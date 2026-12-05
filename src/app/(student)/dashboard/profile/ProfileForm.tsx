@@ -19,7 +19,7 @@ import { updateProfile } from "./actions";
 import { updateProfileImage } from "./image-actions";
 import { useUploadThing } from "@/utils/uploadthing";
 import { course, yearLevel, gender } from "../onboarding/data";
-import { User, GraduationCap, FileText, ShieldCheck } from "lucide-react";
+import { User, GraduationCap, FileText } from "lucide-react";
 
 interface ProfileFormProps {
   initialData: {
@@ -31,8 +31,6 @@ interface ProfileFormProps {
     studentNumber: string;
     course: string;
     yearLevel: string;
-    isVerified: boolean;
-    declineReason: string | null;
     email: string;
     name: string | null;
     image: string | null;
@@ -155,13 +153,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
                 {initialData.email}
               </p>
               <div className="flex flex-wrap gap-2 mt-2">
-                <Badge
-                  variant={initialData.isVerified ? "default" : "secondary"}
-                  className="gap-1"
-                >
-                  <ShieldCheck className="h-3 w-3" />
-                  {initialData.isVerified ? "Verified" : "Unverified"}
-                </Badge>
                 <Badge variant="outline" className="gap-1">
                   <FileText className="h-3 w-3" />
                   {initialData.studentNumber}

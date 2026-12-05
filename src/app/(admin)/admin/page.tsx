@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import {
-  AlertTriangle,
   Calendar,
   CreditCard,
   FileText,
@@ -53,14 +52,6 @@ export default async function AdminDashboardPage() {
           subtitle={`${data.newStudentsThisMonth} new this month`}
           icon={Users}
           colorVariant="blue"
-          href="/admin/students"
-        />
-        <StatCard
-          label="Pending Verification"
-          value={data.pendingVerifications}
-          subtitle="Awaiting review"
-          icon={AlertTriangle}
-          colorVariant="yellow"
           href="/admin/students"
         />
         <StatCard

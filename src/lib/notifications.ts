@@ -26,16 +26,13 @@ export function getNotificationUrl(notification: Pick<Notification, "relatedEnti
     return "/dashboard/transactions";
   }
   if (notification.relatedEntityType === "document_request") {
-    return "/dashboard/applications";
-  }
-  if (notification.relatedEntityType === "verification") {
-    return "/dashboard/verification";
+    return "/dashboard/transactions";
   }
   if (notification.relatedEntityType === "appointment") {
     return "/dashboard/transactions";
   }
   if (["PROCESSING", "READY", "COMPLETED"].includes(notification.type)) {
-    return "/dashboard/applications";
+    return "/dashboard/transactions";
   }
-  return "/dashboard/verification";
+  return "/dashboard";
 }

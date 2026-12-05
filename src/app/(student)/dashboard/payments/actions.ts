@@ -26,9 +26,6 @@ export async function getMyPayments() {
           items: { select: { documentType: { select: { name: true } } } },
         },
       },
-      uploads: {
-        select: { id: true, url: true, name: true, fileType: true },
-      },
     },
     orderBy: { createdAt: "desc" },
   });

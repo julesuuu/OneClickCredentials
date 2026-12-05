@@ -45,8 +45,6 @@ export async function getProfile() {
         studentNumber: true,
         course: true,
         yearLevel: true,
-        isVerified: true,
-        declineReason: true,
       },
     }),
     prisma.user.findUnique({

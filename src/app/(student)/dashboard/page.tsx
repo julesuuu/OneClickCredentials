@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { format } from "date-fns";
-import { AlertCircle, GraduationCap, Mail, User } from "lucide-react";
+import { GraduationCap, Mail, User } from "lucide-react";
 import { getProfile } from "./profile/actions";
 import { InfoCard } from "@/components/dashboard/info-card";
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
@@ -49,9 +49,6 @@ export default async function DashboardPage() {
               {data.email}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Badge variant={data.isVerified ? "default" : "secondary"}>
-                {data.isVerified ? "Verified" : "Unverified"}
-              </Badge>
               <Badge variant="outline">{data.studentNumber}</Badge>
             </div>
           </div>
@@ -67,15 +64,6 @@ export default async function DashboardPage() {
         </CardContent>
       </Card>
 
-      {!data.isVerified && data.declineReason && (
-        <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm">
-          <AlertCircle className="mt-0.5 h-4 w-4 text-destructive" />
-          <p>
-            <span className="font-medium">Verification declined:</span>{" "}
-            {data.declineReason}
-          </p>
-        </div>
-      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <InfoCard
@@ -86,10 +74,6 @@ export default async function DashboardPage() {
             { label: "LRN", value: data.lrn },
             { label: "Course", value: labelFor(course, data.course) },
             { label: "Year Level", value: labelFor(yearLevel, data.yearLevel) },
-            {
-              label: "Verification",
-              value: data.isVerified ? "Verified" : "Unverified",
-            },
           ]}
         />
 

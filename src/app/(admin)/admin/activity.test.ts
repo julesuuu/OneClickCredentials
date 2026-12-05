@@ -54,8 +54,7 @@ describe("buildAdminActivity", () => {
         {
           id: "stu_1",
           fullName: "Maria Santos",
-          isVerified: true,
-          declineReason: null,
+          isProfileComplete: true,
           updatedAt: studentDate,
         },
       ],
@@ -95,8 +94,8 @@ describe("buildAdminActivity", () => {
     expect(items.find((item) => item.type === "student")).toMatchObject({
       id: "student-stu_1",
       title: "Maria Santos",
-      description: "Verification",
-      status: "Verified",
+      description: "Student profile",
+      status: "Complete",
       href: "/admin/students",
       timestamp: studentDate,
     });
@@ -122,41 +121,21 @@ describe("buildAdminActivity", () => {
     expect(item.title).toBe("Certificate of Enrollment");
   });
 
-  it("derives student verification status from the profile", () => {
-    const items = buildAdminActivity({
+  it("shows incomplete student profiles without an approval status", () => {
+    const [item] = buildAdminActivity({
       requests: [],
       payments: [],
       appointments: [],
       students: [
         {
-          id: "verified",
-          fullName: "Verified Student",
-          isVerified: true,
-          declineReason: null,
-          updatedAt: new Date("2026-11-27T12:00:00Z"),
-        },
-        {
-          id: "declined",
-          fullName: "Declined Student",
-          isVerified: false,
-          declineReason: "Blurry document",
-          updatedAt: new Date("2026-11-27T11:00:00Z"),
-        },
-        {
-          id: "pending",
-          fullName: "Pending Student",
-          isVerified: false,
-          declineReason: null,
-          updatedAt: new Date("2026-11-27T10:00:00Z"),
+          id: "stu_2",
+          fullName: "Alex Cruz",
+          isProfileComplete: false,
+          updatedAt: studentDate,
         },
       ],
     });
-
-    expect(items.map((item) => item.status)).toEqual([
-      "Verified",
-      "Declined",
-      "Pending",
-    ]);
+    expect(item.status).toBe("Incomplete");
   });
 
   it("keeps only the 10 newest items across all modules", () => {

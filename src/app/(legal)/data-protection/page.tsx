@@ -129,7 +129,7 @@ export default function DataProtection() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1">•</span>
-                    <span>To verify your identity as a student</span>
+                    <span>To maintain your student profile</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1">•</span>
