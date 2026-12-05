@@ -10,5 +10,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // Booking rules assume Manila-local dates; keep tests deterministic on
+    // CI hosts that default to UTC.
+    env: { TZ: "Asia/Manila" },
   },
 });
