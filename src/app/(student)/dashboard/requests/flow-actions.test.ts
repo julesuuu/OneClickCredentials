@@ -1,0 +1,41 @@
+import { expect, it, vi } from "vitest";
+import { getAvailableAppointmentDates } from "./flow-actions";
+
+const { findMany, groupBy } = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  groupBy: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  default: { appointmentDate: { findMany }, appointment: { groupBy } },
+}));
+vi.mock("@/lib/auth-guards", () => ({ requireStudent: vi.fn() }));
+vi.mock("@/lib/payment-events", () => ({}));
+vi.mock("@/lib/xendit", () => ({}));
+
+it("flags scheduled pickups by open date and time slot on each load", async () => {
+  const dates = ["2026-12-07", "2026-12-08", "2026-12-09"];
+  const rows = dates.map((key) => ({ date: new Date(key) }));
+  findMany.mockResolvedValue(rows);
+  const counts = [
+    { ...rows[0], timeSlot: "AM", _count: { _all: 15 } },
+    { ...rows[0], timeSlot: "PM", _count: { _all: 14 } },
+    { ...rows[1], timeSlot: "PM", _count: { _all: 16 } },
+  ];
+  groupBy.mockResolvedValueOnce(counts);
+  expect(await getAvailableAppointmentDates()).toEqual([
+    { date: dates[0], busySlots: ["AM"] },
+    { date: dates[1], busySlots: ["PM"] },
+    { date: dates[2], busySlots: [] },
+  ]);
+  expect(groupBy).toHaveBeenCalledWith({
+    by: ["date", "timeSlot"],
+    where: { status: "Scheduled", date: { in: rows.map((row) => row.date) } },
+    _count: { _all: true },
+  });
+  groupBy.mockResolvedValueOnce([{ ...counts[0], _count: { _all: 14 } }]);
+  expect((await getAvailableAppointmentDates())[0].busySlots).toEqual([]);
+  findMany.mockResolvedValueOnce([]);
+  expect(await getAvailableAppointmentDates()).toEqual([]);
+  expect(groupBy).toHaveBeenCalledTimes(2);
+});

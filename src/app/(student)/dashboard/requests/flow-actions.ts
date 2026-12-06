@@ -79,6 +79,8 @@ export async function selectCashPayment(paymentId: string) {
   return { success: true };
 }
 
+const BUSY_PICKUP_THRESHOLD = 15;
+
 export async function getAvailableAppointmentDates() {
   await requireStudent();
 
@@ -91,5 +93,21 @@ export async function getAvailableAppointmentDates() {
     select: { date: true },
   });
 
-  return dates.map((row) => ({ date: formatDateKey(row.date) }));
+  if (!dates.length) return [];
+
+  const counts = await prisma.appointment.groupBy({
+    by: ["date", "timeSlot"],
+    where: { status: "Scheduled", date: { in: dates.map((row) => row.date) } },
+    _count: { _all: true },
+  });
+  const busySlotsByDate = new Map<string, string[]>();
+  for (const { date, timeSlot, _count } of counts) {
+    if (_count._all < BUSY_PICKUP_THRESHOLD) continue;
+    const key = formatDateKey(date);
+    busySlotsByDate.set(key, [...(busySlotsByDate.get(key) ?? []), timeSlot]);
+  }
+  return dates.map(({ date }) => {
+    const key = formatDateKey(date);
+    return { date: key, busySlots: busySlotsByDate.get(key) ?? [] };
+  });
 }
