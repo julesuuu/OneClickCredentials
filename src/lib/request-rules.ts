@@ -2,7 +2,7 @@ const TERMINAL_REQUEST_STATUSES = ["Completed", "Rejected", "Cancelled"];
 const BLOCKING_PAYMENT_STATUSES = ["Paid", "Refunded"];
 const BLOCKING_APPOINTMENT_STATUSES = ["Scheduled", "Completed", "No-show"];
 
-export interface CancelApplicationInput {
+export interface CancelRequestInput {
   requestStatus: string;
   paymentStatus: string | null | undefined;
   appointmentStatus: string | null | undefined;
@@ -12,11 +12,11 @@ export interface CancelApplicationInput {
  * A student may cancel only before money is committed and before an active
  * pickup exists. A previously cancelled appointment does not block.
  */
-export function canCancelApplication({
+export function canCancelRequest({
   requestStatus,
   paymentStatus,
   appointmentStatus,
-}: CancelApplicationInput): boolean {
+}: CancelRequestInput): boolean {
   if (TERMINAL_REQUEST_STATUSES.includes(requestStatus)) return false;
   if (paymentStatus && BLOCKING_PAYMENT_STATUSES.includes(paymentStatus)) {
     return false;

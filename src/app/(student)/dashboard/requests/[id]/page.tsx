@@ -1,28 +1,29 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { getRequestFlow } from "./flow-data";
+import { RequestFlow } from "./RequestFlow";
+import type { FlowStep } from "./flow-types";
 
-export default async function RequestDetailRedirectPage({
+const STEPS: FlowStep[] = ["details", "payment", "appointment"];
+
+export default async function RequestFlowPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<{ step?: string }>;
 }) {
   const { id } = await params;
-  const search = await searchParams;
-  const query = new URLSearchParams();
+  const { step } = await searchParams;
+  const flow = await getRequestFlow(id);
 
-  for (const [key, value] of Object.entries(search)) {
-    if (Array.isArray(value)) {
-      value.forEach((entry) => query.append(key, entry));
-    } else if (value !== undefined) {
-      query.set(key, value);
-    }
-  }
+  if (!flow) notFound();
 
-  const suffix = query.toString();
-  redirect(
-    `/dashboard/applications/${encodeURIComponent(id)}${
-      suffix ? `?${suffix}` : ""
-    }`,
-  );
+  const requested = STEPS.find((candidate) => candidate === step);
+  const maxIndex = flow.isTerminal ? 0 : flow.steps.payment ? 2 : 1;
+  const clamped =
+    requested && STEPS.indexOf(requested) <= maxIndex
+      ? requested
+      : flow.nextStep;
+
+  return <RequestFlow flow={flow} initialStep={clamped} />;
 }

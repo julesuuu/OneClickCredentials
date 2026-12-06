@@ -255,7 +255,7 @@ export default async function PaymentSuccessPage({
           {viewState === "review" && (
             <p className="text-muted-foreground">
               We received a payment, but the amount or currency does not match
-              this application. An admin will review it before it is marked paid.
+              this request. An admin will review it before it is marked paid.
             </p>
           )}
 
@@ -280,7 +280,7 @@ export default async function PaymentSuccessPage({
               <>
                 <Button asChild>
                   <Link
-                    href={`/dashboard/applications/${payment.documentRequest.id}`}
+                    href={`/dashboard/requests/${payment.documentRequest.id}`}
                   >
                     Continue to appointment
                   </Link>

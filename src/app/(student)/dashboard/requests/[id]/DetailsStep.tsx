@@ -16,7 +16,7 @@ export function DetailsStep({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Application details</CardTitle>
+        <CardTitle>Request details</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2 rounded-lg border p-4 text-sm">

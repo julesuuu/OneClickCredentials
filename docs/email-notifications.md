@@ -21,9 +21,9 @@ Templates live in `src/components/emails/` and use `@react-email/components` wit
 | [password-reset.tsx](../src/components/emails/password-reset.tsx) | Password reset link | `username`, `userEmail`, `resetUrl` |
 | [delete-account.tsx](../src/components/emails/delete-account.tsx) | Account deletion confirmation link | `username`, `userEmail`, `deleteUrl` |
 | [document-request-status.tsx](../src/components/emails/document-request-status.tsx) | Document request lifecycle updates (`Processing`, `Ready`, `Completed`, `Rejected`) | `studentName`, `documentNames`, `referenceNumber`, `status`, `declineReason`, `appointment`, `actionUrl` |
-| [notification-update.tsx](../src/components/emails/notification-update.tsx) | Application receipts, appointment updates, and payment updates | `studentName`, `title`, `message`, `tone`, `badgeText`, `details`, `reason`, `actionLabel`, `actionUrl` |
+| [notification-update.tsx](../src/components/emails/notification-update.tsx) | Request receipts, appointment updates, and payment updates | `studentName`, `title`, `message`, `tone`, `badgeText`, `details`, `reason`, `actionLabel`, `actionUrl` |
 
-When a document request transitions to **`Ready`**, the email doubles as the pickup claim pass: it shows the booked date and session, reminds the student to bring a valid ID, and links to `/dashboard/transactions`. If no appointment has been booked yet, the same email falls back to the booking prompt and links to `/dashboard/applications/<id>?step=appointment`.
+When a document request transitions to **`Ready`**, the email doubles as the pickup claim pass: it shows the booked date and session, reminds the student to bring a valid ID, and links to `/dashboard/transactions`. If no appointment has been booked yet, the same email falls back to the booking prompt and links to `/dashboard/requests/<id>?step=appointment`.
 
 Render every template to HTML with `npm run email:preview`, which writes them to the git-ignored `.email-preview/` directory.
 
@@ -31,8 +31,8 @@ Render every template to HTML with `npm run email:preview`, which writes them to
 
 | Domain | Function & File | Events / Statuses | CTA Destination |
 |---|---|---|---|
-| **Application receipt** | `createDocumentRequest` in [student applications](../src/app/(student)/dashboard/applications/actions.ts) | Application received | `/dashboard/applications/<id>` |
-| **Document requests** | `updateRequestStatus`, `rejectRequest` in [admin/requests/actions.ts](../src/app/(admin)/admin/requests/actions.ts) | `Processing`, `Ready`, `Completed`, `Rejected` | `/dashboard/transactions`, except `Ready` without a `Scheduled` appointment: `/dashboard/applications/<id>?step=appointment` |
+| **Request receipt** | `createDocumentRequest` in [student requests](../src/app/(student)/dashboard/requests/actions.ts) | Request received | `/dashboard/requests/<id>` |
+| **Document requests** | `updateRequestStatus`, `rejectRequest` in [admin/requests/actions.ts](../src/app/(admin)/admin/requests/actions.ts) | `Processing`, `Ready`, `Completed`, `Rejected` | `/dashboard/transactions`, except `Ready` without a `Scheduled` appointment: `/dashboard/requests/<id>?step=appointment` |
 | **Appointments** | `createAppointment` in [student appointments](../src/app/(student)/dashboard/appointments/actions.ts); `updateAppointmentStatus` in [admin appointments](../src/app/(admin)/admin/appointments/actions.ts) | Booked, `Completed`, `No-show`, admin cancellation | `/dashboard/transactions` |
 | **Payments** | `confirmPaymentPaid`, `confirmPaymentFailed` in [src/lib/payments.ts](../src/lib/payments.ts); `adminMarkPaymentRefunded` in [admin/payments/actions.ts](../src/app/(admin)/admin/payments/actions.ts) | `Paid`, `Failed`, `Refunded` | `/dashboard/transactions` |
 

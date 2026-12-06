@@ -15,12 +15,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { cancelApplication } from "../applications/actions";
+import { cancelRequest } from "../requests/actions";
 import { cancelAppointment } from "../appointments/actions";
 import { RescheduleDialog } from "./RescheduleDialog";
 
 interface CancelProps {
-  kind: "application" | "pickup appointment";
+  kind: "request" | "pickup appointment";
   id: string;
   reference: string;
 }
@@ -28,17 +28,17 @@ interface CancelProps {
 export function CancelControl({ kind, id, reference }: CancelProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const isApplication = kind === "application";
+  const isRequest = kind === "request";
   const label = `Cancel ${kind}`;
 
   async function confirm() {
     setPending(true);
     try {
-      if (isApplication) await cancelApplication(id);
+      if (isRequest) await cancelRequest(id);
       else await cancelAppointment(id);
       toast.success(
-        isApplication
-          ? "Application cancelled"
+        isRequest
+          ? "Request cancelled"
           : "Pickup appointment cancelled",
       );
       router.refresh();
@@ -64,9 +64,9 @@ export function CancelControl({ kind, id, reference }: CancelProps) {
             {label} for {reference}?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {isApplication
-              ? "This cannot be undone. The application will stay in your history as cancelled."
-              : "This releases your pickup slot. Your application will stay active."}
+            {isRequest
+              ? "This cannot be undone. The request will stay in your history as cancelled."
+              : "This releases your pickup slot. Your request will stay active."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

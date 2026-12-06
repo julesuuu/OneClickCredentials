@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { cancelSession } from "@/lib/xendit";
 import { revalidatePath } from "next/cache";
-import { cancelApplication } from "./actions";
+import { cancelRequest } from "./actions";
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -93,12 +93,12 @@ beforeEach(() => {
   cancelSessionMock.mockResolvedValue(undefined);
 });
 
-describe("cancelApplication", () => {
-  it("cancels an unpaid application and records the event and notification", async () => {
+describe("cancelRequest", () => {
+  it("cancels an unpaid request and records the event and notification", async () => {
     const tx = makeTransaction();
     runTransaction(tx);
 
-    const result = await cancelApplication("req_1");
+    const result = await cancelRequest("req_1");
 
     expect(result).toEqual({ success: true });
     expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
@@ -128,14 +128,14 @@ describe("cancelApplication", () => {
     expect(tx.notification.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         studentProfileId: "profile_1",
-        title: "Application Cancelled",
+        title: "Request Cancelled",
         type: "CANCELLED",
         relatedEntityType: "document_request",
         relatedEntityId: "req_1",
       }),
     });
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard");
-    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/applications");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/requests");
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/transactions");
   });
 
@@ -143,7 +143,7 @@ describe("cancelApplication", () => {
     const tx = makeTransaction();
     runTransaction(tx);
 
-    await cancelApplication("req_1");
+    await cancelRequest("req_1");
 
     expect(findFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -152,35 +152,35 @@ describe("cancelApplication", () => {
     );
   });
 
-  it("rejects a paid application before starting a transaction", async () => {
+  it("rejects a paid request before starting a transaction", async () => {
     findFirstMock.mockResolvedValue({
       ...request,
       payment: { ...request.payment, status: "Paid" },
     });
 
-    await expect(cancelApplication("req_1")).rejects.toThrow(
-      "This application can no longer be cancelled.",
+    await expect(cancelRequest("req_1")).rejects.toThrow(
+      "This request can no longer be cancelled.",
     );
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  it("rejects an application with a scheduled appointment", async () => {
+  it("rejects a request with a scheduled appointment", async () => {
     findFirstMock.mockResolvedValue({
       ...request,
       appointment: { status: "Scheduled" },
     });
 
-    await expect(cancelApplication("req_1")).rejects.toThrow(
-      "This application can no longer be cancelled.",
+    await expect(cancelRequest("req_1")).rejects.toThrow(
+      "This request can no longer be cancelled.",
     );
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  it("rejects an application owned by another student", async () => {
+  it("rejects a request owned by another student", async () => {
     findFirstMock.mockResolvedValue(null);
 
-    await expect(cancelApplication("req_other")).rejects.toThrow(
-      "Application not found",
+    await expect(cancelRequest("req_other")).rejects.toThrow(
+      "Request not found",
     );
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -188,7 +188,7 @@ describe("cancelApplication", () => {
   it("rejects when the student profile is missing", async () => {
     profileMock.mockResolvedValue(null);
 
-    await expect(cancelApplication("req_1")).rejects.toThrow(
+    await expect(cancelRequest("req_1")).rejects.toThrow(
       "Student profile not found",
     );
     expect(transactionMock).not.toHaveBeenCalled();
@@ -201,8 +201,8 @@ describe("cancelApplication", () => {
     });
     runTransaction(tx);
 
-    await expect(cancelApplication("req_1")).rejects.toThrow(
-      "This application can no longer be cancelled.",
+    await expect(cancelRequest("req_1")).rejects.toThrow(
+      "This request can no longer be cancelled.",
     );
     expect(tx.documentRequest.updateMany).not.toHaveBeenCalled();
     expect(tx.payment.updateMany).not.toHaveBeenCalled();
@@ -216,8 +216,8 @@ describe("cancelApplication", () => {
     tx.documentRequest.updateMany.mockResolvedValue({ count: 0 });
     runTransaction(tx);
 
-    await expect(cancelApplication("req_1")).rejects.toThrow(
-      "This application can no longer be cancelled.",
+    await expect(cancelRequest("req_1")).rejects.toThrow(
+      "This request can no longer be cancelled.",
     );
     expect(tx.payment.updateMany).not.toHaveBeenCalled();
     expect(tx.notification.create).not.toHaveBeenCalled();
@@ -232,7 +232,7 @@ describe("cancelApplication", () => {
     const tx = makeTransaction(failedRequest);
     runTransaction(tx);
 
-    await cancelApplication("req_1");
+    await cancelRequest("req_1");
 
     expect(tx.payment.updateMany).toHaveBeenCalledWith({
       where: {
@@ -260,7 +260,7 @@ describe("cancelApplication", () => {
     const tx = makeTransaction();
     runTransaction(tx);
 
-    await cancelApplication("req_1");
+    await cancelRequest("req_1");
 
     expect(cancelSessionMock).toHaveBeenCalledWith("session_1");
   });
@@ -278,7 +278,7 @@ describe("cancelApplication", () => {
     runTransaction(tx);
 
     try {
-      const result = await cancelApplication("req_1");
+      const result = await cancelRequest("req_1");
 
       expect(result).toEqual({ success: true });
       expect(tx.documentRequest.updateMany).toHaveBeenCalledWith(
@@ -293,7 +293,7 @@ describe("cancelApplication", () => {
       );
       expect(tx.notification.create).toHaveBeenCalled();
       expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "Could not cancel Xendit session for application",
+        "Could not cancel Xendit session for request",
         expect.any(Error),
       );
     } finally {

@@ -78,11 +78,11 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
         // A received response means this submit attempt is settled. Clear the
         // token so a later submit is treated as a new order.
         submitTokenRef.current = null;
-        router.push(`/dashboard/applications/${result.requestId}`);
+        router.push(`/dashboard/requests/${result.requestId}`);
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to create application",
+        error instanceof Error ? error.message : "Failed to create request",
       );
     } finally {
       submittingRef.current = false;
@@ -120,7 +120,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
     <div className="container mx-auto max-w-3xl py-10">
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight">
-          New Application
+          New Request
         </h1>
         <p className="mt-1 text-muted-foreground">
           Select one or more documents you need
@@ -218,7 +218,7 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
                 Submitting...
               </>
             ) : (
-              "Submit Application"
+              "Submit Request"
             )}
           </Button>
         </div>

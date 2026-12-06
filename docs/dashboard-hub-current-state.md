@@ -13,15 +13,15 @@ this document wins. Those specs stay as design history.
 | Route | Purpose |
 | --- | --- |
 | `/dashboard` | Profile-first landing page |
-| `/dashboard/applications` | Redirects to `/dashboard/applications/new` |
-| `/dashboard/applications/new` | Start a document application |
-| `/dashboard/applications/[id]` | Payment and pickup steps for one application |
-| `/dashboard/transactions` | Track submitted applications |
+| `/dashboard/requests` | Redirects to `/dashboard/transactions` |
+| `/dashboard/requests/new` | Start a document request |
+| `/dashboard/requests/[id]` | Payment and pickup steps for one request |
+| `/dashboard/transactions` | Track submitted requests |
 | `/dashboard/onboarding` | Three-step profile setup |
 | `/dashboard/profile` | Profile details and profile photo |
 | `/dashboard/verification` | Redirects to `/dashboard` |
 
-Legacy `/dashboard/requests`, `/dashboard/documents`, and
+Legacy `/dashboard/applications`, `/dashboard/documents`, and
 `/dashboard/appointments` paths redirect to the routes above.
 
 ## Onboarding
@@ -34,16 +34,16 @@ Legacy `/dashboard/requests`, `/dashboard/documents`, and
 
 ## Transactions
 
-Each submitted application appears once, showing its documents, reference
+Each submitted request appears once, showing its documents, reference
 number, current stage, payment, and pickup.
 
 - Progress: Submitted → Processing → Ready for pickup → Completed.
 - Ordering: Ready for pickup, then Processing, then Submitted, then history
   (completed, rejected, cancelled). Newest submission first within each group.
-- Payment and pickup stay attached to their application. A booked pickup does
+- Payment and pickup stay attached to their request. A booked pickup does
   not imply the documents are ready, and cash chosen at pickup is not paid yet.
-- **Cancel application** and **Cancel pickup appointment** are separate actions,
-  each with a confirmation. Cancelling a pickup keeps the application active.
+- **Cancel request** and **Cancel pickup appointment** are separate actions,
+  each with a confirmation. Cancelling a pickup keeps the request active.
 - A request can only be completed after its payment is marked **Paid**.
 
 ## Enrollment verification retired
@@ -72,9 +72,9 @@ number, current stage, payment, and pickup.
 
 - `documentRequest.submitToken` is added by
   `20261205090000_add_document_request_submit_token`; it was missing from the
-  earlier migrations and is required by the application flow.
+  earlier migrations and is required by the request flow.
 - No historical rows or uploaded files were deleted by these changes.
-- Existing profiles, applications, payments, and appointments are preserved.
+- Existing profiles, requests, payments, and appointments are preserved.
 
 ## Verification
 
@@ -87,6 +87,6 @@ number, current stage, payment, and pickup.
 
 ## Out of scope
 
-- Document application rejection and its decline reasons are unchanged.
+- Document request rejection and its decline reasons are unchanged.
 - Better Auth email verification, OTP, two-factor, and passkeys are unchanged.
-- Admin approval of document applications and payment verification remain.
+- Admin approval of document requests and payment verification remain.

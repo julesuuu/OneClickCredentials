@@ -32,7 +32,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
         <CardHeader>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
             <div className="min-w-0">
-              <CardTitle>Application progress</CardTitle>
+              <CardTitle>Request progress</CardTitle>
               <p className="line-clamp-2 wrap-anywhere text-sm text-muted-foreground">
                 {flow.request.documentSummary}
               </p>
@@ -52,7 +52,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
               variant="destructive"
               className="w-fit max-w-full whitespace-normal"
             >
-              This application is {flow.request.status.toLowerCase()} — no
+              This request is {flow.request.status.toLowerCase()} — no
               further steps are available.
             </Badge>
           )}
@@ -69,7 +69,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
 
       <section
         key={activeStep}
-        aria-label="Active application step"
+        aria-label="Active request step"
         tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-card p-px wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
       >

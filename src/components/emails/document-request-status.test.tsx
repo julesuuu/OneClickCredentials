@@ -41,7 +41,7 @@ describe("DocumentRequestStatusEmail", () => {
         ...base,
         status: "Ready",
         actionUrl:
-          "https://oneclickapp.online/dashboard/applications/req_1?step=appointment",
+          "https://oneclickapp.online/dashboard/requests/req_1?step=appointment",
         appointment: null,
       }),
     );
@@ -58,7 +58,7 @@ describe("DocumentRequestStatusEmail", () => {
         declineReason: "Missing clearance",
       }),
     );
-    expect(html).toContain("Application rejected");
+    expect(html).toContain("Request rejected");
     expect(html).toContain("Missing clearance");
     expect(html).toContain("border-top:3px solid #b91c1c");
   });

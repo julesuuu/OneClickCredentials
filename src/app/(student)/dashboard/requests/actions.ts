@@ -8,7 +8,7 @@ import { sendStudentNotificationEmail } from "@/lib/email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
 import { requireStudent } from "@/lib/auth-guards";
-import { canCancelApplication } from "@/lib/application-rules";
+import { canCancelRequest } from "@/lib/request-rules";
 import { canCancelPayment } from "@/lib/payment-rules";
 import { cancelSession } from "@/lib/xendit";
 import { headers } from "next/headers";
@@ -90,7 +90,7 @@ export async function createDocumentRequest(formData: FormData) {
   }
 
   if (documentTypeIds.length > MAX_DOCUMENTS) {
-    throw new Error(`An application can include up to ${MAX_DOCUMENTS} documents`);
+    throw new Error(`A request can include up to ${MAX_DOCUMENTS} documents`);
   }
 
   const documentTypes = await prisma.documentType.findMany({
@@ -170,9 +170,9 @@ export async function createDocumentRequest(formData: FormData) {
     await sendStudentNotificationEmail({
       to: session.user.email,
       studentName: session.user.name ?? "Student",
-      subject: `We received your ${summarizeDocuments(documentNames)} application`,
-      title: "Application received",
-      message: `We received your application for ${documentNames.join(", ")}. Choose a payment method to continue.`,
+      subject: `We received your ${summarizeDocuments(documentNames)} request`,
+      title: "Request received",
+      message: `We received your request for ${documentNames.join(", ")}. Choose a payment method to continue.`,
       tone: "info",
       badgeText: "Pending",
       details: [
@@ -180,8 +180,8 @@ export async function createDocumentRequest(formData: FormData) {
         { label: "Documents", value: documentNames.join(", ") },
         { label: "Total", value: `₱${totalPrice.toLocaleString()}` },
       ],
-      actionLabel: "Continue your application",
-      actionPath: `/dashboard/applications/${request.id}`,
+      actionLabel: "Continue your request",
+      actionPath: `/dashboard/requests/${request.id}`,
     });
 
     return { success: true as const, requestId: request.id };
@@ -211,7 +211,7 @@ export async function createDocumentRequest(formData: FormData) {
           error,
         );
         throw new Error(
-          "Could not allocate an application reference. Please contact the registrar.",
+          "Could not allocate a request reference. Please contact the registrar.",
         );
       }
 
@@ -236,7 +236,7 @@ function cancellationInput(request: CancellationCandidate) {
   };
 }
 
-export async function cancelApplication(requestId: string) {
+export async function cancelRequest(requestId: string) {
   const session = await requireStudent();
 
   const request = await prisma.documentRequest.findFirst({
@@ -254,7 +254,7 @@ export async function cancelApplication(requestId: string) {
   });
 
   if (!request) {
-    throw new Error("Application not found");
+    throw new Error("Request not found");
   }
 
   const profile = await prisma.studentProfile.findUnique({
@@ -266,15 +266,15 @@ export async function cancelApplication(requestId: string) {
     throw new Error("Student profile not found");
   }
 
-  if (!canCancelApplication(cancellationInput(request))) {
-    throw new Error("This application can no longer be cancelled.");
+  if (!canCancelRequest(cancellationInput(request))) {
+    throw new Error("This request can no longer be cancelled.");
   }
 
   if (request.payment?.providerCheckoutId) {
     try {
       await cancelSession(request.payment.providerCheckoutId);
     } catch (error) {
-      console.error("Could not cancel Xendit session for application", error);
+      console.error("Could not cancel Xendit session for request", error);
     }
   }
 
@@ -288,11 +288,11 @@ export async function cancelApplication(requestId: string) {
     });
 
     if (!current) {
-      throw new Error("Application not found");
+      throw new Error("Request not found");
     }
 
-    if (!canCancelApplication(cancellationInput(current))) {
-      throw new Error("This application can no longer be cancelled.");
+    if (!canCancelRequest(cancellationInput(current))) {
+      throw new Error("This request can no longer be cancelled.");
     }
 
     const cancelledRequest = await tx.documentRequest.updateMany({
@@ -304,7 +304,7 @@ export async function cancelApplication(requestId: string) {
     });
 
     if (cancelledRequest.count === 0) {
-      throw new Error("This application can no longer be cancelled.");
+      throw new Error("This request can no longer be cancelled.");
     }
 
     if (current.payment && canCancelPayment(current.payment.status)) {
@@ -317,7 +317,7 @@ export async function cancelApplication(requestId: string) {
       });
 
       if (cancelledPayment.count === 0) {
-        throw new Error("This application can no longer be cancelled.");
+        throw new Error("This request can no longer be cancelled.");
       }
 
       await recordPaymentEvent(tx, {
@@ -339,8 +339,8 @@ export async function cancelApplication(requestId: string) {
     await tx.notification.create({
       data: {
         studentProfileId: profile.id,
-        title: "Application Cancelled",
-        message: `Your application ${current.referenceNumber} has been cancelled.`,
+        title: "Request Cancelled",
+        message: `Your request ${current.referenceNumber} has been cancelled.`,
         type: "CANCELLED",
         relatedEntityType: "document_request",
         relatedEntityId: current.id,
@@ -349,7 +349,7 @@ export async function cancelApplication(requestId: string) {
   });
 
   revalidatePath("/dashboard");
-  revalidatePath("/dashboard/applications");
+  revalidatePath("/dashboard/requests");
   revalidatePath("/dashboard/transactions");
 
   return { success: true as const };
