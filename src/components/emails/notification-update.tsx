@@ -49,6 +49,7 @@ const NotificationUpdateEmail = ({
       preview={title}
       tone={toneToLayoutTone[tone]}
       statusLabel={badgeText}
+      footerNote="This is an automated notification from OneClickCredentials."
     >
       <EmailHeading>{title}</EmailHeading>
       <EmailParagraph>Hi {studentName},</EmailParagraph>

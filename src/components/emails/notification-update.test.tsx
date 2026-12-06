@@ -20,7 +20,7 @@ describe("NotificationUpdateEmail", () => {
         actionLabel: "Start an application",
       }),
     );
-    expect(html).toContain("#15803d");
+    expect(html).toContain("border-top:3px solid #15803d");
     expect(html).toContain("Verified");
     expect(html).toContain("2024-0001");
     expect(html).toContain("Start an application");
@@ -35,13 +35,13 @@ describe("NotificationUpdateEmail", () => {
         reason: "Card declined",
       }),
     );
-    expect(html).toContain("#b91c1c");
+    expect(html).toContain("border-top:3px solid #b91c1c");
     expect(html).toContain("Card declined");
   });
 
   it("defaults the CTA label and tone", async () => {
     const html = await render(NotificationUpdateEmail(base));
     expect(html).toContain("Open Dashboard");
-    expect(html).toContain("#ca3500");
+    expect(html).toContain("border-top:3px solid #ca3500");
   });
 });

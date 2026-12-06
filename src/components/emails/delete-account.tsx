@@ -37,6 +37,8 @@ const DeleteAccountEmail = (props: DeleteAccountEmailProps) => {
         This link expires in 24 hours for your security.
         <br />
         If you didn’t request this, you can safely ignore this email.
+        <br />
+        Having trouble? Paste this link into your browser:
       </EmailMeta>
     </EmailLayout>
   );

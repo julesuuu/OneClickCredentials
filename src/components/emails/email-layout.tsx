@@ -52,7 +52,7 @@ const barColor: Record<EmailTone, string> = {
 
 const pillClassName: Record<EmailTone, string> = {
   brand: "bg-[#fafaf9] text-[#78716c] border border-solid border-[#e7e5e4]",
-  success: "bg-[#f0fdf4] text-[#15803d] border border-solid border-[#bbf7d0]",
+  success: "bg-[#fafaf9] text-[#15803d] border border-solid border-[#e7e5e4]",
   danger: "bg-[#fef2f2] text-[#b91c1c] border border-solid border-[#fecaca]",
 };
 
@@ -220,7 +220,7 @@ export function EmailDetails({ items }: { items: EmailDetailItem[] }) {
           </Text>
           <Text
             className="text-[14px] leading-[1.5] text-[#1c1917] m-0"
-            style={WRAP}
+            style={{ ...WRAP, wordBreak: "break-word" }}
           >
             {item.value}
           </Text>

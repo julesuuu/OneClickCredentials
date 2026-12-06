@@ -245,7 +245,10 @@ describe("sendDocumentRequestStatusEmail", () => {
     expect(html).toContain("step=appointment");
   });
 
-  it("falls back to the raw slot label for an unknown session", async () => {
+  it.each([
+    ["Evening", "Evening"],
+    [" ", "Session to be confirmed"],
+  ])("labels a nonstandard session (%j)", async (timeSlot, expectedLabel) => {
     sendMock.mockResolvedValue({ data: { id: "email_slot" }, error: null });
 
     await sendDocumentRequestStatusEmail({
@@ -255,11 +258,11 @@ describe("sendDocumentRequestStatusEmail", () => {
       documentNames: ["Transcript of Records"],
       referenceNumber: "OCC-2026-0042",
       status: "Ready",
-      appointment: { date: "2026-12-12", timeSlot: "Evening" },
+      appointment: { date: "2026-12-12", timeSlot },
     });
 
     const html = await render(sendMock.mock.calls[0][0].react);
-    expect(html).toContain("Evening");
+    expect(html).toContain(expectedLabel);
     expect(html).not.toContain("PM Session (1:00 - 5:00)");
   });
 });

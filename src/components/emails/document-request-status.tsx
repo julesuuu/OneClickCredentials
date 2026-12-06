@@ -136,7 +136,9 @@ const DocumentRequestStatusEmail = ({
       preview={copy.preview}
       tone={getTone(status)}
       footerNote={
-        isClaimPass ? "Show this email at the registrar counter." : undefined
+        isClaimPass
+          ? "Show this email at the registrar counter."
+          : "You are receiving this email because you submitted an application on OneClickCredentials."
       }
     >
       <EmailHeading>{copy.heading}</EmailHeading>

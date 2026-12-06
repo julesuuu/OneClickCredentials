@@ -157,7 +157,7 @@ function getDocumentRequestEmailSubject(
 function getSessionLabel(timeSlot: string): string {
   if (timeSlot === "AM") return "AM Session (8:00 - 12:00)";
   if (timeSlot === "PM") return "PM Session (1:00 - 5:00)";
-  return timeSlot;
+  return timeSlot?.trim() || "Session to be confirmed";
 }
 
 export async function sendDocumentRequestStatusEmail({

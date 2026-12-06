@@ -22,6 +22,10 @@ describe("DocumentRequestStatusEmail", () => {
       }),
     );
     expect(html).toContain("Ready for pickup");
+    expect(html).toContain(">Date</p>");
+    expect(html).toContain(">Session</p>");
+    expect(html).not.toContain("Please schedule an appointment");
+    expect(html).not.toContain("Book pickup appointment");
     expect(html).toContain("Saturday, December 12, 2026");
     expect(html).toContain("AM Session (8:00 - 12:00)");
     expect(html).toContain(
@@ -56,7 +60,7 @@ describe("DocumentRequestStatusEmail", () => {
     );
     expect(html).toContain("Application rejected");
     expect(html).toContain("Missing clearance");
-    expect(html).toContain("#b91c1c");
+    expect(html).toContain("border-top:3px solid #b91c1c");
   });
 
   it("renders every document and survives a missing reason", async () => {

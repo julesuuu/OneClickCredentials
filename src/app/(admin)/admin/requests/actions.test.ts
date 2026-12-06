@@ -99,6 +99,7 @@ describe("updateRequestStatus", () => {
     findUniqueMock.mockResolvedValue({
       ...baseRequest,
       appointment: {
+        status: "Scheduled",
         date: new Date("2026-12-12T00:00:00.000Z"),
         timeSlot: "PM",
       },
@@ -116,6 +117,20 @@ describe("updateRequestStatus", () => {
       }),
     );
   });
+
+  it.each(["Cancelled", "No-show", "Completed"])(
+    "does not issue a claim pass for a %s appointment",
+    async (status) => {
+      findUniqueMock.mockResolvedValue({
+        ...baseRequest,
+        appointment: { status, date: new Date("2026-12-12"), timeSlot: "AM" },
+      });
+      await updateRequestStatus("req_1", "Ready");
+      expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "Ready", appointment: null }),
+      );
+    },
+  );
 
   it("summarises multiple documents in the notification", async () => {
     findUniqueMock.mockResolvedValue({

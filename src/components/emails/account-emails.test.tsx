@@ -17,7 +17,7 @@ describe("ForgotPasswordEmail", () => {
     expect(html).toContain("https://oneclickapp.online/auth/reset?token=abc");
     expect(html).toContain("break-all");
     expect(html).toContain("This link expires in 24 hours for your security.");
-    expect(html).toContain("#ca3500");
+    expect(html).toMatch(/<a\b[^>]*background-color:#ca3500/);
   });
 });
 
@@ -34,6 +34,6 @@ describe("DeleteAccountEmail", () => {
     expect(html).toContain("undone");
     expect(html).toContain("This link expires in 24 hours for your security.");
     expect(html).toContain("https://oneclickapp.online/auth/delete?token=abc");
-    expect(html).toContain("#b91c1c");
+    expect(html).toMatch(/<a\b[^>]*background-color:#b91c1c/);
   });
 });
