@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "email:preview": "tsx scripts/preview-emails.ts",
     "postinstall": "prisma generate",
     "seed": "dotenv -e .env.local -- tsx prisma/seed.ts"
   },

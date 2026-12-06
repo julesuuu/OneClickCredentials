@@ -91,8 +91,46 @@ describe("updateRequestStatus", () => {
       documentNames: ["Transcript of Records"],
       referenceNumber: "OCC-2026-0042",
       status: "Ready",
+      appointment: null,
     });
   });
+
+  it("forwards the booked appointment to the email", async () => {
+    findUniqueMock.mockResolvedValue({
+      ...baseRequest,
+      appointment: {
+        status: "Scheduled",
+        date: new Date("2026-12-12T00:00:00.000Z"),
+        timeSlot: "PM",
+      },
+    });
+    transactionMock.mockResolvedValue([{}, {}]);
+
+    await updateRequestStatus("req_1", "Ready");
+
+    expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appointment: {
+          date: new Date("2026-12-12T00:00:00.000Z"),
+          timeSlot: "PM",
+        },
+      }),
+    );
+  });
+
+  it.each(["Cancelled", "No-show", "Completed"])(
+    "does not issue a claim pass for a %s appointment",
+    async (status) => {
+      findUniqueMock.mockResolvedValue({
+        ...baseRequest,
+        appointment: { status, date: new Date("2026-12-12"), timeSlot: "AM" },
+      });
+      await updateRequestStatus("req_1", "Ready");
+      expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "Ready", appointment: null }),
+      );
+    },
+  );
 
   it("summarises multiple documents in the notification", async () => {
     findUniqueMock.mockResolvedValue({

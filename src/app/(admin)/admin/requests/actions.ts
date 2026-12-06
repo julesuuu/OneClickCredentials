@@ -72,6 +72,7 @@ export async function updateRequestStatus(
         },
       },
       items: { select: { documentType: { select: { name: true } } } },
+      appointment: { select: { date: true, timeSlot: true, status: true } },
     },
   });
 
@@ -137,6 +138,12 @@ export async function updateRequestStatus(
         documentNames: request.items.map((item) => item.documentType.name),
         referenceNumber: request.referenceNumber,
         status,
+        appointment: status === "Ready" && request.appointment?.status === "Scheduled"
+          ? {
+              date: request.appointment.date,
+              timeSlot: request.appointment.timeSlot,
+            }
+          : null,
       })
     : { sent: false };
 
