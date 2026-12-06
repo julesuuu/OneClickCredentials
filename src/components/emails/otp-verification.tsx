@@ -1,16 +1,11 @@
 import * as React from "react";
+import { Section, Text } from "@react-email/components";
 import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Section,
-  Text,
-  Tailwind,
-  Hr,
-} from "@react-email/components";
+  EmailHeading,
+  EmailLayout,
+  EmailMeta,
+  EmailParagraph,
+} from "@/components/emails/email-layout";
 
 type OTPType =
   | "sign-in"
@@ -76,6 +71,23 @@ const getIgnoreText = (type: OTPType) => {
   }
 };
 
+const getCodeLabel = (type: OTPType) => {
+  switch (type) {
+    case "sign-in":
+      return "Sign-in code";
+    case "email-verification":
+      return "Verification code";
+    case "forget-password":
+      return "Reset code";
+    case "two-factor":
+      return "Authentication code";
+    case "change-email":
+      return "Confirmation code";
+    default:
+      return "Verification code";
+  }
+};
+
 const OTPVerificationEmail = (props: OTPVerificationProps) => {
   const { username, otp, type } = props;
   const title = getTitle(type);
@@ -83,63 +95,28 @@ const OTPVerificationEmail = (props: OTPVerificationProps) => {
   const ignoreText = getIgnoreText(type);
 
   return (
-    <Html lang="en" dir="ltr">
-      <Head />
-      <Preview>{title}</Preview>
-      <Tailwind>
-        <Body className="bg-gray-100 font-sans py-10">
-          <Container className="bg-white rounded-[8px] p-8 max-w-150 mx-auto">
-            {/* Header */}
-            <Section className="text-center mb-8">
-              <Heading className="text-[24px] font-bold text-gray-900 m-0 mb-4">
-                {title}
-              </Heading>
-              <Text className="text-[16px] text-gray-600 m-0">
-                Your verification code is below
-              </Text>
-            </Section>
+    <EmailLayout preview={title}>
+      <EmailHeading>{title}</EmailHeading>
+      <EmailParagraph>{message}</EmailParagraph>
 
-            {/* Main Content */}
-            <Section className="mb-8">
-              <Text className="text-[16px] text-gray-700 mb-4 m-0">
-                {message}
-              </Text>
+      <Section className="bg-[#fafaf9] border border-solid border-[#e7e5e4] rounded-[8px] px-4 py-4 mt-5 text-center">
+        <Text className="text-[11px] text-[#78716c] m-0 mb-1">
+          {getCodeLabel(type)}
+        </Text>
+        <Text
+          className="text-[32px] font-semibold tracking-[0.14em] text-[#1c1917] m-0"
+          style={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          {otp}
+        </Text>
+      </Section>
 
-              {/* OTP Code Display */}
-              <Section className="text-center my-8 p-6 bg-gray-50 rounded-[6px]">
-                <Text className="text-[14px] text-gray-600 mb-2 m-0 font-medium">
-                  Verification Code
-                </Text>
-                <Text className="text-[36px] font-bold text-gray-900 tracking-[0.3em] m-0">
-                  {otp}
-                </Text>
-              </Section>
-
-              <Text className="text-[14px] text-gray-500 mb-4 m-0">
-                ⏱️ This code will expire in <strong>5 minutes</strong> for
-                security reasons.
-              </Text>
-
-              <Text className="text-[14px] text-gray-500 m-0">
-                {ignoreText}
-              </Text>
-            </Section>
-
-            <Hr className="border-gray-200 my-6" />
-
-            {/* Footer */}
-            <Section>
-              <Text className="text-[12px] text-gray-400 text-center m-0 mb-2">
-                © 2026 OneClick Credentials. All rights reserved.
-              </Text>
-              <Text className="text-[12px] text-gray-400 text-center m-0 mb-2">
-                123 Business Street, Quezon City, Philippines
-              </Text>
-            </Section>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      <EmailMeta>
+        Expires in 5 minutes.
+        <br />
+        {ignoreText}
+      </EmailMeta>
+    </EmailLayout>
   );
 };
 
