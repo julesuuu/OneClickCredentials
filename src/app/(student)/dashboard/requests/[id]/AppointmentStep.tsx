@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PickupDemandNote } from "@/components/appointments/pickup-demand-note";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
@@ -16,7 +17,7 @@ import { getAvailableAppointmentDates } from "../flow-actions";
 import type { FlowAppointment, RequestFlowData } from "./flow-types";
 
 export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
-  const [openDates, setOpenDates] = useState<string[]>([]);
+  const [openDates, setOpenDates] = useState<Map<string, string[]>>(new Map());
   const [datesLoaded, setDatesLoaded] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
   const [slot, setSlot] = useState("AM");
@@ -30,7 +31,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
     getAvailableAppointmentDates()
       .then((rows) => {
         if (cancelled) return;
-        setOpenDates(rows.map((row) => row.date));
+        setOpenDates(new Map(rows.map((row) => [row.date, row.busySlots])));
       })
       .catch(() => {
         if (!cancelled) toast.error("Could not load pickup dates");
@@ -104,7 +105,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
     );
   }
 
-  if (openDates.length === 0) {
+  if (openDates.size === 0) {
     return (
       <Card>
         <CardContent className="space-y-4 py-8 text-center">
@@ -119,6 +120,8 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
       </Card>
     );
   }
+
+  const busySlots = date ? openDates.get(format(date, "yyyy-MM-dd")) : undefined;
 
   const handleConfirm = () => {
     if (!date) return;
@@ -155,7 +158,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           mode="single"
           selected={date}
           onSelect={setDate}
-          disabled={(day) => !openDates.includes(format(day, "yyyy-MM-dd"))}
+          disabled={(day) => !openDates.has(format(day, "yyyy-MM-dd"))}
         />
 
         <RadioGroup className="mx-auto w-fit max-w-full" value={slot} onValueChange={setSlot}>
@@ -168,6 +171,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
             <Label htmlFor="flow-pm">PM Session (1:00 - 5:00)</Label>
           </div>
         </RadioGroup>
+        <PickupDemandNote busy={busySlots?.includes(slot) ?? false} />
 
         {date && (
           <p className="text-center text-sm text-muted-foreground">

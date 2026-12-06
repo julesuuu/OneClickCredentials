@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PickupDemandNote } from "@/components/appointments/pickup-demand-note";
 import {
   Dialog,
   DialogContent,
@@ -44,13 +45,13 @@ export function RescheduleDialog({
   );
   const [timeSlot, setTimeSlot] = useState(appointment.timeSlot);
   const [submitting, setSubmitting] = useState(false);
-  const [openDates, setOpenDates] = useState<string[]>([]);
+  const [openDates, setOpenDates] = useState<Map<string, string[]>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
     getAvailableAppointmentDates()
       .then((rows) => {
-        if (!cancelled) setOpenDates(rows.map((row) => row.date));
+        if (!cancelled) setOpenDates(new Map(rows.map((row) => [row.date, row.busySlots])));
       })
       .catch(() => {
         if (!cancelled) toast.error("Could not load pickup dates");
@@ -60,9 +61,7 @@ export function RescheduleDialog({
     };
   }, []);
 
-  const dateIsOpen = date
-    ? openDates.includes(format(date, "yyyy-MM-dd"))
-    : false;
+  const busySlots = date ? openDates.get(format(date, "yyyy-MM-dd")) : undefined;
 
   async function handleSave() {
     if (!date || !timeSlot) return;
@@ -123,7 +122,7 @@ export function RescheduleDialog({
                   mode="single"
                   selected={date}
                   onSelect={setDate}
-                  disabled={(d) => !openDates.includes(format(d, "yyyy-MM-dd"))}
+                  disabled={(d) => !openDates.has(format(d, "yyyy-MM-dd"))}
                   initialFocus
                 />
               </PopoverContent>
@@ -160,6 +159,7 @@ export function RescheduleDialog({
                 </Label>
               </div>
             </RadioGroup>
+            <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
           </div>
         </div>
 
@@ -173,7 +173,7 @@ export function RescheduleDialog({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={!dateIsOpen || !timeSlot || submitting}
+            disabled={!busySlots || !timeSlot || submitting}
           >
             {submitting ? "Saving..." : "Save Changes"}
           </Button>
