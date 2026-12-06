@@ -26,15 +26,30 @@ export const yearLevelOptions = [
   "IRREGULAR",
 ] as const;
 
+export const civilStatuses = [
+  "Single",
+  "Married",
+  "Separated",
+  "Widowed",
+  "Divorced",
+  "Other",
+] as const;
+
+const requiredText = (label: string) =>
+  z.string().trim().min(1, `${label} is required`).toUpperCase();
+
 export const step1Schema = z.object({
-  fullName: z
-    .string()
-    .min(5, "Name must be at least 5 characters")
-    .max(100, "Name must be at most 100 characters"),
+  firstName: requiredText("First name"),
+  middleName: requiredText("Middle name"),
+  lastName: requiredText("Last name"),
+  nickname: z.string().trim().toUpperCase().optional(),
+  citizenship: requiredText("Citizenship"),
+  civilStatus: z.enum(civilStatuses, { message: "Select your civil status" })
+    .transform((value) => value.toUpperCase()),
+  address: requiredText("Address"),
+  contactEmail: z.string().trim().email("Enter a valid contact email"),
   gender: z.enum(genderOptions),
-  birthDate: z.coerce.date({
-    message: "Birth date is required",
-  }),
+  birthDate: z.iso.date("Enter a valid birth date"),
   phoneNumber: z
     .string()
     .regex(
@@ -46,15 +61,17 @@ export const step1Schema = z.object({
 export const step2Schema = z.object({
   lrn: z
     .string()
-    .length(12, "LRN must be exactly 12 digits")
-    .regex(/^\d+$/, "LRN must contain only numbers"),
+    .trim()
+    .regex(/^(?:\d{12})?$/, "LRN must be exactly 12 digits")
+    .optional(),
   studentNumber: z
     .string()
     .trim()
+    .toUpperCase()
     .optional()
     .transform((val) => (val === "" || !val ? "N/A" : val)),
-  course: z.enum(courseOptions),
-  yearLevel: z.enum(yearLevelOptions),
+  course: z.enum(courseOptions, { message: "Select your course" }),
+  yearLevel: z.enum(yearLevelOptions, { message: "Select your year level" }),
 });
 
 export const studentFormSchema = step1Schema.extend(step2Schema.shape);

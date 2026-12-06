@@ -124,10 +124,18 @@ model StudentProfile {
   id                   String   @id @default(cuid())
   userId               String   @unique
   fullName             String
+  firstName            String?
+  middleName           String?
+  lastName             String?
+  nickname             String?
+  citizenship          String?
+  civilStatus          String?
+  address              String?
+  contactEmail         String?
   gender               String
   birthDate            DateTime
   phoneNumber          String
-  lrn                  String   @unique
+  lrn                  String?  @unique
   studentNumber        String   
   course               String
   yearLevel            String

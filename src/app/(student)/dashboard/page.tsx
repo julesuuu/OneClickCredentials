@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GraduationCap, Mail, User } from "lucide-react";
 import { getProfile } from "./profile/actions";
-import { InfoCard } from "@/components/dashboard/info-card";
+import { ProfileSection } from "@/components/dashboard/profile-section";
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,9 +21,10 @@ export default async function DashboardPage() {
 
   if (!data) {
     return (
-      <Card>
+      <Card className="mx-auto w-full max-w-3xl">
         <CardContent className="py-12 text-center">
-          <p className="text-muted-foreground">
+          <h1 className="mb-2 text-xl font-semibold">Student profile</h1>
+          <p className="text-sm text-muted-foreground">
             Complete your profile to see your student information.
           </p>
           <Button className="mt-4" asChild>
@@ -35,73 +36,85 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-3xl">
       <Card>
-        <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+        <CardContent className="flex flex-col items-center gap-3 border-b pt-2 pb-5 text-center sm:flex-row sm:flex-wrap sm:gap-5 sm:text-left">
           <ProfileAvatar image={data.image} name={data.fullName} />
 
-          <div className="min-w-0 flex-1 space-y-2">
-            <h1 className="truncate text-2xl font-bold tracking-tight">
+          <div className="flex w-full min-w-0 flex-col items-center gap-1 sm:flex-1 sm:items-start">
+            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight uppercase">
               {data.fullName}
             </h1>
-            <p className="truncate text-sm text-muted-foreground">
+            <p className="wrap-anywhere text-sm text-muted-foreground uppercase">
               {data.email}
             </p>
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="outline">{data.studentNumber}</Badge>
-            </div>
+            {data.studentNumber && data.studentNumber !== "N/A" && (
+              <Badge variant="outline" className="mt-1 uppercase">
+                Student no. {data.studentNumber}
+              </Badge>
+            )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button asChild>
+          <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
+            <Button asChild className="min-h-10">
               <Link href="/dashboard/applications/new">New Application</Link>
             </Button>
-            <Button asChild variant="outline">
-              <Link href="/dashboard/profile">Edit Information</Link>
+            <Button asChild variant="outline" className="min-h-10">
+              <Link href="/dashboard/profile">Edit profile</Link>
             </Button>
           </div>
         </CardContent>
+        <CardContent className="flex flex-col gap-8 py-2">
+          <ProfileSection
+            title="Applicant information"
+            icon={User}
+            columns={3}
+            rows={[
+              { label: "First name", value: data.firstName },
+              { label: "Middle name", value: data.middleName },
+              { label: "Last name", value: data.lastName },
+              { label: "Nickname", value: data.nickname },
+              {
+                label: "Date of birth",
+                value: formatDateOnly(data.birthDate, {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                }),
+              },
+              { label: "Gender", value: labelFor(gender, data.gender) },
+              { label: "Citizenship", value: data.citizenship },
+              { label: "Civil status", value: data.civilStatus },
+            ]}
+          />
+
+          <ProfileSection
+            title="Contact details"
+            icon={Mail}
+            rows={[
+              { label: "Address", value: data.address, fullWidth: true },
+              { label: "Mobile number", value: data.phoneNumber },
+              { label: "Email", value: data.email },
+            ]}
+          />
+          <ProfileSection
+            title="Student details"
+            icon={GraduationCap}
+            rows={[
+              { label: "Learner Reference Number", value: data.lrn },
+              {
+                label: "Student number",
+                value: data.studentNumber === "N/A" ? null : data.studentNumber,
+              },
+              {
+                label: "Year level",
+                value: labelFor(yearLevel, data.yearLevel),
+              },
+              { label: "Course", value: labelFor(course, data.course) },
+            ]}
+          />
+        </CardContent>
       </Card>
-
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <InfoCard
-          title="School Information"
-          icon={GraduationCap}
-          rows={[
-            { label: "Student Number", value: data.studentNumber },
-            { label: "LRN", value: data.lrn },
-            { label: "Course", value: labelFor(course, data.course) },
-            { label: "Year Level", value: labelFor(yearLevel, data.yearLevel) },
-          ]}
-        />
-
-        <InfoCard
-          title="Personal Information"
-          icon={User}
-          rows={[
-            { label: "Full Name", value: data.fullName },
-            { label: "Gender", value: labelFor(gender, data.gender) },
-            {
-              label: "Birth Date",
-              value: formatDateOnly(data.birthDate, {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              }),
-            },
-          ]}
-        />
-
-        <InfoCard
-          title="Contact Details"
-          icon={Mail}
-          rows={[
-            { label: "Email", value: data.email },
-            { label: "Phone Number", value: data.phoneNumber },
-          ]}
-        />
-      </div>
     </div>
   );
 }

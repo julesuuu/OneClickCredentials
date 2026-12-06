@@ -15,6 +15,7 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,10 @@ import {
 } from "@/components/ui/select";
 import { step2Schema } from "../types";
 
+import type { OnboardingFormApi } from "../OnboardingForm";
+
 interface OnboardingStep2Props {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  form: any;
+  form: OnboardingFormApi;
   onNext: () => void;
   onBack: () => void;
 }
@@ -42,149 +44,47 @@ export const OnboardingStep2 = ({
   onNext,
   onBack,
 }: OnboardingStep2Props) => {
-  const [validationError, setValidationError] = useState("");
-  const handleNext = async () => {
-    const values = form.state.values;
-    const result = step2Schema.safeParse({
-      lrn: values.lrn,
-      studentNumber: values.studentNumber,
-      course: values.course,
-      yearLevel: values.yearLevel,
-    });
+  const [showErrors, setShowErrors] = useState(false);
+  const handleNext = () => {
+    const result = step2Schema.safeParse(form.state.values);
 
     if (result.success) {
       onNext();
     } else {
-      setValidationError(result.error.issues[0].message);
+      setShowErrors(true);
+      document.getElementById(String(result.error.issues[0].path[0]))?.focus();
     }
   };
 
   return (
-    <Card className="w-full max-w-lg">
+    <Card>
       <CardHeader>
-        <CardTitle>School information</CardTitle>
+        <CardTitle>Student details</CardTitle>
         <CardDescription>
-          Enter your school identifiers and current program.
+          Select your year level and course. Add your school identifiers if
+          available.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <FieldSet>
-          <FieldGroup>
-            <form.Field
-              name="lrn"
-              validators={{
-                onChange: ({ value }: { value: string }) => {
-                  const res = step2Schema.shape.lrn.safeParse(value);
-                  return res.success ? undefined : res.error.issues[0].message;
-                },
-              }}
-            >
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>
-                    Learner&apos;s Reference Number
-                  </FieldLabel>
-                  <Input
-                    id={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <FieldDescription>
-                    {field.state.meta.errors ? (
-                      <span className="text-destructive">
-                        {field.state.meta.errors}
-                      </span>
-                    ) : (
-                      "Must be a 12-digit number."
-                    )}
-                  </FieldDescription>
-                </Field>
-              )}
-            </form.Field>
-
-            <form.Field name="studentNumber">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>Student Number</FieldLabel>
-                  <Input
-                    id={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <FieldDescription>
-                    Leave empty if not applicable.
-                  </FieldDescription>
-                </Field>
-              )}
-            </form.Field>
-
-            <form.Field name="yearLevel">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>Year Level</FieldLabel>
-                  <Select
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select Year Level" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectLabel>Year Level</SelectLabel>
-                        {yearLevel.map((y) => (
-                          <SelectItem key={y.value} value={y.value}>
-                            {y.name}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-            </form.Field>
-
-            <form.Field name="course">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>Course</FieldLabel>
-                  <Select
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select Course" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectLabel>Course</SelectLabel>
-                        {course.map((c) => (
-                          <SelectItem key={c.value} value={c.value}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-            </form.Field>
-          </FieldGroup>
-        </FieldSet>
+        <StudentFields form={form} />
       </CardContent>
 
-      {validationError && (
-        <p role="alert" className="px-4 text-sm text-destructive">
-          {validationError}
-        </p>
+      {showErrors && (
+        <form.Subscribe
+          selector={(state) =>
+            step2Schema.safeParse(state.values).error?.issues[0]?.message
+          }
+        >
+          {(message) =>
+            message && (
+              <p role="alert" className="px-4 text-sm text-destructive">
+                {message}
+              </p>
+            )
+          }
+        </form.Subscribe>
       )}
-      <CardFooter className="flex gap-4 mt-4 justify-center">
+      <CardFooter className="justify-center gap-3">
         <Button variant="outline" onClick={onBack}>
           Back
         </Button>
@@ -193,3 +93,143 @@ export const OnboardingStep2 = ({
     </Card>
   );
 };
+
+export function StudentFields({
+  form,
+  identifiersReadOnly = false,
+}: {
+  form: OnboardingFormApi;
+  identifiersReadOnly?: boolean;
+}) {
+  return (
+    <FieldSet className="min-w-0">
+      {identifiersReadOnly && <FieldLegend>Student details</FieldLegend>}
+      <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form.Field
+          name="lrn"
+          validators={{
+            onChange: ({ value }: { value: string }) => {
+              const res = step2Schema.shape.lrn.safeParse(value);
+              return res.success ? undefined : res.error.issues[0].message;
+            },
+          }}
+        >
+          {(field) => (
+            <Field>
+              <FieldLabel htmlFor={field.name}>
+                Learner Reference Number (optional)
+              </FieldLabel>
+              <Input
+                className="uppercase"
+                readOnly={identifiersReadOnly}
+                placeholder={identifiersReadOnly ? "Not provided" : undefined}
+                id={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+              {!identifiersReadOnly && (
+                <FieldDescription>
+                  {field.state.meta.errors.length ? (
+                    <span className="text-destructive">
+                      {field.state.meta.errors}
+                    </span>
+                  ) : (
+                    "Must be a 12-digit number."
+                  )}
+                </FieldDescription>
+              )}
+            </Field>
+          )}
+        </form.Field>
+
+        <form.Field name="studentNumber">
+          {(field) => (
+            <Field>
+              <FieldLabel htmlFor={field.name}>
+                Student number (optional)
+              </FieldLabel>
+              <Input
+                className="uppercase"
+                readOnly={identifiersReadOnly}
+                placeholder={identifiersReadOnly ? "Not provided" : undefined}
+                id={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+              {!identifiersReadOnly && (
+                <FieldDescription>
+                  Use the number on your student record.
+                </FieldDescription>
+              )}
+            </Field>
+          )}
+        </form.Field>
+
+        <form.Field name="yearLevel">
+          {(field) => (
+            <Field>
+              <FieldLabel htmlFor={field.name}>Year Level</FieldLabel>
+              <Select
+                required
+                value={field.state.value}
+                onValueChange={field.handleChange}
+              >
+                <SelectTrigger
+                  id={field.name}
+                  className="w-full min-w-0 uppercase"
+                >
+                  <SelectValue placeholder="Select Year Level" />
+                </SelectTrigger>
+                <SelectContent className="uppercase">
+                  <SelectGroup>
+                    <SelectLabel>Year Level</SelectLabel>
+                    {yearLevel.map((y) => (
+                      <SelectItem key={y.value} value={y.value}>
+                        {y.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        </form.Field>
+
+        <form.Field name="course">
+          {(field) => (
+            <Field className="min-w-0">
+              <FieldLabel htmlFor={field.name}>Course</FieldLabel>
+              <Select
+                required
+                value={field.state.value}
+                onValueChange={field.handleChange}
+              >
+                <SelectTrigger
+                  id={field.name}
+                  className="min-h-8 w-full min-w-0 text-left whitespace-normal uppercase data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
+                >
+                  <SelectValue placeholder="Select Course" />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  className="w-(--radix-select-trigger-width) uppercase"
+                >
+                  <SelectGroup>
+                    <SelectLabel>Course</SelectLabel>
+                    {course.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        </form.Field>
+      </FieldGroup>
+    </FieldSet>
+  );
+}

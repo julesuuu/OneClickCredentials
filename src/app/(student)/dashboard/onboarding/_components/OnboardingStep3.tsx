@@ -1,6 +1,7 @@
 "use client";
 
-import * as React from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -9,74 +10,105 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { formatEnumValue } from "@/lib/utils";
+import type { OnboardingFormApi } from "../OnboardingForm";
+import { course, gender, yearLevel } from "../data";
 
-interface OnboardingStep3Props {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  form: any;
-  onBack: () => void;
+interface Props {
+  form: OnboardingFormApi;
+  onEdit: (step: number) => void;
 }
 
-export const OnboardingStep3 = ({ form, onBack }: OnboardingStep3Props) => {
+export function OnboardingStep3({ form, onEdit }: Props) {
+  const values = form.state.values;
+  const sections = [
+    {
+      title: "Applicant information",
+      step: 1,
+      rows: [
+        ["First name", values.firstName],
+        ["Middle name", values.middleName],
+        ["Last name", values.lastName],
+        ["Nickname", values.nickname],
+        ["Date of birth", values.birthDate],
+        ["Gender", gender.find((g) => g.value === values.gender)?.name],
+        ["Citizenship", values.citizenship],
+        ["Civil status", values.civilStatus],
+      ],
+    },
+    {
+      title: "Contact details",
+      step: 1,
+      rows: [
+        ["Address", values.address],
+        ["Mobile number", values.phoneNumber],
+        ["Email", values.contactEmail],
+      ],
+    },
+    {
+      title: "Student details",
+      step: 2,
+      rows: [
+        ["LRN", values.lrn],
+        ["Student number", values.studentNumber],
+        ["Course", course.find((c) => c.value === values.course)?.name],
+        [
+          "Year level",
+          yearLevel.find((y) => y.value === values.yearLevel)?.name,
+        ],
+      ],
+    },
+  ];
   return (
-    <Card className="w-full max-w-lg">
+    <Card>
       <CardHeader>
-        <CardTitle>Review and finish</CardTitle>
+        <CardTitle>Review your profile</CardTitle>
         <CardDescription>
-          Check your details. Use Back to make a correction before saving.
+          Check your details before saving your student profile.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <form.Subscribe
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          selector={(state: any) => state.values}
-        >
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {(values: any) => (
-            <div className="grid grid-cols-2 gap-4 text-sm wrap-anywhere">
-              <div className="font-semibold">Full Name:</div>
-              <div>{values.fullName}</div>
-
-              <div className="font-semibold">Gender:</div>
-              <div>{formatEnumValue(values.gender)}</div>
-
-              <div className="font-semibold">Birth Date:</div>
-              <div>{values.birthDate?.toLocaleDateString()}</div>
-
-              <div className="font-semibold">Phone Number:</div>
-              <div>{values.phoneNumber}</div>
-
-              <div className="col-span-2 border-t pt-4"></div>
-
-              <div className="font-semibold">LRN:</div>
-              <div>{values.lrn}</div>
-
-              <div className="font-semibold">Student Number:</div>
-              <div>{values.studentNumber || "N/A"}</div>
-
-              <div className="font-semibold">Course:</div>
-              <div>{values.course}</div>
-
-              <div className="font-semibold">Year Level:</div>
-              <div>{formatEnumValue(values.yearLevel)}</div>
+      <CardContent className="flex flex-col gap-8">
+        {sections.map((section) => (
+          <section key={section.title}>
+            <div className="mb-3 flex items-center justify-between border-b">
+              <h2 className="font-semibold">{section.title}</h2>
+              <Button
+                variant="link"
+                aria-label={`Edit ${section.title.toLowerCase()}`}
+                onClick={() => onEdit(section.step)}
+              >
+                Edit
+              </Button>
             </div>
-          )}
-        </form.Subscribe>
+            <dl className="grid gap-3 sm:grid-cols-2">
+              {section.rows.map(([label, value]) => (
+                <div key={label} className="text-sm">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd
+                    className={cn(
+                      "wrap-anywhere font-medium uppercase",
+                      !value?.trim() && "font-normal text-muted-foreground",
+                    )}
+                  >
+                    {value?.trim() || "Not provided"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
       </CardContent>
-
-      <CardFooter className="flex gap-4 mt-4 justify-center">
-        <Button variant="outline" onClick={onBack}>
+      <CardFooter className="justify-center gap-3">
+        <Button variant="outline" onClick={() => onEdit(2)}>
           Back
         </Button>
-        <Button
-          onClick={() => {
-            form.handleSubmit();
-          }}
-        >
-          Save profile
-        </Button>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(saving) => (
+            <Button disabled={saving} onClick={() => form.handleSubmit()}>
+              {saving ? "Saving…" : "Save profile"}
+            </Button>
+          )}
+        </form.Subscribe>
       </CardFooter>
     </Card>
   );
-};
+}

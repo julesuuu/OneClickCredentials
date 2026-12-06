@@ -26,5 +26,5 @@ export default async function OnboardingPage() {
     redirect("/dashboard");
   }
 
-  return <OnboardingForm />;
+  return <OnboardingForm email={session.user.email} />;
 }
