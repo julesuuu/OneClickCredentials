@@ -180,11 +180,37 @@ hairline, as in password reset. Same URL fallback as reset.
 
 ### 4. `document-request-status.tsx`
 
-Keep every prop and every string in `getStatusCopy`. Map status to tone: `Processing` → brand,
-`Ready` and `Completed` → success, `Rejected` → danger, anything else → brand. Drop the status
-pill: the heading already says "Ready for pickup" and the bar now carries the colour, so the pill
-only repeated itself. The application summary becomes `EmailDetails` (reference, documents,
-status) with the document names as a list inside the documents row.
+Keep every prop and every string in `getStatusCopy`, plus one new optional prop:
+`appointment?: { date: string; timeSlot: string } | null`.
+
+Map status to tone: `Processing` → brand, `Ready` and `Completed` → success, `Rejected` → danger,
+anything else → brand. Drop the status pill: the heading already says "Ready for pickup" and the
+bar now carries the colour, so the pill only repeated itself. The application summary becomes
+`EmailDetails` (reference, documents, status) with the document names as a list inside the
+documents row.
+
+#### Ready is the claim pass
+
+The appointment is the third step of the application flow, so a student who reaches **Ready** has
+already booked. The email must not send them back to book again.
+
+When `appointment` is present:
+
+- Body: "Your Transcript of Records is ready for pickup on Saturday, 12 December 2026, AM session
+  (8:00 – 12:00)."
+- Rows: Reference, Date, Session, Documents, Status.
+- Neutral notice: "Bring a valid ID. Collect within 30 days of this email." Both are existing
+  promises in the terms of service, not new policy.
+- CTA: **View pickup details** → `/dashboard/transactions`.
+- The footer note becomes "Show this email at the registrar counter." That is what makes it usable
+  as proof without printing anything.
+
+When `appointment` is null — an admin can mark Ready while the appointment step is still open —
+fall back to today's body and the **Book pickup appointment** CTA to
+`/dashboard/applications/<id>?step=appointment`. The edge case stays handled instead of broken.
+
+Dates are formatted on the server with the `date-fns` `format` helper already used in
+`flow-data.ts`, so the template receives a display string and stays dumb.
 
 ### 5. `notification-update.tsx`
 
@@ -192,6 +218,22 @@ Keep every prop including `badgeText`, which stays as a small tinted pill next t
 because here it is real metadata the caller chooses ("Verified", "Paid", "Refunded"). `tone` maps
 to the bar. `reason` becomes an `EmailNotice`. Details become `EmailDetails`. CTA keeps
 `actionLabel` with the brand button.
+
+## Plumbing changes
+
+Small, and outside the templates themselves:
+
+- `src/lib/email.ts`: `DocumentRequestEmailInput` gains
+  `appointment?: { date: string; timeSlot: string } | null`. `sendDocumentRequestStatusEmail`
+  formats the date and session for display and chooses the action path based on whether an
+  appointment exists.
+- `src/app/(admin)/admin/requests/actions.ts`: `updateRequestStatus` adds
+  `appointment: { select: { date: true, timeSlot: true } }` to its `findUnique` include and passes
+  it through. Today only the list query selects the appointment, which is why the Ready email
+  cannot see the booking.
+- `src/app/(student)/dashboard/appointments/actions.ts`: unchanged. The "Pickup booked"
+  confirmation keeps its own email at booking time.
+- No Prisma schema change.
 
 ## Copy changes
 
@@ -203,6 +245,8 @@ to the bar. `reason` becomes an `EmailNotice`. Details become `EmailDetails`. CT
   "Expires in 5 minutes." The per-type ignore sentence stays on the line below it. The emoji is the
   single most dated thing in the set.
 - Keep every other sentence as it is. Subjects are unchanged.
+- The Ready email gains "ready for pickup on <date>, <session>" and "Show this email at the
+  registrar counter." when a booking exists.
 - Preview text is unchanged where it exists, and added to the two templates that have none
   (password reset, delete account) using their heading: "Reset your password" and
   "Delete Account".
@@ -217,6 +261,13 @@ to the bar. `reason` becomes an `EmailNotice`. Details become `EmailDetails`. CT
    script.
 4. Check each preview at 600px and at 320px wide, with images off (nothing depends on images),
    and with the button hidden (URL fallback still readable).
+5. Add a test case to `src/lib/email.test.ts` for the Ready email with an appointment: asserts the
+   formatted date, the session label, the `/dashboard/transactions` CTA, and that
+   `?step=appointment` does **not** appear. Keep the existing no-appointment case asserting the
+   booking CTA.
+6. Update `docs/email-notifications.md`: its trigger matrix still says the Ready CTA goes to
+   `/dashboard/appointments/new?requestId=...`, which no longer exists, and its template table
+   still lists `documentName` / `quantity` props that the template does not have.
 
 ## Calls made during review
 
@@ -231,6 +282,10 @@ These came out of the builder check and are mine, not yours. Check them as you r
    email still tells the student how long they have.
 4. **Preview text becomes required** in the shared layout, so reset and delete account gain a
    hidden inbox line they lacked. That is a small addition, not a change to existing copy.
+5. **The Ready email is the claim pass, not a booking prompt.** Booking is already step 3 of the
+   flow, so the CTA changes to "View pickup details" whenever an appointment exists, and the email
+   shows the booked date and session. No separate pickup-pass template. If no appointment exists
+   yet, it falls back to the booking CTA.
 
 ## Left to the builder
 
