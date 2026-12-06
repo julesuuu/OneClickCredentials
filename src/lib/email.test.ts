@@ -132,20 +132,20 @@ describe("sendDocumentRequestStatusEmail", () => {
       status: "Processing",
       expectedSubject: "Your Transcript of Records application is being processed",
       expectedUrl: "https://oneclickapp.online/dashboard/transactions",
-      expectedText: "Application Being Processed",
+      expectedText: "Application being processed",
     },
     {
       status: "Ready",
       expectedSubject: "Your Transcript of Records is ready for pickup",
       expectedUrl:
         "https://oneclickapp.online/dashboard/applications/req_1?step=appointment",
-      expectedText: "Book Pickup Appointment",
+      expectedText: "Book pickup appointment",
     },
     {
       status: "Completed",
       expectedSubject: "Your Transcript of Records application has been completed",
       expectedUrl: "https://oneclickapp.online/dashboard/transactions",
-      expectedText: "Application Completed",
+      expectedText: "Application completed",
     },
     {
       status: "Rejected",
