@@ -180,8 +180,13 @@ hairline, as in password reset. Same URL fallback as reset.
 
 ### 4. `document-request-status.tsx`
 
-Keep every prop and every string in `getStatusCopy`, plus one new optional prop:
+Keep every prop, plus one new optional prop:
 `appointment?: { date: string; timeSlot: string } | null`.
+
+Headings and CTA labels move to sentence case to match the rest of the set ("Ready for pickup",
+"Application being processed", "Application completed", "Application rejected", "Book pickup
+appointment", "View pickup details"). Bodies keep their wording. The three assertions in
+`src/lib/email.test.ts` that pin the old casing move with them.
 
 Map status to tone: `Processing` → brand, `Ready` and `Completed` → success, `Rejected` → danger,
 anything else → brand. Drop the status pill: the heading already says "Ready for pickup" and the
@@ -245,6 +250,8 @@ Small, and outside the templates themselves:
   "Expires in 5 minutes." The per-type ignore sentence stays on the line below it. The emoji is the
   single most dated thing in the set.
 - Keep every other sentence as it is. Subjects are unchanged.
+- Headings and button labels use sentence case throughout, which changes the document-status
+  headings and the "Book pickup appointment" label.
 - The Ready email gains "ready for pickup on <date>, <session>" and "Show this email at the
   registrar counter." when a booking exists.
 - Preview text is unchanged where it exists, and added to the two templates that have none
