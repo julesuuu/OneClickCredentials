@@ -16,6 +16,9 @@ import {
 
 export type EmailTone = "brand" | "success" | "danger";
 
+export const EMAIL_FONT_FAMILY =
+  'Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
 export const EMAIL_COLORS = {
   page: "#f5f5f4",
   surface: "#ffffff",
@@ -30,6 +33,16 @@ export const EMAIL_COLORS = {
   dangerPanel: "#fef2f2",
   dangerBorder: "#fecaca",
 } as const;
+
+/**
+ * `word-break: break-all` alone does not shrink a table cell's min-content
+ * width in Chromium, so a long URL or reference number can push the 600px
+ * card past the viewport. `overflow-wrap: anywhere` does, and only breaks
+ * when a line would otherwise overflow.
+ */
+const WRAP: React.CSSProperties = {
+  overflowWrap: "anywhere",
+};
 
 const barColor: Record<EmailTone, string> = {
   brand: EMAIL_COLORS.brand,
@@ -60,10 +73,17 @@ export function EmailLayout({
 }: EmailLayoutProps) {
   return (
     <Html lang="en" dir="ltr">
-      <Head />
+      <Head>
+        <style>
+          {`body, table, td, p, a, span { font-family: ${EMAIL_FONT_FAMILY}; }`}
+        </style>
+      </Head>
       <Preview>{preview}</Preview>
       <Tailwind>
-        <Body className="bg-[#f5f5f4] m-0 px-3 py-10">
+        <Body
+          className="bg-[#f5f5f4] m-0 px-3 py-10"
+          style={{ fontFamily: EMAIL_FONT_FAMILY }}
+        >
           <Container className="bg-[#ffffff] border border-solid border-[#e7e5e4] rounded-[10px] max-w-[600px] mx-auto overflow-hidden">
             <Hr
               style={{
@@ -138,7 +158,10 @@ export function EmailHeading({ children }: { children: React.ReactNode }) {
 
 export function EmailParagraph({ children }: { children: React.ReactNode }) {
   return (
-    <Text className="text-[15px] leading-[1.6] text-[#57534e] mt-2 mb-0">
+    <Text
+      className="text-[15px] leading-[1.6] text-[#57534e] mt-2 mb-0"
+      style={WRAP}
+    >
       {children}
     </Text>
   );
@@ -160,7 +183,10 @@ export function EmailMeta({
         {children}
       </Text>
       {url ? (
-        <Text className="text-[11px] leading-[1.5] text-[#78716c] m-0 break-all">
+        <Text
+          className="text-[11px] leading-[1.5] text-[#78716c] m-0 break-all"
+          style={WRAP}
+        >
           {url}
         </Text>
       ) : null}
@@ -192,7 +218,10 @@ export function EmailDetails({ items }: { items: EmailDetailItem[] }) {
           <Text className="text-[11px] text-[#78716c] m-0 mb-0.5">
             {item.label}
           </Text>
-          <Text className="text-[14px] leading-[1.5] text-[#1c1917] m-0">
+          <Text
+            className="text-[14px] leading-[1.5] text-[#1c1917] m-0"
+            style={WRAP}
+          >
             {item.value}
           </Text>
         </Section>
@@ -216,7 +245,7 @@ export function EmailButton({
     <Button
       href={href}
       className="inline-block text-white text-[14px] font-semibold px-[22px] py-3 rounded-[6px] no-underline mt-5"
-      style={{ backgroundColor: background }}
+      style={{ backgroundColor: background, fontFamily: EMAIL_FONT_FAMILY }}
     >
       {children}
     </Button>
@@ -263,7 +292,7 @@ export function EmailNotice({
       ) : null}
       <Text
         className="text-[13px] leading-[1.55] m-0"
-        style={{ color: palette.text }}
+        style={{ color: palette.text, ...WRAP }}
       >
         {children}
       </Text>

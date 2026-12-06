@@ -4,6 +4,7 @@ import {
   EmailButton,
   EmailDetails,
   EmailLayout,
+  EmailMeta,
   EmailNotice,
 } from "./email-layout";
 
@@ -43,6 +44,31 @@ describe("EmailLayout", () => {
       </EmailLayout>,
     );
     expect(html).not.toContain("display:flex");
+  });
+
+  it("sets the Inter system font stack, not a serif default", async () => {
+    const html = await render(
+      <EmailLayout preview="x">
+        <p>Body</p>
+      </EmailLayout>,
+    );
+    expect(html).toContain("Inter, -apple-system");
+    expect(html).not.toContain("font-family:serif");
+  });
+});
+
+describe("EmailMeta", () => {
+  it("breaks a long URL instead of widening the card", async () => {
+    const html = await render(
+      <EmailLayout preview="x">
+        <EmailMeta url="https://oneclickapp.online/auth/reset?token=abc">
+          Expires in 24 hours.
+        </EmailMeta>
+      </EmailLayout>,
+    );
+    expect(html).toContain("overflow-wrap:anywhere");
+    expect(html).toContain("word-break:break-all");
+    expect(html).toContain("https://oneclickapp.online/auth/reset?token=abc");
   });
 });
 
