@@ -1,30 +1,7 @@
 "use client";
 
-import * as React from "react";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Card,
   CardContent,
@@ -33,172 +10,180 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { OnboardingFormApi } from "../OnboardingForm";
 import { gender } from "../data";
-import { step1Schema } from "../types";
+import { civilStatuses, step1Schema, type Step1Values } from "../types";
 
-interface OnboardingStep1Props {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  form: any;
+interface Props {
+  form: OnboardingFormApi;
   onNext: () => void;
 }
 
-export const OnboardingStep1 = ({ form, onNext }: OnboardingStep1Props) => {
-  const [open, setOpen] = React.useState(false);
-  const [validationError, setValidationError] = React.useState("");
-
-  const handleNext = async () => {
-    const values = form.state.values;
-    const result = step1Schema.safeParse({
-      fullName: values.fullName,
-      gender: values.gender,
-      birthDate: values.birthDate,
-      phoneNumber: values.phoneNumber,
-    });
-
-    if (result.success) {
-      onNext();
-    } else {
-      setValidationError(result.error.issues[0].message);
-    }
-  };
+export function OnboardingStep1({ form, onNext }: Props) {
+  const [showErrors, setShowErrors] = useState(false);
 
   return (
-    <Card className="w-full max-w-lg">
-      <CardHeader>
-        <CardTitle>Personal details</CardTitle>
-        <CardDescription>
-          Enter the details that identify your student record.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldSet>
-          <FieldGroup>
-            <form.Field name="fullName">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>Name</FieldLabel>
-                  <Input
-                    id={field.name}
-                    placeholder="John Doe"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  <FieldDescription>
-                    {field.state.meta.errors ? (
-                      <span className="text-destructive">
-                        {field.state.meta.errors}
-                      </span>
-                    ) : (
-                      "Enter your full name"
-                    )}
-                  </FieldDescription>
-                </Field>
-              )}
-            </form.Field>
-
-            <form.Field name="phoneNumber">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {(field: any) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>Phone Number</FieldLabel>
-                  <Input
-                    id={field.name}
-                    placeholder="09XX XXX XXXX"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  {field.state.meta.errors && (
-                    <span className="text-xs text-destructive">
-                      {field.state.meta.errors}
-                    </span>
-                  )}
-                </Field>
-              )}
-            </form.Field>
-
-            <div className="flex flex-col gap-4 sm:flex-row">
-              <form.Field name="birthDate">
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {(field: any) => (
-                  <Field className="flex-1">
-                    <FieldLabel htmlFor={field.name}>Date of Birth</FieldLabel>
-                    <Popover open={open} onOpenChange={setOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          id={field.name}
-                          className="justify-start font-normal w-full"
-                        >
-                          {field.state.value
-                            ? field.state.value.toLocaleDateString()
-                            : "Select date"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        className="w-auto overflow-hidden p-0"
-                        align="start"
-                      >
-                        <Calendar
-                          mode="single"
-                          selected={field.state.value}
-                          defaultMonth={field.state.value}
-                          captionLayout="dropdown"
-                          onSelect={(date) => {
-                            field.handleChange(date);
-                            setOpen(false);
-                          }}
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </Field>
-                )}
-              </form.Field>
-
-              <form.Field name="gender">
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {(field: any) => (
-                  <Field className="flex-1">
-                    <FieldLabel htmlFor={field.name}>Gender</FieldLabel>
-                    <Select
-                      value={field.state.value}
-                      onValueChange={field.handleChange}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select Gender" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectLabel>Gender</SelectLabel>
-                          {gender.map((g) => (
-                            <SelectItem key={g.name} value={g.value}>
-                              {g.name}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
-              </form.Field>
-            </div>
-          </FieldGroup>
-        </FieldSet>
-      </CardContent>
-
-      {validationError && (
-        <p role="alert" className="px-4 text-sm text-destructive">
-          {validationError}
-        </p>
-      )}
-      <CardFooter className="flex gap-4 mt-4 justify-center">
-        <Button type="reset" variant={"outline"} onClick={() => form.reset()}>
-          Reset
-        </Button>
-        <Button onClick={handleNext}>Continue</Button>
-      </CardFooter>
-    </Card>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const result = step1Schema.safeParse(form.state.values);
+        if (result.success) onNext();
+        else {
+          setShowErrors(true);
+          document
+            .getElementById(String(result.error.issues[0].path[0]))
+            ?.focus();
+        }
+      }}
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle>Personal and contact details</CardTitle>
+          <CardDescription>
+            Enter your name as it appears on your school record. All fields are
+            required unless marked optional.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-8">
+          <PersonalContactFields form={form} />
+          {showErrors && (
+            <form.Subscribe
+              selector={(state) =>
+                step1Schema.safeParse(state.values).error?.issues[0]?.message
+              }
+            >
+              {(message) =>
+                message && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {message}
+                  </p>
+                )
+              }
+            </form.Subscribe>
+          )}
+        </CardContent>
+        <CardFooter className="justify-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              form.reset();
+              setShowErrors(false);
+            }}
+          >
+            Reset
+          </Button>
+          <Button type="submit">Continue</Button>
+        </CardFooter>
+      </Card>
+    </form>
   );
-};
+}
+
+export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
+  function input(
+    name: keyof Step1Values,
+    label: string,
+    type = "text",
+    autoComplete?: string,
+  ) {
+    return (
+      <form.Field name={name}>
+        {(field) => (
+          <Field>
+            <FieldLabel htmlFor={name}>{label}</FieldLabel>
+            <Input
+              className="uppercase"
+              id={name}
+              type={type}
+              required={name !== "nickname"}
+              autoComplete={autoComplete}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+            />
+          </Field>
+        )}
+      </form.Field>
+    );
+  }
+
+  function select(
+    name: "gender" | "civilStatus",
+    label: string,
+    options: typeof gender,
+  ) {
+    return (
+      <form.Field name={name}>
+        {(field) => (
+          <Field>
+            <FieldLabel htmlFor={name}>{label}</FieldLabel>
+            <Select
+              required
+              value={field.state.value}
+              onValueChange={field.handleChange}
+            >
+              <SelectTrigger id={name} className="w-full uppercase">
+                <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
+              </SelectTrigger>
+              <SelectContent className="uppercase">
+                <SelectGroup>
+                  {options.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+      </form.Field>
+    );
+  }
+
+  return (
+    <>
+      <FieldSet>
+        <FieldLegend>Applicant information</FieldLegend>
+        <FieldGroup className="grid gap-4 sm:grid-cols-3">
+          {input("firstName", "First name", "text", "given-name")}
+          {input("middleName", "Middle name", "text", "additional-name")}
+          {input("lastName", "Last name", "text", "family-name")}
+          {input("nickname", "Nickname (optional)", "text", "nickname")}
+          {input("birthDate", "Date of birth", "date", "bday")}
+          {select("gender", "Gender", gender)}
+          {input("citizenship", "Citizenship")}
+          {select(
+            "civilStatus",
+            "Civil status",
+            civilStatuses.map((value) => ({ value, name: value })),
+          )}
+        </FieldGroup>
+      </FieldSet>
+      <FieldSet>
+        <FieldLegend>Contact details</FieldLegend>
+        {input("address", "Address", "text", "street-address")}
+        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          {input("phoneNumber", "Mobile number", "tel", "tel-national")}
+          {input("contactEmail", "Email", "email", "email")}
+        </FieldGroup>
+      </FieldSet>
+    </>
+  );
+}

@@ -4,11 +4,8 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import prisma from "@/lib/prisma";
 import { studentFormSchema } from "./types";
-import type { z } from "zod";
 
-export type OnboardingFormData = z.infer<typeof studentFormSchema>;
-
-export async function submitOnboardingAction(formData: OnboardingFormData) {
+export async function submitOnboardingAction(formData: unknown) {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
 
@@ -26,31 +23,22 @@ export async function submitOnboardingAction(formData: OnboardingFormData) {
 
     const validatedData = validationResult.data;
 
+    const profile = {
+      ...validatedData,
+      fullName: [
+        validatedData.firstName,
+        validatedData.middleName,
+        validatedData.lastName,
+      ].join(" "),
+      nickname: validatedData.nickname || null,
+      birthDate: new Date(validatedData.birthDate),
+      lrn: validatedData.lrn || null,
+      isProfileComplete: true,
+    };
     await prisma.studentProfile.upsert({
       where: { userId: session.user.id },
-      update: {
-        fullName: validatedData.fullName,
-        gender: validatedData.gender,
-        birthDate: new Date(validatedData.birthDate),
-        phoneNumber: validatedData.phoneNumber,
-        lrn: validatedData.lrn,
-        studentNumber: validatedData.studentNumber,
-        course: validatedData.course,
-        yearLevel: validatedData.yearLevel,
-        isProfileComplete: true,
-      },
-      create: {
-        userId: session.user.id,
-        fullName: validatedData.fullName,
-        gender: validatedData.gender,
-        birthDate: new Date(validatedData.birthDate),
-        phoneNumber: validatedData.phoneNumber,
-        lrn: validatedData.lrn,
-        studentNumber: validatedData.studentNumber,
-        course: validatedData.course,
-        yearLevel: validatedData.yearLevel,
-        isProfileComplete: true,
-      },
+      update: profile,
+      create: { ...profile, userId: session.user.id },
     });
 
     return { success: true };

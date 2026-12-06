@@ -15,11 +15,12 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="space-y-8 mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Profile</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Edit profile</h1>
         <p className="text-muted-foreground mt-1.5">
-          Manage your personal information
+          Update your applicant, contact, and student details. Fields are
+          required unless marked optional.
         </p>
       </div>
       <ProfileForm initialData={data} />

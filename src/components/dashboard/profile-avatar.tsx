@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Camera, Loader2, User } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useUploadThing } from "@/utils/uploadthing";
 import { updateProfileImage } from "@/app/(student)/dashboard/profile/image-actions";
@@ -60,26 +60,33 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         onClick={() => fileInputRef.current?.click()}
         disabled={uploading}
         aria-busy={uploading}
-        className="group relative flex size-24 items-center justify-center overflow-hidden rounded-full border bg-muted"
+        className="relative flex size-16 cursor-pointer items-center justify-center rounded-full bg-primary/10 text-primary outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         aria-label={`Upload profile picture for ${name}`}
       >
         {imageUrl ? (
           <Image
             src={imageUrl}
             alt={name}
-            width={96}
-            height={96}
-            className="size-24 object-cover"
+            width={64}
+            height={64}
+            className="size-16 rounded-full object-cover"
             unoptimized
           />
         ) : (
-          <User className="size-12 text-muted-foreground" aria-hidden />
+          <span aria-hidden className="text-2xl font-bold uppercase">
+            {name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")}
+          </span>
         )}
-        <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-busy:opacity-100">
+        <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border bg-card text-foreground">
           {uploading ? (
-            <Loader2 className="size-5 animate-spin text-white" />
+            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
           ) : (
-            <Camera className="size-5 text-white" />
+            <Camera className="size-3.5" />
           )}
         </span>
       </button>

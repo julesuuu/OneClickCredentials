@@ -3,36 +3,11 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import prisma from "@/lib/prisma";
-import { z } from "zod";
+import { studentFormSchema } from "../onboarding/types";
 
-const profileUpdateSchema = z.object({
-  fullName: z
-    .string()
-    .min(5, "Name must be at least 5 characters")
-    .max(100, "Name must be at most 100 characters"),
-  phoneNumber: z
-    .string()
-    .regex(
-      /^09\d{9}$/,
-      "Must be a valid 11-digit PH mobile number starting with 09",
-    ),
-  gender: z.enum([
-    "MALE",
-    "FEMALE",
-    "NON_BINARY",
-    "PREFER_NOT_TO_SAY",
-    "OTHER",
-  ]),
-  birthDate: z.coerce.date(),
-  course: z.enum(["BSIT", "BSHM", "BSBA", "BEED", "BSED", "BSCRIM"]),
-  yearLevel: z.enum([
-    "FIRST_YEAR",
-    "SECOND_YEAR",
-    "THIRD_YEAR",
-    "FOURTH_YEAR",
-    "GRADUATE",
-    "IRREGULAR",
-  ]),
+const profileUpdateSchema = studentFormSchema.omit({
+  lrn: true,
+  studentNumber: true,
 });
 
 export async function getProfile() {
@@ -44,9 +19,18 @@ export async function getProfile() {
       where: { userId: session.user.id },
       select: {
         fullName: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        nickname: true,
+        civilStatus: true,
+        citizenship: true,
+        address: true,
+
         gender: true,
         birthDate: true,
         phoneNumber: true,
+        contactEmail: true,
         lrn: true,
         studentNumber: true,
         course: true,
@@ -65,20 +49,13 @@ export async function getProfile() {
   return {
     ...profile,
     birthDate: profile.birthDate.toISOString().split("T")[0],
-    email: session.user.email,
+    email: profile.contactEmail ?? session.user.email,
     name: user?.name ?? session.user.name,
     image: user?.image ?? null,
   };
 }
 
-export async function updateProfile(formData: {
-  fullName: string;
-  phoneNumber: string;
-  gender: string;
-  birthDate: string;
-  course: string;
-  yearLevel: string;
-}) {
+export async function updateProfile(formData: unknown) {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session?.user?.id) {
@@ -96,12 +73,14 @@ export async function updateProfile(formData: {
     await prisma.studentProfile.update({
       where: { userId: session.user.id },
       data: {
-        fullName: validated.data.fullName,
-        phoneNumber: validated.data.phoneNumber,
-        gender: validated.data.gender,
+        ...validated.data,
+        nickname: validated.data.nickname || null,
+        fullName: [
+          validated.data.firstName,
+          validated.data.middleName,
+          validated.data.lastName,
+        ].join(" "),
         birthDate: new Date(validated.data.birthDate),
-        course: validated.data.course,
-        yearLevel: validated.data.yearLevel,
       },
     });
 

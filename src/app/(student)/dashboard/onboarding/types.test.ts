@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { studentFormSchema } from "./types";
 
 const profile = {
-  fullName: "Alex Santos",
+  firstName: "Alex",
+  middleName: "Cruz",
+  lastName: "Santos",
+  citizenship: "Filipino",
+  civilStatus: "Single",
+  address: "Quezon City",
+  contactEmail: "alex@example.com",
   gender: "OTHER",
   birthDate: "2003-08-04",
   phoneNumber: "09123456789",
@@ -17,9 +23,43 @@ describe("onboarding without enrollment documents", () => {
     expect(studentFormSchema.safeParse(profile).success).toBe(true);
   });
 
-  it("still requires a valid learner reference number", () => {
-    expect(studentFormSchema.safeParse({ ...profile, lrn: "" }).success).toBe(
-      false,
-    );
+  it("capitalizes student records while preserving the contact mailbox", () => {
+    const saved = studentFormSchema.parse({
+      ...profile,
+      nickname: " Lex ",
+      studentNumber: "ab-123",
+      contactEmail: "Alex.Santos@example.com",
+    });
+    expect(saved).toMatchObject({
+      firstName: "ALEX",
+      middleName: "CRUZ",
+      lastName: "SANTOS",
+      nickname: "LEX",
+      citizenship: "FILIPINO",
+      civilStatus: "SINGLE",
+      address: "QUEZON CITY",
+      studentNumber: "AB-123",
+      contactEmail: "Alex.Santos@example.com",
+    });
   });
+
+  it("accepts blank school identifiers and nickname", () => {
+    expect(
+      studentFormSchema.safeParse({
+        ...profile,
+        lrn: "",
+        studentNumber: "",
+        nickname: "",
+      }).success,
+    ).toBe(true);
+  });
+
+  it.each(["lrn", "course", "yearLevel", "contactEmail", "birthDate"])(
+    "rejects an invalid %s",
+    (field) => {
+      expect(
+        studentFormSchema.safeParse({ ...profile, [field]: "invalid" }).success,
+      ).toBe(false);
+    },
+  );
 });

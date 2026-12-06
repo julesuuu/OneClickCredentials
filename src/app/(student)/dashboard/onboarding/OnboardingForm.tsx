@@ -8,21 +8,30 @@ import { OnboardingStep2 } from "./_components/OnboardingStep2";
 import { OnboardingStep3 } from "./_components/OnboardingStep3";
 import { submitOnboardingAction } from "./actions";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
-export function OnboardingForm() {
-  const [currentStep, setCurrentStep] = React.useState(1);
+const steps = ["Personal", "Student", "Review"];
+
+function useOnboardingForm(email: string) {
   const router = useRouter();
 
-  const form = useForm({
+  return useForm({
     defaultValues: {
-      fullName: "",
-      gender: "MALE" as const,
-      birthDate: new Date(),
+      firstName: "",
+      middleName: "",
+      lastName: "",
+      nickname: "",
+      citizenship: "",
+      civilStatus: "",
+      address: "",
+      contactEmail: email,
+      gender: "",
+      birthDate: "",
       phoneNumber: "",
       lrn: "",
       studentNumber: "",
-      course: "BSIT" as const,
-      yearLevel: "FIRST_YEAR" as const,
+      course: "",
+      yearLevel: "",
     },
     onSubmit: async ({ value }) => {
       const result = await submitOnboardingAction(value);
@@ -34,31 +43,58 @@ export function OnboardingForm() {
       }
     },
   });
+}
 
-  const nextStep = () => setCurrentStep((prev) => Math.min(prev + 1, 3));
-  const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 1));
+export type OnboardingFormApi = ReturnType<typeof useOnboardingForm>;
+
+export function OnboardingForm({ email }: { email: string }) {
+  const [currentStep, setCurrentStep] = React.useState(1);
+  const heading = React.useRef<HTMLHeadingElement>(null);
+  const form = useOnboardingForm(email);
+  const goToStep = (step: number) => {
+    setCurrentStep(step);
+    heading.current?.focus();
+  };
+  const nextStep = () => goToStep(currentStep + 1);
+  const prevStep = () => goToStep(currentStep - 1);
 
   return (
-    <div className="mx-auto w-full max-w-lg space-y-4 py-2 sm:py-8">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">
+    <div className="mx-auto w-full max-w-3xl space-y-5 py-2 sm:py-8 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:pb-2 [&_legend]:font-semibold [&_input]:min-h-10 [&_[role=combobox]]:min-h-10 [&_[data-slot=card-footer]_button]:min-h-10">
+      <header className="space-y-4">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-2xl font-semibold tracking-tight outline-none"
+        >
           Set up your student profile
         </h1>
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          Step {currentStep} of 3
+        <p aria-live="polite" className="sr-only">
+          Step {currentStep} of 3: {steps[currentStep - 1]}
         </p>
-        <progress
-          className="block h-1 w-full accent-primary"
+        <ol
           aria-label="Profile setup progress"
-          value={currentStep}
-          max={3}
-        />
+          className="grid grid-cols-3 gap-2"
+        >
+          {steps.map((label, index) => (
+            <li
+              key={label}
+              aria-current={index + 1 === currentStep ? "step" : undefined}
+              className={cn(
+                "border-t-2 pt-2 text-sm text-muted-foreground",
+                index < currentStep && "border-primary",
+                index + 1 === currentStep && "font-semibold text-foreground",
+              )}
+            >
+              {index + 1}. {label}
+            </li>
+          ))}
+        </ol>
       </header>
       {currentStep === 1 && <OnboardingStep1 form={form} onNext={nextStep} />}
       {currentStep === 2 && (
         <OnboardingStep2 form={form} onNext={nextStep} onBack={prevStep} />
       )}
-      {currentStep === 3 && <OnboardingStep3 form={form} onBack={prevStep} />}
+      {currentStep === 3 && <OnboardingStep3 form={form} onEdit={goToStep} />}
     </div>
   );
 }

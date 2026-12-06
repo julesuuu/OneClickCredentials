@@ -4,51 +4,65 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useForm } from "@tanstack/react-form";
+import { PersonalContactFields } from "../onboarding/_components/OnboardingStep1";
+import { StudentFields } from "../onboarding/_components/OnboardingStep2";
+import { civilStatuses } from "../onboarding/types";
+import type { getProfile } from "./actions";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { toast } from "sonner";
 import { updateProfile } from "./actions";
 import { updateProfileImage } from "./image-actions";
 import { useUploadThing } from "@/utils/uploadthing";
-import { course, yearLevel, gender } from "../onboarding/data";
-import { User, GraduationCap, FileText } from "lucide-react";
+import { Camera, LoaderCircle } from "lucide-react";
 
 interface ProfileFormProps {
-  initialData: {
-    fullName: string;
-    gender: string;
-    birthDate: string;
-    phoneNumber: string;
-    lrn: string;
-    studentNumber: string;
-    course: string;
-    yearLevel: string;
-    email: string;
-    name: string | null;
-    image: string | null;
-  };
+  initialData: NonNullable<Awaited<ReturnType<typeof getProfile>>>;
 }
 
 export function ProfileForm({ initialData }: ProfileFormProps) {
   const router = useRouter();
-  const [formData, setFormData] = useState({
-    fullName: initialData.fullName,
-    phoneNumber: initialData.phoneNumber,
-    gender: initialData.gender,
-    birthDate: initialData.birthDate,
-    course: initialData.course,
-    yearLevel: initialData.yearLevel,
+  const form = useForm({
+    defaultValues: {
+      firstName: initialData.firstName ?? "",
+      middleName: initialData.middleName ?? "",
+      lastName: initialData.lastName ?? "",
+      nickname: initialData.nickname ?? "",
+      civilStatus: String(
+        civilStatuses.find(
+          (status) =>
+            status.toUpperCase() === initialData.civilStatus?.toUpperCase(),
+        ) ?? "",
+      ),
+      citizenship: initialData.citizenship ?? "",
+      address: initialData.address ?? "",
+      contactEmail: initialData.email,
+      birthDate: initialData.birthDate,
+      gender: initialData.gender,
+      phoneNumber: initialData.phoneNumber,
+      course: initialData.course,
+      yearLevel: initialData.yearLevel,
+      lrn: initialData.lrn ?? "",
+      studentNumber:
+        initialData.studentNumber === "N/A" ? "" : initialData.studentNumber,
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        const result = await updateProfile(value);
+        if (!result.success) {
+          toast.error(result.error ?? "Failed to update profile");
+          return;
+        }
+        toast.success("Profile updated successfully");
+        router.push("/dashboard");
+      } catch {
+        toast.error("Unable to save your profile. Please try again.");
+      }
+    },
   });
-  const [saving, setSaving] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(initialData.image);
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { startUpload } = useUploadThing("profileImage");
 
@@ -59,45 +73,23 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     .toUpperCase()
     .slice(0, 2);
 
-  const hasChanges =
-    formData.fullName !== initialData.fullName ||
-    formData.phoneNumber !== initialData.phoneNumber ||
-    formData.gender !== initialData.gender ||
-    formData.birthDate !== initialData.birthDate ||
-    formData.course !== initialData.course ||
-    formData.yearLevel !== initialData.yearLevel;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-
-    const result = await updateProfile({
-      fullName: formData.fullName,
-      phoneNumber: formData.phoneNumber,
-      gender: formData.gender,
-      birthDate: formData.birthDate,
-      course: formData.course,
-      yearLevel: formData.yearLevel,
-    });
-
-    if (result.success) {
-      toast.success("Profile updated successfully");
-      router.push("/dashboard");
-    } else {
-      toast.error(result.error ?? "Failed to update profile");
-    }
-
-    setSaving(false);
-  };
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      {/* Profile Header */}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
       <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-5">
-            <div
-              className="relative shrink-0 group cursor-pointer"
+        <CardContent className="border-b pb-5 pt-2">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-5">
+            <button
+              type="button"
+              className="relative shrink-0 cursor-pointer rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+              disabled={uploading}
+              aria-label={
+                uploading ? "Uploading profile photo" : "Change profile photo"
+              }
               onClick={() => fileInputRef.current?.click()}
             >
               <div className="size-16 rounded-full overflow-hidden">
@@ -116,225 +108,89 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
                   </div>
                 )}
               </div>
-              <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                <span className="text-xs text-white font-medium">Change</span>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    const res = await startUpload([file], {});
-                    if (res?.[0]?.ufsUrl) {
-                      const url = res[0].ufsUrl;
-                      const result = await updateProfileImage(url);
-                      if (result.success) {
-                        setImageUrl(url);
-                        router.refresh();
-                      }
-                    }
-                  } catch (error) {
-                    toast.error("Failed to upload image");
-                    console.error("Upload error:", error);
-                  }
-                  e.target.value = "";
-                }}
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-lg truncate">
+              <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border bg-card text-foreground">
+                {uploading ? (
+                  <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <Camera className="size-3.5" />
+                )}
+              </span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                e.target.value = "";
+                setUploading(true);
+                try {
+                  const res = await startUpload([file], {});
+                  const url = res?.[0]?.ufsUrl;
+                  if (!url) throw new Error("No photo URL returned");
+                  const result = await updateProfileImage(url);
+                  if (!result.success)
+                    throw new Error("Profile photo was not saved");
+                  setImageUrl(url);
+                  router.refresh();
+                } catch (error) {
+                  toast.error("Failed to upload image");
+                  console.error("Upload error:", error);
+                } finally {
+                  setUploading(false);
+                }
+              }}
+            />
+            <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
+              <p className="wrap-anywhere text-lg font-semibold uppercase">
                 {initialData.fullName}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground uppercase wrap-anywhere">
                 {initialData.email}
               </p>
-              <div className="flex flex-wrap gap-2 mt-2">
-                <Badge variant="outline" className="gap-1">
-                  <FileText className="h-3 w-3" />
-                  {initialData.studentNumber}
-                </Badge>
-              </div>
+              {initialData.studentNumber &&
+                initialData.studentNumber !== "N/A" && (
+                  <Badge variant="outline" className="mt-2 uppercase">
+                    Student no. {initialData.studentNumber}
+                  </Badge>
+                )}
             </div>
           </div>
         </CardContent>
-      </Card>
-
-      {/* Personal Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <User className="h-4 w-4 text-muted-foreground" />
-            Personal Information
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Full Name</label>
-              <Input
-                value={formData.fullName}
-                onChange={(e) =>
-                  setFormData({ ...formData, fullName: e.target.value })
-                }
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Phone Number</label>
-              <Input
-                value={formData.phoneNumber}
-                onChange={(e) =>
-                  setFormData({ ...formData, phoneNumber: e.target.value })
-                }
-                placeholder="09123456789"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Birth Date</label>
-              <Input
-                type="date"
-                value={formData.birthDate}
-                onChange={(e) =>
-                  setFormData({ ...formData, birthDate: e.target.value })
-                }
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Gender</label>
-              <Select
-                value={formData.gender}
-                onValueChange={(v) => setFormData({ ...formData, gender: v })}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {gender.map((g) => (
-                    <SelectItem key={g.value} value={g.value}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Academic Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <GraduationCap className="h-4 w-4 text-muted-foreground" />
-            Academic Information
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Course</label>
-              <Select
-                value={formData.course}
-                onValueChange={(v) => setFormData({ ...formData, course: v })}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {course.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Year Level</label>
-              <Select
-                value={formData.yearLevel}
-                onValueChange={(v) =>
-                  setFormData({ ...formData, yearLevel: v })
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {yearLevel.map((y) => (
-                    <SelectItem key={y.value} value={y.value}>
-                      {y.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Read-only Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            Other Information
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
-                LRN (Learner Reference Number)
-              </label>
-              <Input value={initialData.lrn} disabled />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
-                Student Number
-              </label>
-              <Input value={initialData.studentNumber} disabled />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() =>
-            setFormData({
-              fullName: initialData.fullName,
-              phoneNumber: initialData.phoneNumber,
-              gender: initialData.gender,
-              birthDate: initialData.birthDate,
-              course: initialData.course,
-              yearLevel: initialData.yearLevel,
-            })
-          }
-          disabled={!hasChanges || saving}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!hasChanges || saving}>
-          {saving ? (
-            <>
-              <span className="animate-spin mr-1.5 h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
-              Saving...
-            </>
-          ) : (
-            "Save Changes"
+        <CardContent className="flex flex-col gap-8 py-2 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:pb-2 [&_legend]:font-semibold [&_input:read-only]:bg-muted/50 [&_input:read-only]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10">
+          {!initialData.firstName && (
+            <p className="text-sm text-muted-foreground">
+              Your earlier record lists your name as {initialData.fullName}.
+              Enter it in the separate name fields below.
+            </p>
           )}
-        </Button>
-      </div>
+          <PersonalContactFields form={form} />
+          <StudentFields form={form} identifiersReadOnly />
+        </CardContent>
+        <form.Subscribe
+          selector={(state) =>
+            [state.isDefaultValue, state.isSubmitting] as const
+          }
+        >
+          {([unchanged, saving]) => (
+            <CardFooter className="justify-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => router.push("/dashboard")}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={unchanged || saving}>
+                {saving ? "Saving…" : "Save changes"}
+              </Button>
+            </CardFooter>
+          )}
+        </form.Subscribe>
+      </Card>
     </form>
   );
 }
