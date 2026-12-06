@@ -5,6 +5,7 @@ import NotificationUpdateEmail, {
   type NotificationEmailDetail,
   type NotificationTone,
 } from "@/components/emails/notification-update";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import { documentCountLabel } from "@/lib/request-documents";
 
 export interface SendEmailResult {
@@ -27,6 +28,7 @@ export interface DocumentRequestEmailInput {
   referenceNumber: string;
   status: string;
   declineReason?: string | null;
+  appointment?: { date: Date | string; timeSlot: string } | null;
 }
 
 export interface StudentNotificationEmailInput {
@@ -152,6 +154,12 @@ function getDocumentRequestEmailSubject(
   }
 }
 
+function getSessionLabel(timeSlot: string): string {
+  if (timeSlot === "AM") return "AM Session (8:00 - 12:00)";
+  if (timeSlot === "PM") return "PM Session (1:00 - 5:00)";
+  return timeSlot;
+}
+
 export async function sendDocumentRequestStatusEmail({
   to,
   studentName,
@@ -160,9 +168,22 @@ export async function sendDocumentRequestStatusEmail({
   referenceNumber,
   status,
   declineReason,
+  appointment: bookedAppointment,
 }: DocumentRequestEmailInput): Promise<SendEmailResult> {
+  const appointment = bookedAppointment
+    ? {
+        dateLabel: formatDateOnly(bookedAppointment.date, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        }),
+        sessionLabel: getSessionLabel(bookedAppointment.timeSlot),
+      }
+    : null;
+
   const actionPath =
-    status === "Ready"
+    status === "Ready" && !appointment
       ? `/dashboard/applications/${encodeURIComponent(requestId)}?step=appointment`
       : "/dashboard/transactions";
 
@@ -175,6 +196,7 @@ export async function sendDocumentRequestStatusEmail({
       referenceNumber,
       status,
       declineReason,
+      appointment,
       actionUrl: getAppUrl(actionPath),
     }),
   });

@@ -206,6 +206,62 @@ describe("sendDocumentRequestStatusEmail", () => {
     expect(html).toContain("Good Moral Certificate");
     expect(html).toContain("OCC-2026-0043");
   });
+
+  it("turns Ready with an appointment into a claim pass", async () => {
+    sendMock.mockResolvedValue({ data: { id: "email_ready" }, error: null });
+
+    await sendDocumentRequestStatusEmail({
+      to: "student@example.com",
+      studentName: "Juan Dela Cruz",
+      requestId: "req_1",
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
+      status: "Ready",
+      appointment: { date: "2026-12-12", timeSlot: "AM" },
+    });
+
+    const payload = sendMock.mock.calls[0][0];
+    const html = await render(payload.react);
+    expect(html).toContain("Saturday, December 12, 2026");
+    expect(html).toContain("AM Session (8:00 - 12:00)");
+    expect(html).toContain("https://oneclickapp.online/dashboard/transactions");
+    expect(html).not.toContain("?step=appointment");
+  });
+
+  it("falls back to the booking link when no appointment exists", async () => {
+    sendMock.mockResolvedValue({ data: { id: "email_book" }, error: null });
+
+    await sendDocumentRequestStatusEmail({
+      to: "student@example.com",
+      studentName: "Juan Dela Cruz",
+      requestId: "req_1",
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
+      status: "Ready",
+      appointment: null,
+    });
+
+    const html = await render(sendMock.mock.calls[0][0].react);
+    expect(html).toContain("step=appointment");
+  });
+
+  it("falls back to the raw slot label for an unknown session", async () => {
+    sendMock.mockResolvedValue({ data: { id: "email_slot" }, error: null });
+
+    await sendDocumentRequestStatusEmail({
+      to: "student@example.com",
+      studentName: "Juan Dela Cruz",
+      requestId: "req_1",
+      documentNames: ["Transcript of Records"],
+      referenceNumber: "OCC-2026-0042",
+      status: "Ready",
+      appointment: { date: "2026-12-12", timeSlot: "Evening" },
+    });
+
+    const html = await render(sendMock.mock.calls[0][0].react);
+    expect(html).toContain("Evening");
+    expect(html).not.toContain("PM Session (1:00 - 5:00)");
+  });
 });
 
 describe("sendStudentNotificationEmail", () => {
