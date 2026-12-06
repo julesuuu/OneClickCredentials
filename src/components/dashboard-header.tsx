@@ -18,10 +18,10 @@ import { Separator } from "@/components/ui/separator";
 import { Home } from "lucide-react";
 const routeLabels: Record<string, string> = {
   onboarding: "Onboarding",
-  applications: "Applications",
+  requests: "Requests",
   transactions: "Transactions",
   profile: "Profile",
-  new: "New Application",
+  new: "New Request",
 };
 
 export function DashboardHeader() {
@@ -30,12 +30,12 @@ export function DashboardHeader() {
 
   const section = segments[1];
   const currentSegment = segments[segments.length - 1];
-  const isApplicationDetail =
-    section === "applications" &&
+  const isRequestDetail =
+    section === "requests" &&
     segments.length > 2 &&
     currentSegment !== "new";
-  const currentLabel = isApplicationDetail
-    ? "Applications"
+  const currentLabel = isRequestDetail
+    ? routeLabels.requests
     : currentSegment
       ? routeLabels[currentSegment]
       : null;

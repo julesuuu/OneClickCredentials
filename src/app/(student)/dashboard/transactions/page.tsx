@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { canCancelApplication } from "@/lib/application-rules";
+import { canCancelRequest } from "@/lib/request-rules";
 import {
   canBookAppointment,
   earliestBookableDate,
@@ -20,7 +20,7 @@ import { summarizeDocuments } from "@/lib/request-documents";
 import { CancelControl, ManagePickup } from "./TrackerActions";
 
 const stages = [
-  { status: "Pending", label: "Application submitted" },
+  { status: "Pending", label: "Request submitted" },
   { status: "Processing", label: "Processing" },
   { status: "Ready", label: "Ready for pickup" },
   { status: "Completed", label: "Completed" },
@@ -106,7 +106,7 @@ export default async function TransactionsPage({
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Transactions</h1>
         <p className="mt-1 text-muted-foreground">
-          Track your document applications and manage their pickups.
+          Track your document requests and manage their pickups.
         </p>
       </header>
       {canceled === "1" && (
@@ -114,9 +114,9 @@ export default async function TransactionsPage({
       )}
       {!requests.length && (
         <div className="space-y-4 border-t py-6">
-          <p>No applications yet.</p>
+          <p>No requests yet.</p>
           <Button asChild>
-            <Link href="/dashboard/applications/new">Start an application</Link>
+            <Link href="/dashboard/requests/new">Start a request</Link>
           </Button>
         </div>
       )}
@@ -145,7 +145,7 @@ export default async function TransactionsPage({
           const documents = summarizeDocuments(
             request.items.map((item) => item.documentType.name),
           );
-          const detail = `/dashboard/applications/${request.id}`;
+          const detail = `/dashboard/requests/${request.id}`;
           return (
             <li
               id={`application-${request.id}`}
@@ -211,12 +211,12 @@ export default async function TransactionsPage({
                     </Link>
                   </Button>
                 )}
-                {canCancelApplication({
+                {canCancelRequest({
                   ...rules,
                   appointmentStatus: appointment?.status ?? null,
                 }) && (
                   <CancelControl
-                    kind="application"
+                    kind="request"
                     id={request.id}
                     reference={request.referenceNumber}
                   />

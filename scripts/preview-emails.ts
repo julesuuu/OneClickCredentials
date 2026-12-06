@@ -63,7 +63,7 @@ const emails: PreviewEmail[] = [
       referenceNumber: "OCC-2026-0043",
       status: "Ready",
       appointment: null,
-      actionUrl: `${APP_URL}/dashboard/applications/req_1?step=appointment`,
+      actionUrl: `${APP_URL}/dashboard/requests/req_1?step=appointment`,
     }),
   },
   {
@@ -87,8 +87,8 @@ const emails: PreviewEmail[] = [
       tone: "success",
       badgeText: "Verified",
       details: [{ label: "Student no.", value: "2024-0001" }],
-      actionLabel: "Start an application",
-      actionUrl: `${APP_URL}/dashboard/applications/new`,
+      actionLabel: "Start a request",
+      actionUrl: `${APP_URL}/dashboard/requests/new`,
     }),
   },
 ];

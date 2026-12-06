@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { FlowStep } from "@/app/(student)/dashboard/applications/[id]/flow-types";
+import type { FlowStep } from "@/app/(student)/dashboard/requests/[id]/flow-types";
 
 const STEPS: { id: FlowStep; label: string }[] = [
   { id: "details", label: "Details" },
@@ -23,7 +23,7 @@ export function FlowStepIndicator({
 }: FlowStepIndicatorProps) {
   return (
     <ol
-      aria-label="Application steps"
+      aria-label="Request steps"
       className="grid grid-cols-3 items-start gap-1"
     >
       {STEPS.map((step, index) => {

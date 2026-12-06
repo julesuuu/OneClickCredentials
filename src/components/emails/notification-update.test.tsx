@@ -6,7 +6,7 @@ const base = {
   studentName: "Maria Santos",
   title: "Verification approved",
   message: "Your profile has been verified.",
-  actionUrl: "https://oneclickapp.online/dashboard/applications/new",
+  actionUrl: "https://oneclickapp.online/dashboard/requests/new",
 };
 
 describe("NotificationUpdateEmail", () => {
@@ -17,13 +17,13 @@ describe("NotificationUpdateEmail", () => {
         tone: "success",
         badgeText: "Verified",
         details: [{ label: "Student no.", value: "2024-0001" }],
-        actionLabel: "Start an application",
+        actionLabel: "Start a request",
       }),
     );
     expect(html).toContain("border-top:3px solid #15803d");
     expect(html).toContain("Verified");
     expect(html).toContain("2024-0001");
-    expect(html).toContain("Start an application");
+    expect(html).toContain("Start a request");
   });
 
   it("renders a reason notice for danger tone", async () => {

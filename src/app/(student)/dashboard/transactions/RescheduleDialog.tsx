@@ -27,7 +27,7 @@ import {
 } from "@/lib/appointment-rules";
 import { cn } from "@/lib/utils";
 import { rescheduleAppointment } from "../appointments/actions";
-import { getAvailableAppointmentDates } from "../applications/flow-actions";
+import { getAvailableAppointmentDates } from "../requests/flow-actions";
 
 export function RescheduleDialog({
   appointment,

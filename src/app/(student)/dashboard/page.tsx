@@ -60,10 +60,10 @@ export default async function DashboardPage() {
 
           <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
             <Button asChild className="min-h-11 md:min-h-10">
-              <Link href="/dashboard/applications/new">New Application</Link>
+              <Link href="/dashboard/requests/new">New Request</Link>
             </Button>
             <Button asChild variant="link" className="min-h-11 underline md:hidden">
-              <Link href="/dashboard/transactions">Track my applications</Link>
+              <Link href="/dashboard/transactions">Track my requests</Link>
             </Button>
             <Button asChild variant="outline" className="hidden min-h-10 md:inline-flex">
               <Link href="/dashboard/profile">Edit profile</Link>

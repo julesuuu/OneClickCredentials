@@ -95,7 +95,7 @@ export default function PrivacyPage() {
                       Email address (for account creation and notifications)
                     </li>
                     <li>
-                      Phone number (for contact about your applications)
+                      Phone number (for contact about your requests)
                     </li>
                     <li>
                       Student number and learner reference number (for your

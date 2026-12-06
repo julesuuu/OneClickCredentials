@@ -54,7 +54,7 @@ export async function createAppointment(
     },
   });
 
-  if (!request) throw new Error("Invalid application");
+  if (!request) throw new Error("Invalid request");
 
   const existing = await prisma.appointment.findUnique({
     where: { documentRequestId },
@@ -62,11 +62,11 @@ export async function createAppointment(
   });
 
   if (existing?.status === "Scheduled") {
-    throw new Error("This application already has an appointment");
+    throw new Error("This request already has an appointment");
   }
 
   if (existing && ["Completed", "No-show"].includes(existing.status)) {
-    throw new Error("This application can no longer be rebooked");
+    throw new Error("This request can no longer be rebooked");
   }
 
   if (
@@ -189,7 +189,7 @@ export async function createAppointment(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new Error("This application already has an appointment");
+      throw new Error("This request already has an appointment");
     }
     throw error;
   }

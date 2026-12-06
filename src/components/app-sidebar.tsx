@@ -34,8 +34,8 @@ const studentNavigation = [
     title: "Menu",
     items: [
       {
-        title: "Application",
-        url: "/dashboard/applications",
+        title: "New Request",
+        url: "/dashboard/requests/new",
         icon: ClipboardList,
       },
       {

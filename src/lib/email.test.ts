@@ -40,11 +40,11 @@ afterEach(() => {
 describe("getAppUrl", () => {
   it("builds URLs from NEXT_PUBLIC_BASE_URL without duplicate slashes", () => {
     process.env.NEXT_PUBLIC_BASE_URL = "https://oneclickapp.online/";
-    expect(getAppUrl("/dashboard/applications")).toBe(
-      "https://oneclickapp.online/dashboard/applications",
+    expect(getAppUrl("/dashboard/requests")).toBe(
+      "https://oneclickapp.online/dashboard/requests",
     );
-    expect(getAppUrl("dashboard/applications")).toBe(
-      "https://oneclickapp.online/dashboard/applications",
+    expect(getAppUrl("dashboard/requests")).toBe(
+      "https://oneclickapp.online/dashboard/requests",
     );
   });
 
@@ -130,26 +130,26 @@ describe("sendDocumentRequestStatusEmail", () => {
   it.each([
     {
       status: "Processing",
-      expectedSubject: "Your Transcript of Records application is being processed",
+      expectedSubject: "Your Transcript of Records request is being processed",
       expectedUrl: "https://oneclickapp.online/dashboard/transactions",
-      expectedText: "Application being processed",
+      expectedText: "Request being processed",
     },
     {
       status: "Ready",
       expectedSubject: "Your Transcript of Records is ready for pickup",
       expectedUrl:
-        "https://oneclickapp.online/dashboard/applications/req_1?step=appointment",
+        "https://oneclickapp.online/dashboard/requests/req_1?step=appointment",
       expectedText: "Book pickup appointment",
     },
     {
       status: "Completed",
-      expectedSubject: "Your Transcript of Records application has been completed",
+      expectedSubject: "Your Transcript of Records request has been completed",
       expectedUrl: "https://oneclickapp.online/dashboard/transactions",
-      expectedText: "Application completed",
+      expectedText: "Request completed",
     },
     {
       status: "Rejected",
-      expectedSubject: "Your Transcript of Records application was rejected",
+      expectedSubject: "Your Transcript of Records request was rejected",
       expectedUrl: "https://oneclickapp.online/dashboard/transactions",
       expectedText: "Missing clearance",
     },
@@ -280,8 +280,8 @@ describe("sendStudentNotificationEmail", () => {
       tone: "success",
       badgeText: "Verified",
       details: [{ label: "Student No.", value: "2024-0001" }],
-      actionLabel: "Start an Application",
-      actionPath: "/dashboard/applications/new",
+      actionLabel: "Start a Request",
+      actionPath: "/dashboard/requests/new",
     });
 
     expect(result).toEqual({ sent: true, id: "email_456" });
@@ -290,6 +290,6 @@ describe("sendStudentNotificationEmail", () => {
     expect(html).toContain("Maria Santos");
     expect(html).toContain("Verification Approved");
     expect(html).toContain("2024-0001");
-    expect(html).toContain("https://oneclickapp.online/dashboard/applications/new");
+    expect(html).toContain("https://oneclickapp.online/dashboard/requests/new");
   });
 });

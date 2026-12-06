@@ -43,15 +43,15 @@ function getStatusCopy(
   switch (status) {
     case "Processing":
       return {
-        preview: `Your application for ${itemLabel} is now being processed`,
-        heading: "Application being processed",
-        body: `Your application for ${itemLabel} is now being processed by the registrar's office. We will send you another update as soon as it is ready.`,
-        ctaLabel: "View application status",
+        preview: `Your request for ${itemLabel} is now being processed`,
+        heading: "Request being processed",
+        body: `Your request for ${itemLabel} is now being processed by the registrar's office. We will send you another update as soon as it is ready.`,
+        ctaLabel: "View request status",
       };
     case "Ready":
       if (appointment) {
         return {
-          preview: `Your application for ${itemLabel} is ready for pickup`,
+          preview: `Your request for ${itemLabel} is ready for pickup`,
           heading: "Ready for pickup",
           body: `Your ${itemLabel} ${
             count === 1 ? "is" : "are"
@@ -62,7 +62,7 @@ function getStatusCopy(
         };
       }
       return {
-        preview: `Your application for ${itemLabel} is ready for pickup`,
+        preview: `Your request for ${itemLabel} is ready for pickup`,
         heading: "Ready for pickup",
         body: `Great news! Your ${itemLabel} ${
           count === 1 ? "is" : "are"
@@ -71,24 +71,24 @@ function getStatusCopy(
       };
     case "Completed":
       return {
-        preview: `Your application for ${itemLabel} has been completed`,
-        heading: "Application completed",
-        body: `Your application for ${itemLabel} has been marked as completed. Thank you for using OneClickCredentials.`,
-        ctaLabel: "View my applications",
+        preview: `Your request for ${itemLabel} has been completed`,
+        heading: "Request completed",
+        body: `Your request for ${itemLabel} has been marked as completed. Thank you for using OneClickCredentials.`,
+        ctaLabel: "View my requests",
       };
     case "Rejected":
       return {
-        preview: `Update on your application for ${itemLabel}`,
-        heading: "Application rejected",
-        body: `Unfortunately, your application for ${itemLabel} could not be approved.`,
-        ctaLabel: "View my applications",
+        preview: `Update on your request for ${itemLabel}`,
+        heading: "Request rejected",
+        body: `Unfortunately, your request for ${itemLabel} could not be approved.`,
+        ctaLabel: "View my requests",
       };
     default:
       return {
-        preview: `Application update: ${itemLabel}`,
-        heading: "Application update",
-        body: `Your application for ${itemLabel} has a new status: ${status}.`,
-        ctaLabel: "View my applications",
+        preview: `Request update: ${itemLabel}`,
+        heading: "Request update",
+        body: `Your request for ${itemLabel} has a new status: ${status}.`,
+        ctaLabel: "View my requests",
       };
   }
 }
@@ -138,7 +138,7 @@ const DocumentRequestStatusEmail = ({
       footerNote={
         isClaimPass
           ? "Show this email at the registrar counter."
-          : "You are receiving this email because you submitted an application on OneClickCredentials."
+          : "You are receiving this email because you submitted a request on OneClickCredentials."
       }
     >
       <EmailHeading>{copy.heading}</EmailHeading>

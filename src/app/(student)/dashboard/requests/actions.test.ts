@@ -157,7 +157,7 @@ describe("createDocumentRequest", () => {
     expect(emailMock).toHaveBeenCalledWith(
       expect.objectContaining({
         subject:
-          "We received your Certificate of Enrollment, Transcript of Records application",
+          "We received your Certificate of Enrollment, Transcript of Records request",
         details: expect.arrayContaining([
           {
             label: "Reference",
@@ -205,7 +205,7 @@ describe("createDocumentRequest", () => {
 
     await expect(
       createDocumentRequest(makeFormData(elevenIds)),
-    ).rejects.toThrow("An application can include up to 10 documents");
+    ).rejects.toThrow("A request can include up to 10 documents");
     expect(findManyMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -280,7 +280,7 @@ describe("createDocumentRequest", () => {
       await expect(
         createDocumentRequest(makeFormData(["doc_1"])),
       ).rejects.toThrow(
-        "Could not allocate an application reference. Please contact the registrar.",
+        "Could not allocate a request reference. Please contact the registrar.",
       );
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining("reference collision"),
@@ -305,7 +305,7 @@ describe("createDocumentRequest", () => {
       await expect(
         createDocumentRequest(makeFormData(["doc_1"])),
       ).rejects.toThrow(
-        "Could not allocate an application reference. Please contact the registrar.",
+        "Could not allocate a request reference. Please contact the registrar.",
       );
     } finally {
       consoleErrorSpy.mockRestore();

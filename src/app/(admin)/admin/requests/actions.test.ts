@@ -78,7 +78,7 @@ describe("updateRequestStatus", () => {
       data: {
         studentProfileId: "sp_1",
         title: "Ready for Pickup",
-        message: "Your Transcript of Records application is ready for pickup.",
+        message: "Your Transcript of Records request is ready for pickup.",
         type: "READY",
         relatedEntityType: "document_request",
         relatedEntityId: "req_1",
@@ -147,7 +147,7 @@ describe("updateRequestStatus", () => {
     expect(prisma.notification.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         message:
-          "Your Transcript of Records, Good Moral Certificate application is ready for pickup.",
+          "Your Transcript of Records, Good Moral Certificate request is ready for pickup.",
       }),
     });
     expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(
@@ -227,9 +227,9 @@ describe("rejectRequest", () => {
     expect(tx.notification.create).toHaveBeenCalledWith({
       data: {
         studentProfileId: "sp_1",
-        title: "Application Rejected",
+        title: "Request Rejected",
         message:
-          "Your application for Transcript of Records was rejected. Reason: Incomplete clearance",
+          "Your request for Transcript of Records was rejected. Reason: Incomplete clearance",
         type: "REJECTED",
         relatedEntityType: "document_request",
         relatedEntityId: "req_1",
@@ -291,7 +291,7 @@ describe("rejectRequest", () => {
         studentProfileId: "sp_1",
         title: "Appointment Cancelled",
         message:
-          "Your appointment for Transcript of Records was cancelled because the application was rejected.",
+          "Your appointment for Transcript of Records was cancelled because the request was rejected.",
         type: "APPOINTMENT_CANCELLED",
         relatedEntityType: "appointment",
         relatedEntityId: "appt_1",
