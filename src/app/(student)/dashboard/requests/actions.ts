@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
 import { requireStudent } from "@/lib/auth-guards";
@@ -167,8 +168,16 @@ export async function createDocumentRequest(formData: FormData) {
       return created;
     });
 
+    const studentProfile = await prisma.studentProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { contactEmail: true },
+    });
+
     await sendStudentNotificationEmail({
-      to: session.user.email,
+      to: resolveRecipientEmail(
+        studentProfile?.contactEmail,
+        session.user.email,
+      ),
       studentName: session.user.name ?? "Student",
       subject: `We received your ${summarizeDocuments(documentNames)} request`,
       title: "Request received",

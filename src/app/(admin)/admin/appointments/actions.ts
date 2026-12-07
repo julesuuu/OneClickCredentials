@@ -12,6 +12,7 @@ import {
   startOfUtcDay,
 } from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 export interface AppointmentWithRelations {
@@ -95,7 +96,9 @@ export async function updateAppointmentStatus(
             select: {
               email: true,
               name: true,
-              studentProfile: { select: { id: true, fullName: true } },
+              studentProfile: {
+                select: { id: true, fullName: true, contactEmail: true },
+              },
             },
           },
         },
@@ -195,7 +198,10 @@ export async function updateAppointmentStatus(
     });
   });
 
-  const recipientEmail = appointment.documentRequest.user.email;
+  const recipientEmail = resolveRecipientEmail(
+    appointment.documentRequest.user.studentProfile?.contactEmail,
+    appointment.documentRequest.user.email,
+  );
   const studentName =
     appointment.documentRequest.user.studentProfile?.fullName ??
     appointment.documentRequest.user.name ??

@@ -6,6 +6,7 @@ import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { confirmPaymentPaid } from "@/lib/payments";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 export async function getAllPayments() {
@@ -99,7 +100,9 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
             select: {
               email: true,
               name: true,
-              studentProfile: { select: { id: true, fullName: true } },
+              studentProfile: {
+                select: { id: true, fullName: true, contactEmail: true },
+              },
             },
           },
         },
@@ -192,7 +195,10 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
   if (payment.documentRequest.user.email) {
     const documentName = documentSummary;
     await sendStudentNotificationEmail({
-      to: payment.documentRequest.user.email,
+      to: resolveRecipientEmail(
+        payment.documentRequest.user.studentProfile?.contactEmail,
+        payment.documentRequest.user.email,
+      ),
       studentName:
         payment.documentRequest.user.studentProfile?.fullName ??
         payment.documentRequest.user.name ??

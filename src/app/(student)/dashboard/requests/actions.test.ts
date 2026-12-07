@@ -10,6 +10,7 @@ vi.mock("@/lib/prisma", () => ({
   default: {
     documentType: { findMany: vi.fn() },
     documentRequest: { findUnique: vi.fn() },
+    studentProfile: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -40,6 +41,9 @@ const findManyMock = prisma.documentType.findMany as unknown as ReturnType<
 >;
 const findUniqueMock = prisma.documentRequest
   .findUnique as unknown as ReturnType<typeof vi.fn>;
+const profileMock = prisma.studentProfile.findUnique as unknown as ReturnType<
+  typeof vi.fn
+>;
 const transactionMock = prisma.$transaction as unknown as ReturnType<
   typeof vi.fn
 >;
@@ -99,6 +103,7 @@ beforeEach(() => {
     },
   });
   emailMock.mockResolvedValue({ sent: true, id: "email_1" });
+  profileMock.mockResolvedValue(null);
 });
 
 describe("createDocumentRequest", () => {
@@ -169,6 +174,21 @@ describe("createDocumentRequest", () => {
           },
         ]),
       }),
+    );
+  });
+
+  it("sends the confirmation to the contact email when one is set", async () => {
+    findManyMock.mockResolvedValue([documents[0]]);
+    profileMock.mockResolvedValue({ contactEmail: "backup@example.com" });
+    const tx = makeTransaction();
+    transactionMock.mockImplementation(
+      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+    );
+
+    await createDocumentRequest(makeFormData(["doc_1"]));
+
+    expect(emailMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "backup@example.com" }),
     );
   });
 

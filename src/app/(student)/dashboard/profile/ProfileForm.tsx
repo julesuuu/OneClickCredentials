@@ -144,7 +144,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
               }}
             />
             <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
-              <p className="wrap-anywhere text-lg font-semibold tracking-tight">
+              <p className="wrap-anywhere text-lg font-semibold tracking-tight uppercase">
                 {initialData.fullName}
               </p>
               <p className="wrap-anywhere text-sm text-muted-foreground">

@@ -42,7 +42,7 @@ export default async function DashboardPage() {
           <ProfileAvatar image={data.image} name={data.fullName} />
 
           <div className="flex w-full min-w-0 flex-col items-center gap-1 sm:flex-1 sm:items-start">
-            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight text-foreground">
+            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight uppercase text-foreground">
               {data.fullName}
             </h1>
             <p className="wrap-anywhere text-sm text-muted-foreground">
@@ -107,7 +107,7 @@ export default async function DashboardPage() {
             rows={[
               { label: "Address", value: data.address, fullWidth: true },
               { label: "Mobile number", value: data.phoneNumber },
-              { label: "Email", value: data.email },
+              { label: "Email", value: data.email, preserveCase: true },
             ]}
           />
           <ProfileSection
