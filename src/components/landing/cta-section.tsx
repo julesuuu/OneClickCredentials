@@ -23,7 +23,7 @@ export function CTASection() {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="min-h-11 font-medium">
-                <Link href="/dashboard">
+                <Link href="/auth/sign-up">
                   Create Free Account
                   <ArrowRight data-icon="inline-end" className="h-4 w-4" />
                 </Link>
