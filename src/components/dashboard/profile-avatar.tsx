@@ -27,7 +27,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
     setUploading(true);
 
     try {
-      const result = await startUpload([file], {});
+      const result = await startUpload([file]);
       const url = result?.[0]?.ufsUrl;
 
       if (!url) {

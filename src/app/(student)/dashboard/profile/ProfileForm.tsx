@@ -127,7 +127,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
                 e.target.value = "";
                 setUploading(true);
                 try {
-                  const res = await startUpload([file], {});
+                  const res = await startUpload([file]);
                   const url = res?.[0]?.ufsUrl;
                   if (!url) throw new Error("No photo URL returned");
                   const result = await updateProfileImage(url);

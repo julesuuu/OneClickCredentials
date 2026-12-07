@@ -303,6 +303,7 @@ model Upload {
   id                String          @id @default(cuid())
   name              String
   url               String
+  fileKey           String?
   fileType          String
   fileSize          Int
   category          String          @default("other")

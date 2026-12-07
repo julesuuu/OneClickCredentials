@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import prisma from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { updateProfileImage } from "./image-actions";
+
+const { deleteFilesMock } = vi.hoisted(() => ({
+  deleteFilesMock: vi.fn(),
+}));
+
+vi.mock("uploadthing/server", () => ({
+  UTApi: class {
+    deleteFiles = deleteFilesMock;
+  },
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  default: {
+    user: { findUnique: vi.fn() },
+    upload: { findFirst: vi.fn(), delete: vi.fn() },
+    $transaction: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { getSession: vi.fn() } },
+}));
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers()),
+}));
+
+const sessionMock = auth.api.getSession as unknown as ReturnType<typeof vi.fn>;
+const userFindUniqueMock = prisma.user.findUnique as unknown as ReturnType<
+  typeof vi.fn
+>;
+const uploadFindFirstMock = prisma.upload.findFirst as unknown as ReturnType<
+  typeof vi.fn
+>;
+const transactionMock = prisma.$transaction as unknown as ReturnType<
+  typeof vi.fn
+>;
+
+function makeTransaction() {
+  return {
+    user: { update: vi.fn() },
+    upload: { delete: vi.fn() },
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sessionMock.mockResolvedValue({
+    user: { id: "user_1", email: "student@example.com" },
+  });
+});
+
+describe("updateProfileImage", () => {
+  it("rejects unauthenticated requests", async () => {
+    sessionMock.mockResolvedValue(null);
+
+    await expect(
+      updateProfileImage("https://abc.ufs.sh/f/key_1"),
+    ).resolves.toEqual({ success: false, error: "Unauthorized" });
+
+    expect(userFindUniqueMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a URL the student did not upload", async () => {
+    userFindUniqueMock.mockResolvedValue({
+      image: null,
+      studentProfile: { id: "sp_1" },
+    });
+    uploadFindFirstMock.mockResolvedValue(null);
+
+    await expect(
+      updateProfileImage("https://abc.ufs.sh/f/someone_else"),
+    ).resolves.toEqual({
+      success: false,
+      error: "Upload a photo from this page.",
+    });
+
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(deleteFilesMock).not.toHaveBeenCalled();
+  });
+
+  it("saves an owned upload and removes the previous photo", async () => {
+    userFindUniqueMock.mockResolvedValue({
+      image: "https://abc.ufs.sh/f/old_key",
+      studentProfile: { id: "sp_1" },
+    });
+    uploadFindFirstMock
+      .mockResolvedValueOnce({ id: "upload_new" })
+      .mockResolvedValueOnce({ id: "upload_old", fileKey: "old_key" });
+    const tx = makeTransaction();
+    transactionMock.mockImplementation(
+      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+    );
+
+    await expect(
+      updateProfileImage("https://abc.ufs.sh/f/new_key"),
+    ).resolves.toEqual({ success: true });
+
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: "user_1" },
+      data: { image: "https://abc.ufs.sh/f/new_key" },
+    });
+    expect(tx.upload.delete).toHaveBeenCalledWith({
+      where: { id: "upload_old" },
+    });
+    expect(deleteFilesMock).toHaveBeenCalledWith("old_key");
+  });
+
+  it("saves the first photo without deleting anything", async () => {
+    userFindUniqueMock.mockResolvedValue({
+      image: null,
+      studentProfile: { id: "sp_1" },
+    });
+    uploadFindFirstMock.mockResolvedValueOnce({ id: "upload_new" });
+    const tx = makeTransaction();
+    transactionMock.mockImplementation(
+      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+    );
+
+    await expect(
+      updateProfileImage("https://abc.ufs.sh/f/new_key"),
+    ).resolves.toEqual({ success: true });
+
+    expect(tx.user.update).toHaveBeenCalled();
+    expect(tx.upload.delete).not.toHaveBeenCalled();
+    expect(deleteFilesMock).not.toHaveBeenCalled();
+  });
+});
