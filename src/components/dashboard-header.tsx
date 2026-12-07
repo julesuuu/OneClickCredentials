@@ -24,7 +24,7 @@ const routeLabels: Record<string, string> = {
   new: "New Request",
 };
 
-export function DashboardHeader() {
+export function DashboardHeader({ userId }: { userId: string }) {
   const pathname = usePathname();
   const segments = pathname.split("/").filter(Boolean);
 
@@ -76,7 +76,7 @@ export function DashboardHeader() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <NotificationBell />
+          <NotificationBell key={userId} userId={userId} />
           <UserButton size="icon" />
         </div>
       </div>

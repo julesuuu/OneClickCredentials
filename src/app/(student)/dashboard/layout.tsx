@@ -26,7 +26,7 @@ export default async function Layout({
     <SidebarProvider defaultOpen={true}>
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden has-[main>[data-request-flow]]:h-dvh">
-        <DashboardHeader />
+        <DashboardHeader userId={session.user.id} />
         <main className="flex-1 overflow-auto bg-muted/30 p-4 sm:p-6">
           {children}
         </main>
