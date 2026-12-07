@@ -40,15 +40,18 @@ export function DashboardHeader({ userId }: { userId: string }) {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <SidebarTrigger />
-          <Separator orientation="vertical" className="h-5" />
-          <Breadcrumb>
-            <BreadcrumbList className="text-sm">
-              <BreadcrumbItem>
+      <div className="flex h-14 items-center justify-between px-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <SidebarTrigger className="size-11 shrink-0 sm:size-8" />
+          <Separator orientation="vertical" className="h-5 shrink-0" />
+          <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap text-sm">
+              <BreadcrumbItem className="shrink-0">
                 <BreadcrumbLink asChild>
-                  <Link href="/dashboard" className="font-medium">
+                  <Link
+                    href="/dashboard"
+                    className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 font-medium"
+                  >
                     {currentLabel ? (
                       <>
                         <Home className="h-4 w-4 md:hidden" />
@@ -63,9 +66,9 @@ export function DashboardHeader({ userId }: { userId: string }) {
               </BreadcrumbItem>
               {currentLabel && (
                 <>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage className="font-medium">
+                  <BreadcrumbSeparator className="shrink-0" />
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="truncate font-medium">
                       {currentLabel}
                     </BreadcrumbPage>
                   </BreadcrumbItem>
@@ -74,10 +77,10 @@ export function DashboardHeader({ userId }: { userId: string }) {
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <ThemeToggle className="size-11 sm:size-8" />
           <NotificationBell key={userId} userId={userId} />
-          <UserButton size="icon" />
+          <UserButton size="icon" className="size-11 sm:size-8" />
         </div>
       </div>
     </header>

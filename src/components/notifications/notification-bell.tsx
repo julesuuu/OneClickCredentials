@@ -36,14 +36,7 @@ export function NotificationBell({ userId }: { userId: string }) {
 
   const handleNotificationClick = async (notification: Notification) => {
     setOpen(false);
-    const href = getNotificationUrl(notification);
-    const destination = new URL(href, window.location.origin);
-    if (destination.pathname === window.location.pathname && destination.hash) {
-      // Native fragment navigation also scrolls when the hash is already current.
-      window.location.assign(href);
-    } else {
-      router.push(href);
-    }
+    router.push(getNotificationUrl(notification));
     if (!notification.isRead) {
       try {
         await markAsRead(notification.id);
@@ -65,7 +58,7 @@ export function NotificationBell({ userId }: { userId: string }) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className="relative size-11 sm:size-8"
           aria-label={`Notifications, ${unreadCount} unread`}
         >
           <Bell className="h-5 w-5" />

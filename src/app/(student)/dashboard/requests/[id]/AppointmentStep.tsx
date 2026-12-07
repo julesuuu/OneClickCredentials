@@ -79,11 +79,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className="min-h-11 sm:min-h-10">
-              <Link
-                href={`/dashboard/transactions#application-${flow.request.id}`}
-              >
-                Manage pickup
-              </Link>
+              <Link href="/dashboard/transactions">Manage pickup</Link>
             </Button>
             <Button asChild className="min-h-11 sm:min-h-10">
               <Link href="/dashboard">Back to dashboard</Link>

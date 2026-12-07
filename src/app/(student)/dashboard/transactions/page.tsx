@@ -217,11 +217,7 @@ export default async function TransactionsPage({
           const statusLabel = stages[current]?.label ?? request.status;
 
           return (
-            <li
-              id={`application-${request.id}`}
-              key={request.id}
-              className="scroll-mt-20"
-            >
+            <li key={request.id}>
               <Card className="gap-0 py-0">
                 <CardHeader className="gap-2 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
