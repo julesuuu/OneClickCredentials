@@ -11,7 +11,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -47,17 +47,6 @@ const trackerPriority = new Map([
   ["Processing", 1],
   ["Pending", 2],
 ]);
-
-const statusBadgeStyles: Record<string, string> = {
-  Ready:
-    "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  Processing: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  Pending:
-    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  Completed: "border-border bg-muted text-muted-foreground",
-  Rejected: "border-destructive/25 bg-destructive/10 text-destructive",
-  Cancelled: "border-destructive/25 bg-destructive/10 text-destructive",
-};
 
 function ProgressStrip({ current }: { current: number }) {
   return (
@@ -226,8 +215,6 @@ export default async function TransactionsPage({
           );
           const detail = `/dashboard/requests/${request.id}`;
           const statusLabel = stages[current]?.label ?? request.status;
-          const statusClass =
-            statusBadgeStyles[request.status] ?? statusBadgeStyles.Completed;
 
           return (
             <li
@@ -250,12 +237,10 @@ export default async function TransactionsPage({
                         Submitted {format(request.createdAt, "MMM d, yyyy")}
                       </p>
                     </div>
-                    <Badge
-                      variant="outline"
-                      className={cn("shrink-0 font-medium", statusClass)}
-                    >
-                      {statusLabel}
-                    </Badge>
+                    <RequestStatusBadge
+                      status={request.status}
+                      label={statusLabel}
+                    />
                   </div>
 
                   {current >= 0 && (

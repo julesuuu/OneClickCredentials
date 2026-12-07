@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatRequestReference } from "@/lib/request-reference";
 import { ArrowRight, Calendar, Check, CreditCard } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
@@ -76,12 +76,7 @@ export function HeroSection() {
                       2026
                     </p>
                   </div>
-                  <Badge
-                    variant="outline"
-                    className="shrink-0 border-emerald-500/25 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-400"
-                  >
-                    Ready for pickup
-                  </Badge>
+                  <RequestStatusBadge status="Ready" label="Ready for pickup" />
                 </div>
                 <div className="grid grid-cols-4 gap-2 pt-2">
                   {previewStages.map((stage) => (
