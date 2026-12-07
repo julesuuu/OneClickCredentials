@@ -5,6 +5,7 @@ interface InfoRow {
   label: string;
   value: string | null;
   fullWidth?: boolean;
+  preserveCase?: boolean;
 }
 
 interface ProfileSectionProps {
@@ -47,6 +48,7 @@ export function ProfileSection({
                 row.value
                   ? "font-medium text-foreground"
                   : "font-normal text-muted-foreground",
+                !row.preserveCase && row.value && "uppercase",
               )}
             >
               {row.value || "Not provided"}
