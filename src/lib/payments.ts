@@ -11,6 +11,7 @@ import {
   type PaymentEventSource,
 } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 interface ConfirmPaidInput {
@@ -49,7 +50,9 @@ const paymentContextSelect = {
         select: {
           email: true,
           name: true,
-          studentProfile: { select: { id: true, fullName: true } },
+          studentProfile: {
+            select: { id: true, fullName: true, contactEmail: true },
+          },
         },
       },
     },
@@ -128,7 +131,10 @@ export async function confirmPaymentPaid(
 
     return {
       transitioned: true as const,
-      email: payment.documentRequest.user.email ?? null,
+      email: resolveRecipientEmail(
+        payment.documentRequest.user.studentProfile?.contactEmail,
+        payment.documentRequest.user.email,
+      ),
       studentName:
         payment.documentRequest.user.studentProfile?.fullName ??
         payment.documentRequest.user.name ??
@@ -229,7 +235,10 @@ export async function confirmPaymentFailed(
 
     return {
       transitioned: true as const,
-      email: payment.documentRequest.user.email ?? null,
+      email: resolveRecipientEmail(
+        payment.documentRequest.user.studentProfile?.contactEmail,
+        payment.documentRequest.user.email,
+      ),
       studentName:
         payment.documentRequest.user.studentProfile?.fullName ??
         payment.documentRequest.user.name ??

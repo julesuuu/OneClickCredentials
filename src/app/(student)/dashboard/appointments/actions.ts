@@ -12,6 +12,7 @@ import {
   parseDateOnly,
 } from "@/lib/appointment-rules";
 import { sendStudentNotificationEmail } from "@/lib/email";
+import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { headers } from "next/headers";
 
@@ -107,7 +108,7 @@ export async function createAppointment(
 
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true },
+    select: { id: true, contactEmail: true },
   });
 
   if (!profile) throw new Error("Student profile not found");
@@ -159,7 +160,7 @@ export async function createAppointment(
     });
 
     await sendStudentNotificationEmail({
-      to: session.user.email,
+      to: resolveRecipientEmail(profile.contactEmail, session.user.email),
       studentName: session.user.name ?? "Student",
       subject: `Your pickup is booked — ${documentSummary}`,
       title: "Pickup booked",

@@ -9,6 +9,7 @@ import {
 } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendDocumentRequestStatusEmail } from "@/lib/email";
+import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 export async function getAllRequests() {
@@ -68,7 +69,9 @@ export async function updateRequestStatus(
         select: {
           email: true,
           name: true,
-          studentProfile: { select: { id: true, fullName: true } },
+          studentProfile: {
+            select: { id: true, fullName: true, contactEmail: true },
+          },
         },
       },
       items: { select: { documentType: { select: { name: true } } } },
@@ -129,7 +132,10 @@ export async function updateRequestStatus(
 
   const emailResult = request.user.email
     ? await sendDocumentRequestStatusEmail({
-        to: request.user.email,
+        to: resolveRecipientEmail(
+          request.user.studentProfile?.contactEmail,
+          request.user.email,
+        ),
         studentName:
           request.user.studentProfile?.fullName ??
           request.user.name ??
@@ -165,7 +171,9 @@ export async function rejectRequest(requestId: string, reason: string) {
         select: {
           email: true,
           name: true,
-          studentProfile: { select: { id: true, fullName: true } },
+          studentProfile: {
+            select: { id: true, fullName: true, contactEmail: true },
+          },
         },
       },
       items: { select: { documentType: { select: { name: true } } } },
@@ -275,7 +283,10 @@ export async function rejectRequest(requestId: string, reason: string) {
 
   const emailResult = request.user.email
     ? await sendDocumentRequestStatusEmail({
-        to: request.user.email,
+        to: resolveRecipientEmail(
+          request.user.studentProfile?.contactEmail,
+          request.user.email,
+        ),
         studentName:
           request.user.studentProfile?.fullName ??
           request.user.name ??
