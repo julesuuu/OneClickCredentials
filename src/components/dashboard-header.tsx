@@ -15,7 +15,8 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
-import { Home } from "lucide-react";
+import { Home, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
 const routeLabels: Record<string, string> = {
   onboarding: "Onboarding",
   requests: "Requests",
@@ -80,7 +81,19 @@ export function DashboardHeader({ userId }: { userId: string }) {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle className="size-11 sm:size-8" />
           <NotificationBell key={userId} userId={userId} />
-          <UserButton size="icon" className="size-11 sm:size-8" />
+          <UserButton
+            size="icon"
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 sm:size-8"
+                aria-label="Account menu"
+              >
+                <UserRound className="size-5" />
+              </Button>
+            }
+          />
         </div>
       </div>
     </header>
