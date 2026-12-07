@@ -27,14 +27,11 @@ export async function markAllAsRead(): Promise<void> {
 }
 
 export function getNotificationUrl(
-  notification: Pick<Notification, "relatedEntityType" | "relatedEntityId" | "type">,
+  notification: Pick<Notification, "relatedEntityType" | "type">,
 ): string {
   const tracker = "/dashboard/transactions";
   switch (notification.relatedEntityType) {
     case "document_request":
-      return notification.relatedEntityId
-        ? `${tracker}#application-${encodeURIComponent(notification.relatedEntityId)}`
-        : tracker;
     case "payment":
     case "appointment":
       return tracker;
