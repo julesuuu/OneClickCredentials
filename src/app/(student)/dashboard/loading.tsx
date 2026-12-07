@@ -2,7 +2,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardLoading() {
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div role="status" className="mx-auto w-full max-w-3xl">
+      <span className="sr-only">Loading dashboard</span>
       <div className="rounded-xl bg-card p-6 ring-1 ring-foreground/10">
         <div className="flex flex-col items-center gap-4 border-b border-border/70 pb-6 sm:flex-row">
           <Skeleton className="size-16 shrink-0 rounded-full" />

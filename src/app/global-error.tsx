@@ -1,6 +1,6 @@
 "use client";
 
-export default function GlobalError({ reset }: { reset: () => void }) {
+export default function GlobalError() {
   return (
     <html lang="en">
       <head>
@@ -12,7 +12,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
         >
           <h1>OneClick Credentials could not load</h1>
           <p>Try opening the application again.</p>
-          <button type="button" onClick={reset}>
+          <button type="button" onClick={() => window.location.reload()}>
             Try again
           </button>
           {" · "}
