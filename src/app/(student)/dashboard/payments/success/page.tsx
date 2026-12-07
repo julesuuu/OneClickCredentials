@@ -193,24 +193,32 @@ export default async function PaymentSuccessPage({
   const amount = payment.amount;
 
   return (
-    <div className="container mx-auto flex min-h-[60vh] items-center justify-center py-10">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
+    <div className="mx-auto flex min-h-[calc(100dvh-10rem)] w-full max-w-md items-center justify-center">
+      <Card className="w-full gap-0 py-0">
+        <CardHeader className="border-b border-border/70 py-6 text-center">
           {viewState === "paid" && (
-            <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-600" />
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-6" />
+            </div>
           )}
           {viewState === "confirming" && (
-            <Clock className="mx-auto mb-3 h-12 w-12 text-amber-500" />
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+              <Clock className="size-6" />
+            </div>
           )}
           {viewState === "review" && (
-            <AlertTriangle className="mx-auto mb-3 h-12 w-12 text-amber-500" />
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="size-6" />
+            </div>
           )}
           {(viewState === "failed" ||
             viewState === "expired" ||
             viewState === "other") && (
-            <XCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-destructive/25 bg-destructive/10 text-destructive">
+              <XCircle className="size-6" />
+            </div>
           )}
-          <CardTitle>
+          <CardTitle className="text-lg font-semibold">
             {viewState === "paid" && "Payment confirmed"}
             {viewState === "confirming" && "We're confirming your payment"}
             {viewState === "failed" && "Payment failed"}
@@ -219,56 +227,78 @@ export default async function PaymentSuccessPage({
             {viewState === "other" && "Payment status"}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 text-center">
+        <CardContent className="space-y-5 py-6">
           {viewState === "paid" && (
-            <>
-              <p className="text-muted-foreground">
-                ₱{amount.toLocaleString()} for {documentName} has been received.
-              </p>
-              <p className="font-mono text-sm text-muted-foreground">
-                {referenceNumber}
-              </p>
-            </>
+            <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-4 text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Amount paid
+                </span>
+                <span className="font-mono text-base font-semibold tabular-nums text-foreground">
+                  ₱{amount.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Documents
+                </span>
+                <span className="text-right font-medium text-foreground">
+                  {documentName}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 border-t border-border/60 pt-2.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Reference
+                </span>
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {referenceNumber}
+                </span>
+              </div>
+            </div>
           )}
 
           {viewState === "confirming" && (
-            <p className="text-muted-foreground">
+            <p className="text-center text-sm text-muted-foreground">
               We have not received the confirmation yet. Refresh this page in a
-              moment, or check the payments page.
+              moment, or check your transactions tracker.
             </p>
           )}
 
           {viewState === "failed" && (
-            <p className="text-muted-foreground">
+            <p className="text-center text-sm text-muted-foreground">
               {failureReason ?? "The payment did not go through."} You can try
-              again from the payments page.
+              again from your transactions tracker.
             </p>
           )}
 
           {viewState === "expired" && (
-            <p className="text-muted-foreground">
-              The checkout session expired. Start a new payment from the
-              payments page.
+            <p className="text-center text-sm text-muted-foreground">
+              The checkout session expired. Start a new payment from your
+              transactions tracker.
             </p>
           )}
 
           {viewState === "review" && (
-            <p className="text-muted-foreground">
+            <p className="text-center text-sm text-muted-foreground">
               We received a payment, but the amount or currency does not match
               this request. An admin will review it before it is marked paid.
             </p>
           )}
 
           {viewState === "other" && (
-            <p className="text-muted-foreground">
-              This payment is {currentStatus.toLowerCase()}. See the payments
-              page for details.
+            <p className="text-center text-sm text-muted-foreground">
+              This payment is {currentStatus.toLowerCase()}. See your
+              transactions tracker for details.
             </p>
           )}
 
           <div className="flex flex-col gap-2">
             {viewState === "confirming" && (
-              <Button asChild variant="outline">
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-11 sm:min-h-10"
+              >
                 <Link
                   href={`/dashboard/payments/success?paymentId=${payment.id}`}
                 >
@@ -278,19 +308,25 @@ export default async function PaymentSuccessPage({
             )}
             {viewState === "paid" ? (
               <>
-                <Button asChild>
+                <Button asChild className="min-h-11 sm:min-h-10">
                   <Link
                     href={`/dashboard/requests/${payment.documentRequest.id}`}
                   >
                     Continue to appointment
                   </Link>
                 </Button>
-                <Button asChild variant="outline">
-                  <Link href="/dashboard/transactions">Back to transactions</Link>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="min-h-11 sm:min-h-10"
+                >
+                  <Link href="/dashboard/transactions">
+                    Back to transactions
+                  </Link>
                 </Button>
               </>
             ) : (
-              <Button asChild>
+              <Button asChild className="min-h-11 sm:min-h-10">
                 <Link href="/dashboard/transactions">Back to transactions</Link>
               </Button>
             )}

@@ -114,8 +114,12 @@ export function AppSidebar() {
                         pathname === item.url ||
                         pathname.startsWith(`${item.url}/`);
                       return (
-                        <SidebarMenuItem key={item.title} className="pb-1">
-                          <SidebarMenuButton asChild isActive={isActive}>
+                        <SidebarMenuItem key={item.title}>
+                          <SidebarMenuButton
+                            asChild
+                            isActive={isActive}
+                            className="h-9 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:font-medium"
+                          >
                             <Link
                               href={item.url}
                               onClick={() => setOpenMobile(false)}

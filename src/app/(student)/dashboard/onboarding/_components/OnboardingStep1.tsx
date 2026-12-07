@@ -53,14 +53,14 @@ export function OnboardingStep1({ form, onNext }: Props) {
       }}
     >
       <Card>
-        <CardHeader>
+        <CardHeader className="border-b border-border/70 pb-4">
           <CardTitle>Personal and contact details</CardTitle>
           <CardDescription>
             Enter your name as it appears on your school record. All fields are
             required unless marked optional.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-8">
+        <CardContent className="flex flex-col gap-7 pt-2">
           <PersonalContactFields form={form} />
           {showErrors && (
             <form.Subscribe
@@ -78,7 +78,7 @@ export function OnboardingStep1({ form, onNext }: Props) {
             </form.Subscribe>
           )}
         </CardContent>
-        <CardFooter className="justify-center gap-3">
+        <CardFooter className="justify-end gap-2.5 bg-muted/25">
           <Button
             type="button"
             variant="outline"
@@ -109,7 +109,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
           <Field>
             <FieldLabel htmlFor={name}>{label}</FieldLabel>
             <Input
-              className="uppercase"
+              className={name === "contactEmail" ? undefined : "uppercase"}
               id={name}
               type={type}
               required={name !== "nickname"}

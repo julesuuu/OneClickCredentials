@@ -60,32 +60,38 @@ export function OnboardingStep3({ form, onEdit }: Props) {
   ];
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="border-b border-border/70 pb-4">
         <CardTitle>Review your profile</CardTitle>
         <CardDescription>
           Check your details before saving your student profile.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-8">
+      <CardContent className="flex flex-col gap-7 pt-2">
         {sections.map((section) => (
           <section key={section.title}>
-            <div className="mb-3 flex items-center justify-between border-b">
-              <h2 className="font-semibold">{section.title}</h2>
+            <div className="mb-3 flex items-center justify-between border-b border-border/70 pb-1.5">
+              <h2 className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+                {section.title}
+              </h2>
               <Button
                 variant="link"
+                size="sm"
                 aria-label={`Edit ${section.title.toLowerCase()}`}
                 onClick={() => onEdit(section.step)}
               >
                 Edit
               </Button>
             </div>
-            <dl className="grid gap-3 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {section.rows.map(([label, value]) => (
                 <div key={label} className="text-sm">
-                  <dt className="text-muted-foreground">{label}</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    {label}
+                  </dt>
                   <dd
                     className={cn(
-                      "wrap-anywhere font-medium uppercase",
+                      "mt-0.5 wrap-anywhere text-sm font-medium text-foreground",
+                      label !== "Email" && value?.trim() && "uppercase",
                       !value?.trim() && "font-normal text-muted-foreground",
                     )}
                   >
@@ -97,7 +103,7 @@ export function OnboardingStep3({ form, onEdit }: Props) {
           </section>
         ))}
       </CardContent>
-      <CardFooter className="justify-center gap-3">
+      <CardFooter className="justify-end gap-2.5 bg-muted/25">
         <Button variant="outline" onClick={() => onEdit(2)}>
           Back
         </Button>

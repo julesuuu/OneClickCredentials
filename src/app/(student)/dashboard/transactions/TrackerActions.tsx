@@ -37,9 +37,7 @@ export function CancelControl({ kind, id, reference }: CancelProps) {
       if (isRequest) await cancelRequest(id);
       else await cancelAppointment(id);
       toast.success(
-        isRequest
-          ? "Request cancelled"
-          : "Pickup appointment cancelled",
+        isRequest ? "Request cancelled" : "Pickup appointment cancelled",
       );
       router.refresh();
     } catch (error) {
@@ -54,7 +52,11 @@ export function CancelControl({ kind, id, reference }: CancelProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button className="min-h-11" variant="ghost" disabled={pending}>
+        <Button
+          className="min-h-11 text-muted-foreground hover:text-destructive sm:min-h-9"
+          variant="ghost"
+          disabled={pending}
+        >
           {pending ? "Cancelling…" : label}
         </Button>
       </AlertDialogTrigger>
@@ -91,24 +93,19 @@ export function ManagePickup({
 }) {
   const [rescheduling, setRescheduling] = useState(false);
   return (
-    <details>
-      <summary className="w-fit cursor-pointer py-3 text-sm font-medium">
-        Manage pickup
-      </summary>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          className="min-h-11"
-          variant="outline"
-          onClick={() => setRescheduling(true)}
-        >
-          Reschedule pickup
-        </Button>
-        <CancelControl
-          kind="pickup appointment"
-          id={appointment.id}
-          reference={reference}
-        />
-      </div>
+    <>
+      <Button
+        className="min-h-11 sm:min-h-9"
+        variant="outline"
+        onClick={() => setRescheduling(true)}
+      >
+        Reschedule pickup
+      </Button>
+      <CancelControl
+        kind="pickup appointment"
+        id={appointment.id}
+        reference={reference}
+      />
       {rescheduling && (
         <RescheduleDialog
           appointment={appointment}
@@ -116,6 +113,6 @@ export function ManagePickup({
           onOpenChange={setRescheduling}
         />
       )}
-    </details>
+    </>
   );
 }

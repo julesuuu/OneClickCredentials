@@ -28,21 +28,23 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
       data-request-flow
       className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col gap-3 sm:gap-4"
     >
-      <Card className="shrink-0">
-        <CardHeader>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-            <div className="min-w-0">
-              <CardTitle>Request progress</CardTitle>
-              <p className="line-clamp-2 wrap-anywhere text-sm text-muted-foreground">
+      <Card className="shrink-0 gap-3">
+        <CardHeader className="border-b border-border/70 pb-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+            <div className="min-w-0 space-y-1">
+              <CardTitle className="text-base font-semibold">
+                Request progress
+              </CardTitle>
+              <p className="line-clamp-2 wrap-anywhere text-sm text-foreground/90">
                 {flow.request.documentSummary}
               </p>
-              <p className="wrap-anywhere text-sm text-muted-foreground">
+              <p className="wrap-anywhere font-mono text-xs tabular-nums text-muted-foreground">
                 {flow.request.referenceNumber}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-sm text-muted-foreground">Total</p>
-              <p className="text-lg font-semibold">
+              <p className="text-xs font-medium text-muted-foreground">Total</p>
+              <p className="font-mono text-lg font-bold tabular-nums text-foreground">
                 ₱{flow.request.totalPrice.toLocaleString()}
               </p>
             </div>
@@ -50,14 +52,14 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
           {flow.isTerminal && (
             <Badge
               variant="destructive"
-              className="w-fit max-w-full whitespace-normal"
+              className="mt-1 w-fit max-w-full whitespace-normal"
             >
-              This request is {flow.request.status.toLowerCase()} — no
-              further steps are available.
+              This request is {flow.request.status.toLowerCase()} — no further
+              steps are available.
             </Badge>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-1">
           <FlowStepIndicator
             currentStep={activeStep}
             completed={flow.steps}

@@ -15,36 +15,57 @@ export function DetailsStep({
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="border-b border-border/70 pb-4">
         <CardTitle>Request details</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2 rounded-lg border p-4 text-sm">
+      <CardContent className="space-y-5 pt-2">
+        <div className="divide-y divide-border/70 rounded-lg border border-border/70 bg-muted/25 text-sm">
           {request.documents.map((document) => (
             <div
               key={document.documentTypeId}
-              className="flex justify-between gap-4"
+              className="flex items-baseline justify-between gap-4 px-4 py-3"
             >
-              <span>{document.name}</span>
-              <span>₱{document.unitPrice.toLocaleString()}</span>
+              <span className="font-medium text-foreground">
+                {document.name}
+              </span>
+              <span className="shrink-0 font-mono tabular-nums text-foreground">
+                ₱{document.unitPrice.toLocaleString()}
+              </span>
             </div>
           ))}
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 text-sm">
-          <dt className="text-muted-foreground">Reference</dt>
-          <dd className="font-mono">{request.referenceNumber}</dd>
-          <dt className="text-muted-foreground">Total</dt>
-          <dd className="font-semibold">
-            ₱{request.totalPrice.toLocaleString()}
-          </dd>
-          <dt className="text-muted-foreground">Submitted</dt>
-          <dd>{request.createdAt}</dd>
+        <dl className="grid grid-cols-1 gap-3 rounded-lg border border-border/70 p-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-xs font-medium text-muted-foreground">
+              Reference
+            </dt>
+            <dd className="mt-0.5 font-mono text-sm font-medium tabular-nums">
+              {request.referenceNumber}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-muted-foreground">Total</dt>
+            <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+              ₱{request.totalPrice.toLocaleString()}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-muted-foreground">
+              Submitted
+            </dt>
+            <dd className="mt-0.5 text-sm font-medium">{request.createdAt}</dd>
+          </div>
         </dl>
         {onContinue && (
-          <Button className="mx-auto flex w-fit" onClick={onContinue}>
-            Continue to payment
-          </Button>
+          <div className="flex justify-end pt-1">
+            <Button
+              className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+              onClick={onContinue}
+            >
+              Continue to payment
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>

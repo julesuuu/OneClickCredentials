@@ -38,18 +38,21 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Card>
-        <CardContent className="flex flex-col items-center gap-3 border-b pt-2 pb-5 text-center sm:flex-row sm:flex-wrap sm:gap-5 sm:text-left">
+        <CardContent className="flex flex-col items-center gap-4 border-b border-border/70 pt-2 pb-6 text-center sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 sm:text-left">
           <ProfileAvatar image={data.image} name={data.fullName} />
 
           <div className="flex w-full min-w-0 flex-col items-center gap-1 sm:flex-1 sm:items-start">
-            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight uppercase">
+            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight uppercase text-foreground">
               {data.fullName}
             </h1>
-            <p className="wrap-anywhere text-sm text-muted-foreground uppercase">
+            <p className="wrap-anywhere text-sm text-muted-foreground">
               {data.email}
             </p>
             {data.studentNumber && data.studentNumber !== "N/A" && (
-              <Badge variant="outline" className="mt-1 uppercase">
+              <Badge
+                variant="secondary"
+                className="mt-1.5 font-mono text-xs uppercase tabular-nums"
+              >
                 Student no. {data.studentNumber}
               </Badge>
             )}
@@ -59,18 +62,22 @@ export default async function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
-            <Button asChild className="min-h-11 md:min-h-10">
+            <Button asChild className="min-h-11 md:min-h-9">
               <Link href="/dashboard/requests/new">New Request</Link>
             </Button>
-            <Button asChild variant="link" className="min-h-11 underline md:hidden">
-              <Link href="/dashboard/transactions">Track my requests</Link>
-            </Button>
-            <Button asChild variant="outline" className="hidden min-h-10 md:inline-flex">
+            <Button
+              asChild
+              variant="outline"
+              className="hidden min-h-9 md:inline-flex"
+            >
               <Link href="/dashboard/profile">Edit profile</Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11 md:hidden">
+              <Link href="/dashboard/transactions">Track requests</Link>
             </Button>
           </div>
         </CardContent>
-        <CardContent className="flex flex-col gap-8 py-2">
+        <CardContent className="flex flex-col gap-7 pt-2 pb-4">
           <ProfileSection
             title="Applicant information"
             icon={User}
@@ -100,7 +107,7 @@ export default async function DashboardPage() {
             rows={[
               { label: "Address", value: data.address, fullWidth: true },
               { label: "Mobile number", value: data.phoneNumber },
-              { label: "Email", value: data.email },
+              { label: "Email", value: data.email, preserveCase: true },
             ]}
           />
           <ProfileSection

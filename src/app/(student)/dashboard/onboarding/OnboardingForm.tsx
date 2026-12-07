@@ -59,12 +59,12 @@ export function OnboardingForm({ email }: { email: string }) {
   const prevStep = () => goToStep(currentStep - 1);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 py-2 sm:py-8 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:pb-2 [&_legend]:font-semibold [&_input]:min-h-10 [&_[role=combobox]]:min-h-10 [&_[data-slot=card-footer]_button]:min-h-10">
+    <div className="mx-auto w-full max-w-3xl space-y-5 py-2 sm:py-4 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:border-border/70 [&_legend]:pb-2 [&_legend]:text-xs [&_legend]:font-semibold [&_legend]:tracking-wider [&_legend]:uppercase [&_legend]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10 [&_[data-slot=card-footer]_button]:min-h-10">
       <header className="space-y-4">
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-2xl font-semibold tracking-tight outline-none"
+          className="text-2xl font-bold tracking-tight outline-none sm:text-3xl"
         >
           Set up your student profile
         </h1>
@@ -73,21 +73,27 @@ export function OnboardingForm({ email }: { email: string }) {
         </p>
         <ol
           aria-label="Profile setup progress"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-3 gap-2.5"
         >
-          {steps.map((label, index) => (
-            <li
-              key={label}
-              aria-current={index + 1 === currentStep ? "step" : undefined}
-              className={cn(
-                "border-t-2 pt-2 text-sm text-muted-foreground",
-                index < currentStep && "border-primary",
-                index + 1 === currentStep && "font-semibold text-foreground",
-              )}
-            >
-              {index + 1}. {label}
-            </li>
-          ))}
+          {steps.map((label, index) => {
+            const done = index + 1 < currentStep;
+            const active = index + 1 === currentStep;
+            return (
+              <li
+                key={label}
+                aria-current={active ? "step" : undefined}
+                className={cn(
+                  "border-t-2 pt-2 text-xs sm:text-sm",
+                  done && "border-primary font-medium text-foreground",
+                  active && "border-primary font-semibold text-primary",
+                  !done && !active && "border-border text-muted-foreground",
+                )}
+              >
+                <span className="font-mono tabular-nums">{index + 1}.</span>{" "}
+                {label}
+              </li>
+            );
+          })}
         </ol>
       </header>
       {currentStep === 1 && <OnboardingStep1 form={form} onNext={nextStep} />}
