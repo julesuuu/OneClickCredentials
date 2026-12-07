@@ -1,80 +1,70 @@
 import { Zap, CreditCard, Clock, MapPin } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 const features = [
   {
+    code: "01",
     icon: Zap,
-    title: "Easy Request",
+    title: "Multi-document requests",
     description:
-      "Submit your document requests online in just a few clicks. No more waiting in lines.",
-    badge: "Fast",
+      "Bundle up to ten academic documents in a single submission without standing in registrar queues.",
   },
   {
+    code: "02",
     icon: CreditCard,
-    title: "Hybrid Payment",
+    title: "Online or cash on pickup",
     description:
-      "Pay online via Xendit or choose cash on pickup. Flexible options for your convenience.",
-    badge: "Flexible",
+      "Pay instantly via Xendit (GCash, Maya, or QR Ph) or settle in cash at the cashier when collecting.",
   },
   {
+    code: "03",
     icon: Clock,
-    title: "Real-Time Tracking",
+    title: "Live stage tracking",
     description:
-      "Track your request status in real-time. Get notified when your documents are ready.",
-    badge: "Live",
+      "Follow every request from submission through processing, ready for pickup, and completion.",
   },
   {
+    code: "04",
     icon: MapPin,
-    title: "Schedule Pickup",
+    title: "Scheduled pickup windows",
     description:
-      "Choose a convenient time and location to pick up your documents.",
-    badge: "Convenient",
+      "Reserve an AM or PM window on open registrar dates, and reschedule if your schedule changes.",
   },
 ];
 
 export function FeaturesSection() {
   return (
-    <section className="w-full py-20 bg-muted/30">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <Badge variant="outline" className="mb-4">
-            Features
-          </Badge>
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Why Choose OneClick Credentials?
+    <section className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-10 max-w-2xl space-y-2">
+          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+            Capabilities
+          </p>
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Built for clear, predictable registrar requests
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            We make requesting your academic documents simple, fast, and
-            hassle-free with modern features designed for students.
+          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Everything from document selection to pickup confirmation lives in
+            one student ledger.
           </p>
         </div>
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {features.map((feature, index) => (
-            <Card
-              key={index}
-              className="border-2 hover:border-primary/50 transition-all shadow-lg hover:shadow-xl"
-            >
-              <CardHeader>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="rounded-lg bg-primary/10 p-3">
-                    <feature.icon className="h-6 w-6 text-primary" />
-                  </div>
-                  {feature.badge && (
-                    <Badge variant="secondary">{feature.badge}</Badge>
-                  )}
+        <div className="grid divide-y overflow-hidden rounded-xl border border-border/80 bg-card sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+          {features.map((feature) => (
+            <div key={feature.code} className="flex flex-col gap-3 p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex size-9 items-center justify-center rounded-md border border-border/70 bg-muted/40 text-primary">
+                  <feature.icon className="size-4" />
                 </div>
-                <CardTitle className="text-xl">{feature.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">{feature.description}</p>
-              </CardContent>
-            </Card>
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {feature.code}
+                </span>
+              </div>
+              <h3 className="text-base font-semibold tracking-tight">
+                {feature.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {feature.description}
+              </p>
+            </div>
           ))}
         </div>
       </div>

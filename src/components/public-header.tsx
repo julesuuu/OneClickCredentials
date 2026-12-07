@@ -7,20 +7,18 @@ import { UserButton } from "@daveyplate/better-auth-ui";
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="relative">
-            <Image
-              src="/icon.svg"
-              alt="OneClick Credentials"
-              width={30}
-              height={30}
-              loading="eager"
-              className="size-8"
-            />
-          </div>
-          <span className="text-xl font-bold text-foreground">
+    <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
+      <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5">
+          <Image
+            src="/icon.svg"
+            alt="OneClick Credentials"
+            width={28}
+            height={28}
+            loading="eager"
+            className="size-7"
+          />
+          <span className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             OneClick Credentials
           </span>
         </Link>

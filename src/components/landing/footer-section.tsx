@@ -1,96 +1,132 @@
-import { FileText, Mail, Phone, Shield, Zap } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Separator } from "../ui/separator";
+import { Mail, Phone, Shield, Zap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 export function FooterSection() {
   return (
-    <footer className="w-full border-t py-12 bg-muted/30">
-      <div className="container mx-auto px-4">
-        <div className="grid md:grid-cols-4 gap-8 mb-8">
-          <div>
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="rounded-lg bg-primary/10 p-2">
-                <FileText className="h-6 w-6 text-primary" />
-              </div>
-              <span className="font-bold text-lg">OneClick Credentials</span>
+    <footer className="w-full border-t border-border/80 bg-muted/30 py-12">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-8 grid gap-8 md:grid-cols-4">
+          <div className="space-y-3">
+            <Link href="/" className="flex items-center gap-2.5">
+              <Image
+                src="/icon.svg"
+                alt="OneClick Credentials"
+                width={26}
+                height={26}
+                className="size-6"
+              />
+              <span className="text-base font-semibold tracking-tight">
+                OneClick Credentials
+              </span>
             </Link>
-            <p className="text-sm text-muted-foreground mb-4">
-              Making credential requests fast, secure, and hassle-free for students worldwide.
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Online registrar credential requests, transparent payments, and
+              scheduled campus pickup.
             </p>
-            <div className="flex gap-2">
-              <Badge variant="outline" className="gap-1">
+            <div className="flex gap-2 pt-1">
+              <Badge variant="outline" className="gap-1 text-xs">
                 <Shield className="h-3 w-3" /> Secure
               </Badge>
-              <Badge variant="outline" className="gap-1">
-                <Zap className="h-3 w-3" /> Fast
+              <Badge variant="outline" className="gap-1 text-xs">
+                <Zap className="h-3 w-3" /> Tracked
               </Badge>
             </div>
           </div>
           <div>
-            <h4 className="font-semibold mb-4">Quick Links</h4>
+            <h4 className="mb-3 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+              Quick Links
+            </h4>
             <ul className="space-y-2 text-sm">
               <li>
-                <Button variant="link" className="h-auto p-0 text-primary" asChild>
-                  <Link href="/auth/sign-in">Login</Link>
-                </Button>
+                <Link
+                  href="/auth/sign-in"
+                  className="text-foreground/80 transition-colors hover:text-primary"
+                >
+                  Login
+                </Link>
               </li>
               <li>
-                <Button variant="link" className="h-auto p-0 text-primary" asChild>
-                  <Link href="/auth/sign-up">Sign Up</Link>
-                </Button>
+                <Link
+                  href="/auth/sign-up"
+                  className="text-foreground/80 transition-colors hover:text-primary"
+                >
+                  Sign Up
+                </Link>
               </li>
               <li>
-                <Button variant="link" className="h-auto p-0 text-primary" asChild>
-                  <Link href="/dashboard">Dashboard</Link>
-                </Button>
+                <Link
+                  href="/dashboard"
+                  className="text-foreground/80 transition-colors hover:text-primary"
+                >
+                  Dashboard
+                </Link>
               </li>
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold mb-4">Support</h4>
-            <ul className="space-y-3 text-sm">
+            <h4 className="mb-3 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+              Support
+            </h4>
+            <ul className="space-y-2.5 text-sm">
               <li className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="h-4 w-4" />
-                <a href="mailto:support@oneclick.edu" className="hover:text-primary">
+                <Mail className="h-4 w-4 shrink-0" />
+                <a
+                  href="mailto:support@oneclick.edu"
+                  className="transition-colors hover:text-primary"
+                >
                   support@oneclick.edu
                 </a>
               </li>
               <li className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-4 w-4" />
-                <a href="tel:+1234567890" className="hover:text-primary">
+                <Phone className="h-4 w-4 shrink-0" />
+                <a
+                  href="tel:+1234567890"
+                  className="font-mono text-xs tabular-nums transition-colors hover:text-primary"
+                >
                   +1 (234) 567-890
                 </a>
               </li>
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold mb-4">Legal</h4>
+            <h4 className="mb-3 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+              Legal
+            </h4>
             <ul className="space-y-2 text-sm">
               <li>
-                <Button variant="link" className="h-auto p-0 text-primary" asChild>
-                  <Link href="./privacy-policy">Privacy Policy</Link>
-                </Button>
+                <Link
+                  href="/privacy-policy"
+                  className="text-foreground/80 transition-colors hover:text-primary"
+                >
+                  Privacy Policy
+                </Link>
               </li>
               <li>
-                <Button variant="link" className="h-auto p-0 text-primary" asChild>
-                  <Link href="./terms-of-service">Terms of Service</Link>
-                </Button>
+                <Link
+                  href="/terms-of-service"
+                  className="text-foreground/80 transition-colors hover:text-primary"
+                >
+                  Terms of Service
+                </Link>
               </li>
               <li>
-                <Button variant="link" className="h-auto p-0 text-primary" asChild>
-                  <Link href="./data-protection">Data Protection</Link>
-                </Button>
+                <Link
+                  href="/data-protection"
+                  className="text-foreground/80 transition-colors hover:text-primary"
+                >
+                  Data Protection
+                </Link>
               </li>
             </ul>
           </div>
         </div>
-        <Separator className="mb-8" />
-        <div className="items-center gap-4 text-sm text-center text-muted-foreground">
-          <p>&copy; 2026 OneClick Credentials. All rights reserved.</p>
-          <div className="flex gap-4"></div>
-        </div>
+        <Separator className="mb-6" />
+        <p className="text-center text-xs text-muted-foreground">
+          &copy; 2026 OneClick Credentials. All rights reserved.
+        </p>
       </div>
     </footer>
   );
