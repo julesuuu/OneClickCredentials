@@ -1,8 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
+import { UTApi } from "uploadthing/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+
+const utapi = new UTApi();
 
 export async function updateProfileImage(imageUrl: string) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -11,10 +14,66 @@ export async function updateProfileImage(imageUrl: string) {
     return { success: false, error: "Unauthorized" };
   }
 
-  await prisma.user.update({
+  if (typeof imageUrl !== "string" || !imageUrl.trim()) {
+    return { success: false, error: "Upload a photo to continue." };
+  }
+
+  const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    data: { image: imageUrl },
+    select: {
+      image: true,
+      studentProfile: { select: { id: true } },
+    },
   });
+
+  if (!user?.studentProfile) {
+    return { success: false, error: "Complete your profile first." };
+  }
+
+  // Only accept a file this student uploaded through the profile endpoint.
+  const upload = await prisma.upload.findFirst({
+    where: {
+      url: imageUrl,
+      category: "profileImage",
+      studentProfileId: user.studentProfile.id,
+    },
+    select: { id: true },
+  });
+
+  if (!upload) {
+    return { success: false, error: "Upload a photo from this page." };
+  }
+
+  const previous =
+    user.image && user.image !== imageUrl
+      ? await prisma.upload.findFirst({
+          where: {
+            url: user.image,
+            category: "profileImage",
+            studentProfileId: user.studentProfile.id,
+          },
+          select: { id: true, fileKey: true },
+        })
+      : null;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: session.user.id },
+      data: { image: imageUrl },
+    });
+
+    if (previous) {
+      await tx.upload.delete({ where: { id: previous.id } });
+    }
+  });
+
+  if (previous?.fileKey) {
+    try {
+      await utapi.deleteFiles(previous.fileKey);
+    } catch (error) {
+      console.error("Failed to delete previous profile image", error);
+    }
+  }
 
   return { success: true };
 }
