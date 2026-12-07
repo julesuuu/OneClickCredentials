@@ -81,8 +81,8 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       }}
     >
       <Card>
-        <CardContent className="border-b pb-5 pt-2">
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-5">
+        <CardContent className="border-b border-border/70 pt-2 pb-6">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
             <button
               type="button"
               className="relative shrink-0 cursor-pointer rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
@@ -144,22 +144,25 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
               }}
             />
             <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
-              <p className="wrap-anywhere text-lg font-semibold uppercase">
+              <p className="wrap-anywhere text-lg font-semibold tracking-tight uppercase">
                 {initialData.fullName}
               </p>
-              <p className="text-sm text-muted-foreground uppercase wrap-anywhere">
+              <p className="wrap-anywhere text-sm text-muted-foreground">
                 {initialData.email}
               </p>
               {initialData.studentNumber &&
                 initialData.studentNumber !== "N/A" && (
-                  <Badge variant="outline" className="mt-2 uppercase">
+                  <Badge
+                    variant="secondary"
+                    className="mt-1.5 font-mono text-xs uppercase tabular-nums"
+                  >
                     Student no. {initialData.studentNumber}
                   </Badge>
                 )}
             </div>
           </div>
         </CardContent>
-        <CardContent className="flex flex-col gap-8 py-2 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:pb-2 [&_legend]:font-semibold [&_input:read-only]:bg-muted/50 [&_input:read-only]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10">
+        <CardContent className="flex flex-col gap-7 pt-2 pb-4 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:border-border/70 [&_legend]:pb-2 [&_legend]:text-xs [&_legend]:font-semibold [&_legend]:tracking-wider [&_legend]:uppercase [&_legend]:text-muted-foreground [&_input:read-only]:bg-muted/50 [&_input:read-only]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10">
           {!initialData.firstName && (
             <p className="text-sm text-muted-foreground">
               Your earlier record lists your name as {initialData.fullName}.
@@ -175,16 +178,21 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           }
         >
           {([unchanged, saving]) => (
-            <CardFooter className="justify-center gap-3">
+            <CardFooter className="justify-end gap-2.5 bg-muted/25">
               <Button
                 type="button"
                 variant="outline"
+                className="min-h-11 sm:min-h-9"
                 disabled={saving}
                 onClick={() => router.push("/dashboard")}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={unchanged || saving}>
+              <Button
+                type="submit"
+                className="min-h-11 sm:min-h-9"
+                disabled={unchanged || saving}
+              >
                 {saving ? "Saving…" : "Save changes"}
               </Button>
             </CardFooter>

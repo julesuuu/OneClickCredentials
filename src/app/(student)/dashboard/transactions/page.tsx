@@ -1,11 +1,27 @@
 import { format } from "date-fns";
-import { Check, Circle, CircleDot } from "lucide-react";
+import {
+  AlertCircle,
+  Calendar,
+  Check,
+  CreditCard,
+  FileText,
+  Plus,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { cn } from "@/lib/utils";
 import { canCancelRequest } from "@/lib/request-rules";
 import {
   canBookAppointment,
@@ -20,7 +36,7 @@ import { summarizeDocuments } from "@/lib/request-documents";
 import { CancelControl, ManagePickup } from "./TrackerActions";
 
 const stages = [
-  { status: "Pending", label: "Request submitted" },
+  { status: "Pending", label: "Submitted" },
   { status: "Processing", label: "Processing" },
   { status: "Ready", label: "Ready for pickup" },
   { status: "Completed", label: "Completed" },
@@ -32,32 +48,47 @@ const trackerPriority = new Map([
   ["Pending", 2],
 ]);
 
-function Progress({ current }: { current: number }) {
+function ProgressStrip({ current }: { current: number }) {
   return (
-    <details>
-      <summary className="w-fit cursor-pointer py-3 text-sm font-medium">
-        View progress
-      </summary>
-      <ol className="ml-2 space-y-3 border-l pl-4 text-sm">
-        {stages.map(({ status, label }, i) => {
-          const done = i < current || current === stages.length - 1;
-          const Icon = done ? Check : i === current ? CircleDot : Circle;
-          return (
-            <li
-              key={status}
-              aria-current={i === current ? "step" : undefined}
-              className={`flex items-center gap-2 ${i === current ? "font-semibold text-primary" : "text-muted-foreground"}`}
+    <ol aria-label="Request progress" className="grid grid-cols-4 gap-2">
+      {stages.map(({ status, label }, i) => {
+        const done = i < current || current === stages.length - 1;
+        const isCurrent = i === current && !done;
+        return (
+          <li
+            key={status}
+            aria-current={isCurrent ? "step" : undefined}
+            className="min-w-0 space-y-1.5"
+          >
+            <div
+              aria-hidden
+              className={cn(
+                "h-1 w-full rounded-full transition-colors",
+                done && "bg-primary",
+                isCurrent && "bg-primary/60",
+                !done && !isCurrent && "bg-border",
+              )}
+            />
+            <div
+              className={cn(
+                "flex items-center gap-1 text-xs leading-tight",
+                done && "font-medium text-foreground",
+                isCurrent && "font-semibold text-primary",
+                !done && !isCurrent && "text-muted-foreground",
+              )}
             >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              {label}
+              {done && (
+                <Check aria-hidden className="size-3 shrink-0 text-primary" />
+              )}
+              <span className="truncate">{label}</span>
               <span className="sr-only">
-                {done ? "complete" : i === current ? "current" : "upcoming"}
+                {done ? "complete" : isCurrent ? "current" : "upcoming"}
               </span>
-            </li>
-          );
-        })}
-      </ol>
-    </details>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -98,29 +129,57 @@ export default async function TransactionsPage({
   // The stable sort preserves newest submission first within each priority.
   requests.sort(
     (a, b) =>
-      (trackerPriority.get(a.status) ?? 3) - (trackerPriority.get(b.status) ?? 3),
+      (trackerPriority.get(a.status) ?? 3) -
+      (trackerPriority.get(b.status) ?? 3),
   );
   const { canceled } = await searchParams;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight">Transactions</h1>
-        <p className="mt-1 text-muted-foreground">
-          Track your document requests and manage their pickups.
-        </p>
-      </header>
-      {canceled === "1" && (
-        <p role="status">Checkout canceled — no payment was taken.</p>
-      )}
-      {!requests.length && (
-        <div className="space-y-4 border-t py-6">
-          <p>No requests yet.</p>
-          <Button asChild>
-            <Link href="/dashboard/requests/new">Start a request</Link>
-          </Button>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Transactions
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Track your document requests, payments, and scheduled pickups.
+          </p>
         </div>
+        <Button asChild className="w-fit min-h-11 sm:min-h-9">
+          <Link href="/dashboard/requests/new">
+            <Plus className="size-4" />
+            New Request
+          </Link>
+        </Button>
+      </header>
+
+      {canceled === "1" && (
+        <Alert role="status">
+          <AlertCircle className="size-4" />
+          <AlertDescription>
+            Checkout canceled — no payment was taken.
+          </AlertDescription>
+        </Alert>
       )}
-      <ul className="divide-y border-t">
+
+      {!requests.length && (
+        <Card>
+          <CardContent className="flex flex-col items-center py-12 text-center">
+            <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-muted">
+              <FileText className="size-5 text-muted-foreground" />
+            </div>
+            <h2 className="text-base font-semibold">No requests yet</h2>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              Request a Transcript of Records, Diploma, or certificate to track
+              its processing and pickup schedule here.
+            </p>
+            <Button asChild className="mt-5 min-h-11 sm:min-h-9">
+              <Link href="/dashboard/requests/new">Start a request</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      <ul className="space-y-4">
         {requests.map((request) => {
           const { payment, appointment } = request;
           const rules = {
@@ -142,86 +201,179 @@ export default async function TransactionsPage({
             ...rules,
             existingAppointmentStatus: appointment?.status ?? null,
           });
+          const canManagePickup =
+            !terminal &&
+            appointment?.status === "Scheduled" &&
+            startOfUtcDay(appointment.date) >= earliestBookableDate();
+          const canCancel = canCancelRequest({
+            ...rules,
+            appointmentStatus: appointment?.status ?? null,
+          });
+          const hasActions = pay || book || canManagePickup || canCancel;
           const documents = summarizeDocuments(
             request.items.map((item) => item.documentType.name),
           );
           const detail = `/dashboard/requests/${request.id}`;
+          const statusLabel = stages[current]?.label ?? request.status;
+
           return (
             <li
               id={`application-${request.id}`}
               key={request.id}
-              className="space-y-2 py-6 wrap-anywhere scroll-mt-20"
+              className="scroll-mt-20"
             >
-              <h2 className="text-lg font-semibold">{documents}</h2>
-              <p className="text-sm text-muted-foreground">
-                {request.referenceNumber} · Submitted{" "}
-                {format(request.createdAt, "MMM d, yyyy")}
-              </p>
-              <p className="font-semibold">
-                {stages[current]?.label ?? request.status}
-              </p>
-              {request.status === "Rejected" && request.declineReason && (
-                <p className="text-sm text-destructive">
-                  {request.declineReason}
-                </p>
-              )}
-              {current >= 0 && <Progress current={current} />}
-              <p className="text-sm">
-                <strong>Payment:</strong> ₱
-                {(payment?.amount ?? request.totalPrice).toLocaleString()}{" "}
-                {cashDue
-                  ? "due at pickup"
-                  : (payment?.status.toLowerCase() ?? "not paid")}
-              </p>
-              {payment?.status === "Failed" && payment.failureReason && (
-                <p className="text-sm text-destructive">
-                  {payment.failureReason}
-                </p>
-              )}
-              {appointment && (
-                <p className="text-sm">
-                  <strong>Pickup:</strong>{" "}
-                  {formatDateOnly(appointment.date, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}{" "}
-                  ({appointment.timeSlot}) — {appointment.status}
-                </p>
-              )}
-              {!terminal &&
-                appointment?.status === "Scheduled" &&
-                startOfUtcDay(appointment.date) >= earliestBookableDate() && (
-                  <ManagePickup
-                    appointment={appointment}
-                    documents={documents}
-                    reference={request.referenceNumber}
-                  />
+              <Card className="gap-0 py-0">
+                <CardHeader className="gap-2 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <h2 className="wrap-anywhere text-base font-semibold leading-snug">
+                        {documents}
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-mono tabular-nums">
+                          {request.referenceNumber}
+                        </span>
+                        {" · "}
+                        Submitted {format(request.createdAt, "MMM d, yyyy")}
+                      </p>
+                    </div>
+                    <RequestStatusBadge
+                      status={request.status}
+                      label={statusLabel}
+                    />
+                  </div>
+
+                  {current >= 0 && (
+                    <div className="pt-2">
+                      <ProgressStrip current={current} />
+                    </div>
+                  )}
+                </CardHeader>
+
+                <CardContent className="space-y-3 pb-4">
+                  {request.status === "Rejected" && request.declineReason && (
+                    <Alert variant="destructive">
+                      <AlertCircle className="size-4" />
+                      <AlertDescription>
+                        {request.declineReason}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  <div className="grid gap-3 rounded-lg border border-border/70 bg-muted/35 p-3 sm:grid-cols-2">
+                    <div className="flex items-start gap-2.5">
+                      <CreditCard
+                        aria-hidden
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Payment
+                        </p>
+                        <p className="text-sm font-medium">
+                          <span className="font-mono font-semibold tabular-nums">
+                            ₱
+                            {(
+                              payment?.amount ?? request.totalPrice
+                            ).toLocaleString()}
+                          </span>{" "}
+                          <span
+                            className={cn(
+                              "text-xs",
+                              payment?.status === "Paid" &&
+                                "text-emerald-700 dark:text-emerald-400",
+                              payment?.status === "Failed" &&
+                                "text-destructive",
+                              cashDue && "text-amber-700 dark:text-amber-400",
+                              payment?.status !== "Paid" &&
+                                payment?.status !== "Failed" &&
+                                !cashDue &&
+                                "text-muted-foreground",
+                            )}
+                          >
+                            {cashDue
+                              ? "· Due at pickup"
+                              : `· ${payment?.status ?? "Not paid"}`}
+                          </span>
+                        </p>
+                        {payment?.status === "Failed" &&
+                          payment.failureReason && (
+                            <p className="text-xs text-destructive">
+                              {payment.failureReason}
+                            </p>
+                          )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5">
+                      <Calendar
+                        aria-hidden
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Pickup
+                        </p>
+                        {appointment ? (
+                          <p className="text-sm">
+                            <span className="font-medium tabular-nums">
+                              {formatDateOnly(appointment.date, {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </span>{" "}
+                            <span className="text-xs text-muted-foreground">
+                              ({appointment.timeSlot}) · {appointment.status}
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            {book
+                              ? "Ready to schedule"
+                              : terminal
+                                ? "Not scheduled"
+                                : "Available after payment"}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+
+                {hasActions && (
+                  <CardFooter className="flex flex-wrap items-center gap-2 bg-muted/25 px-4 py-3">
+                    {pay && (
+                      <Button asChild className="min-h-11 sm:min-h-9">
+                        <Link href={`${detail}?step=payment`}>Pay now</Link>
+                      </Button>
+                    )}
+                    {book && (
+                      <Button asChild className="min-h-11 sm:min-h-9">
+                        <Link href={`${detail}?step=appointment`}>
+                          Schedule pickup
+                        </Link>
+                      </Button>
+                    )}
+                    {canManagePickup && (
+                      <ManagePickup
+                        appointment={appointment}
+                        documents={documents}
+                        reference={request.referenceNumber}
+                      />
+                    )}
+                    {canCancel && (
+                      <div className="sm:ml-auto">
+                        <CancelControl
+                          kind="request"
+                          id={request.id}
+                          reference={request.referenceNumber}
+                        />
+                      </div>
+                    )}
+                  </CardFooter>
                 )}
-              <div className="flex flex-wrap items-center gap-2">
-                {pay && (
-                  <Button asChild className="min-h-11">
-                    <Link href={`${detail}?step=payment`}>Pay</Link>
-                  </Button>
-                )}
-                {book && (
-                  <Button asChild className="min-h-11">
-                    <Link href={`${detail}?step=appointment`}>
-                      Schedule pickup
-                    </Link>
-                  </Button>
-                )}
-                {canCancelRequest({
-                  ...rules,
-                  appointmentStatus: appointment?.status ?? null,
-                }) && (
-                  <CancelControl
-                    kind="request"
-                    id={request.id}
-                    reference={request.referenceNumber}
-                  />
-                )}
-              </div>
+              </Card>
             </li>
           );
         })}

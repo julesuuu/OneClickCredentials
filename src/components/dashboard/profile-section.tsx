@@ -5,6 +5,7 @@ interface InfoRow {
   label: string;
   value: string | null;
   fullWidth?: boolean;
+  preserveCase?: boolean;
 }
 
 interface ProfileSectionProps {
@@ -21,16 +22,16 @@ export function ProfileSection({
   columns = 2,
 }: ProfileSectionProps) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="flex items-center gap-2 border-b pb-2 font-semibold">
-        <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+    <section className="flex flex-col gap-3">
+      <h2 className="flex items-center gap-2 border-b border-border/70 pb-2 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+        <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
         {title}
       </h2>
       <dl
         className={
           columns === 3
-            ? "grid gap-4 sm:grid-cols-3"
-            : "grid gap-4 sm:grid-cols-2"
+            ? "grid gap-x-6 gap-y-4 sm:grid-cols-3"
+            : "grid gap-x-6 gap-y-4 sm:grid-cols-2"
         }
       >
         {rows.map((row) => (
@@ -38,10 +39,13 @@ export function ProfileSection({
             key={row.label}
             className={row.fullWidth ? "col-span-full" : "min-w-0"}
           >
-            <dt className="text-sm text-muted-foreground">{row.label}</dt>
+            <dt className="text-xs font-medium text-muted-foreground">
+              {row.label}
+            </dt>
             <dd
               className={cn(
-                "wrap-anywhere font-medium uppercase",
+                "mt-0.5 wrap-anywhere text-sm font-medium text-foreground",
+                !row.preserveCase && row.value && "uppercase",
                 !row.value && "font-normal text-muted-foreground",
               )}
             >

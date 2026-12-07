@@ -24,16 +24,14 @@ const routeLabels: Record<string, string> = {
   new: "New Request",
 };
 
-export function DashboardHeader() {
+export function DashboardHeader({ userId }: { userId: string }) {
   const pathname = usePathname();
   const segments = pathname.split("/").filter(Boolean);
 
   const section = segments[1];
   const currentSegment = segments[segments.length - 1];
   const isRequestDetail =
-    section === "requests" &&
-    segments.length > 2 &&
-    currentSegment !== "new";
+    section === "requests" && segments.length > 2 && currentSegment !== "new";
   const currentLabel = isRequestDetail
     ? routeLabels.requests
     : currentSegment
@@ -42,15 +40,15 @@ export function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="flex h-14 items-center justify-between px-4">
-        <div className="flex items-center gap-4">
+      <div className="flex h-14 items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-3">
           <SidebarTrigger />
-          <Separator orientation="vertical" className="h-6" />
+          <Separator orientation="vertical" className="h-5" />
           <Breadcrumb>
-            <BreadcrumbList>
+            <BreadcrumbList className="text-sm">
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href="/dashboard">
+                  <Link href="/dashboard" className="font-medium">
                     {currentLabel ? (
                       <>
                         <Home className="h-4 w-4 md:hidden" />
@@ -67,7 +65,9 @@ export function DashboardHeader() {
                 <>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbPage> {currentLabel}</BreadcrumbPage>
+                    <BreadcrumbPage className="font-medium">
+                      {currentLabel}
+                    </BreadcrumbPage>
                   </BreadcrumbItem>
                 </>
               )}
@@ -76,7 +76,7 @@ export function DashboardHeader() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <NotificationBell />
+          <NotificationBell key={userId} userId={userId} />
           <UserButton size="icon" />
         </div>
       </div>

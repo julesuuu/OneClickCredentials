@@ -18,14 +18,18 @@ export async function GET() {
   });
 
   if (!studentProfile) {
-    return NextResponse.json([]);
+    return NextResponse.json({ notifications: [], unreadCount: 0 });
   }
 
-  const notifications = await prisma.notification.findMany({
-    where: { studentProfileId: studentProfile.id },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-  });
+  const where = { studentProfileId: studentProfile.id };
+  const [notifications, unreadCount] = await Promise.all([
+    prisma.notification.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 20,
+    }),
+    prisma.notification.count({ where: { ...where, isRead: false } }),
+  ]);
 
-  return NextResponse.json(notifications);
+  return NextResponse.json({ notifications, unreadCount });
 }

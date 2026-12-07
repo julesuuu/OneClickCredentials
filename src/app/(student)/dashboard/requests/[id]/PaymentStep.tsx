@@ -3,7 +3,15 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Banknote, Loader2, QrCode, Smartphone, Wallet } from "lucide-react";
+import {
+  Banknote,
+  CheckCircle2,
+  Loader2,
+  QrCode,
+  RefreshCw,
+  Smartphone,
+  Wallet,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -65,18 +73,31 @@ export function PaymentStep({
   if (payment.status === "Paid") {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>Payment confirmed</CardTitle>
+        <CardHeader className="border-b border-border/70 pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-4" />
+            </span>
+            <CardTitle>Payment confirmed</CardTitle>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 pt-2">
           <p className="text-sm text-muted-foreground">
-            ₱{payment.amount.toLocaleString()} paid
+            <span className="font-mono font-semibold tabular-nums text-foreground">
+              ₱{payment.amount.toLocaleString()}
+            </span>{" "}
+            paid
             {payment.channel ? ` via ${labelFor(payment.channel)}` : ""}
             {payment.paidAt ? ` on ${payment.paidAt}` : ""}.
           </p>
-          <Button className="mx-auto flex w-fit" onClick={onContinue}>
-            Continue to appointment
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+              onClick={onContinue}
+            >
+              Continue to appointment
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
@@ -109,16 +130,18 @@ export function PaymentStep({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>How would you like to pay?</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Amount due:{" "}
-          <span className="font-semibold">
-            ₱{payment.amount.toLocaleString()}
-          </span>
-        </p>
+      <CardHeader className="border-b border-border/70 pb-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <CardTitle>How would you like to pay?</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Amount due:{" "}
+            <span className="font-mono font-semibold tabular-nums text-foreground">
+              ₱{payment.amount.toLocaleString()}
+            </span>
+          </p>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5 pt-2">
         {payment.status === "Failed" && payment.failureReason && (
           <Alert variant="destructive">
             <AlertDescription>{payment.failureReason}</AlertDescription>
@@ -138,16 +161,27 @@ export function PaymentStep({
                 disabled={isPending}
                 onClick={() => setSelected(channel.id)}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg border p-4 text-left transition",
+                  "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                   isActive
-                    ? "border-primary ring-2 ring-primary/30"
-                    : "hover:border-muted-foreground/40",
+                    ? "border-primary bg-primary/[0.04] ring-1 ring-primary/25"
+                    : "border-border hover:border-foreground/25 hover:bg-muted/35",
                 )}
               >
-                <Icon className="mt-0.5 h-5 w-5" />
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border",
+                    isActive
+                      ? "border-primary/20 bg-primary/10 text-primary"
+                      : "border-border/70 bg-muted/50 text-muted-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
                 <span>
-                  <span className="block font-medium">{channel.label}</span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-sm font-semibold">
+                    {channel.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     {channel.description}
                   </span>
                 </span>
@@ -156,32 +190,36 @@ export function PaymentStep({
           })}
         </div>
 
-        <Button
-          className="mx-auto flex w-fit"
-          onClick={handleContinue}
-          disabled={!selected || isPending}
-        >
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {selected === "CASH"
-            ? "Pay in cash at pickup"
-            : selected === "QRPH"
-              ? "Show QR code"
-              : selected
-                ? `Continue to ${labelFor(selected)}`
-                : "Select a payment method"}
-        </Button>
+        <div className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <button
+            type="button"
+            className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            onClick={() => router.refresh()}
+          >
+            <RefreshCw className="size-3.5" />
+            Refresh status
+          </button>
 
-        <p className="text-xs text-muted-foreground">
+          <Button
+            className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+            onClick={handleContinue}
+            disabled={!selected || isPending}
+          >
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {selected === "CASH"
+              ? "Pay in cash at pickup"
+              : selected === "QRPH"
+                ? "Show QR code"
+                : selected
+                  ? `Continue to ${labelFor(selected)}`
+                  : "Select a payment method"}
+          </Button>
+        </div>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Online payments are processed by Xendit. Cash is paid at the cashier
           on pickup; the payment stays pending until staff confirm it.
         </p>
-        <button
-          type="button"
-          className="text-xs underline"
-          onClick={() => router.refresh()}
-        >
-          Refresh status
-        </button>
       </CardContent>
     </Card>
   );

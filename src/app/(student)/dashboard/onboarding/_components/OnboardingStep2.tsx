@@ -58,14 +58,14 @@ export const OnboardingStep2 = ({
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="border-b border-border/70 pb-4">
         <CardTitle>Student details</CardTitle>
         <CardDescription>
           Select your year level and course. Add your school identifiers if
           available.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-2">
         <StudentFields form={form} />
       </CardContent>
 
@@ -84,7 +84,7 @@ export const OnboardingStep2 = ({
           }
         </form.Subscribe>
       )}
-      <CardFooter className="justify-center gap-3">
+      <CardFooter className="justify-end gap-2.5 bg-muted/25">
         <Button variant="outline" onClick={onBack}>
           Back
         </Button>

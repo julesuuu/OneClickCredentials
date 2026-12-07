@@ -1,45 +1,52 @@
 "use client";
 
-import { type Notification } from "@/lib/notifications";
-import { formatDistanceToNow } from "date-fns";
+import { format, isToday } from "date-fns";
+import type { Notification } from "@/lib/notifications";
+import { cn } from "@/lib/utils";
 
 interface NotificationItemProps {
   notification: Notification;
   onClick: (notification: Notification) => void;
 }
 
-export function NotificationItem({ notification, onClick }: NotificationItemProps) {
+export function NotificationItem({
+  notification,
+  onClick,
+}: NotificationItemProps) {
+  const createdAt = new Date(notification.createdAt);
+
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onClick(notification)}
-      className={`px-4 py-3 hover:bg-muted/50 cursor-pointer ${
-        !notification.isRead ? "bg-muted/30" : ""
-      }`}
+      className="grid min-h-11 w-full grid-cols-[0.375rem_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 px-3 py-2 text-left hover:bg-muted/50 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="flex items-start gap-3">
-        <div
-          className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
-            !notification.isRead ? "bg-primary" : "border border-muted-foreground/30"
-          }`}
-        />
-        <div className="min-w-0 flex-1">
-          <p
-            className={`text-sm ${
-              !notification.isRead ? "font-medium" : "text-muted-foreground"
-            }`}
-          >
-            {notification.title}
-          </p>
-          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-            {notification.message}
-          </p>
-          <p className="text-xs text-muted-foreground/60 mt-1">
-            {formatDistanceToNow(new Date(notification.createdAt), {
-              addSuffix: true,
-            })}
-          </p>
-        </div>
-      </div>
-    </div>
+      <span
+        aria-hidden
+        className={cn(
+          "size-1.5 self-center rounded-full",
+          !notification.isRead && "bg-primary",
+        )}
+      />
+      <span
+        className={cn(
+          "wrap-anywhere text-sm leading-snug",
+          notification.isRead ? "text-muted-foreground" : "font-semibold",
+        )}
+      >
+        {!notification.isRead && <span className="sr-only">Unread: </span>}
+        {notification.title}
+      </span>
+      <time
+        dateTime={createdAt.toISOString()}
+        title={format(createdAt, "PPpp")}
+        className="text-xs tabular-nums text-muted-foreground"
+      >
+        {format(createdAt, isToday(createdAt) ? "p" : "MMM d")}
+      </time>
+      <span className="col-start-2 col-end-4 truncate text-xs text-muted-foreground sm:line-clamp-2 sm:whitespace-normal">
+        {notification.message}
+      </span>
+    </button>
   );
 }

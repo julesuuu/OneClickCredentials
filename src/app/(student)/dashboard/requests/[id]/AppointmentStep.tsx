@@ -3,14 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PickupDemandNote } from "@/components/appointments/pickup-demand-note";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { PickupSlotPicker } from "@/components/appointments/pickup-slot-picker";
 import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
 import { formatDateOnly } from "@/lib/appointment-rules";
 import { getAvailableAppointmentDates } from "../flow-actions";
@@ -51,30 +50,42 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   if (booked) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>Appointment booked</CardTitle>
+        <CardHeader className="border-b border-border/70 pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-4" />
+            </span>
+            <CardTitle>Appointment booked</CardTitle>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="font-mono text-sm text-muted-foreground">
-            {flow.request.referenceNumber}
-          </p>
-          <p>
-            {formatDateOnly(booked.date, {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-            {" · "}
-            {booked.timeSlot === "AM"
-              ? "AM Session (8:00 - 12:00)"
-              : "PM Session (1:00 - 5:00)"}
-          </p>
+        <CardContent className="space-y-5 pt-2">
+          <div className="space-y-1 rounded-lg border border-border/70 bg-muted/30 p-4">
+            <p className="font-mono text-xs tabular-nums text-muted-foreground">
+              {flow.request.referenceNumber}
+            </p>
+            <p className="text-sm font-semibold text-foreground">
+              {formatDateOnly(booked.date, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {booked.timeSlot === "AM"
+                ? "AM Session (8:00 - 12:00)"
+                : "PM Session (1:00 - 5:00)"}
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/transactions#application-${flow.request.id}`}>Manage pickup</Link>
+            <Button asChild variant="outline" className="min-h-11 sm:min-h-10">
+              <Link
+                href={`/dashboard/transactions#application-${flow.request.id}`}
+              >
+                Manage pickup
+              </Link>
             </Button>
-            <Button asChild>
+            <Button asChild className="min-h-11 sm:min-h-10">
               <Link href="/dashboard">Back to dashboard</Link>
             </Button>
           </div>
@@ -121,7 +132,9 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
     );
   }
 
-  const busySlots = date ? openDates.get(format(date, "yyyy-MM-dd")) : undefined;
+  const busySlots = date
+    ? openDates.get(format(date, "yyyy-MM-dd"))
+    : undefined;
 
   const handleConfirm = () => {
     if (!date) return;
@@ -149,44 +162,43 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="border-b border-border/70 pb-4">
         <CardTitle>Choose a pickup date</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <Calendar
-          className="mx-auto"
-          mode="single"
-          selected={date}
-          onSelect={setDate}
-          disabled={(day) => !openDates.has(format(day, "yyyy-MM-dd"))}
-        />
+      <CardContent className="space-y-5 pt-2">
+        <div className="flex justify-center">
+          <Calendar
+            className="rounded-lg border border-border/70 bg-muted/15 p-3"
+            mode="single"
+            selected={date}
+            onSelect={setDate}
+            disabled={(day) => !openDates.has(format(day, "yyyy-MM-dd"))}
+          />
+        </div>
 
-        <RadioGroup className="mx-auto w-fit max-w-full" value={slot} onValueChange={setSlot}>
-          <div className="flex items-center gap-2">
-            <RadioGroupItem value="AM" id="flow-am" />
-            <Label htmlFor="flow-am">AM Session (8:00 - 12:00)</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <RadioGroupItem value="PM" id="flow-pm" />
-            <Label htmlFor="flow-pm">PM Session (1:00 - 5:00)</Label>
-          </div>
-        </RadioGroup>
+        <PickupSlotPicker value={slot} onValueChange={setSlot} />
         <PickupDemandNote busy={busySlots?.includes(slot) ?? false} />
 
         {date && (
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-center text-sm text-foreground">
             {flow.request.documentSummary} ·{" "}
-            {format(date, "EEEE, MMMM d, yyyy")} · {slot}
+            <span className="font-medium">
+              {format(date, "EEEE, MMMM d, yyyy")}
+            </span>{" "}
+            · {slot}
           </p>
         )}
 
-        <Button
-          className="mx-auto flex w-fit"
-          onClick={handleConfirm}
-          disabled={!date || isPending}
-        >
-          Confirm appointment
-        </Button>
+        <div className="flex justify-end border-t border-border/70 pt-4">
+          <Button
+            className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+            onClick={handleConfirm}
+            disabled={!date || isPending}
+          >
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Confirm appointment
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

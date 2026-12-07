@@ -24,7 +24,7 @@ export function FlowStepIndicator({
   return (
     <ol
       aria-label="Request steps"
-      className="grid grid-cols-3 items-start gap-1"
+      className="grid grid-cols-3 items-start gap-2"
     >
       {STEPS.map((step, index) => {
         const isDone = completed[step.id];
@@ -32,23 +32,39 @@ export function FlowStepIndicator({
         const isDisabled = disabled.includes(step.id);
 
         return (
-          <li key={step.id} className="min-w-0">
+          <li key={step.id} className="relative min-w-0">
+            {index > 0 && (
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute top-4 right-1/2 left-[-50%] h-px",
+                  isDone || isCurrent ? "bg-primary/50" : "bg-border",
+                )}
+              />
+            )}
             <button
               type="button"
               onClick={() => onSelect(step.id)}
               disabled={isDisabled}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "flex min-h-11 w-full flex-col items-center gap-1 rounded-md px-1 py-1 text-center text-sm leading-tight focus-visible:outline-2 focus-visible:outline-ring",
+                "relative z-10 flex min-h-11 w-full flex-col items-center gap-1.5 rounded-lg px-2 py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:text-sm",
                 isCurrent && "font-semibold text-primary",
-                isDisabled && "cursor-not-allowed opacity-50",
+                isDone && !isCurrent && "font-medium text-foreground",
+                !isDone && !isCurrent && "text-muted-foreground",
+                isDisabled && "cursor-not-allowed opacity-45",
               )}
             >
               <span
                 className={cn(
-                  "flex h-6 w-6 items-center justify-center rounded-full border text-xs",
+                  "flex h-6 w-6 items-center justify-center rounded-full border bg-card font-mono text-xs font-medium tabular-nums transition-colors",
                   isDone && "border-primary bg-primary text-primary-foreground",
-                  isCurrent && !isDone && "border-primary text-primary",
+                  isCurrent &&
+                    !isDone &&
+                    "border-primary bg-primary/10 text-primary ring-2 ring-primary/20",
+                  !isDone &&
+                    !isCurrent &&
+                    "border-border text-muted-foreground",
                 )}
               >
                 {isDone ? <Check className="h-3.5 w-3.5" /> : index + 1}

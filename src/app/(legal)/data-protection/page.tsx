@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Shield, Lock, Eye, Database, Mail, Phone, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function DataProtection() {
   return (
@@ -121,7 +121,7 @@ export default function DataProtection() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1">•</span>
-                    <span>To send email and SMS notifications</span>
+                    <span>To send email notifications</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-1">•</span>

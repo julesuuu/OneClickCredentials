@@ -92,20 +92,21 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
 
   if (documentTypes.length === 0) {
     return (
-      <div className="container mx-auto max-w-2xl py-10">
+      <div className="mx-auto max-w-2xl">
         <Card>
-          <CardContent className="py-10 text-center">
-            <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-            <h3 className="text-lg font-semibold">
+          <CardContent className="py-12 text-center">
+            <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-muted">
+              <FileText className="size-5 text-muted-foreground" />
+            </div>
+            <h3 className="text-base font-semibold">
               No Document Types Available
             </h3>
-            <p className="mt-2 text-muted-foreground">
-              There are no active document types available at this
-              time.
+            <p className="mt-1 text-sm text-muted-foreground">
+              There are no active document types available at this time.
             </p>
             <Button
               variant="outline"
-              className="mt-4"
+              className="mt-5 min-h-11 sm:min-h-9"
               onClick={() => router.push("/dashboard/transactions")}
             >
               Back to Transactions
@@ -117,25 +118,26 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
   }
 
   return (
-    <div className="container mx-auto max-w-3xl py-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           New Request
         </h1>
-        <p className="mt-1 text-muted-foreground">
-          Select one or more documents you need
+        <p className="mt-1 text-sm text-muted-foreground">
+          Select one or more documents to request from the registrar.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Card>
-          <CardHeader>
+          <CardHeader className="border-b border-border/70 pb-4">
             <CardTitle>Select Documents</CardTitle>
             <CardDescription>
-              Each document is one copy. Choose as many as you need.
+              Each selection adds one copy. You can request up to{" "}
+              {MAX_DOCUMENTS} documents per submission.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             <div className="grid gap-3 sm:grid-cols-2">
               {documentTypes.map((doc) => {
                 const isSelected = selectedIds.includes(doc.id);
@@ -145,30 +147,34 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => toggle(doc.id)}
-                    className={`rounded-lg border-2 p-4 text-left transition-all ${
+                    className={`group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
                       isSelected
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50 hover:bg-muted/50"
+                        ? "border-primary bg-primary/[0.04] ring-1 ring-primary/25"
+                        : "border-border bg-card hover:border-foreground/25 hover:bg-muted/35"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-medium">{doc.name}</span>
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                          isSelected
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-muted-foreground/40"
-                        }`}
-                      >
-                        {isSelected && <Check className="h-3 w-3" />}
-                      </span>
+                    <div className="w-full">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <span className="text-sm font-semibold leading-snug text-foreground">
+                          {doc.name}
+                        </span>
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                            isSelected
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-muted-foreground/35 bg-background group-hover:border-muted-foreground/60"
+                          }`}
+                        >
+                          {isSelected && <Check className="h-3 w-3" />}
+                        </span>
+                      </div>
+                      {doc.description && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                          {doc.description}
+                        </p>
+                      )}
                     </div>
-                    {doc.description && (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {doc.description}
-                      </p>
-                    )}
-                    <div className="mt-2 font-semibold text-primary">
+                    <div className="mt-3 border-t border-border/60 pt-2.5 font-mono text-sm font-semibold tabular-nums text-foreground">
                       ₱{doc.price.toLocaleString()}
                     </div>
                   </button>
@@ -179,37 +185,53 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
         </Card>
 
         {selectedDocs.length > 0 && (
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader>
-              <CardTitle>Order Summary</CardTitle>
+          <Card className="border-primary/25">
+            <CardHeader className="border-b border-border/70 pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm font-semibold">
+                  Order Summary
+                </CardTitle>
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {selectedDocs.length}{" "}
+                  {selectedDocs.length === 1 ? "item" : "items"}
+                </span>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-2.5 pt-1">
               {selectedDocs.map((doc) => (
-                <div key={doc.id} className="flex justify-between">
+                <div
+                  key={doc.id}
+                  className="flex items-baseline justify-between gap-4 text-sm"
+                >
                   <span className="text-muted-foreground">{doc.name}</span>
-                  <span>₱{doc.price.toLocaleString()}</span>
+                  <span className="shrink-0 font-mono tabular-nums text-foreground">
+                    ₱{doc.price.toLocaleString()}
+                  </span>
                 </div>
               ))}
               <Separator />
-              <div className="flex justify-between text-lg font-semibold">
-                <span>Total</span>
-                <span className="text-primary">₱{total.toLocaleString()}</span>
+              <div className="flex items-baseline justify-between pt-0.5">
+                <span className="text-sm font-semibold">Total due</span>
+                <span className="font-mono text-lg font-bold tabular-nums text-primary">
+                  ₱{total.toLocaleString()}
+                </span>
               </div>
             </CardContent>
           </Card>
         )}
 
-        <div className="flex gap-4">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
           <Button
             type="button"
             variant="outline"
+            className="min-h-11 sm:min-h-10"
             onClick={() => router.push("/dashboard/transactions")}
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            className="flex-1"
+            className="min-h-11 flex-1 sm:min-h-10"
             disabled={selectedIds.length === 0 || isSubmitting}
           >
             {isSubmitting ? (
@@ -217,6 +239,8 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Submitting...
               </>
+            ) : selectedDocs.length > 0 ? (
+              `Submit Request · ₱${total.toLocaleString()}`
             ) : (
               "Submit Request"
             )}
