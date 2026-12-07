@@ -9,8 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PickupDemandNote } from "@/components/appointments/pickup-demand-note";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { PickupSlotPicker } from "@/components/appointments/pickup-slot-picker";
 import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
 import { formatDateOnly } from "@/lib/appointment-rules";
 import { getAvailableAppointmentDates } from "../flow-actions";
@@ -177,26 +176,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           />
         </div>
 
-        <RadioGroup
-          className="mx-auto grid w-full max-w-md gap-2 sm:grid-cols-2"
-          value={slot}
-          onValueChange={setSlot}
-        >
-          <Label
-            htmlFor="flow-am"
-            className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border p-3 text-sm font-medium transition-colors hover:bg-muted/35 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/[0.04]"
-          >
-            <RadioGroupItem value="AM" id="flow-am" />
-            <span>AM (8:00 – 12:00)</span>
-          </Label>
-          <Label
-            htmlFor="flow-pm"
-            className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border p-3 text-sm font-medium transition-colors hover:bg-muted/35 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/[0.04]"
-          >
-            <RadioGroupItem value="PM" id="flow-pm" />
-            <span>PM (1:00 – 5:00)</span>
-          </Label>
-        </RadioGroup>
+        <PickupSlotPicker value={slot} onValueChange={setSlot} />
         <PickupDemandNote busy={busySlots?.includes(slot) ?? false} />
 
         {date && (

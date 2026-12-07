@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { PickupSlotPicker } from "@/components/appointments/pickup-slot-picker";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import {
   Popover,
@@ -23,6 +23,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  formatDateKey,
   formatDateOnly,
   toLocalCalendarDate,
 } from "@/lib/appointment-rules";
@@ -51,7 +52,8 @@ export function RescheduleDialog({
     let cancelled = false;
     getAvailableAppointmentDates()
       .then((rows) => {
-        if (!cancelled) setOpenDates(new Map(rows.map((row) => [row.date, row.busySlots])));
+        if (!cancelled)
+          setOpenDates(new Map(rows.map((row) => [row.date, row.busySlots])));
       })
       .catch(() => {
         if (!cancelled) toast.error("Could not load pickup dates");
@@ -61,17 +63,18 @@ export function RescheduleDialog({
     };
   }, []);
 
-  const busySlots = date ? openDates.get(format(date, "yyyy-MM-dd")) : undefined;
+  const dateKey = date ? format(date, "yyyy-MM-dd") : "";
+  const busySlots = openDates.get(dateKey);
+  const changed =
+    dateKey !== formatDateKey(appointment.date) ||
+    timeSlot !== appointment.timeSlot;
+  const canSave = !!busySlots && !!timeSlot && changed && !submitting;
 
   async function handleSave() {
-    if (!date || !timeSlot) return;
+    if (!canSave) return;
     setSubmitting(true);
     try {
-      await rescheduleAppointment(
-        appointment.id,
-        format(date, "yyyy-MM-dd"),
-        timeSlot,
-      );
+      await rescheduleAppointment(appointment.id, dateKey, timeSlot);
       toast.success("Appointment rescheduled successfully");
       onOpenChange(false);
       router.refresh();
@@ -86,7 +89,7 @@ export function RescheduleDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Reschedule Appointment</DialogTitle>
           <DialogDescription>
@@ -103,10 +106,11 @@ export function RescheduleDialog({
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>New Date</Label>
+            <Label htmlFor="reschedule-date">New Date</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
+                  id="reschedule-date"
                   variant="outline"
                   className={cn(
                     "w-full justify-start text-left font-normal",
@@ -130,35 +134,8 @@ export function RescheduleDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>New Time Slot</Label>
-            <RadioGroup value={timeSlot} onValueChange={setTimeSlot}>
-              <div className="flex gap-2">
-                <Label
-                  htmlFor="reschedule-am"
-                  className="flex-1 flex items-center gap-3 p-4 border rounded-lg cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/5 hover:bg-muted/50 transition-colors"
-                >
-                  <RadioGroupItem value="AM" id="reschedule-am" />
-                  <div>
-                    <div className="font-medium">AM Session</div>
-                    <div className="text-sm text-muted-foreground">
-                      8:00 AM - 12:00 PM
-                    </div>
-                  </div>
-                </Label>
-                <Label
-                  htmlFor="reschedule-pm"
-                  className="flex-1 flex items-center gap-3 p-4 border rounded-lg cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/5 hover:bg-muted/50 transition-colors"
-                >
-                  <RadioGroupItem value="PM" id="reschedule-pm" />
-                  <div>
-                    <div className="font-medium">PM Session</div>
-                    <div className="text-sm text-muted-foreground">
-                      1:00 PM - 5:00 PM
-                    </div>
-                  </div>
-                </Label>
-              </div>
-            </RadioGroup>
+            <p className="text-sm font-medium">New time slot</p>
+            <PickupSlotPicker value={timeSlot} onValueChange={setTimeSlot} />
             <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
           </div>
         </div>
@@ -171,10 +148,7 @@ export function RescheduleDialog({
           >
             Cancel
           </Button>
-          <Button
-            onClick={handleSave}
-            disabled={!busySlots || !timeSlot || submitting}
-          >
+          <Button onClick={handleSave} disabled={!canSave}>
             {submitting ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>
