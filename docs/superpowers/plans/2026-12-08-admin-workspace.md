@@ -64,12 +64,12 @@ Paths below are relative to `src/app/(admin)/admin/` unless they start with `src
 
 ### Task 4: Preserve schedule context across request inspection
 
-**Files:** `appointments/page.tsx`, `appointments/AppointmentsTabs.tsx`, `appointments/AppointmentsManager.tsx`, `appointments/AppointmentDetailDialog.tsx`, `appointments/actions.ts`.
+**Files:** `appointments/page.tsx`, `appointments/AppointmentsManager.tsx`, `appointments/AppointmentDetailDialog.tsx`, `appointments/actions.ts`, `availability/page.tsx`, `availability/AvailabilityManager.tsx`.
 
-**Interface:** `/admin/appointments?booking=<id>&date=YYYY-MM-DD&status=Scheduled&q=…` supports optional filters and direct booking selection. Keep Availability as the secondary tab.
+**Interface:** `/admin/appointments?booking=<id>&date=YYYY-MM-DD&status=Scheduled&q=…` supports optional filters and direct booking selection. Move Availability to Setup as a standalone configuration page, linked from Appointments.
 
 - [x] Establish the failing walkthrough: apply a schedule filter, open a booking, inspect its request, then use Back. Expect the same booking, filter and schedule position.
-- [x] Bind selection, search, date/status and active tab to URL state. Use stable booking/request IDs; provide a clear missing-booking state. Keep existing status actions, cancellation reasons and availability controls.
+- [x] Bind booking selection, search and date/status to URL state. Use stable booking/request IDs; provide a clear missing-booking state. Keep existing status actions, cancellation reasons and availability controls.
 - [x] Repeat the walkthrough from the schedule and from a request deep link; update availability and verify the schedule remains usable. Commit `feat: connect appointments to request records`.
 
 ### Task 5: Prioritize today's work and simplify navigation

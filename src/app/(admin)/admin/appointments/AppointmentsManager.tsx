@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { updateWorkspaceParams } from "../workspace-links";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Calendar, Search } from "lucide-react";
+import { AlertTriangle, Calendar, CalendarCog, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -167,22 +168,30 @@ export default function AppointmentsManager() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-3xl font-bold tracking-tight"
-        >
-          Appointments
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Manage scheduled pickup appointments
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-3xl font-bold tracking-tight"
+          >
+            Appointments
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Manage scheduled pickup appointments
+          </p>
+        </div>
+        <Button variant="outline" asChild>
+          <Link href="/admin/availability">
+            <CalendarCog className="h-4 w-4" />
+            Manage availability
+          </Link>
+        </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-3">
         <div
-          className="flex flex-wrap gap-1 bg-muted rounded-lg p-1"
+          className="flex shrink-0 flex-wrap gap-1 rounded-lg bg-muted p-1"
           role="tablist"
           aria-label="Filter by status"
         >
@@ -193,7 +202,7 @@ export default function AppointmentsManager() {
               role="tab"
               aria-selected={filter === opt.value}
               onClick={() => setFilter(opt.value)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 filter === opt.value
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -204,21 +213,23 @@ export default function AppointmentsManager() {
           ))}
         </div>
 
-        <Input
-          aria-label="Pickup date"
-          type="date"
-          className="w-40"
-          value={date}
-          onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
-        />
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <Input
-            placeholder="Search by name, student number, or reference..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            aria-label="Pickup date"
+            type="date"
+            className="w-40"
+            value={date}
+            onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
           />
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search by name, student number, or reference..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
         </div>
       </div>
 

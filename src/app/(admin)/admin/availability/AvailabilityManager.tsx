@@ -1,17 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  addMonths,
-  endOfMonth,
-  format,
-  startOfMonth,
-  subMonths,
-} from "date-fns";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { endOfMonth, format, startOfMonth } from "date-fns";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import {
   APPOINTMENT_MAX_DAYS,
@@ -21,7 +14,10 @@ import {
   todayKeyInManila,
   toLocalCalendarDate,
 } from "@/lib/appointment-rules";
-import { getAppointmentDates, setAppointmentDate } from "./actions";
+import {
+  getAppointmentDates,
+  setAppointmentDate,
+} from "../appointments/actions";
 
 export function AvailabilityManager() {
   const [month, setMonth] = useState(() =>
@@ -69,10 +65,7 @@ export function AvailabilityManager() {
     const current = dates.get(key) ?? false;
     const next = !current;
 
-    if (
-      next &&
-      (selectedDate < bookableFrom || selectedDate > bookableTo)
-    ) {
+    if (next && (selectedDate < bookableFrom || selectedDate > bookableTo)) {
       toast.error("That date is outside the booking window.");
       return;
     }
@@ -100,43 +93,17 @@ export function AvailabilityManager() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
-          Pickup Availability
+          Pickup availability
         </h1>
         <p className="text-muted-foreground mt-1">
-          Open the dates students can book. Dates more than{" "}
+          Click a date to open or close it. Dates more than{" "}
           <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> out
-          cannot be opened.
+          can’t be opened.
         </p>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">
-            {format(month, "MMMM yyyy")}
-          </CardTitle>
-          <div className="flex items-center gap-1">
-            {isLoading && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin text-muted-foreground" />
-            )}
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Previous month"
-              onClick={() => setMonth((current) => subMonths(current, 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Next month"
-              onClick={() => setMonth((current) => addMonths(current, 1))}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Card className="max-w-2xl">
+        <CardContent className="space-y-4 pt-6">
           <Calendar
             month={month}
             onMonthChange={setMonth}
@@ -177,9 +144,14 @@ export function AvailabilityManager() {
             </span>
           </div>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            {isLoading && (
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin"
+                aria-label="Loading availability"
+              />
+            )}
             {openCount} open {openCount === 1 ? "date" : "dates"} this month.
-            Click a date to toggle it.
           </p>
         </CardContent>
       </Card>

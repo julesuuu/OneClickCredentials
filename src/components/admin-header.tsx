@@ -23,6 +23,7 @@ const routeLabels: Record<string, string> = {
   "document-types": "Document types and fees",
   payments: "Payments",
   appointments: "Appointments",
+  availability: "Pickup availability",
 };
 
 export function AdminHeader() {
