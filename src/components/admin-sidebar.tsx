@@ -10,7 +10,6 @@ import {
   FileText,
   CreditCard,
   Calendar,
-  Folder,
   Lock,
   Scale,
   ShieldCheck,
@@ -40,7 +39,6 @@ const mainNavigation = [
       { title: "Document Types", url: "/admin/document-types", icon: FileText },
       { title: "Payments", url: "/admin/payments", icon: CreditCard },
       { title: "Appointments", url: "/admin/appointments", icon: Calendar },
-      { title: "Documents", url: "/admin/documents", icon: Folder },
     ],
   },
 ];

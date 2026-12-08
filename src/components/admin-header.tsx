@@ -21,7 +21,6 @@ const routeLabels: Record<string, string> = {
   "document-types": "Document Types",
   payments: "Payments",
   appointments: "Appointments",
-  documents: "Documents",
 };
 
 export function AdminHeader() {
