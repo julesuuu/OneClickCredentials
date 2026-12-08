@@ -2,11 +2,18 @@ import { summarizeDocuments } from "@/lib/request-documents";
 import { getAllPayments } from "./actions";
 import { PaymentsManager } from "./PaymentsManager";
 
-export default async function AdminPaymentsPage() {
+export default async function AdminPaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string | string[] }>;
+}) {
   const payments = await getAllPayments();
+  const { status } = await searchParams;
+  const initialFilter = Array.isArray(status) ? status[0] : status;
 
   return (
     <PaymentsManager
+      initialFilter={initialFilter}
       payments={payments.map((payment) => ({
         id: payment.id,
         amount: payment.amount,

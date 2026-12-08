@@ -82,9 +82,17 @@ const nextActionLabel: Record<string, string> = {
   Ready: "Complete",
 };
 
-export default function RequestsManager() {
+export default function RequestsManager({
+  initialFilter,
+}: {
+  initialFilter?: string;
+}) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(() =>
+    filterOptions.some((option) => option.value === initialFilter)
+      ? (initialFilter as string)
+      : "all",
+  );
   const [selectedRequest, setSelectedRequest] =
     useState<RequestWithRelations | null>(null);
   const queryClient = useQueryClient();

@@ -22,6 +22,7 @@ export async function getAdminDashboardData() {
     totalStudents,
     newStudentsThisMonth,
     activeRequests,
+    pendingRequests,
     readyForPickup,
     todaysAppointments,
     nextAppointment,
@@ -41,6 +42,9 @@ export async function getAdminDashboardData() {
     }),
     prisma.documentRequest.count({
       where: { status: { in: ["Pending", "Processing"] } },
+    }),
+    prisma.documentRequest.count({
+      where: { status: "Pending" },
     }),
     prisma.documentRequest.count({
       where: { status: "Ready" },
@@ -177,6 +181,7 @@ export async function getAdminDashboardData() {
     totalStudents,
     newStudentsThisMonth,
     activeRequests,
+    pendingRequests,
     readyForPickup,
     todaysAppointments,
     nextAppointment,

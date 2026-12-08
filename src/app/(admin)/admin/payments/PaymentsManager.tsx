@@ -86,12 +86,20 @@ type Filter = (typeof filters)[number];
 
 interface PaymentsManagerProps {
   payments: AdminPayment[];
+  initialFilter?: string;
 }
 
-export function PaymentsManager({ payments }: PaymentsManagerProps) {
+export function PaymentsManager({
+  payments,
+  initialFilter,
+}: PaymentsManagerProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(() =>
+    filters.includes(initialFilter as Filter)
+      ? (initialFilter as Filter)
+      : "all",
+  );
   const [selected, setSelected] = useState<AdminPayment | null>(null);
   const [isPending, startTransition] = useTransition();
 

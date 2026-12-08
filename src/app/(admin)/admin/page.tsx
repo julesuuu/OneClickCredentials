@@ -1,5 +1,6 @@
 import {
   Calendar,
+  ClipboardList,
   CreditCard,
   FileText,
   Package,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/appointment-rules";
 import { AdminActivityFeed } from "./AdminActivityFeed";
 import { getAdminDashboardData } from "./actions";
+import { NeedsAttention, type AttentionItem } from "./NeedsAttention";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 const requestStatuses = [
@@ -38,6 +40,47 @@ export default async function AdminDashboardPage() {
         ),
       )}`
     : "No upcoming appointments";
+
+  const allAttentionItems: AttentionItem[] = [
+    {
+      key: "pending-requests",
+      label: "Requests to process",
+      description: "New requests waiting to be processed",
+      count: data.pendingRequests,
+      href: "/admin/requests?status=Pending",
+      icon: ClipboardList,
+      tone: "warning",
+    },
+    {
+      key: "ready-for-pickup",
+      label: "Ready for pickup",
+      description: "Documents waiting to be collected",
+      count: data.readyForPickup,
+      href: "/admin/requests?status=Ready",
+      icon: Package,
+      tone: "success",
+    },
+    {
+      key: "pending-payments",
+      label: "Payments to review",
+      description: "Payments waiting for confirmation",
+      count: data.pendingPayments,
+      href: "/admin/payments?status=Pending",
+      icon: CreditCard,
+      tone: "warning",
+    },
+    {
+      key: "today-appointments",
+      label: "Pickups today",
+      description: "Scheduled student pickups",
+      count: data.todaysAppointments,
+      href: "/admin/appointments",
+      icon: Calendar,
+      tone: "info",
+    },
+  ];
+
+  const attentionItems = allAttentionItems.filter((item) => item.count > 0);
 
   return (
     <div className="space-y-8">
@@ -103,6 +146,8 @@ export default async function AdminDashboardPage() {
           href="/admin/document-types"
         />
       </div>
+
+      <NeedsAttention items={attentionItems} />
 
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
         <AdminActivityFeed items={data.recentActivity} />
