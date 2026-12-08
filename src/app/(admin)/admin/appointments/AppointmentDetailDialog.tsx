@@ -6,8 +6,6 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -16,7 +14,6 @@ import {
   formatDateOnly,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
-import { summarizeDocuments } from "@/lib/request-documents";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +33,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { StatusBadge } from "../status-badge";
 import {
   updateAppointmentStatus,
   type AppointmentWithRelations,
@@ -49,20 +47,15 @@ interface AppointmentDetailDialogProps {
 
 type TransitionStatus = "Completed" | "No-show" | "Cancelled";
 
-const statusBadgeVariant: Record<
-  string,
-  "default" | "secondary" | "outline" | "destructive"
-> = {
-  Scheduled: "default",
-  Completed: "secondary",
-  "No-show": "destructive",
-  Cancelled: "outline",
-};
-
 function getTimeSlotLabel(timeSlot: string): string {
   return timeSlot === "AM"
     ? "AM Session (8:00 - 12:00)"
     : "PM Session (1:00 - 5:00)";
+}
+
+function formatYearLevel(yearLevel: string): string {
+  const words = yearLevel.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function AppointmentDetailDialog({
@@ -115,135 +108,165 @@ export function AppointmentDetailDialog({
   const canComplete = isScheduled && date <= today;
   const canMarkNoShow = isScheduled && date < today;
   const profile = appointment.documentRequest.user.studentProfile;
+  const studentName =
+    profile?.fullName ?? appointment.documentRequest.user.email;
+  const studentMeta = [
+    profile?.studentNumber ?? "No student number",
+    profile?.course,
+    profile?.yearLevel ? formatYearLevel(profile.yearLevel) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const schedulingHint =
+    isScheduled && date > today
+      ? "This pickup is scheduled in the future. Actions become available on the pickup date."
+      : null;
 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {formatDateOnly(date, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </DialogTitle>
-            <DialogDescription>
-              {getTimeSlotLabel(appointment.timeSlot)}
-            </DialogDescription>
-            <div className="pt-1">
-              <Badge
-                variant={statusBadgeVariant[appointment.status] ?? "secondary"}
-              >
-                {appointment.status}
-              </Badge>
+        <DialogContent className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,calc(100vw-3rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+          <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle className="text-lg">
+                Pickup appointment · {format(date, "MMM d, yyyy")}
+              </DialogTitle>
+              <StatusBadge status={appointment.status} />
             </div>
+            <DialogDescription>
+              {getTimeSlotLabel(appointment.timeSlot)} · {studentName} ·{" "}
+              {profile?.studentNumber ?? "No student number"}
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <Card>
-              <CardContent className="p-4 space-y-2">
-                <h3 className="font-semibold text-sm text-muted-foreground">
+          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
+              <section>
+                <h3 className="text-sm font-medium text-muted-foreground">
                   Student
                 </h3>
-                <div>
-                  <p className="font-medium">{profile?.fullName ?? "—"}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {profile?.studentNumber ?? "—"} · {profile?.course ?? "—"} ·{" "}
-                    {profile?.yearLevel ?? "—"}
-                  </p>
+                <p className="mt-1 text-base font-medium">{studentName}</p>
+                <p className="text-sm text-muted-foreground">{studentMeta}</p>
+                {profile && (
                   <p className="text-sm text-muted-foreground">
                     {appointment.documentRequest.user.email}
                   </p>
-                </div>
-                <div className="pt-2">
-                  <Link
-                    href={`/admin/requests?${new URLSearchParams({ request: appointment.documentRequest.id, schedule: scheduleContext })}`}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    View request →
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+                )}
+              </section>
 
-            <Card>
-              <CardContent className="p-4 space-y-2">
-                <h3 className="font-semibold text-sm text-muted-foreground">
-                  Appointment Details
+              <section>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  Documents to release
                 </h3>
-                <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <dt className="text-muted-foreground">Reference</dt>
-                  <dd className="font-mono">
-                    {appointment.documentRequest.referenceNumber}
-                  </dd>
-                  <dt className="text-muted-foreground">Documents</dt>
-                  <dd>
-                    {summarizeDocuments(
-                      appointment.documentRequest.items.map(
-                        (item) => item.documentType.name,
-                      ),
-                    )}
-                  </dd>
-                  <dt className="text-muted-foreground">Created</dt>
-                  <dd>
-                    {format(
-                      new Date(appointment.createdAt),
-                      "MMM d, yyyy 'at' h:mm a",
-                    )}
-                  </dd>
-                  <dt className="text-muted-foreground">Last updated</dt>
-                  <dd>
-                    {format(
-                      new Date(appointment.updatedAt),
-                      "MMM d, yyyy 'at' h:mm a",
-                    )}
-                  </dd>
-                </dl>
-              </CardContent>
-            </Card>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {appointment.documentRequest.items.map((item, index) => (
+                    <li key={`${item.documentType.name}-${index}`}>
+                      {item.documentType.name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
-            {appointment.notes && (
-              <Card>
-                <CardContent className="p-4 space-y-2">
-                  <h3 className="font-semibold text-sm text-muted-foreground">
+              {appointment.notes && (
+                <section>
+                  <h3 className="text-sm font-medium text-muted-foreground">
                     Notes
                   </h3>
-                  <p className="text-sm whitespace-pre-wrap">
+                  <p className="mt-1 text-sm whitespace-pre-wrap">
                     {appointment.notes}
                   </p>
-                </CardContent>
-              </Card>
-            )}
+                </section>
+              )}
+            </div>
+
+            <div className="min-h-0 space-y-6 overflow-y-auto border-t bg-muted/20 px-6 py-5 md:border-l md:border-t-0">
+              <section>
+                <h3 className="font-semibold">Appointment</h3>
+                <dl className="mt-2 space-y-3 text-sm">
+                  <div>
+                    <dt className="text-muted-foreground">Date</dt>
+                    <dd>
+                      {formatDateOnly(date, {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Session</dt>
+                    <dd>{getTimeSlotLabel(appointment.timeSlot)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Created</dt>
+                    <dd>
+                      {format(
+                        new Date(appointment.createdAt),
+                        "MMM d, yyyy 'at' h:mm a",
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Last updated</dt>
+                    <dd>
+                      {format(
+                        new Date(appointment.updatedAt),
+                        "MMM d, yyyy 'at' h:mm a",
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="border-t pt-5">
+                <h3 className="font-semibold">Request</h3>
+                <p className="mt-1 font-mono text-sm">
+                  {appointment.documentRequest.referenceNumber}
+                </p>
+                <Link
+                  href={`/admin/requests?${new URLSearchParams({ request: appointment.documentRequest.id, schedule: scheduleContext })}`}
+                  className="mt-2 inline-block text-sm text-primary underline"
+                >
+                  Open request
+                </Link>
+              </section>
+            </div>
           </div>
 
-          <DialogFooter className="flex-col sm:flex-row gap-2">
+          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none px-6 py-3 sm:justify-end">
             {isScheduled ? (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => mutation.mutate({ status: "No-show" })}
-                  disabled={!canMarkNoShow || mutation.isPending}
-                >
-                  Mark No-show
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => setCancelDialogOpen(true)}
-                  disabled={mutation.isPending}
-                >
-                  Cancel Appointment
-                </Button>
-                <Button
-                  onClick={() => mutation.mutate({ status: "Completed" })}
-                  disabled={!canComplete || mutation.isPending}
-                >
-                  Mark Completed
-                </Button>
-              </>
+              <div className="flex w-full flex-col gap-3">
+                {schedulingHint && (
+                  <p className="text-sm text-muted-foreground">
+                    {schedulingHint}
+                  </p>
+                )}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => mutation.mutate({ status: "No-show" })}
+                    disabled={!canMarkNoShow || mutation.isPending}
+                  >
+                    Mark no-show
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => setCancelDialogOpen(true)}
+                    disabled={mutation.isPending}
+                  >
+                    Cancel appointment
+                  </Button>
+                  <Button
+                    onClick={() => mutation.mutate({ status: "Completed" })}
+                    disabled={!canComplete || mutation.isPending}
+                  >
+                    Mark completed
+                  </Button>
+                </div>
+              </div>
             ) : (
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2">
+              <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-sm text-muted-foreground">
                   Last updated:{" "}
                   {format(
@@ -269,11 +292,11 @@ export function AppointmentDetailDialog({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Appointment</AlertDialogTitle>
+            <AlertDialogTitle>Cancel appointment?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to cancel the appointment for{" "}
+              The student is notified by email. This will cancel the pickup for{" "}
               {profile?.fullName ?? "this student"} on{" "}
-              {format(date, "EEEE, MMMM d, yyyy")}?
+              {format(date, "EEEE, MMMM d, yyyy")}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
@@ -288,7 +311,7 @@ export function AppointmentDetailDialog({
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={mutation.isPending}>
-              Keep Appointment
+              Keep appointment
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() =>
@@ -299,7 +322,7 @@ export function AppointmentDetailDialog({
               }
               disabled={mutation.isPending}
             >
-              Yes, Cancel
+              Yes, cancel
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

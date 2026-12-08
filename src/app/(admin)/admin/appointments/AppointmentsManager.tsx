@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { updateWorkspaceParams } from "../workspace-links";
 import { useQuery } from "@tanstack/react-query";
@@ -105,12 +105,32 @@ export default function AppointmentsManager() {
   const params = useSearchParams();
   const search = params.get("q") ?? "";
   const date = params.get("date") ?? "";
+  const booking = params.get("booking");
   const filter =
     filterOptions.find((o) => o.value === params.get("status"))?.value ?? "all";
   const setSearch = (q: string) => updateWorkspaceParams({ q });
   const setFilter = (status: string) => updateWorkspaceParams({ status });
   const setSelected = (item: AppointmentWithRelations | null) =>
-    updateWorkspaceParams({ booking: item?.id ?? null });
+    updateWorkspaceParams({ booking: item?.id ?? null }, !booking);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const rowIndex = useRef(0);
+  const previousBooking = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (previousBooking.current && !booking) {
+      requestAnimationFrame(() => {
+        const links = document.querySelectorAll<HTMLButtonElement>(
+          "[data-appointment-link]",
+        );
+        const target = opener.current?.isConnected
+          ? opener.current
+          : links[Math.min(rowIndex.current, links.length - 1)];
+        (target ?? heading.current)?.focus({ preventScroll: true });
+      });
+    }
+    previousBooking.current = booking;
+  }, [booking]);
 
   const {
     data: appointments,
@@ -148,7 +168,13 @@ export default function AppointmentsManager() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Appointments</h1>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-3xl font-bold tracking-tight"
+        >
+          Appointments
+        </h1>
         <p className="text-muted-foreground mt-1">
           Manage scheduled pickup appointments
         </p>
@@ -226,13 +252,22 @@ export default function AppointmentsManager() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((a) => {
+              {filtered.map((a, index) => {
                 const overdue = isOverdue(a);
                 const profile = a.documentRequest.user.studentProfile;
                 return (
                   <TableRow
                     key={a.id}
-                    onClick={() => setSelected(a)}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("button"))
+                        return;
+                      rowIndex.current = index;
+                      opener.current =
+                        event.currentTarget.querySelector<HTMLButtonElement>(
+                          "[data-appointment-link]",
+                        );
+                      setSelected(a);
+                    }}
                     className={`cursor-pointer ${
                       overdue ? "border-l-4 border-l-destructive" : ""
                     }`}
@@ -266,8 +301,11 @@ export default function AppointmentsManager() {
                       <div className="font-mono text-xs text-muted-foreground">
                         <button
                           className="underline"
-                          onClick={(e) => {
-                            e.stopPropagation();
+                          data-appointment-link
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            opener.current = event.currentTarget;
+                            rowIndex.current = index;
                             setSelected(a);
                           }}
                         >
