@@ -1,963 +1,225 @@
-# TODO - OneClickCredentials Roadmap
+# TODO — OneClickCredentials
+
+> **Last audited:** 2026-12-08 on `main` (`d7634b3`).
+> **Scope settled:** 2026-12-08 grilling session — the target is a **capstone
+> defense/demo**, not a live school deployment.
+> This file reflects the code and the decisions we made, not the original plan.
+> Historical specs remain in `docs/superpowers/`.
+
+## How to read this file
+
+| Mark | Meaning |
+| --- | --- |
+| `[x]` | Shipped and verified in the codebase |
+| `[ ]` | Open — implementation agreed |
+| `[~]` | Parked — not now |
+| `[—]` | Retired, superseded, or explicitly dropped |
+| `[?]` | Still undecided |
 
 ---
 
-## 🏠 Dashboard Implementation (Current Sprint)
+## 🎯 Next up — demo readiness
 
-### Route Structure
+The demo database can now be seeded from scratch. What remains is rehearsal on
+the real machine.
 
-- [x] Create `src/app/(student)/` route group
-- [x] Create `src/app/(admin)/` route group
-- [x] Move existing `/(application)/dashboard/` into `/(student)/dashboard/`
-- [ ] Create admin layout: `src/app/(admin)/layout.tsx`
-- [ ] Create student layout: `src/app/(student)/layout.tsx`
-- [ ] Create admin sidebar component: `src/components/admin-sidebar.tsx`
-- [x] Role check: `user.role === "admin"` in admin layout (server component)
-- [ ] Redirect non-admin from `/admin/*` → `/dashboard` with toast
+### Seed the demo — ✅ done
 
-### Student Dashboard (`/dashboard` page)
+`npm run seed` is idempotent: it upserts the demo accounts and document types,
+then replaces the demo student's requests, payments, appointments, and
+notifications. It is safe to re-run before the demo; it does **not** wipe other
+users' data.
 
-- [ ] Greeting section ("Welcome back, [Name]")
-- [ ] Recent Activity feed — last 5 requests + appointments with status badges
-- [ ] Quick Action buttons — "New Request" + "Book Appointment"
-- [ ] Stat Cards — Total / Pending / Completed / Declined request counts
-- [ ] Upcoming Appointment card — next scheduled appointment details
-- [ ] Balance card — sum of pending payments
+- [x] Seed an **admin** user with `role: "admin"` and working credentials
+      (Better Auth `Account` row) — `admin@oneclick.edu` / `password123`.
+- [x] Seed one **demo student** with working credentials —
+      `demo.student@oneclick.edu` / `password123`.
+- [x] Seed **document types** with realistic names and prices (active and
+      inactive).
+- [x] Seed **open pickup dates** (`AppointmentDate` with `isOpen = true`).
+- [x] Seed **requests across every stage**: Pending, Processing, Ready,
+      Completed, Rejected.
+- [x] Seed **payments**: cash pending, cash paid, online paid, failed,
+      cancelled.
+- [x] Seed **appointments**: Scheduled, Completed, No-show.
+- [x] Seed **unread student notifications** so the bell looks alive.
+- [x] Use `npm run seed` as the **reset** — idempotent, non-destructive.
+      (No wipe script: the dev database also holds real test users.)
 
-### Admin Dashboard (`/admin` page)
+### Rehearse
 
-- [x] Summary Card: Student Verification (count → links to `/admin/students`)
-- [x] Summary Card: Document Requests (active and ready counts → links to `/admin/requests`)
-- [x] Summary Card: Appointments (today's count → links to `/admin/appointments`)
-- [x] Summary Card: Payments (pending review count → links to `/admin/payments`)
-- [x] Summary Card: Document Types (active count → links to `/admin/document-types`)
-- [x] Recent Activity Feed — latest system events across all modules
+- [ ] Script the happy path: student signs in → requests documents → pays cash →
+      admin moves request to Processing → Ready → student books pickup → admin
+      marks paid → admin completes.
+- [ ] Rehearse on the actual demo machine and projector.
+- [ ] Check the student flow at phone width and the admin flow at desktop width.
+- [ ] Fix any blockers found during rehearsal.
 
-### Admin Sub-Pages (Placeholders — built out later)
+### Small decision follow-ups — ✅ done
 
-- [ ] `/admin/students` — Student verification page (Module 1.3)
-- [ ] `/admin/documents` — Document request management (Module 2)
-- [ ] `/admin/appointments` — Appointment calendar (Module 3.2)
-- [ ] `/admin/payments` — Payment proof review (Module 4)
-- [ ] `/admin/document-types` — Document type CRUD (Module 2.1)
-
-### Shared Infrastructure
-
-- [ ] Helper function: `requireAdmin()` — session + role check
-- [ ] Helper function: `requireAuth()` — session check only
-- [ ] Shared stat card component: `src/components/dashboard/stat-card.tsx`
-- [ ] Shared activity feed component: `src/components/dashboard/activity-feed.tsx`
-
----
-
-## 📐 Dashboard Design Spec
-
-### Architecture Decision
-
-**Separate route groups** with dedicated layouts:
-
-- `/(student)/` — Student-facing pages at `/dashboard/*`
-- `/(admin)/` — Admin-only pages at `/admin/*`
-- Each has its own `layout.tsx` with its own sidebar provider
-- No shared layout between student and admin
-
-### URL Map
-
-| URL                       | Route                                       | Who Sees It             |
-| ------------------------- | ------------------------------------------- | ----------------------- |
-| `/dashboard`              | `(student)/dashboard/page.tsx`              | All authenticated users |
-| `/dashboard/documents`    | `(student)/dashboard/documents/page.tsx`    | Students                |
-| `/dashboard/requests`     | `(student)/dashboard/requests/page.tsx`     | Students                |
-| `/dashboard/appointments` | `(student)/dashboard/appointments/page.tsx` | Students                |
-| `/dashboard/payments`     | `(student)/dashboard/payments/page.tsx`     | Students                |
-| `/dashboard/settings`     | `(student)/dashboard/settings/page.tsx`     | Students                |
-| `/admin`                  | `(admin)/page.tsx`                          | Admins only             |
-| `/admin/students`         | `(admin)/students/page.tsx`                 | Admins only             |
-| `/admin/documents`        | `(admin)/documents/page.tsx`                | Admins only             |
-| `/admin/appointments`     | `(admin)/appointments/page.tsx`             | Admins only             |
-| `/admin/payments`         | `(admin)/payments/page.tsx`                 | Admins only             |
-| `/admin/document-types`   | `(admin)/document-types/page.tsx`           | Admins only             |
-
-### Role Protection
-
-- **Student layout** (`(student)/layout.tsx`): Server component. Checks `auth.api.getSession()`. No session → redirect `/auth/sign-in`.
-- **Admin layout** (`(admin)/layout.tsx`): Server component. Checks session AND `user.role === "admin"`. No session → `/auth/sign-in`. Session but not admin → `/dashboard` with toast "Access denied."
-- **Important:** Any role comparison must only occur after validating the server-side session using `auth.api.getSession()`. The `user.role` value must be treated as trusted only because it was obtained from the verified server session store. Reference the server layouts (`(student)/layout.tsx` and `(admin)/layout.tsx`) for implementation examples. Never use client-supplied role values for access decisions.
-- Role check is a simple string comparison. No middleware needed — handled at the server component level.
-
-### Student Dashboard Layout (`/dashboard`)
-
-Order top-to-bottom:
-
-1. **Greeting** — "Welcome back, {name}"
-2. **Recent Activity** — Last 5 records combining `DocumentRequest` + `Appointment`, sorted by `createdAt` DESC. Each row shows: icon (📄 or 📅), title, status badge (In Progress / Scheduled / Completed / Declined).
-3. **Quick Actions** — Two buttons side by side: "New Request" → `/dashboard/documents/request`, "Book Appointment" → `/dashboard/appointments`.
-4. **Stat Cards** — 4-column grid: Total | Pending | Completed | Declined. Each shows count from `DocumentRequest` filtered by `status`.
-5. **Upcoming Appointment** — Single card showing next `Appointment` where `status = "Scheduled"` and `date >= now`. Shows date, time slot, and linked document request name.
-6. **Balance** — Sum of all `Payment.amount` where `status = "Pending"` across user's requests.
-
-### Admin Dashboard Layout (`/admin`)
-
-Grid of summary cards (responsive: 1 col mobile → 3 col desktop):
-
-| Card                       | Query                                                                                 | Link                    |
-| -------------------------- | ------------------------------------------------------------------------------------- | ----------------------- |
-| 🎓 Student Verification    | `count(StudentProfile where isVerified=false)`                                        | `/admin/students`       |
-| 📄 Document Requests       | `count(DocumentRequest groupBy status)` — shows Pending / Approved / Ready / Declined | `/admin/documents`      |
-| 📅 Today's Appointments    | `count(Appointment where date=today AND status=Scheduled)` + next appointment name    | `/admin/appointments`   |
-| 💳 Payments Pending Review | `count(Payment where status=Pending)` + `sum(amount where status=Pending)`            | `/admin/payments`       |
-| 🏷️ Document Types          | `count(DocumentType where isActive=true)` + `count(isActive=false)`                   | `/admin/document-types` |
-
-Below cards: **Recent Activity Feed** — last 10 events from `DocumentRequest`, `Payment`, `Appointment`, `StudentProfile` changes, sorted by `createdAt` DESC. Each row shows timestamp, icon, description.
-
-### Data Fetching Approach
-
-All dashboard pages are **Server Components**. Data fetched directly via `prisma` calls in the page component. No API routes needed for dashboard data.
-
-```tsx
-// Student dashboard example
-const requests = await prisma.documentRequest.findMany({
-  where: { userId: user.id },
-  orderBy: { createdAt: "desc" },
-  take: 5,
-  include: { documentType: true },
-});
-```
-
-**Note:** Obtain `user.id` from a validated session (via `auth.api.getSession`). Guard against missing/invalid sessions before calling `prisma.documentRequest.findMany`. Wrap the database call in try/catch to handle query errors. Use loading states and error boundaries for production dashboards.
-
-### Component Tree
-
-```
-src/components/dashboard/
-├── stat-card.tsx           // Reusable: label, value, icon
-├── activity-feed.tsx       // Recent activity list item
-├── quick-actions.tsx       // Button pair component
-├── upcoming-appointment.tsx
-└── balance-card.tsx
-
-src/components/admin/
-├── admin-sidebar.tsx       // Dedicated admin nav
-├── summary-card.tsx        // Admin dashboard card with count + link
-└── activity-feed.tsx       // Admin-specific activity feed
-```
-
-### Student Sidebar Items (existing, updated)
-
-| Label        | Icon            | Path                      |
-| ------------ | --------------- | ------------------------- |
-| Dashboard    | LayoutDashboard | `/dashboard`              |
-| Documents    | FileText        | `/dashboard/documents`    |
-| Requests     | ClipboardList   | `/dashboard/requests`     |
-| Appointments | Calendar        | `/dashboard/appointments` |
-| Payments     | CreditCard      | `/dashboard/payments`     |
-| Settings     | Settings        | `/dashboard/settings`     |
-
-### Admin Sidebar Items (new)
-
-| Label        | Icon            | Path                    |
-| ------------ | --------------- | ----------------------- |
-| Dashboard    | LayoutDashboard | `/admin`                |
-| Students     | GraduationCap   | `/admin/students`       |
-| Documents    | FileText        | `/admin/documents`      |
-| Appointments | Calendar        | `/admin/appointments`   |
-| Payments     | CreditCard      | `/admin/payments`       |
-| Doc Types    | Tag             | `/admin/document-types` |
-
-### Admin Sub-Page Details (Placeholders for Now)
-
-Each admin sub-page starts as a placeholder (`<p>PageName</p>`) matching the existing pattern. Full implementation comes in later sprints per the module roadmap. The dashboard page is the only one with real data — the sub-pages just need routing set up.
+- [x] Remove `/admin/documents`: page deleted, sidebar item removed, header
+      route label dropped.
+- [x] Add a **“Needs attention”** section to `/admin`: requests to process,
+      ready for pickup, payments to review, and pickups today. Each row links to
+      the filtered page (`/admin/requests?status=…`,
+      `/admin/payments?status=Pending`).
+- [x] Seed the demo notifications (no new admin notification system).
 
 ---
 
-## ✅ Completed
+## ✅ Verified shipped
 
-- ✅ Domain name configuration in Resend
-- ✅ Email OTP logic implementation
-- ✅ Email OTP address fix
+### Foundation
 
----
+- [x] Next.js 16 App Router, TypeScript strict mode, Tailwind, shadcn/ui
+- [x] Prisma + PostgreSQL, migrations, demo seed (`npm run seed`, idempotent)
+- [x] Better Auth: email/password, email OTP, two-factor, passkeys, admin plugin
+- [x] Separate `(student)` and `(admin)` route groups with server-side role gates
+- [x] `requireStudent()` / `requireAdmin()` guards in `src/lib/auth-guards.ts`
+- [x] Root `error.tsx`, `global-error.tsx`, and `not-found.tsx`
+- [x] Vitest suite — **218 tests passing** (24 files)
+- [x] Vercel Analytics + Speed Insights
+- [x] `.env.example`
 
-## 📋 Feature Overview
+### Student experience
 
-**User Journey:**
+- [x] Three-step onboarding: personal details → school details → review
+- [x] Profile page with editable details and profile photo upload
+- [x] Multi-document request (up to 10 documents) with reference numbers
+- [x] Duplicate-submit guard via `submitToken`
+- [x] Request flow: details → payment → pickup
+- [x] Payment options: cash at pickup, or online via Xendit hosted checkout
+- [x] Pickup booking: admin-opened dates, AM/PM, same-day, 90-day window
+- [x] Reschedule and cancel pickup
+- [x] Transactions tracker: stage progress, payment/pickup actions, rejection reasons
+- [x] In-app notification bell (30s polling, mark one/all as read)
+- [x] Transactional email via Resend + React Email
+- [x] Landing page and legal pages
 
-```
-User Signs Up → Email Verification → Login
-  ↓
-Check StudentProfile Exists?
-  ↓
-NO → Redirect to Onboarding → Fill Profile → Upload Proof
-  ↓
-YES → Check isProfileComplete
-  ↓
-false → Redirect to Onboarding
-  ↓
-true → Access Dashboard → Request Documents
-  ↓
-Admin Reviews → Approve/Decline
-  ↓
-If Approved → Payment Unlocks → Appointment Booking
-  ↓
-Pickup Documents
-```
+### Admin experience
 
-**Status States:**
+- [x] Dashboard: six linked stat cards, activity feed, “Needs attention” queue,
+      requests-by-status breakdown
+- [x] Students: searchable directory (name, student number, email)
+- [x] Requests: search/filter, status transitions, reject with reason
+- [x] Document types: create/edit, price, active/inactive
+- [x] Payments: list, detail dialog, mark paid, mark refunded, event history
+- [x] Appointments: list/filter, status transitions, open/close pickup dates
 
-```
-┌──────────────────────┬─────────────┬──────────────┬──────────────────┐
-│ State                │ isComplete  │ isVerified   │ Can Request?     │
-├──────────────────────┼─────────────┼──────────────┼──────────────────┤
-│ New User             │ false       │ false        │ ❌ No            │
-│ Profile Submitted    │ true        │ false        │ ⚠️ Yes (pending) │
-│ Verified Student     │ true        │ true         │ ✅ Yes           │
-│ Declined Proof       │ true        │ false        │ ⚠️ Yes (retry)   │
-└──────────────────────┴─────────────┴──────────────┴──────────────────┘
-```
+### Payments
 
----
-
-## Module 1: Student Profile System
-
-### 1.0 UploadThing Refactoring (New)
-
-**Goal**: Create reusable upload component to replace basic file inputs across the app.
-
-**Why Refactor:**
-- Current `ImageUploader.tsx` exists but is unused in `OnboardingStep2.tsx`
-- `OnboardingStep2.tsx` uses basic `<Input type="file">` that doesn't upload to UploadThing
-- Need upload functionality in multiple places: onboarding, payments, settings
-- Repeated code if we implement separately
-
-**Tasks:**
-
-- [x] **Create reusable upload component**
-    - [ ] Create `src/components/upload/upload-with-url.tsx`
-    - [ ] Create `src/components/upload/upload-with-url.types.ts` with interfaces:
-        - `UploadEndpoint` type from `OurFileRouter`
-        - `UploadWithUrlProps` interface (endpoint, field, label, description, existingUrl, onUploadComplete)
-    - [ ] Component features:
-        - Accepts `endpoint` prop to specify UploadThing route
-        - Integrates with TanStack Form via `field` prop
-        - Shows file preview (image or link) after upload
-        - "Replace" button to re-upload
-        - Loading/error states
-        - Uses `UploadButton` or `UploadDropzone` from UploadThing
-
-- [x] **Update UploadThing file router** (`src/app/api/uploadthing/core.ts`)
-    - [ ] Add `proofOfEnrollment` endpoint (image + pdf, 5MB limit)
-    - [ ] Add `paymentProof` endpoint (image + pdf, 5MB limit)
-    - [ ] Add `profileImage` endpoint (image only, 4MB limit, optional)
-    - [x] Add middleware for auth checks
-    - [ ] Return `{ url: file.ufsUrl }` on upload complete
-
-- [x] **Update OnboardingStep2** to use new component
-    - [ ] Replace basic `<Input type="file">` with `<UploadWithUrl>` component
-    - [ ] Pass `endpoint="proofOfEnrollment"` prop
-    - [ ] Integrate with TanStack Form field
-    - [ ] Update validation schema if needed
-
-- [ ] **Cleanup tasks**
-    - [x] Delete unused `src/app/(student)/dashboard/onboarding/_components/ImageUploader.tsx`
-    - [ ] Remove unused import in `src/app/(student)/dashboard/onboarding/page.tsx` (line 11)
-    - [ ] Verify no other references to old component
-
-- [ ] **Environment setup**
-    - [ ] Get `UPLOADTHING_TOKEN` from https://uploadthing.com/dashboard
-    - [ ] Add `UPLOADTHING_TOKEN` to `.env`
-    - [ ] Add `UPLOADTHING_TOKEN` to `.env.local`
-
-- [ ] **Future usage preparation**
-    - [ ] Document usage in Payments page (`endpoint="paymentProof"`)
-    - [ ] Document usage in Settings page (re-upload with `existingUrl` prop)
+- [x] Xendit hosted checkout (PayMongo integration was removed in `cfc8ebd`)
+- [x] Webhook signature verification and amount validation
+- [x] Return-page fallback for payment status
+- [x] Cash collection with admin “mark paid”
+- [x] Manual refunds (admin marks refunded; no gateway refund call)
+- [x] Duplicate-protected payment state transitions and `PaymentEvent` audit trail
 
 ---
 
-### 1.1 Student Onboarding (In Progress)
+## ✅ Decisions from the 2026-12-08 grilling
 
-**Goal**: Collect student information from first-time users using a 3-step form.
-
-**Steps:**
-- [x] Phase 1: Refine Zod schemas & types (Split Step 1/2, Merge for Step 3)
-- [x] Phase 2: Implement main form logic in `page.tsx` (TanStack Form + Step state)
-- [ ] Phase 3: Create/Refactor step components:
-    - [x] `OnboardingStep1.tsx` (Personal Info)
-    - [x] `OnboardingStep2.tsx` (Student Info + Proof Upload) - *Use UploadWithUrl component after 1.0*
-    - [x] `OnboardingStep3.tsx` (Review & Confirm)
-
-**Fields** (all required):
-
-- Full name
-- Gender
-- Birthdate
-- Phone number
-- LRN (Learner Reference Number)
-- Student number
-- Course/Program
-- Year level
-- Proof of enrollment (file upload via UploadThing - *Use reusable component from 1.0*)
-
-**Flow:**
-
-```
-User signs up → No StudentProfile exists
-  ↓
-Redirect to /dashboard/onboarding
-  ↓
-Fill form (9 fields) + Upload proof of enrollment (via UploadWithUrl)
-  ↓
-Create StudentProfile record
-  ↓
-Set: isProfileComplete = true, isVerified = false
-  ↓
-User can now request documents (pending admin verification)
-```
-
-**Technical considerations:**
-
-- Add `StudentProfile` model to Prisma schema
-- ~~Integrate UploadThing for file uploads~~ → *Done in section 1.0*
-- Create onboarding page/form (redirect if no profile exists)
-- Form validation with Zod (all fields required)
-- Unique constraint validation: LRN and student number must be unique
-- File type restrictions: PDF, JPG, PNG only
-- File size limit: max 5MB
-
-### 1.2 Profile Management (Settings)
-
-**Goal**: Allow users to edit their profile and re-upload proof if needed
-
-**Features:**
-
-- View current profile information
-- Edit any field (updates don't reset `isProfileComplete`)
-- Re-upload proof of enrollment if declined by admin
-- View verification status (`isVerified` boolean)
-- View decline reason if proof was rejected
-
-**Pages:**
-
-- `/dashboard/settings/profile` - Edit profile page
-
-### 1.3 Admin Verification
-
-**Goal**: Admin reviews and verifies student proof of enrollment
-
-**Admin Verification Flow:**
-
-```
-Admin Dashboard → Student Profiles → Review Pending
-  ↓
-View student info + proof of enrollment image
-  ↓
-Choose action:
-  ├─ ✅ Verify → isVerified = true
-  └─ ❌ Decline → isVerified = false + add declineReason
-  ↓
-If declined:
-  - User receives notification
-  - Can re-upload proof in Settings
-  - Admin reviews again
-```
-
-**Admin Actions:**
-
-- ✅ **Verify** → Set `isVerified = true`
-- ❌ **Decline** → Set `isVerified = false` + add `declineReason`
-
-**User Actions:**
-
-- View verification status in Settings
-- Re-upload proof if declined
-- Can still request documents while pending (but may be declined by admin)
-
-**Pages:**
-
-- `/admin/student-profiles` - Admin verification dashboard
-
-**Technical considerations:**
-
-- Add `isVerified` boolean field (default: false)
-- Add `declineReason` string field (nullable)
-- Admin-only access control
-- Notification trigger on status change
-- Image preview for proof of enrollment
+| # | Item | Decision |
+| --- | --- | --- |
+| 1 | Completion bar | **Capstone defense/demo**, not a live deployment. |
+| 2 | `/admin/documents` | **Remove** the placeholder route and sidebar link. |
+| 3 | Pickup capacity | **Skip.** No enforced per-session cap. |
+| 4 | Appointment calendar | **Skip.** Table + availability manager is enough. |
+| 5 | Admin notifications | **No admin bell or email.** Treat `/admin` as the inbox: stat cards + activity feed + a “Needs attention” list. Seed student notifications instead. |
+| 6 | Bulk actions | **Drop.** Row-by-row dialogs demo better. |
+| 7 | CSV/PDF export | **Drop.** No reporting artifact. |
+| 8 | Monthly report | **Drop.** Dashboard is the reporting surface. Revisit only if the rubric explicitly requires it. |
+| 9 | Automated refunds | **Keep manual.** Admin marks refunded and completes it in Xendit. |
+| 10 | Dedicated notifications page | **Drop.** Bell popover only. |
+| 11 | Admin loading states | **Parked** until page removals are planned. |
+| 12 | Pickup reminders | **Drop.** Booking and status emails already fire; no cron/scheduler. |
+| 13 | Saved time | **Demo data + rehearsal first**, then polish if time remains. |
 
 ---
 
-## Module 2: Document Request System
+## [—] Retired / superseded
 
-### 2.1 Document Types (Admin)
+Do **not** rebuild these without reopening the decision.
 
-**Goal**: Admin defines available document types and pricing
-
-**Document Type Schema:**
-
-- Document name (e.g., Transcript, Diploma, Certificate of Enrollment)
-- Description
-- Price per copy
-- Active/inactive status
-
-**Pages:**
-
-- `/admin/document-types` - CRUD for document types
-
-**Technical considerations:**
-
-- Add `DocumentType` model to Prisma
-- Admin CRUD operations
-- Soft delete (inactive status instead of hard delete)
-
-### 2.2 Document Requests (User)
-
-**Goal**: Students can request academic documents
-
-**Request Flow:**
-
-```
-User clicks "Request Document"
-  ↓
-Check: isProfileComplete = true?
-  ↓
-NO → Redirect to onboarding
-YES → Show request form
-  ↓
-Select document type + quantity
-  ↓
-Auto-calculate total price
-  ↓
-Add special instructions (optional)
-  ↓
-Submit → Status: Pending
-  ↓
-Admin reviews request
-  ↓
-Approve → Status: Approved/Ready
-Decline → Status: Declined + declineReason
-```
-
-**Document Request Schema:**
-
-- User ID (relation)
-- Document type ID (relation)
-- Quantity
-- Total price (auto-calculated)
-- Status: Pending → Approved → Ready → Claimed
-- Special instructions/notes
-- Decline reason (if declined by admin)
-
-**Pages:**
-
-- `/dashboard/documents` - List available document types (read-only)
-- `/dashboard/documents/request` - Request form (requires isProfileComplete = true)
-- `/dashboard/documents/history` - Request history with status tracking
-
-**Technical considerations:**
-
-- Add `DocumentRequest` model to Prisma
-- Add `declineReason` field for admin declines
-- Profile completion check middleware
-- Auto-calculate total price on frontend
-- Status workflow enforcement
+- [—] **Student enrollment verification** — the `isVerified` queue, decline
+      reason UI, and verification page are gone. `isVerified` / `declineReason`
+      columns remain in the schema but no action sets them.
+- [—] **Proof-of-enrollment upload** — removed from onboarding.
+- [—] **Payment receipt uploads** — students no longer upload or view receipts.
+      Admins can still see historical upload rows.
+- [—] **PayMongo integration** — replaced by Xendit.
+- [—] **Separate student dashboard with greeting, stat cards, activity feed,
+      upcoming appointment, balance** — replaced by the profile-first
+      `/dashboard` plus the `/dashboard/transactions` tracker.
+- [—] **Per-module student pages** — these now redirect:
+      `/dashboard/documents`, `/dashboard/appointments`,
+      `/dashboard/payments`, `/dashboard/settings`,
+      `/dashboard/notifications`, `/dashboard/verification`.
+- [—] **`/admin/students` as a verification queue** — now a student directory.
+- [—] **`requireAuth()` as a separate helper** — not needed; the two existing
+      guards cover all call sites.
+- [—] **UploadThing endpoints for enrollment/payment proof** — only
+      `profileImage` remains.
 
 ---
 
-## Module 3: Appointment System
+## [—] Out of scope for the capstone demo
 
-### 3.1 Appointment Booking
+Revisit only if the project continues after the defense.
 
-**Goal**: Students book appointments for document pickup
-
-**Booking Flow:**
-
-```
-Request Status = Approved/Ready
-  ↓
-Appointment booking unlocks
-  ↓
-Select date + time slot (AM/PM only)
-  ↓
-Check availability (limit slots per day)
-  ↓
-Confirm appointment → Status: Scheduled
-  ↓
-Receive notification (email + in-app)
-  ↓
-Show up on appointment day → Pick up documents
-  ↓
-Admin marks as Completed
-```
-
-**Appointment Schema:**
-
-- User ID (relation)
-- Document request ID (relation)
-- Selected date
-- Time slot: AM or PM (no specific hour)
-- Status: Scheduled → Completed (or Cancelled/No-show)
-- Notes (optional)
-
-**Pages:**
-
-- `/dashboard/appointments` - Book appointment (unlocks when request is `Approved`/`Ready`)
-- `/dashboard/appointments/my-appointments` - View scheduled appointments
-
-**Technical considerations:**
-
-- Add `Appointment` model to Prisma
-- Availability management (admin can block dates)
-- Conflict prevention (limit appointments per day)
-- Date validation (cannot book past dates)
-- Email reminders (optional, via Resend)
-
-### 3.2 Appointment Management (Admin)
-
-**Goal**: Admin manages appointment calendar and slots
-
-**Features:**
-
-- Calendar view of all appointments
-- Block specific dates (holidays, closures)
-- Set daily slot limits
-- Mark appointments as Completed/No-show
-- Cancel appointments with reason
-
-**Pages:**
-
-- `/admin/appointments` - Calendar view and management
+- [—] Per-slot pickup capacity and conflict prevention.
+- [—] Calendar view for admin appointments.
+- [—] Admin bell, admin email blasts, or announcements.
+- [—] Bulk approve/decline/refund actions.
+- [—] CSV/PDF export and monthly reports.
+- [—] Automated Xendit refunds.
+- [—] Dedicated `/dashboard/notifications` page.
+- [—] Scheduled pickup reminder emails (requires cron + idempotency).
+- [—] Admin loading skeletons beyond the existing ones (parked with page
+      removals).
 
 ---
 
-## Module 4: Payment System
+## [~] Parked
 
-### 4.1 Payment Flow
-
-**Goal**: Handle payments for document requests
-
-**Payment Flow:**
-
-```
-Timeline: Request creation → Admin approval/mark Ready → User prompt/unlock payment toggle → If user paid cash onsite, prompt "Upload receipt" immediately or after pickup → Admin verifies and marks Paid
-
-1. During Request:
-   Payment method defaults to "Cash" (locked, not selectable)
-
-2. After Admin marks as "Approved"/"Ready":
-   - User receives notification (bell icon)
-   - Payment method toggle unlocks in Payments page
-   - Appointment booking unlocks
-
-3. Payment Proof Upload:
-   - Online payment: User uploads screenshot/proof (GCash, Maya) BEFORE Admin approval (required for online payments)
-   - Cash payment: User uploads receipt photo AFTER paying on-site or after pickup (required for cash payments)
-   - Trigger: When Admin marks request status to "Ready" or when appointment status becomes "Completed"
-   - Admin verifies uploads and marks payment as "Paid"
-```
-
-**Payment Methods:**
-
-- Cash on pickup (default)
-- Online payment via PayMongo (GCash, Maya, Cards, QRPh)
-
-**Payment Schema:**
-
-- User ID (relation)
-- Document request ID (relation)
-- Payment method: cash | online
-- Reference number (for online payments)
-- Amount
-- Status: Pending → Paid (or Failed/Refunded)
-- Proof image URL (both cash and online)
-- Created/Updated timestamps
-
-**Pages:**
-
-- `/dashboard/payments` - Payment page with method toggle (unlocks after approval)
-- `/dashboard/payments/history` - Payment history with upload proof
-- `/dashboard/payments/upload-proof` - Upload payment proof
-
-**Technical considerations:**
-
-- Add `Payment` model to Prisma
-- Payment method toggle (unlocks after request approval)
-- UploadThing integration for payment proof uploads
-- Admin verification workflow
-- PayMongo SDK integration for online payments
-
-### 4.2 PayMongo Integration
-
-**Payment Gateway**: PayMongo
-
-**Why PayMongo for Capstone:**
-
-- ✅ No business verification required for test mode
-- ✅ Developer-friendly REST API
-- ✅ Supports GCash, Maya, Cards, GrabPay
-- ✅ Lower card fees (2.9% + PHP 15 vs competitors)
-- ✅ Sandbox environment with test payment methods
-- ✅ Popular choice for PH-based capstone projects
-
-**Integration Tasks:**
-
-- Install PayMongo SDK or use REST API
-- Configure test mode API keys (already in `.env`)
-- Implement Payment Intents API for GCash, Maya, Cards
-- Handle webhooks for payment status callbacks
-- Test with PayMongo sandbox (test cards, e-wallets)
-
-**For Production:**
-
-- Complete business verification (DTI/SEC, BIR 2303, Valid ID)
-- Alternative: Partner with school as merchant of record
+- [~] **Admin loading states** — `/admin/payments` is the only demo-visible
+      admin route with no loading UI. Add `loading.tsx` there only if the page
+      survives the upcoming removals.
+- [~] **Which pages are being removed** — not planned yet. When decided, update
+      the admin sidebar, header route labels, and this file together.
 
 ---
 
-## Module 5: Notification System
+## Module status (current)
 
-### 5.1 In-App Notifications
-
-**Goal**: Notify users of important status changes
-
-**Notification Triggers:**
-
-- Document request status changed (Pending → Approved → Ready)
-- Payment status updated
-- Appointment confirmed/reminded
-- Admin announcements
-- Profile verification status changed
-
-**Notification Schema:**
-
-- User ID (relation)
-- Title
-- Message
-- Type: status_update | payment | appointment | announcement
-- Read status (boolean)
-- Link (optional, navigate to related page)
-- Created timestamp
-
-**Features:**
-
-- Notification bell component in header (with unread count badge)
-- Mark as read/unread functionality
-- Click notification → navigate to related page
-- Real-time updates (polling or WebSocket)
-- Email notifications (optional, via Resend)
-
-**Pages:**
-
-- Notification bell component (shared layout)
-- `/dashboard/notifications` - Notification list with read/unread toggle
-
-**Technical considerations:**
-
-- Add `Notification` model to Prisma
-- Polling mechanism for real-time updates (or WebSocket)
-- Unread count badge in header
-- Email integration via Resend (optional)
+| Module | Status | Notes |
+| --- | --- | --- |
+| 1. Student profile | ✅ Done | Onboarding, profile, photo. Verification retired. |
+| 2. Document types | ✅ Done | Admin CRUD-style manager, soft active/inactive. |
+| 3. Document requests | ✅ Done | Multi-document, reference numbers, rejection flow. |
+| 4. Payments | ✅ Done | Xendit online, cash on pickup, manual refunds. |
+| 5. Notifications | ✅ Done | Student bell + email. Admin uses dashboard as inbox. |
+| 6. Appointments | ✅ Done | Booking/reschedule/cancel/availability. No capacity/calendar. |
+| 7. Admin dashboard | ✅ Done | Stats, activity, status breakdown, “Needs attention” queue. |
+| 8. Demo data | ✅ Done | Admin + student credentials, document types, requests at every stage, payments, appointments, notifications. Rehearse before the defense. |
 
 ---
 
-## Module 6: Admin Dashboard
-
-### 6.1 Admin Overview
-
-**Goal**: Admin interface for managing all operations
-
-**Admin Pages:**
-
-- `/admin/student-profiles` - Review and verify student profiles
-- `/admin/document-types` - CRUD for document types and pricing
-- `/admin/requests` - Manage all requests (approve, mark ready, decline)
-- `/admin/appointments` - Calendar view, manage slots
-- `/admin/payments` - Verify payment proofs
-- `/admin/notifications` - Send announcements
-
-**Features:**
-
-- Role-based access control (admin vs user)
-- better-auth admin plugin integration
-- Bulk actions (approve multiple, batch notifications)
-- Search and filter functionality
-- Export data (CSV/PDF)
-
-**Technical considerations:**
-
-- Admin role check middleware on all `/admin/*` routes
-- better-auth admin plugin for user management
-- DataTable components for lists (TanStack Table)
-- Batch operations support
-
----
-
-## 🗂️ Database Schema
-
-```prisma
-model User {
-  id               String          @id
-  name             String
-  email            String          @unique
-  emailVerified    Boolean         @default(false)
-  image            String?
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
-  role             String?
-  banned           Boolean?        @default(false)
-  banReason        String?
-  banExpires       DateTime?
-  twoFactorEnabled Boolean?        @default(false)
-  studentProfile   StudentProfile?
-  documentRequests DocumentRequest[]
-  accounts         Account[]
-  sessions         Session[]
-  twofactors       TwoFactor[]
-
-  @@map("user")
-}
-
-model StudentProfile {
-  id                    String   @id @default(cuid())
-  userId                String   @unique
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // Student Information (all required)
-  gender                String
-  birthdate             DateTime
-  phoneNumber           String
-  lrn                   String   @unique
-  studentNumber         String   @unique
-  course                String
-  yearLevel             Int
-  proofOfEnrollmentUrl  String
-
-  // Status Tracking
-  isProfileComplete     Boolean  @default(false)  // User completed form
-  isVerified            Boolean  @default(false)  // Admin verified proof
-  declineReason         String?
-
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-
-  @@index([userId])
-  @@map("studentProfile")
-}
-
-model DocumentType {
-  id            String    @id @default(cuid())
-  name          String
-  description   String?
-  price         Decimal
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  requests      DocumentRequest[]
-
-  @@map("documentType")
-}
-
-model DocumentRequest {
-  id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  documentTypeId  String
-  documentType    DocumentType @relation(fields: [documentTypeId], references: [id])
-  quantity        Int
-  totalPrice      Decimal
-  status          String   // Pending, Approved, Ready, Claimed, Declined
-  notes           String?
-  declineReason   String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  paymentId       String?  @unique
-  payment         Payment? @relation(fields: [paymentId], references: [id])
-  appointmentId   String?  @unique
-  appointment     Appointment? @relation(fields: [appointmentId], references: [id])
-
-  @@index([userId])
-  @@map("documentRequest")
-}
-
-model Payment {
-  id                String   @id @default(cuid())
-  documentRequestId String   @unique
-  documentRequest   DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
-  method            String   // cash, online
-  referenceNumber   String?
-  amount            Decimal
-  status            String   // Pending, Paid, Failed, Refunded
-  proofImageUrl     String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  @@map("payment")
-}
-
-model Appointment {
-  id                String   @id @default(cuid())
-  documentRequestId String   @unique
-  documentRequest   DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
-  date              DateTime
-  timeSlot          String   // AM or PM
-  status            String   // Scheduled, Completed, Cancelled, No-show
-  notes             String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  @@map("appointment")
-}
-
-model Notification {
-  id          String   @id @default(cuid())
-  userId      String
-  title       String
-  message     String
-  type        String   // status_update, payment, appointment, announcement
-  read        Boolean  @default(false)
-  link        String?  // Optional link to related page
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@map("notification")
-}
-```
-
----
-
-## 📁 Pages to Create
-
-### Module 1: Student Profile
-
-- [ ] `/dashboard/onboarding` - Student info form (first-time users)
-- [ ] `/dashboard/settings/profile` - Edit student info, view verification status
-
-### Module 2: Documents
-
-- [ ] `/dashboard/documents` - List available document types (read-only view)
-- [ ] `/dashboard/documents/request` - Request form (requires isProfileComplete = true)
-- [ ] `/dashboard/documents/history` - Request history with status
-
-### Module 3: Appointments
-
-- [ ] `/dashboard/appointments` - Book appointment (unlocks when request is `Approved`/`Ready`)
-- [ ] `/dashboard/appointments/my-appointments` - View scheduled appointments
-
-### Module 4: Payments
-
-- [ ] `/dashboard/payments` - Payment page with method toggle (unlocks after approval)
-- [ ] `/dashboard/payments/history` - Payment history with upload proof
-- [ ] `/dashboard/payments/upload-proof` - Upload payment proof
-
-### Module 5: Notifications
-
-- [ ] Notification bell component in header (shared layout)
-- [ ] `/dashboard/notifications` - Notification list with read/unread toggle
-
-### Module 6: Admin
-
-- [ ] `/admin/student-profiles` - Review submitted profiles (verify/decline)
-- [ ] `/admin/document-types` - CRUD for document types
-- [ ] `/admin/requests` - Manage all requests (approve, mark ready, decline)
-- [ ] `/admin/appointments` - Calendar view, manage slots
-- [ ] `/admin/payments` - Verify payments
-- [ ] `/admin/notifications` - Send announcements
-
----
-
-## 🔧 Technical Setup
-
-### File Upload Integration
-
-**Decision**: UploadThing
-
-**Why UploadThing over Cloudinary:**
-
-- ✅ Built for Next.js App Router (server actions ready)
-- ✅ Better TypeScript types out of the box
-- ✅ Simpler pricing (free tier: 10GB storage, unlimited uploads)
-- ✅ No need to manage cloud credentials separately
-- ✅ Direct upload from client (faster, less server load)
-
-**Configuration:**
-
-- File types: PDF, JPG, PNG (for proofs and documents)
-- Max file size: 5MB
-- Routes: `/api/uploadthing`
-
-### Role Management
-
-- Roles: `user`, `admin`
-- better-auth admin plugin for role-based access control
-- Protect all `/admin/*` routes with admin role check
-- Middleware for profile completion check on document request routes
-
-### Validation
-
-- Form validation with Zod schemas
-- Server-side validation for all API routes
-- Unique constraint checks (LRN, student number)
-- File type and size validation for uploads
-
-### Payment Integration (PayMongo)
-
-- Use PayMongo REST API (fetch-based, no SDK needed)
-- Test mode API keys (already configured in `.env`)
-- Payment Intents API for GCash, Maya, Cards
-- Webhook handler for payment status callbacks
-- Sandbox testing with test cards and e-wallets
-
----
-
-## 🎯 Implementation Priority
-
-1. **Student Profile** - Foundation (schema, onboarding, admin verification)
-2. **Document Types** - Admin defines available documents
-3. **Document Requests** - Core functionality with profile checks
-4. **Notification System** - Enables status update alerts
-5. **Appointments** - Unlocks when request is `Approved`/`Ready`
-6. **Payments** - Payment method toggle + proof upload + PayMongo integration
-7. **Admin Dashboard** - Manage all operations
-
----
-
-## 💡 Key Design Decisions
-
-### Student Profile System
-
-**Two-Boolean Status Tracking:**
-
-- `isProfileComplete` (user-controlled): Set to true when user submits form
-- `isVerified` (admin-controlled): Set to true when admin approves proof
-
-**Editing Behavior:**
-
-- Users can edit profile after completion
-- Editing does NOT reset `isProfileComplete` to false
-- Admin must re-verify if proof is re-uploaded
-
-**Document Request Access:**
-
-- Requires `isProfileComplete = true`
-- Does NOT require `isVerified = true` (but admin can decline if not verified)
-
-### Payment Flow
-
-- **During request**: Payment method locked to "Cash" (default)
-- **After approval**: User can toggle between Cash/Online in Payments page
-- **Proof upload**: Both payment types can upload proof (receipt or screenshot)
-- **Verification**: Admin marks payment as `Paid` after verifying proof
-
-### Status-Based Unlocking
-
-- Documents/Requests pages: Always visible, actions locked by profile completion
-- Appointments: Unlocks when request status = `Approved` or `Ready`
-- Payment method toggle: Unlocks when request status = `Approved` or `Ready`
-- Payment proof upload: Available after payment method is selected
-
-### Notifications
-
-- Triggered by admin actions (status changes, payment verification, profile verification)
-- Bell icon in header with unread count badge
-- Click notification → navigate to related page
-- Real-time updates via polling (or WebSocket in future)
+## 💡 Design decisions that still hold
+
+- **Profile first, tracker second:** `/dashboard` shows the student profile;
+  all request work lives in `/dashboard/transactions` and the request flow.
+- **One request, many documents:** `DocumentRequest` + `DocumentRequestItem`
+  replaces the old one-document-per-request model.
+- **Payment and pickup stay attached to the request:** booking a pickup does
+  not imply documents are ready; cash chosen at pickup is not paid yet.
+- **A request can only be completed after payment is `Paid`.**
+- **Cancel request and cancel pickup are separate actions.**
+- **Dates are calendar dates in Asia/Manila:** stored at UTC midnight, parsed
+  and formatted in UTC to avoid timezone drift.
+- **Admin-opened pickup dates:** a date is bookable only when an
+  `AppointmentDate` row exists with `isOpen = true`.
+- **Xendit is the gateway:** online payments use hosted checkout; existing
+  PayMongo rows are historical only.
+- **The admin dashboard is the admin inbox:** stat cards + activity feed +
+  “Needs attention”; no separate admin notification system.
