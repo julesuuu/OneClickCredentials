@@ -56,8 +56,8 @@ export function FooterSection() {
                 src="/icon.svg"
                 alt=""
                 width={28}
-                height={28}
-                className="size-7"
+                height={29}
+                className="h-7 w-auto"
                 aria-hidden="true"
               />
               <span className="text-base font-semibold tracking-tight">

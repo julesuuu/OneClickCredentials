@@ -21,9 +21,9 @@ export function PublicHeader() {
               src="/icon.svg"
               alt=""
               width={28}
-              height={28}
+              height={29}
               loading="eager"
-              className="size-7"
+              className="h-7 w-auto"
               aria-hidden="true"
             />
             <span className="text-base font-semibold tracking-tight text-foreground sm:text-lg">

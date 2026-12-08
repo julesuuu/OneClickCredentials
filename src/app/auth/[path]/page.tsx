@@ -32,7 +32,7 @@ export default async function AuthPage({
             href="/"
             className="flex items-center gap-2 text-base font-semibold tracking-tight"
           >
-            <Image src="/icon.svg" alt="" width={28} height={28} />
+            <Image src="/icon.svg" alt="" width={28} height={29} className="h-7 w-auto" />
             OneClick Credentials
           </Link>
           <Button variant="ghost" size="sm" className="min-h-11" asChild>
