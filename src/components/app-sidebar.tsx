@@ -88,8 +88,8 @@ export function AppSidebar() {
                       <Image
                         src="/icon.svg"
                         alt="OneClick Credentials"
-                        width={20}
-                        height={20}
+                        width={28}
+                        height={28}
                         className="size-7"
                       />
                     </div>
