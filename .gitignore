@@ -59,6 +59,9 @@ QWEN.md
 
 #tool-specific
 .superpowers*
+.agents/
+.qwen/
+skills-lock.json
 
 #email previews
 .email-preview/
