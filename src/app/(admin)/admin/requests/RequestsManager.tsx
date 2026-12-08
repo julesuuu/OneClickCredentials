@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,18 +15,9 @@ import {
 } from "@/components/ui/table";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { StatusBadge } from "../status-badge";
-import {
-  adminMarkPaymentPaid,
-  adminMarkPaymentRefunded,
-} from "../payments/actions";
 import { scheduleHref, updateWorkspaceParams } from "../workspace-links";
-import {
-  getAdminRequestRecord,
-  getAllRequests,
-  rejectRequest,
-  updateRequestStatus,
-} from "./actions";
-import { RequestRecord } from "./RequestRecord";
+import { getAllRequests } from "./actions";
+import { RequestRecordDialog } from "./RequestRecordDialog";
 
 const views = {
   all: "All requests",
@@ -46,6 +36,7 @@ const requestStatuses = [
 
 export default function RequestsManager() {
   const params = useSearchParams();
+  const router = useRouter();
   const requestedView = params.get("view");
   const view =
     requestedView === "review" || requestedView === "history"
@@ -56,33 +47,41 @@ export default function RequestsManager() {
   const status = statuses.find((s) => s === params.get("status")) ?? "";
   const search = params.get("q") ?? "";
   const id = params.get("request");
+  const schedule = params.get("schedule") ?? "";
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const rowIndex = useRef(0);
+  const previousId = useRef<string | null>(null);
   const list = useQuery({
     queryKey: ["admin-requests", view],
     queryFn: () => getAllRequests(view),
   });
-  const router = useRouter();
-  const listHeading = useRef<HTMLHeadingElement>(null);
-  const rowIndex = useRef(0);
-  const opener = useRef<HTMLButtonElement | null>(null);
-  const schedule = params.get("schedule");
+
+  useEffect(() => {
+    if (previousId.current && !id) {
+      requestAnimationFrame(() => {
+        const links =
+          document.querySelectorAll<HTMLButtonElement>("[data-record-link]");
+        const target = opener.current?.isConnected
+          ? opener.current
+          : links[Math.min(rowIndex.current, links.length - 1)];
+        (target ?? heading.current)?.focus({ preventScroll: true });
+      });
+    }
+    previousId.current = id;
+  }, [id]);
+
   const close = () => {
-    const context = new URLSearchParams(schedule ?? "");
+    const context = new URLSearchParams(schedule);
     const booking = context.get("booking");
     if (booking) {
-      router.replace(scheduleHref(booking, schedule ?? ""));
+      router.replace(scheduleHref(booking, schedule));
       return;
     }
     if (window.history.state?.fromQueue) window.history.back();
     else updateWorkspaceParams({ request: null, schedule: null });
-    requestAnimationFrame(() => {
-      const links =
-        document.querySelectorAll<HTMLButtonElement>("[data-record-link]");
-      const target = opener.current?.isConnected
-        ? opener.current
-        : links[Math.min(rowIndex.current, links.length - 1)];
-      (target ?? listHeading.current)?.focus({ preventScroll: true });
-    });
   };
+
   const rows = (list.data ?? []).filter((r) => {
     if (
       view !== "review" &&
@@ -99,17 +98,17 @@ export default function RequestsManager() {
       value?.toLowerCase().includes(search.trim().toLowerCase()),
     );
   });
-  const columns = id
-    ? ["Reference", "Student", "Status"]
-    : [
-        "Reference",
-        "Student",
-        "Documents",
-        "Amount",
-        ...(paymentView ? ["Method", "Receipts"] : []),
-        "Status",
-        "Date",
-      ];
+
+  const columns = [
+    "Reference",
+    "Student",
+    "Documents",
+    "Amount",
+    ...(paymentView ? ["Method", "Receipts"] : []),
+    "Status",
+    "Date",
+  ];
+
   const totals =
     view === "history" &&
     list.data?.reduce(
@@ -121,10 +120,11 @@ export default function RequestsManager() {
       },
       { collected: 0, outstanding: 0 },
     );
+
   return (
     <div className="space-y-5">
       <h1
-        ref={listHeading}
+        ref={heading}
         tabIndex={-1}
         className="text-3xl font-bold tracking-tight"
       >
@@ -182,209 +182,120 @@ export default function RequestsManager() {
           </select>
         )}
       </div>
-      <div
-        className={
-          id
-            ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(21rem,38%)]"
-            : ""
-        }
-      >
-        <div className="min-w-0">
-          {list.isError ? (
-            <Button variant="outline" onClick={() => list.refetch()}>
-              Could not load queue · Retry
-            </Button>
-          ) : list.isLoading ? (
-            <p role="status">Loading queue…</p>
-          ) : (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {columns.map((h) => (
-                      <TableHead key={h}>{h}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((r, index) => (
-                    <TableRow
-                      key={r.id}
-                      data-state={id === r.id ? "selected" : undefined}
-                    >
-                      <TableCell>
-                        <button
-                          className="font-mono underline"
-                          data-record-link
-                          onClick={(e) => {
-                            opener.current = e.currentTarget;
-                            rowIndex.current = index;
-                            updateWorkspaceParams(
-                              { request: r.id, schedule: null },
-                              !id,
-                            );
-                          }}
-                        >
-                          {r.referenceNumber}
-                        </button>
-                      </TableCell>
-                      <TableCell>
-                        {r.user.studentProfile?.fullName ?? r.user.email}
-                        <div className="text-xs text-muted-foreground">
-                          {r.user.studentProfile?.studentNumber}
-                        </div>
-                      </TableCell>
-                      {!id && (
-                        <>
-                          <TableCell>
-                            {summarizeDocuments(
-                              r.items.map((i) => i.documentType.name),
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            ₱
-                            {(paymentView && r.payment
-                              ? r.payment.amount
-                              : r.totalPrice
-                            ).toLocaleString()}
-                          </TableCell>
-                          {paymentView && (
-                            <>
-                              <TableCell>{r.payment?.method}</TableCell>
-                              <TableCell>
-                                {r.payment?._count.uploads || "—"}
-                              </TableCell>
-                            </>
-                          )}
-                        </>
-                      )}
-                      <TableCell>
-                        <StatusBadge
-                          status={
-                            (paymentView ? r.payment?.status : r.status) ?? "—"
-                          }
-                        />
-                      </TableCell>
-                      {!id && (
-                        <TableCell>
-                          {new Date(
-                            paymentView && r.payment
-                              ? r.payment.createdAt
-                              : r.createdAt,
-                          ).toLocaleDateString("en-PH", {
-                            timeZone: "Asia/Manila",
-                          })}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                  {!rows.length && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={columns.length}
-                        className="py-8 text-center"
-                      >
-                        {search || status
-                          ? "No matching records."
-                          : view === "review"
-                            ? "No payments waiting for review."
-                            : "No records yet."}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </div>
-        {id && <RecordPanel key={id} id={id} close={close} />}
-      </div>
-    </div>
-  );
-}
-
-function RecordPanel({ id, close }: { id: string; close: () => void }) {
-  const detail = useQuery({
-    queryKey: ["admin-record", id],
-    queryFn: () => getAdminRequestRecord(id!),
-    enabled: !!id,
-  });
-  const client = useQueryClient();
-  const router = useRouter();
-  const mutation = useMutation({
-    mutationFn: async (action: () => Promise<unknown>) => {
-      await action();
-    },
-    onSuccess: () => toast.success("Record updated."),
-    onError: (e) => toast.error(e.message),
-    onSettled: async (_, error) => {
-      await Promise.all(
-        ["admin-record", "admin-requests", "admin-appointments"].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
-      router.refresh();
-      if (
-        !error &&
-        window.location.pathname === "/admin/requests" &&
-        new URLSearchParams(window.location.search).get("request") === id
-      )
-        close();
-    },
-  });
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, [id]);
-  return (
-    <aside
-      aria-labelledby="record-heading"
-      className="sticky top-16 max-h-[calc(100dvh-5rem)] space-y-4 overflow-auto rounded-lg border bg-card p-5"
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !e.defaultPrevented) {
-          e.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <header className="flex items-center justify-between gap-3">
-        <h2
-          id="record-heading"
-          tabIndex={-1}
-          ref={heading}
-          className="text-lg font-semibold"
-        >
-          Request record
-        </h2>
-        <Button variant="outline" size="sm" onClick={close}>
-          Close record
+      {list.isError ? (
+        <Button variant="outline" onClick={() => list.refetch()}>
+          Could not load queue · Retry
         </Button>
-      </header>
-      {detail.isError ? (
-        <Button onClick={() => detail.refetch()}>
-          Could not load request · Retry
-        </Button>
-      ) : detail.isLoading ? (
-        <p>Loading record…</p>
-      ) : detail.data ? (
-        <RequestRecord
-          key={id}
-          request={detail.data}
-          isPending={mutation.isPending}
-          onReject={(key, reason) =>
-            mutation.mutate(() => rejectRequest(key, reason))
-          }
-          onStatusUpdate={(key, next) =>
-            mutation.mutate(() => updateRequestStatus(key, next))
-          }
-          onMarkPaid={(key) => mutation.mutate(() => adminMarkPaymentPaid(key))}
-          onRefund={(key) =>
-            mutation.mutate(() => adminMarkPaymentRefunded(key))
-          }
-        />
+      ) : list.isLoading ? (
+        <p role="status">Loading queue…</p>
       ) : (
-        <p>Request not found.</p>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {columns.map((heading) => (
+                  <TableHead key={heading}>{heading}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r, index) => (
+                <TableRow
+                  key={r.id}
+                  className="cursor-pointer hover:bg-muted/40"
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest("button")) return;
+                    event.currentTarget
+                      .querySelector<HTMLButtonElement>(
+                        "button[data-record-link]",
+                      )
+                      ?.click();
+                  }}
+                >
+                  <TableCell>
+                    <button
+                      className="font-mono underline"
+                      data-record-link
+                      onClick={(event) => {
+                        opener.current = event.currentTarget;
+                        rowIndex.current = index;
+                        updateWorkspaceParams(
+                          { request: r.id, schedule: null },
+                          !id,
+                        );
+                      }}
+                    >
+                      {r.referenceNumber}
+                    </button>
+                  </TableCell>
+                  <TableCell>
+                    {r.user.studentProfile?.fullName ?? r.user.email}
+                    <div className="text-xs text-muted-foreground">
+                      {r.user.studentProfile?.studentNumber}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {summarizeDocuments(
+                      r.items.map((i) => i.documentType.name),
+                    )}
+                  </TableCell>
+                  <TableCell className="tabular-nums">
+                    ₱
+                    {(paymentView && r.payment
+                      ? r.payment.amount
+                      : r.totalPrice
+                    ).toLocaleString()}
+                  </TableCell>
+                  {paymentView && (
+                    <>
+                      <TableCell>{r.payment?.method}</TableCell>
+                      <TableCell>{r.payment?._count.uploads || "—"}</TableCell>
+                    </>
+                  )}
+                  <TableCell>
+                    <StatusBadge
+                      status={
+                        (paymentView ? r.payment?.status : r.status) ?? "—"
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    {new Date(
+                      paymentView && r.payment
+                        ? r.payment.createdAt
+                        : r.createdAt,
+                    ).toLocaleDateString("en-PH", {
+                      timeZone: "Asia/Manila",
+                    })}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {!rows.length && (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="py-8 text-center"
+                  >
+                    {search || status
+                      ? "No matching records."
+                      : view === "review"
+                        ? "No payments waiting for review."
+                        : "No records yet."}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       )}
-    </aside>
+      {id && (
+        <RequestRecordDialog
+          key={id}
+          id={id}
+          schedule={schedule}
+          onClose={close}
+        />
+      )}
+    </div>
   );
 }

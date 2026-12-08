@@ -116,14 +116,16 @@ export function PaymentDetails({
           )}
         </div>
 
-        <div>
-          <p className="mb-2 text-sm text-muted-foreground">History</p>
+        <details className="group">
+          <summary className="cursor-pointer text-sm text-muted-foreground">
+            History ({payment.events.length})
+          </summary>
           {payment.events.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               No history recorded.
             </p>
           ) : (
-            <ul className="max-h-64 space-y-3 overflow-y-auto border-l pl-4">
+            <ul className="mt-3 space-y-3 border-l pl-4">
               {payment.events.map((event) => (
                 <li key={event.id} className="relative min-w-0">
                   <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-border" />
@@ -150,7 +152,7 @@ export function PaymentDetails({
               ))}
             </ul>
           )}
-        </div>
+        </details>
       </div>
 
       <div className="flex justify-end gap-2 border-t pt-4">
