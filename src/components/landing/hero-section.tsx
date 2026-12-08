@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { formatRequestReference } from "@/lib/request-reference";
-import { ArrowRight, Calendar, Check, CreditCard } from "lucide-react";
+import { ArrowRight, Calendar, Check, CreditCard, Loader2 } from "lucide-react";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const previewStages = [
   { label: "Submitted", done: true },
@@ -12,25 +13,136 @@ const previewStages = [
   { label: "Completed", done: false },
 ];
 
+function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="relative">
+        <div
+          className={cn(
+            "h-1 w-full rounded-full transition-colors duration-300",
+            stage.done
+              ? "bg-primary"
+              : stage.current
+              ? "bg-primary/60 animate-pulse"
+              : "bg-border"
+          )}
+        />
+        {stage.done && (
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <Check className="size-3 shrink-0 text-primary" />
+          </div>
+        )}
+      </div>
+      <div className="flex items-center gap-1 text-[11px] leading-tight mt-1.5">
+        <span
+          className={cn(
+            "truncate transition-colors duration-200",
+            stage.current
+              ? "font-semibold text-primary"
+              : stage.done
+              ? "font-medium text-foreground"
+              : "text-muted-foreground"
+          )}
+        >
+          {stage.label}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function TrackerPreview() {
+  return (
+    <div aria-label="Sample request tracker preview" className="w-full">
+      <Card className="gap-0 overflow-hidden py-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-4 py-2.5">
+          <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-muted-foreground">
+            Sample Tracker View
+          </span>
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            Illustrative
+          </span>
+        </div>
+        <CardHeader className="gap-2 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <p className="text-base font-semibold leading-snug text-foreground">
+                Transcript of Records (TOR)
+              </p>
+              <p className="font-mono text-xs tabular-nums text-muted-foreground">
+                {formatRequestReference(2026, 418)} · Submitted Dec 5, 2026
+              </p>
+            </div>
+            <RequestStatusBadge status="Ready" label="Ready for pickup" />
+          </div>
+          <div className="grid grid-cols-4 gap-2 pt-2" role="list" aria-label="Request progress stages">
+            {previewStages.map((stage) => (
+              <ProgressStep key={stage.label} stage={stage} />
+            ))}
+          </div>
+        </CardHeader>
+        <CardContent className="pb-4">
+          <div className="grid gap-3 rounded-lg border border-border/70 bg-muted/35 p-3 sm:grid-cols-2">
+            <div className="flex items-start gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <CreditCard className="size-4" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-medium text-muted-foreground">Payment</p>
+                <p className="text-sm font-medium">
+                  <span className="font-mono font-semibold tabular-nums">₱500</span>{" "}
+                  <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                    · Paid
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Calendar className="size-4" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-medium text-muted-foreground">Pickup</p>
+                <p className="text-sm">
+                  <span className="font-medium tabular-nums">Dec 12, 2026</span>{" "}
+                  <span className="text-xs text-muted-foreground">(AM) · Scheduled</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function HeroSection() {
   return (
     <section className="relative w-full border-b border-border/70 bg-background py-16 md:py-24">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
-          <div className="space-y-6">
-            <h1 className="max-w-xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Request school credentials without the registrar line.
-            </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+        <div className="grid items-start gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
+          <div className="space-y-8">
+            <div className="space-y-4" style={{ animationDelay: "0ms" }}>
+              <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+                OneClick Credentials
+              </p>
+              <h1 className="max-w-xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl/none">
+                Request school credentials without the registrar line.
+              </h1>
+            </div>
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg" style={{ animationDelay: "100ms" }}>
               Submit academic document requests online, pay via Xendit or cash
               at pickup, track every processing stage, and reserve your pickup
               window.
             </p>
-            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
-              <Button asChild size="lg" className="min-h-11 font-medium">
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center" style={{ animationDelay: "200ms" }}>
+              <Button asChild size="lg" className="min-h-11 font-medium group relative overflow-hidden">
                 <Link href="/dashboard">
                   Get Started
-                  <ArrowRight data-icon="inline-end" className="h-4 w-4" />
+                  <ArrowRight
+                    data-icon="inline-end"
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                  />
                 </Link>
               </Button>
               <Button
@@ -42,112 +154,25 @@ export function HeroSection() {
                 <Link href="/auth/sign-in">Log In</Link>
               </Button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground">
-              <span>5–7 business days standard processing</span>
-              <span aria-hidden className="text-border">
-                /
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground" style={{ animationDelay: "300ms" }}>
+              <span className="flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
+                5–7 business days standard processing
               </span>
-              <span>GCash, Maya, QR Ph, or Cash</span>
-              <span aria-hidden className="text-border">
-                /
+              <span aria-hidden className="text-border">/</span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
+                GCash, Maya, QR Ph, or Cash
               </span>
-              <span>Scheduled AM &amp; PM pickup</span>
+              <span aria-hidden className="text-border">/</span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
+                Scheduled AM &amp; PM pickup
+              </span>
             </div>
           </div>
 
-          <div aria-label="Sample request tracker preview" className="w-full">
-            <Card className="gap-0 overflow-hidden py-0">
-              <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-4 py-2.5">
-                <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-muted-foreground">
-                  Sample Tracker View
-                </span>
-                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                  Illustrative
-                </span>
-              </div>
-              <CardHeader className="gap-2 py-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-base font-semibold leading-snug text-foreground">
-                      Transcript of Records (TOR)
-                    </p>
-                    <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {formatRequestReference(2026, 418)} · Submitted Dec 5,
-                      2026
-                    </p>
-                  </div>
-                  <RequestStatusBadge status="Ready" label="Ready for pickup" />
-                </div>
-                <div className="grid grid-cols-4 gap-2 pt-2">
-                  {previewStages.map((stage) => (
-                    <div key={stage.label} className="space-y-1.5">
-                      <div
-                        className={
-                          stage.done
-                            ? "h-1 w-full rounded-full bg-primary"
-                            : stage.current
-                              ? "h-1 w-full rounded-full bg-primary/60"
-                              : "h-1 w-full rounded-full bg-border"
-                        }
-                      />
-                      <div className="flex items-center gap-1 text-[11px] leading-tight">
-                        {stage.done && (
-                          <Check className="size-3 shrink-0 text-primary" />
-                        )}
-                        <span
-                          className={
-                            stage.current
-                              ? "truncate font-semibold text-primary"
-                              : stage.done
-                                ? "truncate font-medium text-foreground"
-                                : "truncate text-muted-foreground"
-                          }
-                        >
-                          {stage.label}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardHeader>
-              <CardContent className="pb-4">
-                <div className="grid gap-3 rounded-lg border border-border/70 bg-muted/35 p-3 sm:grid-cols-2">
-                  <div className="flex items-start gap-2.5">
-                    <CreditCard className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Payment
-                      </p>
-                      <p className="text-sm font-medium">
-                        <span className="font-mono font-semibold tabular-nums">
-                          ₱500
-                        </span>{" "}
-                        <span className="text-xs text-emerald-700 dark:text-emerald-400">
-                          · Paid
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <Calendar className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Pickup
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-medium tabular-nums">
-                          Dec 12, 2026
-                        </span>{" "}
-                        <span className="text-xs text-muted-foreground">
-                          (AM) · Scheduled
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <TrackerPreview />
         </div>
       </div>
     </section>

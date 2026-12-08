@@ -22,7 +22,7 @@ export function OnboardingStep3({ form, onEdit }: Props) {
   const values = form.state.values;
   const sections = [
     {
-      title: "Applicant information",
+      title: "Personal Information",
       step: 1,
       rows: [
         ["First name", values.firstName],

@@ -1,4 +1,5 @@
 import { Zap, CreditCard, Clock, MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const features = [
   {
@@ -31,15 +32,42 @@ const features = [
   },
 ];
 
+function FeatureCard({ feature, index }: { feature: typeof features[0]; index: number }) {
+  return (
+    <div
+      className={cn(
+        "group flex flex-col gap-4 p-6 rounded-xl border border-border/60 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5",
+        "focus-within:ring-2 focus-within:ring-primary/20 focus-within:ring-offset-2"
+      )}
+      style={{ animationDelay: `${index * 100}ms` }}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <feature.icon className="size-5" aria-hidden="true" />
+        </div>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          {feature.code}
+        </span>
+      </div>
+      <h3 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
+        {feature.title}
+      </h3>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        {feature.description}
+      </p>
+    </div>
+  );
+}
+
 export function FeaturesSection() {
   return (
-    <section className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20">
+    <section className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20" aria-labelledby="features-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 max-w-2xl space-y-2">
           <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
             Capabilities
           </p>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 id="features-heading" className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
             Built for clear, predictable registrar requests
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -47,23 +75,14 @@ export function FeaturesSection() {
             one student ledger.
           </p>
         </div>
-        <div className="grid divide-y overflow-hidden rounded-xl border border-border/80 bg-card sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
-          {features.map((feature) => (
-            <div key={feature.code} className="flex flex-col gap-3 p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex size-9 items-center justify-center rounded-md border border-border/70 bg-muted/40 text-primary">
-                  <feature.icon className="size-4" />
-                </div>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                  {feature.code}
-                </span>
-              </div>
-              <h3 className="text-base font-semibold tracking-tight">
-                {feature.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {feature.description}
-              </p>
+        <div
+          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          role="list"
+          aria-label="Key capabilities"
+        >
+          {features.map((feature, index) => (
+            <div key={feature.code} role="listitem">
+              <FeatureCard feature={feature} index={index} />
             </div>
           ))}
         </div>

@@ -160,7 +160,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
   return (
     <>
       <FieldSet>
-        <FieldLegend>Applicant information</FieldLegend>
+        <FieldLegend>Personal Information</FieldLegend>
         <FieldGroup className="grid gap-4 sm:grid-cols-3">
           {input("firstName", "First name", "text", "given-name")}
           {input("middleName", "Middle name", "text", "additional-name")}

@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { sendDocumentRequestStatusEmail } from "@/lib/email";
-import { rejectRequest, updateRequestStatus } from "./actions";
+import {
+  getAdminRequestRecord,
+  rejectRequest,
+  updateRequestStatus,
+} from "./actions";
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -58,6 +62,19 @@ beforeEach(() => {
   sendDocumentRequestStatusEmailMock.mockResolvedValue({
     sent: true,
     id: "email_1",
+  });
+});
+
+describe("getAdminRequestRecord", () => {
+  it("checks admin access before reading a record", async () => {
+    requireAdminMock.mockRejectedValueOnce(new Error("Forbidden"));
+    await expect(getAdminRequestRecord("req_1")).rejects.toThrow("Forbidden");
+    expect(findUniqueMock).not.toHaveBeenCalled();
+  });
+  it("returns documents before payment or booking", async () => {
+    const record = { ...baseRequest, payment: null, appointment: null };
+    findUniqueMock.mockResolvedValueOnce(record);
+    expect(await getAdminRequestRecord(record.id)).toEqual(record);
   });
 });
 
@@ -202,7 +219,9 @@ describe("rejectRequest", () => {
     const tx = {
       documentRequest: { update: vi.fn() },
       payment: {
-        findUnique: vi.fn().mockResolvedValue({ status: "Pending", amount: 200 }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ status: "Pending", amount: 200 }),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       paymentEvent: { createMany: vi.fn() },
@@ -259,7 +278,9 @@ describe("rejectRequest", () => {
     const tx = {
       documentRequest: { update: vi.fn() },
       payment: {
-        findUnique: vi.fn().mockResolvedValue({ status: "Pending", amount: 200 }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ status: "Pending", amount: 200 }),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       paymentEvent: { createMany: vi.fn() },
