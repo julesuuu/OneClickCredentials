@@ -1,46 +1,20 @@
-import {
-  Calendar,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  Package,
-  Tags,
-  Users,
-} from "lucide-react";
-import { StatCard } from "@/components/dashboard/stat-card";
+import Link from "next/link";
+import { ClipboardList, CreditCard, Package } from "lucide-react";
+import { AdminLookup } from "./lookup/AdminLookup";
+import { upcomingToday } from "./today-pickups";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  formatDateOnly,
-  todayKeyInManila,
-} from "@/lib/appointment-rules";
+import { formatDateOnly, todayKeyInManila } from "@/lib/appointment-rules";
 import { AdminActivityFeed } from "./AdminActivityFeed";
 import { getAdminDashboardData } from "./actions";
 import { NeedsAttention, type AttentionItem } from "./NeedsAttention";
 import { summarizeDocuments } from "@/lib/request-documents";
 
-const requestStatuses = [
-  "Pending",
-  "Processing",
-  "Ready",
-  "Completed",
-] as const;
-
 export default async function AdminDashboardPage() {
   const data = await getAdminDashboardData();
 
-  const statusTotal = requestStatuses.reduce(
-    (sum, status) => sum + (data.statusBreakdown[status] ?? 0),
-    0,
-  );
-
-  const nextAppointmentLabel = data.nextAppointment
-    ? `Next: ${formatDateOnly(data.nextAppointment.date, { month: "short", day: "numeric" })} • ${summarizeDocuments(
-        data.nextAppointment.documentRequest.items.map(
-          (item) => item.documentType.name,
-        ),
-      )}`
-    : "No upcoming appointments";
-
+  const now = new Date();
+  const upcoming = upcomingToday(data.pickups, now);
+  const scheduleHref = `/admin/appointments?status=Scheduled&date=${todayKeyInManila(now)}`;
   const allAttentionItems: AttentionItem[] = [
     {
       key: "pending-requests",
@@ -65,18 +39,9 @@ export default async function AdminDashboardPage() {
       label: "Payments to review",
       description: "Payments waiting for confirmation",
       count: data.pendingPayments,
-      href: "/admin/payments?status=Pending",
+      href: "/admin/requests?view=review",
       icon: CreditCard,
       tone: "warning",
-    },
-    {
-      key: "today-appointments",
-      label: "Pickups today",
-      description: "Scheduled student pickups",
-      count: data.todaysAppointments,
-      href: "/admin/appointments",
-      icon: Calendar,
-      tone: "info",
     },
   ];
 
@@ -85,7 +50,7 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Today</h1>
         <p className="text-muted-foreground mt-1">
           {formatDateOnly(todayKeyInManila(), {
             weekday: "long",
@@ -96,101 +61,69 @@ export default async function AdminDashboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <StatCard
-          label="Total Students"
-          value={data.totalStudents}
-          subtitle={`${data.newStudentsThisMonth} new this month`}
-          icon={Users}
-          colorVariant="blue"
-          href="/admin/students"
-        />
-        <StatCard
-          label="Active Requests"
-          value={data.activeRequests}
-          subtitle="Pending or processing"
-          icon={FileText}
-          colorVariant="blue"
-          href="/admin/requests"
-        />
-        <StatCard
-          label="Ready for Pickup"
-          value={data.readyForPickup}
-          subtitle="Ready to collect"
-          icon={Package}
-          colorVariant="green"
-          href="/admin/requests"
-        />
-        <StatCard
-          label="Today's Appointments"
-          value={data.todaysAppointments}
-          subtitle={nextAppointmentLabel}
-          icon={Calendar}
-          colorVariant="blue"
-          href="/admin/appointments"
-        />
-        <StatCard
-          label="Payments Pending Review"
-          value={data.pendingPayments}
-          subtitle={`₱${data.pendingPaymentTotal.toLocaleString()} awaiting review`}
-          icon={CreditCard}
-          colorVariant="yellow"
-          href="/admin/payments"
-        />
-        <StatCard
-          label="Document Types"
-          value={data.activeDocumentTypes}
-          subtitle={`${data.inactiveDocumentTypes} inactive`}
-          icon={Tags}
-          colorVariant="green"
-          href="/admin/document-types"
-        />
-      </div>
-
-      <NeedsAttention items={attentionItems} />
-
-      <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
-        <AdminActivityFeed items={data.recentActivity} />
-
+      <AdminLookup />
+      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        <NeedsAttention items={attentionItems} />
         <Card>
-          <CardContent className="p-6">
-            <h2 className="text-lg font-semibold mb-4">
-              Requests by Status
-            </h2>
-            <div className="space-y-4">
-              {requestStatuses.map((status) => {
-                const count = data.statusBreakdown[status] ?? 0;
-                const pct = statusTotal > 0 ? (count / statusTotal) * 100 : 0;
-
-                return (
-                  <div key={status}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span>{status}</span>
-                      <span className="text-muted-foreground">{count}</span>
-                    </div>
-                    <div className="h-2 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor:
-                            status === "Pending"
-                              ? "var(--color-warning, #f59e0b)"
-                              : status === "Processing"
-                                ? "var(--color-info, #3b82f6)"
-                                : status === "Ready"
-                                  ? "var(--color-success, #22c55e)"
-                                  : "var(--color-muted-foreground, #6b7280)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <CardContent className="space-y-4 p-6">
+            <h2 className="text-lg font-semibold">Today’s pickups</h2>
+            {upcoming.length ? (
+              <ol className="divide-y">
+                {upcoming.slice(0, 5).map((b) => (
+                  <li key={b.id}>
+                    <Link
+                      href={`${scheduleHref}&booking=${b.id}`}
+                      className="flex items-baseline gap-4 py-3 hover:underline"
+                    >
+                      <span className="text-sm font-semibold">
+                        {b.timeSlot}
+                      </span>
+                      <span>
+                        {b.documentRequest.user.studentProfile?.fullName ??
+                          b.documentRequest.user.name}
+                        <small className="block text-muted-foreground">
+                          {b.documentRequest.referenceNumber} ·{" "}
+                          {summarizeDocuments(
+                            b.documentRequest.items.map(
+                              (i) => i.documentType.name,
+                            ),
+                          )}
+                        </small>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No upcoming pickups today.
+              </p>
+            )}
+            <Link className="text-sm underline" href={scheduleHref}>
+              View today’s schedule ({data.todaysAppointments})
+            </Link>
           </CardContent>
         </Card>
       </div>
+      <details className="border-t pt-4">
+        <summary className="cursor-pointer font-medium">
+          Office summary and recent activity
+        </summary>
+        <p className="my-4 text-sm text-muted-foreground">
+          {data.totalStudents} students ({data.newStudentsThisMonth} new this
+          month) · {data.activeRequests} active requests ·{" "}
+          {data.activeDocumentTypes} active document types (
+          {data.inactiveDocumentTypes} inactive) · ₱
+          {data.pendingPaymentTotal.toLocaleString()} awaiting review
+        </p>
+        <p className="mb-4 text-sm">
+          Requests by status:{" "}
+          {Object.entries(data.statusBreakdown)
+            .map(([status, count]) => `${status}: ${count}`)
+            .join(" · ") || "No requests yet."}
+        </p>
+        <AdminActivityFeed items={data.recentActivity} />
+      </details>
     </div>
   );
 }

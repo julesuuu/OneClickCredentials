@@ -25,7 +25,7 @@ export async function getAdminDashboardData() {
     pendingRequests,
     readyForPickup,
     todaysAppointments,
-    nextAppointment,
+    pickups,
     pendingPayments,
     pendingPaymentTotal,
     activeDocumentTypes,
@@ -55,10 +55,15 @@ export async function getAdminDashboardData() {
         date: { gte: startOfToday, lt: startOfTomorrow },
       },
     }),
-    prisma.appointment.findFirst({
-      where: { status: "Scheduled", date: { gte: startOfToday } },
+    prisma.appointment.findMany({
+      where: {
+        status: "Scheduled",
+        date: { gte: startOfToday, lt: startOfTomorrow },
+      },
       orderBy: [{ date: "asc" }, { timeSlot: "asc" }],
       select: {
+        id: true,
+        status: true,
         date: true,
         timeSlot: true,
         documentRequest: {
@@ -184,7 +189,7 @@ export async function getAdminDashboardData() {
     pendingRequests,
     readyForPickup,
     todaysAppointments,
-    nextAppointment,
+    pickups,
     pendingPayments,
     pendingPaymentTotal: pendingPaymentTotal._sum.amount ?? 0,
     activeDocumentTypes,

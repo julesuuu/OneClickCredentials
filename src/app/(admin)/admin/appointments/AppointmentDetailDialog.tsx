@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,7 +36,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { updateAppointmentStatus, type AppointmentWithRelations } from "./actions";
+import {
+  updateAppointmentStatus,
+  type AppointmentWithRelations,
+} from "./actions";
 
 interface AppointmentDetailDialogProps {
   appointment: AppointmentWithRelations | null;
@@ -66,6 +71,7 @@ export function AppointmentDetailDialog({
   onOpenChange,
 }: AppointmentDetailDialogProps) {
   const router = useRouter();
+  const scheduleContext = useSearchParams().toString();
   const queryClient = useQueryClient();
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -89,6 +95,8 @@ export function AppointmentDetailDialog({
       };
       toast.success(`Appointment ${labelMap[variables.status]}`);
       queryClient.invalidateQueries({ queryKey: ["admin-appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-record"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-requests"] });
       onOpenChange(false);
       setCancelDialogOpen(false);
       setCancelReason("");
@@ -142,20 +150,20 @@ export function AppointmentDetailDialog({
                 <div>
                   <p className="font-medium">{profile?.fullName ?? "—"}</p>
                   <p className="text-sm text-muted-foreground">
-                    {profile?.studentNumber ?? "—"} · {profile?.course ?? "—"}{" "}
-                    · {profile?.yearLevel ?? "—"}
+                    {profile?.studentNumber ?? "—"} · {profile?.course ?? "—"} ·{" "}
+                    {profile?.yearLevel ?? "—"}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {appointment.documentRequest.user.email}
                   </p>
                 </div>
                 <div className="pt-2">
-                  <a
-                    href="/admin/requests"
+                  <Link
+                    href={`/admin/requests?${new URLSearchParams({ request: appointment.documentRequest.id, schedule: scheduleContext })}`}
                     className="text-sm text-primary hover:underline"
                   >
                     View request →
-                  </a>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -182,14 +190,14 @@ export function AppointmentDetailDialog({
                   <dd>
                     {format(
                       new Date(appointment.createdAt),
-                      "MMM d, yyyy 'at' h:mm a"
+                      "MMM d, yyyy 'at' h:mm a",
                     )}
                   </dd>
                   <dt className="text-muted-foreground">Last updated</dt>
                   <dd>
                     {format(
                       new Date(appointment.updatedAt),
-                      "MMM d, yyyy 'at' h:mm a"
+                      "MMM d, yyyy 'at' h:mm a",
                     )}
                   </dd>
                 </dl>
@@ -238,7 +246,10 @@ export function AppointmentDetailDialog({
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2">
                 <span className="text-sm text-muted-foreground">
                   Last updated:{" "}
-                  {format(new Date(appointment.updatedAt), "MMM d, yyyy 'at' h:mm a")}
+                  {format(
+                    new Date(appointment.updatedAt),
+                    "MMM d, yyyy 'at' h:mm a",
+                  )}
                 </span>
                 <span className="text-sm font-medium text-muted-foreground">
                   Closed

@@ -12,53 +12,93 @@ import { sendDocumentRequestStatusEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
-export async function getAllRequests() {
-  const requests = await prisma.documentRequest.findMany({
-    include: {
-      user: {
+const recordRelations = {
+  user: {
+    select: {
+      email: true,
+      studentProfile: {
         select: {
-          email: true,
-          studentProfile: {
-            select: {
-              id: true,
-              fullName: true,
-              studentNumber: true,
-              course: true,
-              yearLevel: true,
-            },
-          },
-        },
-      },
-      items: {
-        select: {
-          unitPrice: true,
-          documentType: { select: { name: true } },
-        },
-      },
-      payment: {
-        select: {
-          method: true,
-          status: true,
-        },
-      },
-      appointment: {
-        select: {
-          date: true,
-          timeSlot: true,
-          status: true,
+          id: true,
+          fullName: true,
+          studentNumber: true,
+          course: true,
+          yearLevel: true,
         },
       },
     },
-    orderBy: { createdAt: "desc" },
+  },
+  items: {
+    select: {
+      unitPrice: true,
+      documentType: { select: { name: true } },
+    },
+  },
+  appointment: {
+    select: {
+      id: true,
+      date: true,
+      timeSlot: true,
+      status: true,
+    },
+  },
+} as const;
+
+export async function getAdminRequestRecord(requestId: string) {
+  await requireAdmin();
+  return prisma.documentRequest.findUnique({
+    where: { id: requestId },
+    include: {
+      ...recordRelations,
+      payment: {
+        include: {
+          uploads: { select: { id: true, name: true, url: true } },
+          events: {
+            select: {
+              id: true,
+              type: true,
+              fromStatus: true,
+              toStatus: true,
+              actorName: true,
+              actorType: true,
+              createdAt: true,
+              message: true,
+            },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function getAllRequests(view: string = "all") {
+  await requireAdmin();
+  const paymentView = view === "review" || view === "history";
+  const requests = await prisma.documentRequest.findMany({
+    where: paymentView
+      ? { payment: { is: view === "review" ? { status: "Pending" } : {} } }
+      : {},
+    include: {
+      ...recordRelations,
+      payment: {
+        select: {
+          method: true,
+          amount: true,
+          status: true,
+          createdAt: true,
+          _count: { select: { uploads: true } },
+        },
+      },
+    },
+    orderBy: paymentView
+      ? { payment: { createdAt: "desc" } }
+      : { createdAt: "desc" },
   });
 
   return requests;
 }
 
-export async function updateRequestStatus(
-  requestId: string,
-  status: string
-) {
+export async function updateRequestStatus(requestId: string, status: string) {
   await requireAdmin();
 
   const request = await prisma.documentRequest.findUnique({
@@ -144,12 +184,13 @@ export async function updateRequestStatus(
         documentNames: request.items.map((item) => item.documentType.name),
         referenceNumber: request.referenceNumber,
         status,
-        appointment: status === "Ready" && request.appointment?.status === "Scheduled"
-          ? {
-              date: request.appointment.date,
-              timeSlot: request.appointment.timeSlot,
-            }
-          : null,
+        appointment:
+          status === "Ready" && request.appointment?.status === "Scheduled"
+            ? {
+                date: request.appointment.date,
+                timeSlot: request.appointment.timeSlot,
+              }
+            : null,
       })
     : { sent: false };
 

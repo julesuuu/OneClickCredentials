@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { updateWorkspaceParams } from "../workspace-links";
 import { Button } from "@/components/ui/button";
 import AppointmentsManager from "./AppointmentsManager";
 import { AvailabilityManager } from "./AvailabilityManager";
@@ -8,7 +9,11 @@ import { AvailabilityManager } from "./AvailabilityManager";
 type Tab = "appointments" | "availability";
 
 export function AppointmentsTabs() {
-  const [tab, setTab] = useState<Tab>("appointments");
+  const tab =
+    useSearchParams().get("tab") === "availability"
+      ? "availability"
+      : "appointments";
+  const setTab = (tab: Tab) => updateWorkspaceParams({ tab, booking: null });
 
   return (
     <div className="space-y-6">
@@ -27,7 +32,11 @@ export function AppointmentsTabs() {
         </Button>
       </div>
 
-      {tab === "appointments" ? <AppointmentsManager /> : <AvailabilityManager />}
+      {tab === "appointments" ? (
+        <AppointmentsManager />
+      ) : (
+        <AvailabilityManager />
+      )}
     </div>
   );
 }

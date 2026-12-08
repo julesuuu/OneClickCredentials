@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { updateWorkspaceParams } from "../workspace-links";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Calendar, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   earliestBookableDate,
   formatDateOnly,
+  formatDateKey,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
@@ -99,21 +102,33 @@ function NoMatchesState({ onClear }: { onClear: () => void }) {
 }
 
 export default function AppointmentsManager() {
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<StatusFilter>("all");
-  const [selected, setSelected] = useState<AppointmentWithRelations | null>(
-    null
-  );
+  const params = useSearchParams();
+  const search = params.get("q") ?? "";
+  const date = params.get("date") ?? "";
+  const filter =
+    filterOptions.find((o) => o.value === params.get("status"))?.value ?? "all";
+  const setSearch = (q: string) => updateWorkspaceParams({ q });
+  const setFilter = (status: string) => updateWorkspaceParams({ status });
+  const setSelected = (item: AppointmentWithRelations | null) =>
+    updateWorkspaceParams({ booking: item?.id ?? null });
 
-  const { data: appointments, isLoading } = useQuery({
+  const {
+    data: appointments,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-appointments"],
     queryFn: getAllAppointments,
   });
 
+  const selected =
+    appointments?.find((a) => a.id === params.get("booking")) ?? null;
   const filtered = useMemo(() => {
     if (!appointments) return [];
     const searchLower = search.toLowerCase();
     return appointments.filter((a) => {
+      if (date && formatDateKey(a.date) !== date) return false;
       const profile = a.documentRequest.user.studentProfile;
       const name = profile?.fullName?.toLowerCase() ?? "";
       const number = profile?.studentNumber?.toLowerCase() ?? "";
@@ -128,7 +143,7 @@ export default function AppointmentsManager() {
       if (filter === "Overdue") return isOverdue(a);
       return a.status === filter;
     });
-  }, [appointments, search, filter]);
+  }, [appointments, search, filter, date]);
 
   return (
     <div className="space-y-6">
@@ -163,6 +178,13 @@ export default function AppointmentsManager() {
           ))}
         </div>
 
+        <Input
+          aria-label="Pickup date"
+          type="date"
+          className="w-40"
+          value={date}
+          onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
+        />
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -174,15 +196,21 @@ export default function AppointmentsManager() {
         </div>
       </div>
 
-      {isLoading ? (
+      {params.has("booking") && !isError && !isLoading && !selected && (
+        <p>Booking not found.</p>
+      )}
+      {isError ? (
+        <Button onClick={() => refetch()}>
+          Could not load schedule · Retry
+        </Button>
+      ) : isLoading ? (
         <AppointmentsTableSkeleton />
       ) : !appointments || appointments.length === 0 ? (
         <EmptyState />
       ) : filtered.length === 0 ? (
         <NoMatchesState
           onClear={() => {
-            setSearch("");
-            setFilter("all");
+            updateWorkspaceParams({ q: null, status: null, date: null });
           }}
         />
       ) : (
@@ -224,8 +252,7 @@ export default function AppointmentsManager() {
                         {profile?.fullName ?? "—"}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {profile?.studentNumber ??
-                          a.documentRequest.user.email}
+                        {profile?.studentNumber ?? a.documentRequest.user.email}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -237,15 +264,21 @@ export default function AppointmentsManager() {
                         )}
                       </div>
                       <div className="font-mono text-xs text-muted-foreground">
-                        {a.documentRequest.referenceNumber}
+                        <button
+                          className="underline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelected(a);
+                          }}
+                        >
+                          {a.documentRequest.referenceNumber}
+                        </button>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge
-                          variant={
-                            statusBadgeVariant[a.status] ?? "secondary"
-                          }
+                          variant={statusBadgeVariant[a.status] ?? "secondary"}
                         >
                           {a.status}
                         </Badge>
