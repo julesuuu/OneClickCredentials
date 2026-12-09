@@ -32,7 +32,8 @@ concepts, no enforcement, no extra account-management screens.
 ## Constraints
 
 - Better Auth 1.5 is already configured server-side with `twoFactor` (email OTP
-  + TOTP), `emailOTP`, and `passkey`; the client has `twoFactorClient()`.
+  + TOTP), `emailOTP`, and `passkey`; the client has `twoFactorClient()` and
+  `passkeyClient()`.
 - `AuthUIProvider` passes `twoFactor={["otp", "totp"]}` and now `passkey`, which
   enables the passkey card and the "Sign in with passkey" button.
 - The library's full security bundle only shows its 2FA card when the user has a
@@ -47,11 +48,12 @@ concepts, no enforcement, no extra account-management screens.
 ## Approaches Considered
 
 1. **Dashboard page built from individual library cards (chosen).** Use
-   `ChangePasswordCard` and `TwoFactorCard` directly on a new page. Least code,
-   consistent behaviour, and we can add passkeys later without rework.
+   `ChangePasswordCard`, `TwoFactorCard`, and `PasskeysCard` directly on a new
+   page. Least code, consistent behaviour, and passkeys dropped in without
+   rework.
 2. **Custom forms calling `authClient.changePassword` / `authClient.twoFactor.*`.**
    Full control of layout and copy, but we would rebuild password validation,
-   QR setup, backup codes, and error handling. Not worth it for two cards.
+   QR setup, backup codes, and error handling. Not worth it for these cards.
 3. **Link to `/account/security`.** No new UI, but it leaves the dashboard shell
    and exposes the generic account nav. Poor fit for students.
 

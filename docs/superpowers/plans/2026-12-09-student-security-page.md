@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a student-facing `/dashboard/security` page with change/set password and optional two-factor authentication, linked from the dashboard sidebar and breadcrumb.
+**Goal:** Add a student-facing `/dashboard/security` page with change/set password, optional two-factor authentication, and passkeys, linked from the dashboard sidebar and breadcrumb.
 
 **Architecture:** One new server page composes two existing client components from `@daveyplate/better-auth-ui` (`ChangePasswordCard`, `TwoFactorCard`) inside the existing dashboard shell. Navigation is two small edits: one item in `app-sidebar.tsx`, one label in `dashboard-header.tsx`. No auth configuration, schema, server action, or API changes.
 
@@ -114,7 +114,7 @@ Expected:
 - Heading reads `Security` with the supporting line below it.
 - First card is `Change password`.
 - Second card is `Two-factor authentication`; its action button reads `Enable two-factor` when off.
-- No passkeys card is present.
+- No passkeys card is present yet; Task 5 adds it.
 - For a Google/GitHub-only student, the `Two-factor authentication` card is absent.
 
 If the dev server cannot run in this environment, record that this manual check was skipped and continue.
