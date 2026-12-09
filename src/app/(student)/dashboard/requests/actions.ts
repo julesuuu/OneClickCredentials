@@ -9,7 +9,10 @@ import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
 import { requireStudent } from "@/lib/auth-guards";
-import { canCancelRequest } from "@/lib/request-rules";
+import {
+  canCancelRequest,
+  TERMINAL_REQUEST_STATUSES,
+} from "@/lib/request-rules";
 import { canCancelPayment } from "@/lib/payment-rules";
 import { cancelSession } from "@/lib/xendit";
 import { headers } from "next/headers";
@@ -66,6 +69,34 @@ export async function getMyDocumentRequests() {
   return requests;
 }
 
+export async function getBlockedDocumentTypeIds(): Promise<string[]> {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user?.id) return [];
+
+  const activeRequests = await prisma.documentRequest.findMany({
+    where: {
+      userId: session.user.id,
+      status: { notIn: TERMINAL_REQUEST_STATUSES },
+    },
+    select: {
+      items: {
+        select: { documentTypeId: true },
+      },
+    },
+  });
+
+  return Array.from(
+    new Set(
+      activeRequests.flatMap((request) =>
+        request.items.map((item) => item.documentTypeId),
+      ),
+    ),
+  );
+}
+
 export async function createDocumentRequest(formData: FormData) {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -73,6 +104,15 @@ export async function createDocumentRequest(formData: FormData) {
 
   if (!session?.user?.id) {
     throw new Error("Unauthorized");
+  }
+
+  const profile = await prisma.studentProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true, isProfileComplete: true },
+  });
+
+  if (!profile?.isProfileComplete) {
+    throw new Error("Complete your profile before requesting documents.");
   }
 
   const submitToken = (formData.get("submitToken") as string | null) || null;
@@ -110,6 +150,43 @@ export async function createDocumentRequest(formData: FormData) {
 
   try {
     const request = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "studentProfile"
+        WHERE "userId" = ${session.user.id}
+        FOR UPDATE
+      `;
+
+      const overlappingRequests = await tx.documentRequest.findMany({
+        where: {
+          userId: session.user.id,
+          status: { notIn: TERMINAL_REQUEST_STATUSES },
+          items: {
+            some: { documentTypeId: { in: documentTypeIds } },
+          },
+        },
+        select: {
+          items: {
+            where: { documentTypeId: { in: documentTypeIds } },
+            select: { documentType: { select: { name: true } } },
+          },
+        },
+      });
+
+      const overlapNames = Array.from(
+        new Set(
+          overlappingRequests.flatMap((overlap) =>
+            overlap.items.map((item) => item.documentType.name),
+          ),
+        ),
+      );
+
+      if (overlapNames.length > 0) {
+        throw new Error(
+          `A selected document already has an active request: ${overlapNames.join(", ")}`,
+        );
+      }
+
       const year = new Date().getFullYear();
       const [counter] = await tx.$queryRaw<{ lastNumber: number }[]>`
         INSERT INTO "requestReferenceCounter" ("year", "lastNumber")

@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { canCancelRequest } from "./request-rules";
+import { canCancelRequest, isActiveRequestStatus } from "./request-rules";
+
+describe("isActiveRequestStatus", () => {
+  it.each(["Pending", "Processing", "Ready", "FutureStatus"])(
+    "keeps %s as active",
+    (status) => {
+      expect(isActiveRequestStatus(status)).toBe(true);
+    },
+  );
+
+  it.each(["Completed", "Rejected", "Cancelled"])(
+    "releases documents for %s",
+    (status) => {
+      expect(isActiveRequestStatus(status)).toBe(false);
+    },
+  );
+});
 
 describe("canCancelRequest", () => {
   const base = {

@@ -4,12 +4,15 @@ import { auth } from "@/lib/auth";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { Prisma } from "@/generated/prisma/client";
-import { createDocumentRequest } from "./actions";
+import {
+  createDocumentRequest,
+  getBlockedDocumentTypeIds,
+} from "./actions";
 
 vi.mock("@/lib/prisma", () => ({
   default: {
     documentType: { findMany: vi.fn() },
-    documentRequest: { findUnique: vi.fn() },
+    documentRequest: { findUnique: vi.fn(), findMany: vi.fn() },
     studentProfile: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -41,6 +44,8 @@ const findManyMock = prisma.documentType.findMany as unknown as ReturnType<
 >;
 const findUniqueMock = prisma.documentRequest
   .findUnique as unknown as ReturnType<typeof vi.fn>;
+const activeRequestFindManyMock = prisma.documentRequest
+  .findMany as unknown as ReturnType<typeof vi.fn>;
 const profileMock = prisma.studentProfile.findUnique as unknown as ReturnType<
   typeof vi.fn
 >;
@@ -71,6 +76,7 @@ function makeTransaction() {
   return {
     $queryRaw: vi.fn().mockResolvedValue([{ lastNumber: 7 }]),
     documentRequest: {
+      findMany: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({
         id: "req_1",
         referenceNumber: `OCC-${year}-0007`,
@@ -103,7 +109,33 @@ beforeEach(() => {
     },
   });
   emailMock.mockResolvedValue({ sent: true, id: "email_1" });
-  profileMock.mockResolvedValue(null);
+  profileMock.mockResolvedValue({ id: "profile_1", isProfileComplete: true });
+});
+
+describe("getBlockedDocumentTypeIds", () => {
+  it("returns unique document IDs from active requests", async () => {
+    activeRequestFindManyMock.mockResolvedValue([
+      {
+        items: [
+          { documentTypeId: "doc_1" },
+          { documentTypeId: "doc_2" },
+        ],
+      },
+      { items: [{ documentTypeId: "doc_1" }] },
+    ]);
+
+    await expect(getBlockedDocumentTypeIds()).resolves.toEqual([
+      "doc_1",
+      "doc_2",
+    ]);
+  });
+
+  it("returns no blocked IDs without a session", async () => {
+    sessionMock.mockResolvedValue(null);
+
+    await expect(getBlockedDocumentTypeIds()).resolves.toEqual([]);
+    expect(activeRequestFindManyMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("createDocumentRequest", () => {
@@ -179,7 +211,9 @@ describe("createDocumentRequest", () => {
 
   it("sends the confirmation to the contact email when one is set", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
-    profileMock.mockResolvedValue({ contactEmail: "backup@example.com" });
+    profileMock
+      .mockResolvedValueOnce({ id: "profile_1", isProfileComplete: true })
+      .mockResolvedValueOnce({ contactEmail: "backup@example.com" });
     const tx = makeTransaction();
     transactionMock.mockImplementation(
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
@@ -237,6 +271,57 @@ describe("createDocumentRequest", () => {
       createDocumentRequest(makeFormData(["doc_1", "doc_2"])),
     ).rejects.toThrow("One or more selected documents are no longer available");
     expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a student whose profile is incomplete", async () => {
+    profileMock.mockResolvedValue({
+      id: "profile_1",
+      isProfileComplete: false,
+    });
+
+    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toThrow(
+      "Complete your profile before requesting documents.",
+    );
+    expect(findManyMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a document that belongs to an active request", async () => {
+    findManyMock.mockResolvedValue([documents[0]]);
+    const tx = makeTransaction();
+    tx.documentRequest.findMany.mockResolvedValue([
+      {
+        items: [{ documentType: { name: "Transcript of Records" } }],
+      },
+    ]);
+    transactionMock.mockImplementation(
+      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+    );
+
+    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toThrow(
+      "A selected document already has an active request: Transcript of Records",
+    );
+    expect(tx.documentRequest.create).not.toHaveBeenCalled();
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows different documents while another active request exists", async () => {
+    findManyMock.mockResolvedValue([documents[1]]);
+    const tx = makeTransaction();
+    transactionMock.mockImplementation(
+      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+    );
+
+    const result = await createDocumentRequest(makeFormData(["doc_2"]));
+
+    expect(result).toEqual({ success: true, requestId: "req_1" });
+    expect(tx.documentRequest.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+        }),
+      }),
+    );
   });
 
   it("rejects an unauthenticated request", async () => {

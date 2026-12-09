@@ -1,4 +1,13 @@
-const TERMINAL_REQUEST_STATUSES = ["Completed", "Rejected", "Cancelled"];
+export const TERMINAL_REQUEST_STATUSES = [
+  "Completed",
+  "Rejected",
+  "Cancelled",
+];
+
+export function isActiveRequestStatus(status: string): boolean {
+  return !TERMINAL_REQUEST_STATUSES.includes(status);
+}
+
 const BLOCKING_PAYMENT_STATUSES = ["Paid", "Refunded"];
 const BLOCKING_APPOINTMENT_STATUSES = ["Scheduled", "Completed", "No-show"];
 

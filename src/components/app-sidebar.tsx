@@ -75,7 +75,11 @@ const legalNavigation = [
   },
 ];
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  canRequest: boolean;
+}
+
+export function AppSidebar({ canRequest }: AppSidebarProps) {
   const pathname = usePathname();
   const { state, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
@@ -114,11 +118,13 @@ export function AppSidebar() {
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {group.items.map((item) => {
-                      const isActive =
-                        pathname === item.url ||
-                        pathname.startsWith(`${item.url}/`);
-                      return (
+                    {group.items
+                      .filter((item) => canRequest || item.title !== "New Request")
+                      .map((item) => {
+                        const isActive =
+                          pathname === item.url ||
+                          pathname.startsWith(`${item.url}/`);
+                        return (
                         <SidebarMenuItem key={item.title}>
                           <SidebarMenuButton
                             asChild
