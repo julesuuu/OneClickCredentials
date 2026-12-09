@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import {
   ChangePasswordCard,
+  PasskeysCard,
   TwoFactorCard,
 } from "@daveyplate/better-auth-ui";
 import { auth } from "@/lib/auth";
@@ -23,12 +24,14 @@ export default async function SecurityPage() {
           Security
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your password and add a second step when you sign in.
+          Manage your password, add a second step when you sign in, and use a
+          passkey for faster sign-in.
         </p>
       </div>
       <div className="flex w-full flex-col gap-4 md:gap-6">
         {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
         {hasPassword && <TwoFactorCard />}
+        <PasskeysCard />
       </div>
     </div>
   );
