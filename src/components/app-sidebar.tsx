@@ -122,9 +122,9 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
                       .filter((item) => canRequest || item.title !== "New Request")
                       .map((item) => {
                         const isActive =
-                        pathname === item.url ||
-                        pathname.startsWith(`${item.url}/`);
-                      return (
+                          pathname === item.url ||
+                          pathname.startsWith(`${item.url}/`);
+                        return (
                         <SidebarMenuItem key={item.title}>
                           <SidebarMenuButton
                             asChild

@@ -4,7 +4,10 @@ import { auth } from "@/lib/auth";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { Prisma } from "@/generated/prisma/client";
-import { createDocumentRequest } from "./actions";
+import {
+  createDocumentRequest,
+  getBlockedDocumentTypeIds,
+} from "./actions";
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -41,6 +44,8 @@ const findManyMock = prisma.documentType.findMany as unknown as ReturnType<
 >;
 const findUniqueMock = prisma.documentRequest
   .findUnique as unknown as ReturnType<typeof vi.fn>;
+const activeRequestFindManyMock = prisma.documentRequest
+  .findMany as unknown as ReturnType<typeof vi.fn>;
 const profileMock = prisma.studentProfile.findUnique as unknown as ReturnType<
   typeof vi.fn
 >;
@@ -105,6 +110,32 @@ beforeEach(() => {
   });
   emailMock.mockResolvedValue({ sent: true, id: "email_1" });
   profileMock.mockResolvedValue({ id: "profile_1", isProfileComplete: true });
+});
+
+describe("getBlockedDocumentTypeIds", () => {
+  it("returns unique document IDs from active requests", async () => {
+    activeRequestFindManyMock.mockResolvedValue([
+      {
+        items: [
+          { documentTypeId: "doc_1" },
+          { documentTypeId: "doc_2" },
+        ],
+      },
+      { items: [{ documentTypeId: "doc_1" }] },
+    ]);
+
+    await expect(getBlockedDocumentTypeIds()).resolves.toEqual([
+      "doc_1",
+      "doc_2",
+    ]);
+  });
+
+  it("returns no blocked IDs without a session", async () => {
+    sessionMock.mockResolvedValue(null);
+
+    await expect(getBlockedDocumentTypeIds()).resolves.toEqual([]);
+    expect(activeRequestFindManyMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("createDocumentRequest", () => {
@@ -271,6 +302,7 @@ describe("createDocumentRequest", () => {
       "A selected document already has an active request: Transcript of Records",
     );
     expect(tx.documentRequest.create).not.toHaveBeenCalled();
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
   it("allows different documents while another active request exists", async () => {

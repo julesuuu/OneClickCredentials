@@ -150,6 +150,13 @@ export async function createDocumentRequest(formData: FormData) {
 
   try {
     const request = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "studentProfile"
+        WHERE "userId" = ${session.user.id}
+        FOR UPDATE
+      `;
+
       const overlappingRequests = await tx.documentRequest.findMany({
         where: {
           userId: session.user.id,
