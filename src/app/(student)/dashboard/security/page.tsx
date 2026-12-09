@@ -4,6 +4,7 @@ import {
   TwoFactorCard,
 } from "@daveyplate/better-auth-ui";
 import { auth } from "@/lib/auth";
+import { SetPasswordCard } from "./SetPasswordCard";
 
 export default async function SecurityPage() {
   const requestHeaders = await headers();
@@ -26,7 +27,7 @@ export default async function SecurityPage() {
         </p>
       </div>
       <div className="flex w-full flex-col gap-4 md:gap-6">
-        <ChangePasswordCard />
+        {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
         {hasPassword && <TwoFactorCard />}
       </div>
     </div>
