@@ -29,6 +29,7 @@ const routeLabels: Record<string, string> = {
   documents: "Documents",
   notifications: "Notifications",
   settings: "Settings",
+  security: "Security",
   verification: "Verification",
 };
 
