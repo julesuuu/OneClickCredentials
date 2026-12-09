@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getProfile } from "./actions";
 import { ProfileForm } from "./ProfileForm";
 
@@ -5,13 +6,7 @@ export default async function ProfilePage() {
   const data = await getProfile();
 
   if (!data) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <p className="text-sm text-muted-foreground">
-          Complete your onboarding first to access your profile.
-        </p>
-      </div>
-    );
+    redirect("/dashboard/onboarding");
   }
 
   return (
