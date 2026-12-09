@@ -4,15 +4,15 @@
 
 Give students one simple place inside the dashboard to manage how they sign in:
 change (or set) their password first, then optionally turn on two-factor
-authentication. Keep the page small and optional; no new auth concepts, no
-enforcement, no extra account-management screens.
+authentication or add a passkey. Keep the page small and optional; no new auth
+concepts, no enforcement, no extra account-management screens.
 
 ## Goals
 
 - Add a student-facing `/dashboard/security` page inside the existing dashboard
   shell.
-- Show two cards, in this order: **Change password**, then **Two-factor
-  authentication**.
+- Show three cards, in this order: **Change password**, **Two-factor
+  authentication**, then **Passkeys**.
 - Handle students who only signed up with Google/GitHub: they see a "Set
   password" flow first, and 2FA becomes available once a password exists.
 - Link the page from the student sidebar and show it in the dashboard
@@ -24,8 +24,6 @@ enforcement, no extra account-management screens.
 
 - No requirement to enable 2FA, and no prompts/reminders before submitting a
   request.
-- No passkeys in this version. The plugin and database table already exist, so
-  adding a passkeys card later needs no schema work.
 - No active-sessions list, linked-provider management, or delete-account card on
   this page. Those remain available through the existing `/account` view.
 - No admin view of a student's 2FA state.
@@ -35,8 +33,8 @@ enforcement, no extra account-management screens.
 
 - Better Auth 1.5 is already configured server-side with `twoFactor` (email OTP
   + TOTP), `emailOTP`, and `passkey`; the client has `twoFactorClient()`.
-- `AuthUIProvider` already passes `twoFactor={["otp", "totp"]}`. It does not
-  pass `passkey`, so passkey UI stays hidden.
+- `AuthUIProvider` passes `twoFactor={["otp", "totp"]}` and now `passkey`, which
+  enables the passkey card and the "Sign in with passkey" button.
 - The library's full security bundle only shows its 2FA card when the user has a
   `credential` account linked. `TwoFactorCard` rendered on its own does not do
   that check, so this page must repeat it: OAuth-only students must set a
@@ -65,7 +63,8 @@ New server page: `src/app/(student)/dashboard/security/page.tsx`.
 
 ```
 Security
-Manage your password and add a second step when you sign in.
+Manage your password, add a second step when you sign in, and use a
+passkey for faster sign-in.
 
 ┌────────────────────────────────────────────────┐
 │ Change password                          Save  │
@@ -77,6 +76,11 @@ Manage your password and add a second step when you sign in.
 │ Two-factor authentication    Enable / Disable  │
 │ Add an extra layer of security to your account │
 └────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────┐
+│ Passkeys                          Add passkey  │
+│ Sign in without a password                     │
+└────────────────────────────────────────────────┘
 ```
 
 - Page wrapper mirrors the profile page: `mx-auto w-full max-w-3xl space-y-5`.
@@ -84,7 +88,8 @@ Manage your password and add a second step when you sign in.
 - Cards stack with the library's default gap.
 - The server page loads the student's linked accounts once with
   `auth.api.listUserAccounts({ headers })`. The 2FA card renders only when an
-  account has `providerId === "credential"`; the password card always renders.
+  account has `providerId === "credential"`; the password and passkeys cards
+  always render.
 - No separate 2FA status badge: the card's action label already switches between
   "Enable two-factor" and "Disable two-factor", which is the clearest state
   indicator without adding a second source of truth.
@@ -95,8 +100,18 @@ Manage your password and add a second step when you sign in.
 
 - Email/password students: current password + new password → save. The card
   revokes other sessions on success.
-- Google/GitHub-only students: the card renders "Set password" and sends the
-  existing reset-password email. After setting one, the 2FA card appears.
+
+**Set password** (`SetPasswordCard`, custom)
+
+- Google/GitHub-only students see an in-place "Set password" form instead of
+  the library's card. The library's version sends a reset email and then
+  navigates to `/auth/sign-in`; that is confusing, so we replace it.
+- The form posts to a server action that calls `auth.api.setPassword` and then
+  refreshes the page. No email round trip and no navigation.
+- Better Auth's `setPassword` endpoint is server-only, which is why this state
+  needs a server action rather than a client call.
+- After the refresh, the card becomes `ChangePasswordCard` and the 2FA card
+  appears.
 
 **Two-factor authentication** (`TwoFactorCard`)
 
@@ -106,6 +121,17 @@ Manage your password and add a second step when you sign in.
 - On: "Disable two-factor" asks for the current password.
 - Both TOTP and email OTP are available because the provider already enables
   both.
+
+**Passkeys** (`PasskeysCard`)
+
+- Lists the student's passkeys with their name and created date.
+- "Add passkey" starts the browser's WebAuthn prompt. If the session is older
+  than `freshAge` (the library default is one day), the card shows a
+  session-expired dialog instead and asks the student to sign in again.
+- Each passkey can be removed.
+- Sign-in gains a "Sign in with passkey" button because the provider now passes
+  `passkey`; without that prop the card would enrol passkeys that cannot be
+  used.
 
 ### Navigation
 
@@ -120,10 +146,15 @@ Manage your password and add a second step when you sign in.
 | File | Action |
 |------|--------|
 | `src/app/(student)/dashboard/security/page.tsx` | Create |
+| `src/app/(student)/dashboard/security/SetPasswordCard.tsx` | Create |
+| `src/app/(student)/dashboard/security/actions.ts` | Create |
 | `src/components/app-sidebar.tsx` | Modify (one nav item) |
 | `src/components/dashboard-header.tsx` | Modify (one label) |
+| `src/app/providers.tsx` | Modify (`passkey` prop) |
 
-No schema, server action, or API route changes.
+No schema or API route changes. One new server action wraps
+`auth.api.setPassword`. Passkeys use the existing `@better-auth/passkey`
+plugin, client plugin, and `Passkey` model.
 
 ## Verification
 
@@ -133,15 +164,16 @@ No schema, server action, or API route changes.
   sign-out/sign-in asks for the second factor.
 - Enable email OTP, if offered by the flow: code arrives, verification works.
 - Disable 2FA: password prompt, then the card returns to "Enable".
-- OAuth-only student: "Set password" sends the reset email; after setting it,
-  reloading Security shows the 2FA card.
+- OAuth-only student: enter a new password and confirm it in place; the page
+  stays on Security, then shows the normal change-password card and the 2FA
+  card.
 - Sidebar shows Security on desktop and mobile; breadcrumb updates.
-- Passkey UI does not appear.
+- Add a passkey on a supported browser; the credential appears in the list.
+  Sign out, then use "Sign in with passkey" on `/auth/sign-in` and land on the
+  dashboard. Remove the passkey and confirm it disappears.
 - `npm run lint`, `npm test`, and `npm run build`.
 
 ## Future
 
-- Add a passkeys card by passing `passkey` to `AuthUIProvider` and rendering
-  `PasskeysCard` below 2FA.
 - Optionally require 2FA before a student can submit a request, if the product
   later needs it.
