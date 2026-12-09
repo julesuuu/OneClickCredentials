@@ -43,6 +43,11 @@ const studentNavigation = [
         url: "/dashboard/transactions",
         icon: CreditCard,
       },
+      {
+        title: "Security",
+        url: "/dashboard/security",
+        icon: ShieldCheck,
+      },
     ],
   },
 ];
