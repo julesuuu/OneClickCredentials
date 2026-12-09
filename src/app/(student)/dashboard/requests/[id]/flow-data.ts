@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import prisma from "@/lib/prisma";
+import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/auth-guards";
 import {
   formatDateKey,
@@ -13,6 +14,12 @@ export async function getRequestFlow(
   requestId: string,
 ): Promise<RequestFlowData | null> {
   const session = await requireStudent();
+
+  const profile = await prisma.studentProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { isProfileComplete: true },
+  });
+  if (!profile?.isProfileComplete) redirect("/dashboard/onboarding");
 
   const request = await prisma.documentRequest.findFirst({
     where: { id: requestId, userId: session.user.id },

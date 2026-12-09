@@ -102,9 +102,9 @@ export default async function TransactionsPage({
   if (session.user.role === "admin") redirect("/admin");
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true },
+    select: { id: true, isProfileComplete: true },
   });
-  if (!profile) redirect("/dashboard/onboarding");
+  if (!profile?.isProfileComplete) redirect("/dashboard/onboarding");
   const requests = await prisma.documentRequest.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: "desc" },
