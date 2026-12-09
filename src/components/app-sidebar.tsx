@@ -43,6 +43,11 @@ const studentNavigation = [
         url: "/dashboard/transactions",
         icon: CreditCard,
       },
+      {
+        title: "Security",
+        url: "/dashboard/security",
+        icon: ShieldCheck,
+      },
     ],
   },
 ];
@@ -70,7 +75,11 @@ const legalNavigation = [
   },
 ];
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  canRequest: boolean;
+}
+
+export function AppSidebar({ canRequest }: AppSidebarProps) {
   const pathname = usePathname();
   const { state, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
@@ -88,9 +97,9 @@ export function AppSidebar() {
                       <Image
                         src="/icon.svg"
                         alt="OneClick Credentials"
-                        width={20}
-                        height={20}
-                        className="size-7"
+                        width={28}
+                        height={29}
+                        className="h-7 w-auto"
                       />
                     </div>
                     <div className="grid flex-1 text-left leading-tight text-base">
@@ -109,11 +118,13 @@ export function AppSidebar() {
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {group.items.map((item) => {
-                      const isActive =
-                        pathname === item.url ||
-                        pathname.startsWith(`${item.url}/`);
-                      return (
+                    {group.items
+                      .filter((item) => canRequest || item.title !== "New Request")
+                      .map((item) => {
+                        const isActive =
+                          pathname === item.url ||
+                          pathname.startsWith(`${item.url}/`);
+                        return (
                         <SidebarMenuItem key={item.title}>
                           <SidebarMenuButton
                             asChild

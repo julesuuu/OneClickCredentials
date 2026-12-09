@@ -79,7 +79,7 @@ export default async function DashboardPage() {
         </CardContent>
         <CardContent className="flex flex-col gap-7 pt-2 pb-4">
           <ProfileSection
-            title="Applicant information"
+            title="Personal Information"
             icon={User}
             columns={3}
             rows={[

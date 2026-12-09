@@ -9,50 +9,6 @@ import { sendStudentNotificationEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
-export async function getAllPayments() {
-  await requireAdmin();
-
-  return prisma.payment.findMany({
-    include: {
-      documentRequest: {
-        select: {
-          id: true,
-          referenceNumber: true,
-          items: { select: { documentType: { select: { name: true } } } },
-          totalPrice: true,
-          status: true,
-          user: {
-            select: {
-              email: true,
-              studentProfile: {
-                select: { fullName: true, studentNumber: true },
-              },
-            },
-          },
-        },
-      },
-      uploads: {
-        select: { id: true, name: true, url: true, fileType: true },
-      },
-      events: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          type: true,
-          fromStatus: true,
-          toStatus: true,
-          amount: true,
-          actorType: true,
-          actorName: true,
-          message: true,
-          createdAt: true,
-        },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-}
-
 export async function adminMarkPaymentPaid(paymentId: string) {
   const session = await requireAdmin();
 
@@ -129,8 +85,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
       throw new Error("Only paid payments can be refunded.");
     }
 
-    const studentProfileId =
-      payment.documentRequest.user.studentProfile?.id;
+    const studentProfileId = payment.documentRequest.user.studentProfile?.id;
 
     if (studentProfileId) {
       await tx.notification.create({

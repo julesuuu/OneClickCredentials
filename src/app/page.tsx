@@ -8,7 +8,6 @@ import {
   PricingSection,
   HowItWorksSection,
   FAQSection,
-  CTASection,
   FooterSection,
   HeroSection,
 } from "@/components/landing";
@@ -25,7 +24,7 @@ export default async function Landing() {
   return (
     <>
       <PublicHeader />
-      <div className="min-h-screen w-full bg-background overflow-x-hidden">
+      <main id="main-content" className="min-h-screen w-full bg-background overflow-x-hidden">
         {/* Hero Section */}
         <HeroSection />
 
@@ -44,12 +43,9 @@ export default async function Landing() {
         {/* FAQ Section */}
         <FAQSection />
 
-        {/* CTA Section */}
-        <CTASection />
-
         {/* Footer */}
         <FooterSection />
-      </div>
+      </main>
     </>
   );
 }

@@ -24,11 +24,15 @@ interface DocumentType {
 
 interface NewRequestFormProps {
   documentTypes: DocumentType[];
+  blockedDocumentTypeIds: string[];
 }
 
 const MAX_DOCUMENTS = 10;
 
-export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
+export function NewRequestForm({
+  documentTypes,
+  blockedDocumentTypeIds,
+}: NewRequestFormProps) {
   const router = useRouter();
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -41,6 +45,10 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
   const total = selectedDocs.reduce((sum, doc) => sum + doc.price, 0);
 
   const toggle = (id: string) => {
+    if (blockedDocumentTypeIds.includes(id)) {
+      toast.error("This document already has an active request.");
+      return;
+    }
     if (!selectedIds.includes(id) && selectedIds.length >= MAX_DOCUMENTS) {
       toast.error(`You can select up to ${MAX_DOCUMENTS} documents`);
       return;
@@ -141,14 +149,18 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
             <div className="grid gap-3 sm:grid-cols-2">
               {documentTypes.map((doc) => {
                 const isSelected = selectedIds.includes(doc.id);
+                const isBlocked = blockedDocumentTypeIds.includes(doc.id);
                 return (
                   <button
                     key={doc.id}
                     type="button"
                     aria-pressed={isSelected}
+                    disabled={isBlocked}
                     onClick={() => toggle(doc.id)}
                     className={`group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                      isSelected
+                      isBlocked
+                        ? "cursor-not-allowed border-border bg-muted/40 opacity-60"
+                        : isSelected
                         ? "border-primary bg-primary/[0.04] ring-1 ring-primary/25"
                         : "border-border bg-card hover:border-foreground/25 hover:bg-muted/35"
                     }`}
@@ -168,6 +180,11 @@ export function NewRequestForm({ documentTypes }: NewRequestFormProps) {
                           {isSelected && <Check className="h-3 w-3" />}
                         </span>
                       </div>
+                      {isBlocked && (
+                        <p className="mt-1.5 text-xs font-medium text-muted-foreground">
+                          Already active in another request
+                        </p>
+                      )}
                       {doc.description && (
                         <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                           {doc.description}

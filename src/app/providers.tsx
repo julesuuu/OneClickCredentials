@@ -31,6 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
           otp: true,
         }}
         twoFactor={["otp", "totp"]}
+        passkey
         Link={Link}
         deleteUser={{
           verification: true,
