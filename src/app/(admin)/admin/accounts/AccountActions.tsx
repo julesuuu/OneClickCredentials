@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { authClient } from "@/lib/auth-client";
-import { evaluateAccountGuards } from "./account-types";
+import { evaluateAccountGuards, formatDeletionImpact } from "./account-types";
 import type { AccountDetail } from "./account-types";
 
 type AccountActionKind =
@@ -79,9 +79,15 @@ const banExpiryLabels: Record<BanExpiry, string> = {
   "30": "30 days",
 };
 
-function countLabel(count: number, singular: string): string {
-  return `${count} ${singular}${count === 1 ? "" : "s"}`;
-}
+const pendingLabels: Record<AccountActionKind, string> = {
+  promote: "Promoting to admin…",
+  demote: "Demoting to regular user…",
+  ban: "Banning account…",
+  unban: "Unbanning account…",
+  impersonate: "Starting impersonation…",
+  revoke: "Revoking sessions…",
+  delete: "Deleting account…",
+};
 
 export function AccountActions({
   account,
@@ -145,35 +151,24 @@ export function AccountActions({
     },
   });
   const isPending = mutation.isPending;
+  const pendingKind = mutation.variables?.kind;
+  const actionLabel = (kind: AccountActionKind, normal: string) =>
+    isPending && pendingKind === kind ? pendingLabels[kind] : normal;
 
   const deleteEmailMatches =
     deleteEmail.trim().toLowerCase() === account.email.trim().toLowerCase();
 
-  const impact = account.deletionImpact;
-  const impactParts: string[] = [];
-  if (impact) {
-    if (impact.paidRequestCount > 0)
-      impactParts.push(countLabel(impact.paidRequestCount, "paid request"));
-    if (impact.completedRequestCount > 0)
-      impactParts.push(
-        countLabel(impact.completedRequestCount, "completed request"),
-      );
-    if (
-      impact.paidRequestCount === 0 &&
-      impact.completedRequestCount === 0 &&
-      impact.requestCount > 0
-    )
-      impactParts.push(countLabel(impact.requestCount, "request"));
-    if (impact.appointmentCount > 0)
-      impactParts.push(
-        countLabel(impact.appointmentCount, "pickup appointment"),
-      );
-    if (impact.paymentCount > 0)
-      impactParts.push(countLabel(impact.paymentCount, "payment"));
-  }
+  const impactSummary = account.deletionImpact
+    ? formatDeletionImpact(account.deletionImpact)
+    : null;
 
   return (
     <div className="space-y-6">
+      {isPending && pendingKind && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {pendingLabels[pendingKind]}
+        </p>
+      )}
       <section>
         <h3 className="font-semibold">Role</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -190,7 +185,7 @@ export function AccountActions({
                   variant="outline"
                   disabled={!guards.canDemote || !actorReady || isPending}
                 >
-                  Demote to regular user
+                  {actionLabel("demote", "Demote to regular user")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -222,7 +217,7 @@ export function AccountActions({
                       })
                     }
                   >
-                    Demote to regular user
+                    {actionLabel("demote", "Demote to regular user")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -233,7 +228,7 @@ export function AccountActions({
                 <Button
                   disabled={!guards.canPromote || !actorReady || isPending}
                 >
-                  Promote to admin
+                  {actionLabel("promote", "Promote to admin")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -265,7 +260,7 @@ export function AccountActions({
                       })
                     }
                   >
-                    Promote to admin
+                    {actionLabel("promote", "Promote to admin")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -298,7 +293,7 @@ export function AccountActions({
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" disabled={isPending}>
-                  Unban account
+                  {actionLabel("unban", "Unban account")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -323,7 +318,7 @@ export function AccountActions({
                       })
                     }
                   >
-                    Unban account
+                    {actionLabel("unban", "Unban account")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -367,7 +362,7 @@ export function AccountActions({
                   variant="outline"
                   disabled={!guards.canBan || !actorReady || isPending}
                 >
-                  Ban account
+                  {actionLabel("ban", "Ban account")}
                 </Button>
                 {guards.banDisabledReason && (
                   <p className="text-sm text-muted-foreground">
@@ -417,7 +412,7 @@ export function AccountActions({
                       })
                     }
                   >
-                    Ban account
+                    {actionLabel("ban", "Ban account")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -435,7 +430,7 @@ export function AccountActions({
                 variant="outline"
                 disabled={!guards.canImpersonate || !actorReady || isPending}
               >
-                Impersonate
+                {actionLabel("impersonate", "Impersonate")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -464,7 +459,7 @@ export function AccountActions({
                     })
                   }
                 >
-                  Impersonate
+                  {actionLabel("impersonate", "Impersonate")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -476,8 +471,11 @@ export function AccountActions({
           )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={isPending}>
-                Revoke all sessions
+              <Button
+                variant="outline"
+                disabled={!guards.canRevoke || !actorReady || isPending}
+              >
+                {actionLabel("revoke", "Revoke all sessions")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -503,11 +501,16 @@ export function AccountActions({
                     })
                   }
                 >
-                  Revoke all sessions
+                  {actionLabel("revoke", "Revoke all sessions")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          {guards.revokeDisabledReason && (
+            <p className="text-sm text-muted-foreground">
+              {guards.revokeDisabledReason}
+            </p>
+          )}
         </div>
       </section>
 
@@ -518,13 +521,16 @@ export function AccountActions({
           notifications, requests and their items, payments and payment events,
           and pickup appointments. This cannot be undone.
         </p>
+        {impactSummary && (
+          <p className="mt-2 text-sm font-medium">{impactSummary}</p>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
             variant="destructive"
             disabled={!guards.canDelete || !actorReady || isPending}
             onClick={() => setDeleteOpen(true)}
           >
-            Delete account
+            {actionLabel("delete", "Delete account")}
           </Button>
           {guards.deleteDisabledReason && (
             <p className="text-sm text-muted-foreground">
@@ -549,11 +555,8 @@ export function AccountActions({
                 appointments. This cannot be undone and the account cannot be
                 restored.
               </DialogDescription>
-              {impactParts.length > 0 && (
-                <p className="text-sm font-medium">
-                  This account has {impactParts.join(", ")} — all of it will be
-                  permanently removed with the account.
-                </p>
+              {impactSummary && (
+                <p className="text-sm font-medium">{impactSummary}</p>
               )}
             </DialogHeader>
             <div className="space-y-2">
@@ -604,7 +607,7 @@ export function AccountActions({
                   });
                 }}
               >
-                Delete account
+                {actionLabel("delete", "Delete account")}
               </Button>
             </DialogFooter>
           </DialogContent>
