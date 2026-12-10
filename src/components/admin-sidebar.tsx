@@ -73,7 +73,9 @@ export function AdminSidebar() {
   const isCollapsed = state === "collapsed";
 
   const renderNavigationGroup = (
-    group: (typeof mainNavigation)[number] | (typeof policiesNavigation)[number],
+    group:
+      | (typeof mainNavigation)[number]
+      | (typeof policiesNavigation)[number],
   ) => (
     <SidebarGroup key={group.title}>
       <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
@@ -83,7 +85,12 @@ export function AdminSidebar() {
             const isActive = pathname === item.url;
             return (
               <SidebarMenuItem key={item.title} className="pb-1">
-                <SidebarMenuButton asChild isActive={isActive}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive}
+                  tooltip={item.title}
+                  className="min-h-11 sm:h-8"
+                >
                   <Link href={item.url} onClick={() => setOpenMobile(false)}>
                     <item.icon className="h-4 w-4" />
                     <span>{item.title}</span>
