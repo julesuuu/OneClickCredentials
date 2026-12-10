@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { formatEnumValue } from "@/lib/utils";
 import { updateWorkspaceParams } from "../workspace-links";
+import { AccountDetailDialog } from "./AccountDetailDialog";
 import { listAccounts } from "./actions";
 import type { AccountListItem, AccountListQuery } from "./account-types";
 
@@ -76,6 +77,31 @@ export default function AccountsManager() {
   const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const accountId = params.get("account");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const rowIndex = useRef(0);
+  const previousAccountId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (previousAccountId.current && !accountId) {
+      requestAnimationFrame(() => {
+        const links = document.querySelectorAll<HTMLButtonElement>(
+          "[data-account-link]",
+        );
+        const target = opener.current?.isConnected
+          ? opener.current
+          : links[Math.min(rowIndex.current, links.length - 1)];
+        (target ?? heading.current)?.focus({ preventScroll: true });
+      });
+    }
+    previousAccountId.current = accountId;
+  }, [accountId]);
+
+  const closeAccount = () => {
+    if (window.history.state?.fromQueue) window.history.back();
+    else updateWorkspaceParams({ account: null });
+  };
 
   const [searchInput, setSearchInput] = useState(searchTerm);
 
@@ -109,7 +135,13 @@ export default function AccountsManager() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl font-bold tracking-tight">Accounts</h1>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-3xl font-bold tracking-tight"
+      >
+        Accounts
+      </h1>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Input
           aria-label="Search accounts"
@@ -211,7 +243,7 @@ export default function AccountsManager() {
                   </TableCell>
                 </TableRow>
               ) : (
-                accounts.map((account) => {
+                accounts.map((account, index) => {
                   const banDetail = [
                     account.banReason,
                     account.banExpires
@@ -228,10 +260,16 @@ export default function AccountsManager() {
                       <TableCell>
                         <button
                           type="button"
+                          data-account-link
                           className="flex min-h-11 flex-col items-start justify-center text-left sm:min-h-9"
-                          onClick={() =>
-                            updateWorkspaceParams({ account: account.id })
-                          }
+                          onClick={(event) => {
+                            opener.current = event.currentTarget;
+                            rowIndex.current = index;
+                            updateWorkspaceParams(
+                              { account: account.id },
+                              !accountId,
+                            );
+                          }}
                         >
                           <span className="block max-w-56 truncate font-medium underline">
                             {account.name}
@@ -335,6 +373,13 @@ export default function AccountsManager() {
             </Button>
           </div>
         </div>
+      )}
+      {accountId && (
+        <AccountDetailDialog
+          key={accountId}
+          id={accountId}
+          onClose={closeAccount}
+        />
       )}
     </div>
   );
