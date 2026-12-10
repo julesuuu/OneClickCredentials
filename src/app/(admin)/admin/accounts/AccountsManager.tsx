@@ -266,7 +266,19 @@ export default function AccountsManager() {
                     .filter(Boolean)
                     .join(" · ");
                   return (
-                    <TableRow key={account.id}>
+                    <TableRow
+                      key={account.id}
+                      className="cursor-pointer hover:bg-muted/40"
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest("button"))
+                          return;
+                        event.currentTarget
+                          .querySelector<HTMLButtonElement>(
+                            "button[data-account-link]",
+                          )
+                          ?.click();
+                      }}
+                    >
                       <TableCell>
                         <button
                           type="button"
