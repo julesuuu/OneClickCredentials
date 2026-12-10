@@ -47,6 +47,13 @@ interface DocumentType {
   updatedAt: Date;
 }
 
+const PRICE_FORMATTER = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 interface DocumentTypesManagerProps {
   documentTypes: DocumentType[];
 }
@@ -179,15 +186,23 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
   }
 
   return (
-    <div className="container mx-auto py-10">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Document types</h1>
-          <p className="text-muted-foreground mt-1">Manage available document types for requests</p>
+    <div className="container mx-auto space-y-6 py-6 sm:py-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Document types
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage available document types for requests
+          </p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button onClick={resetForm}>
+            <Button
+              size="sm"
+              className="min-h-11 w-full sm:min-h-8 sm:w-auto"
+              onClick={resetForm}
+            >
               <Plus className="mr-2 h-4 w-4" />
               Add Document Type
             </Button>
@@ -269,64 +284,146 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {documentTypes.map((type) => (
-                  <TableRow key={type.id}>
-                    <TableCell className="font-medium">{type.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {type.description || "-"}
-                    </TableCell>
-                    <TableCell>₱{type.price}</TableCell>
-                    <TableCell>
-                      <Badge variant={type.isActive ? "default" : "secondary"}>
-                        {type.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEdit(type)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant={type.isActive ? "secondary" : "default"}
-                          size="sm"
-                          onClick={() => toggleMutation.mutate({ id: type.id, isActive: !type.isActive })}
-                          disabled={toggleMutation.isPending}
-                        >
-                          {type.isActive ? "Disable" : "Enable"}
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDelete(type.id)}
-                          disabled={deleteMutation.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+        <>
+          <div className="space-y-3 lg:hidden">
+            {documentTypes.map((type) => (
+              <Card key={type.id}>
+                <CardContent className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="font-medium break-words">{type.name}</h2>
+                      {type.description && (
+                        <p className="mt-1 text-sm text-muted-foreground break-words">
+                          {type.description}
+                        </p>
+                      )}
+                    </div>
+                    <Badge
+                      variant={type.isActive ? "default" : "secondary"}
+                      className="shrink-0"
+                    >
+                      {type.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t pt-3">
+                    <span className="font-mono text-sm tabular-nums">
+                      {PRICE_FORMATTER.format(type.price)}
+                    </span>
+                    <div className="flex gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 min-w-11"
+                        aria-label={`Edit ${type.name}`}
+                        onClick={() => openEdit(type)}
+                      >
+                        <Edit className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant={type.isActive ? "secondary" : "default"}
+                        size="sm"
+                        className="min-h-11"
+                        onClick={() =>
+                          toggleMutation.mutate({
+                            id: type.id,
+                            isActive: !type.isActive,
+                          })
+                        }
+                        disabled={toggleMutation.isPending}
+                      >
+                        {type.isActive ? "Disable" : "Enable"}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="min-h-11 min-w-11"
+                        aria-label={`Delete ${type.name}`}
+                        onClick={() => handleDelete(type.id)}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card className="hidden lg:block">
+            <CardContent className="p-0">
+              <Table className="table-fixed">
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="w-[22%]">Name</TableHead>
+                    <TableHead className="w-[34%]">Description</TableHead>
+                    <TableHead className="w-[14%] text-right">Price</TableHead>
+                    <TableHead className="w-[12%]">Status</TableHead>
+                    <TableHead className="w-[18%] text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                </TableHeader>
+                <TableBody>
+                  {documentTypes.map((type) => (
+                    <TableRow key={type.id}>
+                      <TableCell className="max-w-64 font-medium whitespace-normal break-words">
+                        {type.name}
+                      </TableCell>
+                      <TableCell className="max-w-80 text-muted-foreground whitespace-normal break-words">
+                        {type.description || "-"}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {PRICE_FORMATTER.format(type.price)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={type.isActive ? "default" : "secondary"}
+                        >
+                          {type.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
+                            aria-label={`Edit ${type.name}`}
+                            onClick={() => openEdit(type)}
+                          >
+                            <Edit className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant={type.isActive ? "secondary" : "default"}
+                            size="sm"
+                            className="min-h-11 lg:min-h-8"
+                            onClick={() =>
+                              toggleMutation.mutate({
+                                id: type.id,
+                                isActive: !type.isActive,
+                              })
+                            }
+                            disabled={toggleMutation.isPending}
+                          >
+                            {type.isActive ? "Disable" : "Enable"}
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
+                            aria-label={`Delete ${type.name}`}
+                            onClick={() => handleDelete(type.id)}
+                            disabled={deleteMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </>
       )}
 
       <Dialog open={!!editingType} onOpenChange={(open) => !open && setEditingType(null)}>
