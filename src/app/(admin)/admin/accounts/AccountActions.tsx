@@ -157,8 +157,10 @@ export function AccountActions({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Demote this admin?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This account will immediately lose admin access and will
-                    no longer be able to open admin pages or manage accounts.
+                    This account will lose admin access and will no longer be
+                    able to open admin pages or manage accounts. Access
+                    already granted to an existing session can take a few
+                    minutes to end.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -338,6 +340,10 @@ export function AccountActions({
                 </p>
               )}
             </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Banning blocks new sign-ins right away. An existing session can
+              take a few minutes to end.
+            </p>
           </form>
         )}
       </section>
@@ -402,8 +408,9 @@ export function AccountActions({
               <AlertDialogHeader>
                 <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This signs this person out everywhere. They will need to
-                  sign in again.
+                  This revokes their sessions. They will need to sign in
+                  again, and an existing session can take a few minutes to
+                  sign out.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
