@@ -107,7 +107,9 @@ export function AccountDetailDialog({
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Joined</dt>
-                  <dd>{format(new Date(account.createdAt), "MMM d, yyyy")}</dd>
+                  <dd className="font-mono tabular-nums">
+                    {format(new Date(account.createdAt), "MMM d, yyyy")}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">
@@ -205,7 +207,7 @@ export function AccountDetailDialog({
                     ? account.banReason
                     : "No reason given."}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 font-mono text-sm tabular-nums text-muted-foreground">
                   {account.banExpires
                     ? `Until ${format(
                         new Date(account.banExpires),

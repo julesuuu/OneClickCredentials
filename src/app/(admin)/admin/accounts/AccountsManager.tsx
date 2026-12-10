@@ -99,8 +99,7 @@ export default function AccountsManager() {
   }, [accountId]);
 
   const closeAccount = () => {
-    if (window.history.state?.fromQueue) window.history.back();
-    else updateWorkspaceParams({ account: null });
+    updateWorkspaceParams({ account: null });
   };
 
   const [searchInput, setSearchInput] = useState(searchTerm);
@@ -265,10 +264,7 @@ export default function AccountsManager() {
                           onClick={(event) => {
                             opener.current = event.currentTarget;
                             rowIndex.current = index;
-                            updateWorkspaceParams(
-                              { account: account.id },
-                              !accountId,
-                            );
+                            updateWorkspaceParams({ account: account.id });
                           }}
                         >
                           <span className="block max-w-56 truncate font-medium underline">
