@@ -251,30 +251,33 @@ export default function AccountsManager() {
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
-          <div className="relative w-full sm:w-auto">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <Input
               ref={searchRef}
               id="account-search"
               aria-label="Search accounts"
               placeholder="Search by account name, student name, email, or student number"
-              className="min-h-11 w-full pr-16 sm:h-8 sm:max-w-md"
+              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72 lg:w-80"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape" && searchInput) clearSearch();
               }}
             />
-            {searchInput && (
-              <Button
-                type="button"
-                variant="ghost"
-                aria-label="Clear search"
-                className="absolute top-1/2 right-1 min-h-11 -translate-y-1/2 px-2 sm:h-8"
-                onClick={clearSearch}
-              >
-                Clear
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              aria-label="Clear search"
+              disabled={!searchInput}
+              tabIndex={searchInput ? 0 : -1}
+              className={`min-h-11 shrink-0 sm:h-8 ${
+                searchInput ? "" : "invisible"
+              }`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={clearSearch}
+            >
+              Clear
+            </Button>
           </div>
         </div>
         <div className="flex flex-col gap-1">
