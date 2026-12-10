@@ -64,7 +64,7 @@ export function SetPasswordCard() {
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid gap-4 pb-4">
           <div className="grid gap-2">
             <Label htmlFor="new-password">New password</Label>
             <Input
