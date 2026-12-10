@@ -41,6 +41,7 @@ const mainNavigation = [
   {
     title: "Setup",
     items: [
+      { title: "Accounts", url: "/admin/accounts", icon: Users },
       {
         title: "Document types",
         url: "/admin/document-types",
@@ -51,7 +52,6 @@ const mainNavigation = [
         url: "/admin/availability",
         icon: CalendarCog,
       },
-      { title: "Accounts", url: "/admin/accounts", icon: Users },
     ],
   },
 ];
