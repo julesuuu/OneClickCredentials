@@ -18,55 +18,6 @@
 
 ---
 
-## 🎯 Next up — demo readiness
-
-The demo database can now be seeded from scratch. What remains is rehearsal on
-the real machine.
-
-### Seed the demo — ✅ done
-
-`npm run seed` is idempotent: it upserts the demo accounts and document types,
-then replaces the demo student's requests, payments, appointments, and
-notifications. It is safe to re-run before the demo; it does **not** wipe other
-users' data.
-
-- [x] Seed an **admin** user with `role: "admin"` and working credentials
-      (Better Auth `Account` row) — `admin@oneclick.edu` / `password123`.
-- [x] Seed one **demo student** with working credentials —
-      `demo.student@oneclick.edu` / `password123`.
-- [x] Seed **document types** with realistic names and prices (active and
-      inactive).
-- [x] Seed **open pickup dates** (`AppointmentDate` with `isOpen = true`).
-- [x] Seed **requests across every stage**: Pending, Processing, Ready,
-      Completed, Rejected.
-- [x] Seed **payments**: cash pending, cash paid, online paid, failed,
-      cancelled.
-- [x] Seed **appointments**: Scheduled, Completed, No-show.
-- [x] Seed **unread student notifications** so the bell looks alive.
-- [x] Use `npm run seed` as the **reset** — idempotent, non-destructive.
-      (No wipe script: the dev database also holds real test users.)
-
-### Rehearse
-
-- [ ] Script the happy path: student signs in → requests documents → pays cash →
-      admin moves request to Processing → Ready → student books pickup → admin
-      marks paid → admin completes.
-- [ ] Rehearse on the actual demo machine and projector.
-- [ ] Check the student flow at phone width and the admin flow at desktop width.
-- [ ] Fix any blockers found during rehearsal.
-
-### Small decision follow-ups — ✅ done
-
-- [x] Remove `/admin/documents`: page deleted, sidebar item removed, header
-      route label dropped.
-- [x] Add a **“Needs attention”** section to `/admin`: requests to process,
-      ready for pickup, payments to review, and pickups today. Each row links to
-      the filtered page (`/admin/requests?status=…`,
-      `/admin/payments?status=Pending`).
-- [x] Seed the demo notifications (no new admin notification system).
-
----
-
 ## ✅ Verified shipped
 
 ### Foundation
