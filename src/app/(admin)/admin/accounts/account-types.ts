@@ -40,6 +40,8 @@ export interface AccountDetail extends AccountListItem {
   deletionImpact: AccountDeletionImpact;
   /** Required onboarding fields still missing; empty when profile is complete or absent. */
   missingProfileFields: string[];
+  /** Raw required-field values for the onboarding-details diagnosis (new F5). */
+  onboardingProfile: AccountProfileFields | null;
   requests: {
     id: string;
     referenceNumber: string;
@@ -58,6 +60,7 @@ export interface AccountListQuery {
   profile?: "all" | "has" | "none";
   banned?: "all" | "banned" | "active";
   profileIncomplete?: boolean;
+  sort?: "newest" | "oldest" | "nameAsc" | "nameDesc";
   page?: number;
   pageSize?: number;
 }
@@ -148,25 +151,27 @@ function countLabel(count: number, singular: string): string {
 export function formatDeletionImpact(
   impact: AccountDeletionImpact,
 ): string | null {
-  const segments: string[] = [];
+  const lines: string[] = [];
   if (impact.requestCount > 0) {
-    let segment = countLabel(impact.requestCount, "request");
+    let line = `Requests: ${countLabel(impact.requestCount, "request")}`;
     const subtotals: string[] = [];
     if (impact.paidRequestCount > 0)
       subtotals.push(`${impact.paidRequestCount} paid`);
     if (impact.completedRequestCount > 0)
       subtotals.push(`${impact.completedRequestCount} completed`);
     if (subtotals.length > 0) {
-      segment += ` (including ${subtotals.join(" and ")}; subtotals can overlap)`;
+      line += ` (including ${subtotals.join(" and ")}; subtotals can overlap)`;
     }
-    segments.push(segment);
+    lines.push(line);
   }
   if (impact.appointmentCount > 0)
-    segments.push(countLabel(impact.appointmentCount, "pickup appointment"));
+    lines.push(
+      `Pickup appointments: ${countLabel(impact.appointmentCount, "appointment")}`,
+    );
   if (impact.paymentCount > 0)
-    segments.push(countLabel(impact.paymentCount, "payment"));
-  if (segments.length === 0) return null;
-  return `This account has ${segments.join(", ")} — all of it will be permanently removed with the account.`;
+    lines.push(`Payments: ${countLabel(impact.paymentCount, "payment")}`);
+  if (lines.length === 0) return null;
+  return `${lines.join("\n")}\nAll of it will be permanently removed with the account.`;
 }
 
 export function isAccountBanned(

@@ -105,12 +105,20 @@ export async function listAccounts(
     : 25;
 
   const where = buildAccountWhere(query);
+  const orderBy =
+    query.sort === "oldest"
+      ? ({ createdAt: "asc" } as const)
+      : query.sort === "nameAsc"
+        ? ({ name: "asc" } as const)
+        : query.sort === "nameDesc"
+          ? ({ name: "desc" } as const)
+          : ({ createdAt: "desc" } as const);
 
   const [users, total, adminCount] = await Promise.all([
     prisma.user.findMany({
       where,
       select: accountSelect,
-      orderBy: { createdAt: "desc" },
+      orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -205,6 +213,22 @@ export async function getAccountDetail(
     missingProfileFields: user.studentProfile?.isProfileComplete
       ? []
       : deriveMissingProfileFields(user.studentProfile),
+    onboardingProfile: user.studentProfile
+      ? {
+          firstName: user.studentProfile.firstName,
+          middleName: user.studentProfile.middleName,
+          lastName: user.studentProfile.lastName,
+          citizenship: user.studentProfile.citizenship,
+          civilStatus: user.studentProfile.civilStatus,
+          address: user.studentProfile.address,
+          contactEmail: user.studentProfile.contactEmail,
+          gender: user.studentProfile.gender,
+          birthDate: user.studentProfile.birthDate,
+          phoneNumber: user.studentProfile.phoneNumber,
+          course: user.studentProfile.course,
+          yearLevel: user.studentProfile.yearLevel,
+        }
+      : null,
     requests: (user.documentRequests ?? []).map((request) => ({
       id: request.id,
       referenceNumber: request.referenceNumber,

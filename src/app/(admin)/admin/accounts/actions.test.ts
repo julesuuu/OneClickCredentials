@@ -233,6 +233,14 @@ describe("getAccountDetail", () => {
     const result = await getAccountDetail("user_1");
 
     expect(result?.missingProfileFields).toEqual(["Phone number"]);
+    expect(result?.onboardingProfile?.phoneNumber).toBe("123");
+    expect(result?.onboardingProfile?.firstName).toBe("Juan");
+  });
+
+  it("listAccounts honours name sorting", async () => {
+    userFindMany.mockResolvedValue([]);
+    await listAccounts({ sort: "nameAsc" });
+    expect(userFindMany.mock.calls[0][0].orderBy).toEqual({ name: "asc" });
   });
 });
 
