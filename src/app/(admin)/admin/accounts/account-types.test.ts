@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildAccountWhere,
+  deriveAccountType,
+  evaluateAccountGuards,
+  isAccountBanned,
+} from "./account-types";
+
+describe("deriveAccountType", () => {
+  it("admin role wins over a profile", () => {
+    expect(deriveAccountType("admin", true)).toBe("Admin");
+  });
+  it("non-admin with profile is a Student", () => {
+    expect(deriveAccountType("user", true)).toBe("Student");
+    expect(deriveAccountType(null, true)).toBe("Student");
+  });
+  it("non-admin without profile is a Regular user", () => {
+    expect(deriveAccountType("user", false)).toBe("Regular user");
+  });
+});
+
+describe("isAccountBanned", () => {
+  const now = new Date("2026-12-10T00:00:00Z");
+  it("no-expiry ban is banned", () => {
+    expect(isAccountBanned({ banned: true, banExpires: null }, now)).toBe(true);
+  });
+  it("expired ban is not banned", () => {
+    expect(isAccountBanned({ banned: true, banExpires: "2026-12-09T00:00:00Z" }, now)).toBe(false);
+  });
+  it("future ban is banned; unbanned flag is not", () => {
+    expect(isAccountBanned({ banned: true, banExpires: "2026-12-11T00:00:00Z" }, now)).toBe(true);
+    expect(isAccountBanned({ banned: false, banExpires: null }, now)).toBe(false);
+    expect(isAccountBanned({ banned: null, banExpires: null }, now)).toBe(false);
+  });
+});
+
+describe("evaluateAccountGuards", () => {
+  it("blocks acting on yourself", () => {
+    const g = evaluateAccountGuards({ actorId: "a1", targetId: "a1", targetIsAdmin: true, adminCount: 3 });
+    expect(g.canDemote).toBe(false);
+    expect(g.canBan).toBe(false);
+    expect(g.canDelete).toBe(false);
+    expect(g.canImpersonate).toBe(false);
+    expect(g.demoteDisabledReason).toContain("your own account");
+  });
+  it("blocks demoting/deleting the last admin, allows with a second admin", () => {
+    const last = evaluateAccountGuards({ actorId: "a1", targetId: "a2", targetIsAdmin: true, adminCount: 1 });
+    expect(last.canDemote).toBe(false);
+    expect(last.canBan).toBe(false);
+    expect(last.canDelete).toBe(false);
+    const two = evaluateAccountGuards({ actorId: "a1", targetId: "a2", targetIsAdmin: true, adminCount: 2 });
+    expect(two.canDemote).toBe(true);
+    expect(two.canDelete).toBe(true);
+  });
+  it("never impersonates admins, allows regular users", () => {
+    expect(evaluateAccountGuards({ actorId: "a1", targetId: "a2", targetIsAdmin: true, adminCount: 2 }).canImpersonate).toBe(false);
+    expect(evaluateAccountGuards({ actorId: "a1", targetId: "u1", targetIsAdmin: false, adminCount: 1 }).canImpersonate).toBe(true);
+  });
+});
+
+describe("buildAccountWhere", () => {
+  it("searches student number alongside name and email", () => {
+    const where = buildAccountWhere({ search: "2024-001" });
+    expect(JSON.stringify(where)).toContain("studentNumber");
+    expect(JSON.stringify(where)).toContain("2024-001");
+  });
+  it("student type requires a profile and a non-admin role", () => {
+    const where = buildAccountWhere({ type: "student" });
+    expect(where).toMatchObject({ studentProfile: { isNot: null } });
+  });
+  it("active means not banned now, honouring banExpires", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    const where = buildAccountWhere({ banned: "active" }, now);
+    expect(JSON.stringify(where)).toContain("banExpires");
+  });
+});

@@ -17,7 +17,7 @@ export async function searchAdminWorkspace(query: string) {
           { user: { email: match } },
         ],
       },
-      select: { id: true, fullName: true, studentNumber: true },
+      select: { id: true, fullName: true, studentNumber: true, userId: true },
       take: 10,
       orderBy: { fullName: "asc" },
     }),
@@ -34,6 +34,7 @@ export async function searchAdminWorkspace(query: string) {
       id: s.id,
       label: s.fullName,
       description: s.studentNumber,
+      userId: s.userId,
     })),
     ...requests.map((r) => ({
       kind: "request" as const,

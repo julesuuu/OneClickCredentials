@@ -124,7 +124,7 @@ export function buildAdminActivity({
       description: "Student profile",
       status: student.isProfileComplete ? "Complete" : "Incomplete",
       timestamp: student.updatedAt,
-      href: "/admin/students",
+      href: "/admin/accounts",
     })),
   ]
     .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())

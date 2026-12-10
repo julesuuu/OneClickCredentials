@@ -12,6 +12,7 @@ import {
   Lock,
   Scale,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -50,6 +51,7 @@ const mainNavigation = [
         url: "/admin/availability",
         icon: CalendarCog,
       },
+      { title: "Accounts", url: "/admin/accounts", icon: Users },
     ],
   },
 ];

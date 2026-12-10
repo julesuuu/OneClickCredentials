@@ -43,9 +43,9 @@ export function AdminLookup() {
         </Button>
         <Link
           className="shrink-0 self-start text-sm whitespace-nowrap underline sm:self-center"
-          href="/admin/students"
+          href="/admin/accounts"
         >
-          Students
+          Accounts
         </Link>
       </form>
       {query && (
@@ -66,7 +66,7 @@ export function AdminLookup() {
                     className="block py-2 hover:underline"
                     href={
                       r.kind === "student"
-                        ? `/admin/students?student=${r.id}`
+                        ? `/admin/accounts?account=${r.userId}`
                         : `/admin/requests?request=${r.id}`
                     }
                   >
