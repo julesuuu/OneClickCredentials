@@ -26,9 +26,18 @@ export interface AccountListItem {
   studentProfile: AccountStudentProfileSummary | null;
 }
 
+export interface AccountDeletionImpact {
+  requestCount: number;
+  paidRequestCount: number;
+  completedRequestCount: number;
+  appointmentCount: number;
+  paymentCount: number;
+}
+
 export interface AccountDetail extends AccountListItem {
   twoFactorEnabled: boolean;
   adminCount: number;
+  deletionImpact: AccountDeletionImpact;
   requests: {
     id: string;
     referenceNumber: string;
@@ -60,6 +69,13 @@ export function deriveAccountType(
 ): AccountType {
   if (role === "admin") return "Admin";
   return hasStudentProfile ? "Student" : "Regular user";
+}
+
+/** Role is a separate fact from having a student profile (F4). */
+export function deriveAccountRoleLabel(
+  role: string | null | undefined,
+): "Admin" | "Regular user" {
+  return role === "admin" ? "Admin" : "Regular user";
 }
 
 export function isAccountBanned(
@@ -142,7 +158,13 @@ export function buildAccountWhere(
       OR: [
         { name: match },
         { email: match },
-        { studentProfile: { is: { studentNumber: match } } },
+        {
+          studentProfile: {
+            is: {
+              OR: [{ studentNumber: match }, { fullName: match }],
+            },
+          },
+        },
       ],
     });
   }
@@ -168,15 +190,13 @@ export function buildAccountWhere(
     });
   } else if (query.banned === "active") {
     conditions.push({
-      OR: [
-        { banned: false },
-        { banned: null },
-        { banExpires: { lte: now } },
-      ],
+      OR: [{ banned: false }, { banned: null }, { banExpires: { lte: now } }],
     });
   }
 
-  if (query.profileIncomplete) {
+  // "No profile yet" (regular) can never have an incomplete profile (F5):
+  // ignore the contradictory flag instead of returning a permanently empty list.
+  if (query.profileIncomplete && query.type !== "regular") {
     conditions.push({
       studentProfile: { is: { isProfileComplete: false } },
     });

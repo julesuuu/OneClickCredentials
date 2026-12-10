@@ -19,6 +19,9 @@ vi.mock("@/lib/prisma", () => ({
       findUnique: vi.fn(),
     },
     studentProfile: { findUnique: vi.fn() },
+    documentRequest: { count: vi.fn() },
+    appointment: { count: vi.fn() },
+    payment: { count: vi.fn() },
   },
 }));
 
@@ -32,6 +35,14 @@ const userFindUnique = prisma.user.findUnique as unknown as ReturnType<
 >;
 const studentProfileFindUnique = prisma.studentProfile
   .findUnique as unknown as ReturnType<typeof vi.fn>;
+const documentRequestCount = prisma.documentRequest
+  .count as unknown as ReturnType<typeof vi.fn>;
+const appointmentCount = prisma.appointment.count as unknown as ReturnType<
+  typeof vi.fn
+>;
+const paymentCount = prisma.payment.count as unknown as ReturnType<
+  typeof vi.fn
+>;
 
 function makeStudentRow() {
   return {
@@ -72,6 +83,15 @@ beforeEach(() => {
   userCount.mockImplementation(async (args: { where?: { role?: string } }) =>
     args?.where?.role === "admin" ? 2 : 1,
   );
+  documentRequestCount.mockImplementation(
+    async (args: { where?: { status?: string; payment?: unknown } }) => {
+      if (args?.where?.status === "Completed") return 1;
+      if (args?.where?.payment) return 2;
+      return 4;
+    },
+  );
+  appointmentCount.mockResolvedValue(2);
+  paymentCount.mockResolvedValue(3);
 });
 
 describe("listAccounts", () => {
@@ -180,6 +200,13 @@ describe("getAccountDetail", () => {
       }),
     );
     expect(userCount).toHaveBeenCalledWith({ where: { role: "admin" } });
+    expect(result?.deletionImpact).toEqual({
+      requestCount: 4,
+      paidRequestCount: 2,
+      completedRequestCount: 1,
+      appointmentCount: 2,
+      paymentCount: 3,
+    });
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAccountWhere,
+  deriveAccountRoleLabel,
   deriveAccountType,
   evaluateAccountGuards,
   isAccountBanned,
@@ -19,24 +20,51 @@ describe("deriveAccountType", () => {
   });
 });
 
+describe("deriveAccountRoleLabel", () => {
+  it("role is separate from having a student profile (F4)", () => {
+    expect(deriveAccountRoleLabel("admin")).toBe("Admin");
+    expect(deriveAccountRoleLabel("user")).toBe("Regular user");
+    expect(deriveAccountRoleLabel(null)).toBe("Regular user");
+  });
+});
+
 describe("isAccountBanned", () => {
   const now = new Date("2026-12-10T00:00:00Z");
   it("no-expiry ban is banned", () => {
     expect(isAccountBanned({ banned: true, banExpires: null }, now)).toBe(true);
   });
   it("expired ban is not banned", () => {
-    expect(isAccountBanned({ banned: true, banExpires: "2026-12-09T00:00:00Z" }, now)).toBe(false);
+    expect(
+      isAccountBanned(
+        { banned: true, banExpires: "2026-12-09T00:00:00Z" },
+        now,
+      ),
+    ).toBe(false);
   });
   it("future ban is banned; unbanned flag is not", () => {
-    expect(isAccountBanned({ banned: true, banExpires: "2026-12-11T00:00:00Z" }, now)).toBe(true);
-    expect(isAccountBanned({ banned: false, banExpires: null }, now)).toBe(false);
-    expect(isAccountBanned({ banned: null, banExpires: null }, now)).toBe(false);
+    expect(
+      isAccountBanned(
+        { banned: true, banExpires: "2026-12-11T00:00:00Z" },
+        now,
+      ),
+    ).toBe(true);
+    expect(isAccountBanned({ banned: false, banExpires: null }, now)).toBe(
+      false,
+    );
+    expect(isAccountBanned({ banned: null, banExpires: null }, now)).toBe(
+      false,
+    );
   });
 });
 
 describe("evaluateAccountGuards", () => {
   it("blocks acting on yourself", () => {
-    const g = evaluateAccountGuards({ actorId: "a1", targetId: "a1", targetIsAdmin: true, adminCount: 3 });
+    const g = evaluateAccountGuards({
+      actorId: "a1",
+      targetId: "a1",
+      targetIsAdmin: true,
+      adminCount: 3,
+    });
     expect(g.canDemote).toBe(false);
     expect(g.canBan).toBe(false);
     expect(g.canDelete).toBe(false);
@@ -44,17 +72,41 @@ describe("evaluateAccountGuards", () => {
     expect(g.demoteDisabledReason).toContain("your own account");
   });
   it("blocks demoting/deleting the last admin, allows with a second admin", () => {
-    const last = evaluateAccountGuards({ actorId: "a1", targetId: "a2", targetIsAdmin: true, adminCount: 1 });
+    const last = evaluateAccountGuards({
+      actorId: "a1",
+      targetId: "a2",
+      targetIsAdmin: true,
+      adminCount: 1,
+    });
     expect(last.canDemote).toBe(false);
     expect(last.canBan).toBe(false);
     expect(last.canDelete).toBe(false);
-    const two = evaluateAccountGuards({ actorId: "a1", targetId: "a2", targetIsAdmin: true, adminCount: 2 });
+    const two = evaluateAccountGuards({
+      actorId: "a1",
+      targetId: "a2",
+      targetIsAdmin: true,
+      adminCount: 2,
+    });
     expect(two.canDemote).toBe(true);
     expect(two.canDelete).toBe(true);
   });
   it("never impersonates admins, allows regular users", () => {
-    expect(evaluateAccountGuards({ actorId: "a1", targetId: "a2", targetIsAdmin: true, adminCount: 2 }).canImpersonate).toBe(false);
-    expect(evaluateAccountGuards({ actorId: "a1", targetId: "u1", targetIsAdmin: false, adminCount: 1 }).canImpersonate).toBe(true);
+    expect(
+      evaluateAccountGuards({
+        actorId: "a1",
+        targetId: "a2",
+        targetIsAdmin: true,
+        adminCount: 2,
+      }).canImpersonate,
+    ).toBe(false);
+    expect(
+      evaluateAccountGuards({
+        actorId: "a1",
+        targetId: "u1",
+        targetIsAdmin: false,
+        adminCount: 1,
+      }).canImpersonate,
+    ).toBe(true);
   });
 });
 
@@ -63,6 +115,18 @@ describe("buildAccountWhere", () => {
     const where = buildAccountWhere({ search: "2024-001" });
     expect(JSON.stringify(where)).toContain("studentNumber");
     expect(JSON.stringify(where)).toContain("2024-001");
+  });
+  it("searches the student profile full name (F3)", () => {
+    const where = buildAccountWhere({ search: "Maria Clara" });
+    expect(JSON.stringify(where)).toContain("fullName");
+    expect(JSON.stringify(where)).toContain("Maria Clara");
+  });
+  it("ignores profileIncomplete for regular accounts (F5 combo)", () => {
+    const where = buildAccountWhere({
+      type: "regular",
+      profileIncomplete: true,
+    });
+    expect(JSON.stringify(where)).not.toContain("isProfileComplete");
   });
   it("student type requires a profile and a non-admin role", () => {
     const where = buildAccountWhere({ type: "student" });

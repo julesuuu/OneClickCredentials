@@ -151,14 +151,41 @@ export async function getAccountDetail(
 
   if (!user) return null;
 
-  const adminCount = await prisma.user.count({
-    where: { role: "admin" },
-  });
+  const [
+    adminCount,
+    requestCount,
+    paidRequestCount,
+    completedRequestCount,
+    appointmentCount,
+    paymentCount,
+  ] = await Promise.all([
+    prisma.user.count({ where: { role: "admin" } }),
+    prisma.documentRequest.count({ where: { userId } }),
+    prisma.documentRequest.count({
+      where: { userId, payment: { is: { status: "Paid" } } },
+    }),
+    prisma.documentRequest.count({
+      where: { userId, status: "Completed" },
+    }),
+    prisma.appointment.count({
+      where: { documentRequest: { is: { userId } } },
+    }),
+    prisma.payment.count({
+      where: { documentRequest: { is: { userId } } },
+    }),
+  ]);
 
   return {
     ...mapAccount(user),
     twoFactorEnabled: user.twoFactorEnabled ?? false,
     adminCount,
+    deletionImpact: {
+      requestCount,
+      paidRequestCount,
+      completedRequestCount,
+      appointmentCount,
+      paymentCount,
+    },
     requests: (user.documentRequests ?? []).map((request) => ({
       id: request.id,
       referenceNumber: request.referenceNumber,

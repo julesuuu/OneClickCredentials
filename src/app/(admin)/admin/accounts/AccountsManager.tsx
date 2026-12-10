@@ -30,7 +30,8 @@ import { updateWorkspaceParams } from "../workspace-links";
 import { AccountDetailDialog } from "./AccountDetailDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
 import { listAccounts } from "./actions";
-import type { AccountListItem, AccountListQuery } from "./account-types";
+import { deriveAccountRoleLabel } from "./account-types";
+import type { AccountListQuery } from "./account-types";
 
 const typeOptions = [
   { value: "all", label: "All accounts" },
@@ -45,16 +46,14 @@ const statusOptions = [
   { value: "banned", label: "Banned" },
 ] as const;
 
-const columns = ["Person", "Type", "Student", "Profile", "Status", "Joined"];
-
-const typeBadgeVariants: Record<
-  AccountListItem["type"],
-  "secondary" | "outline"
-> = {
-  Admin: "secondary",
-  Student: "secondary",
-  "Regular user": "outline",
-};
+const columns = [
+  "Person",
+  "Role / profile",
+  "Student",
+  "Profile",
+  "Status",
+  "Joined",
+];
 
 type TypeFilter = NonNullable<AccountListQuery["type"]>;
 type BannedFilter = NonNullable<AccountListQuery["banned"]>;
@@ -74,7 +73,9 @@ export default function AccountsManager() {
     requestedBanned === "banned" || requestedBanned === "active"
       ? requestedBanned
       : "all";
-  const incomplete = params.get("incomplete") === "1";
+  // "No profile yet" accounts have no profile to be incomplete (F5).
+  const incomplete =
+    params.get("incomplete") === "1" && typeFilter !== "regular";
   const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -100,7 +101,8 @@ export default function AccountsManager() {
   }, [accountId]);
 
   const closeAccount = () => {
-    updateWorkspaceParams({ account: null });
+    if (window.history.state?.fromQueue) window.history.back();
+    else updateWorkspaceParams({ account: null });
   };
 
   const [searchInput, setSearchInput] = useState(searchTerm);
@@ -155,7 +157,7 @@ export default function AccountsManager() {
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Input
           aria-label="Search accounts"
-          placeholder="Search by name, email, or student number"
+          placeholder="Search by account name, student name, email, or student number"
           className="min-h-11 sm:h-9 sm:min-h-9 sm:max-w-md"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -163,7 +165,11 @@ export default function AccountsManager() {
         <Select
           value={typeFilter}
           onValueChange={(value) =>
-            updateWorkspaceParams({ type: value, page: "1" })
+            updateWorkspaceParams(
+              value === "regular"
+                ? { type: value, incomplete: null, page: "1" }
+                : { type: value, page: "1" },
+            )
           }
         >
           <SelectTrigger
@@ -204,6 +210,7 @@ export default function AccountsManager() {
           <Switch
             id="incomplete-profiles"
             checked={incomplete}
+            disabled={typeFilter === "regular"}
             onCheckedChange={(checked) =>
               updateWorkspaceParams({
                 incomplete: checked ? "1" : null,
@@ -212,7 +219,7 @@ export default function AccountsManager() {
             }
           />
           <Label htmlFor="incomplete-profiles">
-            Incomplete profiles only
+            Student profiles incomplete only
           </Label>
         </div>
       </div>
@@ -287,7 +294,10 @@ export default function AccountsManager() {
                           onClick={(event) => {
                             opener.current = event.currentTarget;
                             rowIndex.current = index;
-                            updateWorkspaceParams({ account: account.id });
+                            updateWorkspaceParams(
+                              { account: account.id },
+                              !accountId,
+                            );
                           }}
                         >
                           <span className="block max-w-56 truncate font-medium underline">
@@ -299,9 +309,18 @@ export default function AccountsManager() {
                         </button>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={typeBadgeVariants[account.type]}>
-                          {account.type}
-                        </Badge>
+                        <div className="flex flex-wrap gap-1">
+                          <Badge
+                            variant={
+                              account.role === "admin" ? "secondary" : "outline"
+                            }
+                          >
+                            {deriveAccountRoleLabel(account.role)}
+                          </Badge>
+                          {account.studentProfile && (
+                            <Badge variant="secondary">Student profile</Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         {account.studentProfile ? (

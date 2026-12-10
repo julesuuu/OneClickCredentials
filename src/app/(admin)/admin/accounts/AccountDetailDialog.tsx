@@ -16,16 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatEnumValue } from "@/lib/utils";
 import { AccountActions } from "./AccountActions";
 import { getAccountDetail } from "./actions";
-import type { AccountDetail } from "./account-types";
-
-const typeBadgeVariants: Record<
-  AccountDetail["type"],
-  "secondary" | "outline"
-> = {
-  Admin: "secondary",
-  Student: "secondary",
-  "Regular user": "outline",
-};
+import { deriveAccountRoleLabel } from "./account-types";
 
 export function AccountDetailDialog({
   id,
@@ -60,9 +51,16 @@ export function AccountDetailDialog({
               {account ? account.name : "Account details"}
             </DialogTitle>
             {account && (
-              <Badge variant={typeBadgeVariants[account.type]}>
-                {account.type}
-              </Badge>
+              <>
+                <Badge
+                  variant={account.role === "admin" ? "secondary" : "outline"}
+                >
+                  {deriveAccountRoleLabel(account.role)}
+                </Badge>
+                {account.studentProfile && (
+                  <Badge variant="secondary">Student profile</Badge>
+                )}
+              </>
             )}
             {account?.isBanned && <Badge variant="destructive">Banned</Badge>}
           </div>
