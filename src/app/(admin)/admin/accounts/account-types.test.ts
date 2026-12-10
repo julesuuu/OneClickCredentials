@@ -3,7 +3,9 @@ import {
   buildAccountWhere,
   deriveAccountRoleLabel,
   deriveAccountType,
+  deriveMissingProfileFields,
   evaluateAccountGuards,
+  formatDeletionImpact,
   isAccountBanned,
 } from "./account-types";
 
@@ -25,6 +27,66 @@ describe("deriveAccountRoleLabel", () => {
     expect(deriveAccountRoleLabel("admin")).toBe("Admin");
     expect(deriveAccountRoleLabel("user")).toBe("Regular user");
     expect(deriveAccountRoleLabel(null)).toBe("Regular user");
+  });
+});
+
+describe("deriveMissingProfileFields", () => {
+  const complete = {
+    firstName: "Juan",
+    middleName: "Santos",
+    lastName: "Dela Cruz",
+    citizenship: "Filipino",
+    civilStatus: "SINGLE",
+    address: "Manila",
+    contactEmail: "juan@example.com",
+    gender: "MALE",
+    birthDate: new Date("2004-01-01"),
+    phoneNumber: "09171234567",
+    course: "BSIT",
+    yearLevel: "FIRST_YEAR",
+  };
+  it("complete profile has no missing fields", () => {
+    expect(deriveMissingProfileFields(complete)).toEqual([]);
+    expect(deriveMissingProfileFields(null)).toEqual([]);
+  });
+  it("names blank and invalid fields (new F4)", () => {
+    expect(
+      deriveMissingProfileFields({
+        ...complete,
+        firstName: " ",
+        contactEmail: "not-an-email",
+        phoneNumber: "123",
+        birthDate: null,
+      }),
+    ).toEqual(["First name", "Contact email", "Birth date", "Phone number"]);
+  });
+});
+
+describe("formatDeletionImpact", () => {
+  it("paid/completed are non-additive subtotals of the total (new F1)", () => {
+    const text = formatDeletionImpact({
+      requestCount: 3,
+      paidRequestCount: 1,
+      completedRequestCount: 1,
+      appointmentCount: 2,
+      paymentCount: 3,
+    });
+    expect(text).toContain("3 requests");
+    expect(text).toContain("including 1 paid and 1 completed");
+    expect(text).toContain("subtotals can overlap");
+    expect(text).toContain("2 pickup appointments");
+    expect(text).toContain("3 payments");
+  });
+  it("returns null when nothing cascades", () => {
+    expect(
+      formatDeletionImpact({
+        requestCount: 0,
+        paidRequestCount: 0,
+        completedRequestCount: 0,
+        appointmentCount: 0,
+        paymentCount: 0,
+      }),
+    ).toBeNull();
   });
 });
 
@@ -69,6 +131,8 @@ describe("evaluateAccountGuards", () => {
     expect(g.canBan).toBe(false);
     expect(g.canDelete).toBe(false);
     expect(g.canImpersonate).toBe(false);
+    expect(g.canRevoke).toBe(false);
+    expect(g.revokeDisabledReason).toContain("your own account");
     expect(g.demoteDisabledReason).toContain("your own account");
   });
   it("blocks demoting/deleting the last admin, allows with a second admin", () => {
@@ -130,7 +194,23 @@ describe("buildAccountWhere", () => {
   });
   it("student type requires a profile and a non-admin role", () => {
     const where = buildAccountWhere({ type: "student" });
-    expect(where).toMatchObject({ studentProfile: { isNot: null } });
+    expect(JSON.stringify(where)).toContain('"isNot":null');
+    expect(JSON.stringify(where)).toContain('"not":"admin"');
+  });
+  it("role and profile filters are independent (new F2)", () => {
+    const adminWithProfile = buildAccountWhere({
+      role: "admin",
+      profile: "has",
+    });
+    expect(JSON.stringify(adminWithProfile)).toContain('"role":"admin"');
+    expect(JSON.stringify(adminWithProfile)).toContain("isNot");
+    const regularNoProfile = buildAccountWhere({
+      role: "regular",
+      profile: "none",
+      profileIncomplete: true,
+    });
+    expect(JSON.stringify(regularNoProfile)).toContain("is");
+    expect(JSON.stringify(regularNoProfile)).not.toContain("isProfileComplete");
   });
   it("active means not banned now, honouring banExpires", () => {
     const now = new Date("2026-12-10T00:00:00Z");

@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth-guards";
 import {
   buildAccountWhere,
   deriveAccountType,
+  deriveMissingProfileFields,
   isAccountBanned,
   type AccountListItem,
   type AccountListQuery,
@@ -135,6 +136,21 @@ export async function getAccountDetail(
     where: { id: userId },
     select: {
       ...accountSelect,
+      studentProfile: {
+        select: {
+          ...studentProfileSelect,
+          firstName: true,
+          middleName: true,
+          lastName: true,
+          citizenship: true,
+          civilStatus: true,
+          address: true,
+          contactEmail: true,
+          gender: true,
+          birthDate: true,
+          phoneNumber: true,
+        },
+      },
       twoFactorEnabled: true,
       documentRequests: {
         select: {
@@ -186,6 +202,9 @@ export async function getAccountDetail(
       appointmentCount,
       paymentCount,
     },
+    missingProfileFields: user.studentProfile?.isProfileComplete
+      ? []
+      : deriveMissingProfileFields(user.studentProfile),
     requests: (user.documentRequests ?? []).map((request) => ({
       id: request.id,
       referenceNumber: request.referenceNumber,

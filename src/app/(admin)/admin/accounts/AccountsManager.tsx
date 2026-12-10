@@ -33,11 +33,16 @@ import { listAccounts } from "./actions";
 import { deriveAccountRoleLabel } from "./account-types";
 import type { AccountListQuery } from "./account-types";
 
-const typeOptions = [
-  { value: "all", label: "All accounts" },
+const roleOptions = [
+  { value: "all", label: "All roles" },
   { value: "admin", label: "Admins" },
-  { value: "student", label: "Students" },
-  { value: "regular", label: "No profile yet" },
+  { value: "regular", label: "Regular users" },
+] as const;
+
+const profileOptions = [
+  { value: "all", label: "All accounts" },
+  { value: "has", label: "Has student profile" },
+  { value: "none", label: "No profile yet" },
 ] as const;
 
 const statusOptions = [
@@ -55,19 +60,34 @@ const columns = [
   "Joined",
 ];
 
-type TypeFilter = NonNullable<AccountListQuery["type"]>;
+type RoleFilter = NonNullable<AccountListQuery["role"]>;
+type ProfileFilter = NonNullable<AccountListQuery["profile"]>;
 type BannedFilter = NonNullable<AccountListQuery["banned"]>;
 
 export default function AccountsManager() {
   const params = useSearchParams();
   const searchTerm = params.get("q") ?? "";
   const requestedType = params.get("type");
-  const typeFilter: TypeFilter =
-    requestedType === "admin" ||
-    requestedType === "student" ||
-    requestedType === "regular"
-      ? requestedType
-      : "all";
+  // Role and profile are independent filters (new F2). Old `type` links
+  // map onto both dimensions so shared/bookmarked URLs keep working.
+  const requestedRole = params.get("role");
+  const roleFilter: RoleFilter =
+    requestedRole === "admin" || requestedRole === "regular"
+      ? requestedRole
+      : requestedType === "admin"
+        ? "admin"
+        : requestedType === "student" || requestedType === "regular"
+          ? "regular"
+          : "all";
+  const requestedProfile = params.get("profile");
+  const profileFilter: ProfileFilter =
+    requestedProfile === "has" || requestedProfile === "none"
+      ? requestedProfile
+      : requestedType === "student"
+        ? "has"
+        : requestedType === "regular"
+          ? "none"
+          : "all";
   const requestedBanned = params.get("banned");
   const bannedFilter: BannedFilter =
     requestedBanned === "banned" || requestedBanned === "active"
@@ -75,7 +95,7 @@ export default function AccountsManager() {
       : "all";
   // "No profile yet" accounts have no profile to be incomplete (F5).
   const incomplete =
-    params.get("incomplete") === "1" && typeFilter !== "regular";
+    params.get("incomplete") === "1" && profileFilter !== "none";
   const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -118,7 +138,8 @@ export default function AccountsManager() {
 
   const accountsQuery: AccountListQuery = {
     search: searchTerm || undefined,
-    type: typeFilter,
+    role: roleFilter,
+    profile: profileFilter,
     banned: bannedFilter,
     profileIncomplete: incomplete,
     page,
@@ -135,6 +156,25 @@ export default function AccountsManager() {
     ? Math.max(1, Math.ceil(data.total / data.pageSize))
     : 1;
   const total = data?.total ?? 0;
+  const hasActiveFilters = Boolean(
+    searchTerm ||
+    roleFilter !== "all" ||
+    profileFilter !== "all" ||
+    bannedFilter !== "all" ||
+    incomplete,
+  );
+  const clearFilters = () => {
+    setSearchInput("");
+    updateWorkspaceParams({
+      q: null,
+      type: null,
+      role: null,
+      profile: null,
+      banned: null,
+      incomplete: null,
+      page: "1",
+    });
+  };
 
   return (
     <div className="space-y-5">
@@ -163,23 +203,48 @@ export default function AccountsManager() {
           onChange={(e) => setSearchInput(e.target.value)}
         />
         <Select
-          value={typeFilter}
+          value={roleFilter}
           onValueChange={(value) =>
-            updateWorkspaceParams(
-              value === "regular"
-                ? { type: value, incomplete: null, page: "1" }
-                : { type: value, page: "1" },
-            )
+            updateWorkspaceParams({ role: value, type: null, page: "1" })
           }
         >
           <SelectTrigger
-            aria-label="Filter by account type"
+            aria-label="Filter by role"
             className="min-h-11 w-full sm:min-h-9 sm:w-auto"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {typeOptions.map((option) => (
+            {roleOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={profileFilter}
+          onValueChange={(value) =>
+            updateWorkspaceParams(
+              value === "none"
+                ? {
+                    profile: value,
+                    type: null,
+                    incomplete: null,
+                    page: "1",
+                  }
+                : { profile: value, type: null, page: "1" },
+            )
+          }
+        >
+          <SelectTrigger
+            aria-label="Filter by student profile"
+            className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {profileOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
@@ -210,7 +275,7 @@ export default function AccountsManager() {
           <Switch
             id="incomplete-profiles"
             checked={incomplete}
-            disabled={typeFilter === "regular"}
+            disabled={profileFilter === "none"}
             onCheckedChange={(checked) =>
               updateWorkspaceParams({
                 incomplete: checked ? "1" : null,
@@ -256,7 +321,20 @@ export default function AccountsManager() {
                     colSpan={columns.length}
                     className="py-8 text-center"
                   >
-                    No accounts match.
+                    {hasActiveFilters ? (
+                      <div className="space-y-3">
+                        <p>No accounts match your search and filters.</p>
+                        <Button
+                          variant="outline"
+                          className="min-h-11 sm:min-h-9"
+                          onClick={clearFilters}
+                        >
+                          Clear search and filters
+                        </Button>
+                      </div>
+                    ) : (
+                      "No accounts yet."
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -301,10 +379,13 @@ export default function AccountsManager() {
                           }}
                         >
                           <span className="block max-w-56 truncate font-medium underline">
-                            {account.name}
+                            {account.studentProfile?.fullName ?? account.name}
                           </span>
                           <span className="block max-w-56 truncate text-xs text-muted-foreground">
-                            {account.email}
+                            {account.studentProfile &&
+                            account.studentProfile.fullName !== account.name
+                              ? `${account.name} · ${account.email}`
+                              : account.email}
                           </span>
                         </button>
                       </TableCell>

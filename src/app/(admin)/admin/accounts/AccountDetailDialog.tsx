@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,9 @@ export function AccountDetailDialog({
     queryFn: () => getAccountDetail(id),
   });
   const account = detail.data;
+  // Carry the Accounts list state (filters + this account) to Requests so
+  // closing a request opened from here returns to this dialog (new F6).
+  const accountContext = useSearchParams().toString();
 
   const description = account
     ? account.email
@@ -165,6 +169,14 @@ export function AccountDetailDialog({
                               ? "Complete"
                               : "Incomplete"}
                           </Badge>
+                          {!account.studentProfile.isProfileComplete &&
+                            account.missingProfileFields.length > 0 && (
+                              <p className="mt-2 text-sm">
+                                Still needed:{" "}
+                                {account.missingProfileFields.join(", ")}. Ask
+                                the student to complete these in onboarding.
+                              </p>
+                            )}
                         </dd>
                       </div>
                     </dl>
@@ -179,7 +191,10 @@ export function AccountDetailDialog({
                             <li key={request.id}>
                               <Link
                                 className="underline"
-                                href={`/admin/requests?request=${request.id}`}
+                                href={`/admin/requests?${new URLSearchParams({
+                                  request: request.id,
+                                  schedule: accountContext,
+                                })}`}
                               >
                                 {request.referenceNumber} · {request.status}
                               </Link>

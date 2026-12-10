@@ -207,6 +207,32 @@ describe("getAccountDetail", () => {
       appointmentCount: 2,
       paymentCount: 3,
     });
+    expect(result?.missingProfileFields).toEqual([]);
+  });
+
+  it("diagnoses missing fields for an incomplete profile (new F4)", async () => {
+    const row = makeStudentRow();
+    userFindUnique.mockResolvedValue({
+      ...row,
+      studentProfile: {
+        ...row.studentProfile,
+        isProfileComplete: false,
+        firstName: "Juan",
+        middleName: "Santos",
+        lastName: "Dela Cruz",
+        citizenship: "Filipino",
+        civilStatus: "SINGLE",
+        address: "Manila",
+        contactEmail: "juan@example.com",
+        gender: "MALE",
+        birthDate: new Date("2004-01-01"),
+        phoneNumber: "123",
+      },
+    });
+
+    const result = await getAccountDetail("user_1");
+
+    expect(result?.missingProfileFields).toEqual(["Phone number"]);
   });
 });
 
