@@ -3,7 +3,8 @@ import { DocumentTypesManager } from "./DocumentTypesManager";
 
 export default async function DocumentTypesPage() {
   const documentTypes = await prisma.documentType.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: { name: "asc" },
+    include: { _count: { select: { requestItems: true } } },
   });
 
   return (
@@ -16,6 +17,7 @@ export default async function DocumentTypesPage() {
         isActive: d.isActive,
         createdAt: d.createdAt,
         updatedAt: d.updatedAt,
+        requestCount: d._count.requestItems,
       }))}
     />
   );
