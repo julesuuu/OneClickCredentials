@@ -437,7 +437,7 @@ export function AccountActions({
       </section>
 
       <section className="border-t pt-6">
-        <h3 className="font-semibold text-destructive">Delete account</h3>
+        <h3 className="font-semibold text-destructive">Danger zone</h3>
         <p className="mt-2 text-sm text-muted-foreground">
           Permanently remove this account. This cannot be undone.
         </p>
