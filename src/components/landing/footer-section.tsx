@@ -89,7 +89,7 @@ export function FooterSection() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-foreground/80 transition-colors hover:text-primary"
+                    className="text-foreground/80 transition-colors hover:text-primary-text"
                   >
                     {link.label}
                   </Link>
@@ -107,7 +107,7 @@ export function FooterSection() {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-foreground/80 transition-colors hover:text-primary"
+                    className="text-foreground/80 transition-colors hover:text-primary-text"
                   >
                     {link.label}
                   </a>
@@ -125,7 +125,7 @@ export function FooterSection() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-foreground/80 transition-colors hover:text-primary"
+                    className="text-foreground/80 transition-colors hover:text-primary-text"
                   >
                     {link.label}
                   </Link>
@@ -147,7 +147,7 @@ export function FooterSection() {
                 <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <a
                   href="mailto:support@oneclick.edu"
-                  className="transition-colors hover:text-primary"
+                  className="transition-colors hover:text-primary-text"
                 >
                   support@oneclick.edu
                 </a>
@@ -156,7 +156,7 @@ export function FooterSection() {
                 <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <a
                   href="tel:+1234567890"
-                  className="font-mono text-xs tabular-nums transition-colors hover:text-primary"
+                  className="font-mono text-xs tabular-nums transition-colors hover:text-primary-text"
                 >
                   +1 (234) 567-890
                 </a>
@@ -220,15 +220,15 @@ export function FooterSection() {
             &copy; {new Date().getFullYear()} OneClick Credentials. All rights reserved.
           </p>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <Link href="/privacy-policy" className="hover:text-primary transition-colors">
+            <Link href="/privacy-policy" className="hover:text-primary-text transition-colors">
               Privacy
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/terms-of-service" className="hover:text-primary transition-colors">
+            <Link href="/terms-of-service" className="hover:text-primary-text transition-colors">
               Terms
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/cookies" className="hover:text-primary transition-colors">
+            <Link href="/cookies" className="hover:text-primary-text transition-colors">
               Cookies
             </Link>
           </div>

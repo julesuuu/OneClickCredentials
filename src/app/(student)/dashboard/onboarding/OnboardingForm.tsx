@@ -85,7 +85,7 @@ export function OnboardingForm({ email }: { email: string }) {
                 className={cn(
                   "border-t-2 pt-2 text-xs sm:text-sm",
                   done && "border-primary font-medium text-foreground",
-                  active && "border-primary font-semibold text-primary",
+                  active && "border-primary font-semibold text-primary-text",
                   !done && !active && "border-border text-muted-foreground",
                 )}
               >

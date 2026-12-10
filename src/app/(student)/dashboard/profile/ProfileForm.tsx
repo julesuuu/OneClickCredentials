@@ -103,7 +103,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
                     unoptimized
                   />
                 ) : (
-                  <div className="size-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary">
+                  <div className="size-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary-text">
                     {initials}
                   </div>
                 )}

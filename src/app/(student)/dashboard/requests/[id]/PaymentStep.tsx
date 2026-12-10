@@ -171,7 +171,7 @@ export function PaymentStep({
                   className={cn(
                     "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border",
                     isActive
-                      ? "border-primary/20 bg-primary/10 text-primary"
+                      ? "border-primary/20 bg-primary/10 text-primary-text"
                       : "border-border/70 bg-muted/50 text-muted-foreground",
                   )}
                 >

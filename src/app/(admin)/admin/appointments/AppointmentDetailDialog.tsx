@@ -226,7 +226,7 @@ export function AppointmentDetailDialog({
                 </p>
                 <Link
                   href={`/admin/requests?${new URLSearchParams({ request: appointment.documentRequest.id, schedule: scheduleContext })}`}
-                  className="mt-2 inline-block text-sm text-primary underline"
+                  className="mt-2 inline-block text-sm text-primary-text underline"
                 >
                   Open request
                 </Link>

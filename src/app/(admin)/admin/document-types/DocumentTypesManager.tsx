@@ -182,7 +182,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
     <div className="container mx-auto py-10">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Document Types</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Document types</h1>
           <p className="text-muted-foreground mt-1">Manage available document types for requests</p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>

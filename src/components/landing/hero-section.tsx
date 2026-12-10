@@ -29,16 +29,16 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
         />
         {stage.done && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-            <Check className="size-3 shrink-0 text-primary" />
+            <Check className="size-3 shrink-0 text-primary-text" />
           </div>
         )}
       </div>
-      <div className="flex items-center gap-1 text-[11px] leading-tight mt-1.5">
+      <div className="flex items-center gap-1 text-xs leading-tight mt-1.5">
         <span
           className={cn(
             "truncate transition-colors duration-200",
             stage.current
-              ? "font-semibold text-primary"
+              ? "font-semibold text-primary-text"
               : stage.done
               ? "font-medium text-foreground"
               : "text-muted-foreground"
@@ -56,10 +56,10 @@ function TrackerPreview() {
     <div aria-label="Sample request tracker preview" className="w-full">
       <Card className="gap-0 overflow-hidden py-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
         <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-4 py-2.5">
-          <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-muted-foreground">
+          <span className="font-mono text-xs font-medium tracking-wider uppercase text-muted-foreground">
             Sample Tracker View
           </span>
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
             Illustrative
           </span>
         </div>
@@ -84,7 +84,7 @@ function TrackerPreview() {
         <CardContent className="pb-4">
           <div className="grid gap-3 rounded-lg border border-border/70 bg-muted/35 p-3 sm:grid-cols-2">
             <div className="flex items-start gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
                 <CreditCard className="size-4" />
               </div>
               <div className="space-y-0.5">
@@ -98,7 +98,7 @@ function TrackerPreview() {
               </div>
             </div>
             <div className="flex items-start gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
                 <Calendar className="size-4" />
               </div>
               <div className="space-y-0.5">
@@ -123,7 +123,7 @@ export function HeroSection() {
         <div className="grid items-start gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
           <div className="space-y-8">
             <div className="space-y-4" style={{ animationDelay: "0ms" }}>
-              <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+              <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
                 OneClick Credentials
               </p>
               <h1 className="max-w-xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl/none">

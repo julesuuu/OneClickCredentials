@@ -129,7 +129,7 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
                           <SidebarMenuButton
                             asChild
                             isActive={isActive}
-                            className="h-9 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:font-medium"
+                            className="h-9 data-[active=true]:bg-primary/10 data-[active=true]:text-primary-text data-[active=true]:font-medium"
                           >
                             <Link
                               href={item.url}
