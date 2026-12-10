@@ -96,7 +96,7 @@ describe("buildAdminActivity", () => {
       title: "Maria Santos",
       description: "Student profile",
       status: "Complete",
-      href: "/admin/students",
+      href: "/admin/accounts",
       timestamp: studentDate,
     });
   });

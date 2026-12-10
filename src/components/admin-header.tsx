@@ -19,6 +19,7 @@ import { Home } from "lucide-react";
 const routeLabels: Record<string, string> = {
   requests: "Requests",
   admin: "Dashboard",
+  accounts: "Accounts",
   students: "Students",
   "document-types": "Document types",
   payments: "Payments",
