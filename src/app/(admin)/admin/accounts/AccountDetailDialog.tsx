@@ -53,11 +53,19 @@ export function AccountDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-3rem)] w-[min(42rem,calc(100vw-3rem))] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,calc(100vw-3rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
         <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
-          <DialogTitle className="text-lg">
-            {account ? account.name : "Account details"}
-          </DialogTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <DialogTitle className="text-lg">
+              {account ? account.name : "Account details"}
+            </DialogTitle>
+            {account && (
+              <Badge variant={typeBadgeVariants[account.type]}>
+                {account.type}
+              </Badge>
+            )}
+            {account?.isBanned && <Badge variant="destructive">Banned</Badge>}
+          </div>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
@@ -86,140 +94,137 @@ export function AccountDetailDialog({
             </Button>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
-            <section>
-              <h3 className="font-semibold">Account</h3>
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">Email</dt>
-                  <dd className="font-medium break-all">{account.email}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Type</dt>
-                  <dd className="mt-1">
-                    <Badge variant={typeBadgeVariants[account.type]}>
-                      {account.type}
-                    </Badge>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Email verified</dt>
-                  <dd>{account.emailVerified ? "Verified" : "Not verified"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Joined</dt>
-                  <dd className="font-mono tabular-nums">
-                    {format(new Date(account.createdAt), "MMM d, yyyy")}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">
-                    Two-factor authentication
-                  </dt>
-                  <dd>{account.twoFactorEnabled ? "On" : "Off"}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section>
-              <h3 className="font-semibold">Student profile</h3>
-              {account.studentProfile ? (
-                <>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">Full name</dt>
-                      <dd className="font-medium">
-                        {account.studentProfile.fullName}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Student number</dt>
-                      <dd className="font-mono tabular-nums">
-                        {account.studentProfile.studentNumber}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Course</dt>
-                      <dd>{account.studentProfile.course}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Year level</dt>
-                      <dd>
-                        {formatEnumValue(account.studentProfile.yearLevel)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Profile</dt>
-                      <dd className="mt-1">
-                        <Badge
-                          variant={
-                            account.studentProfile.isProfileComplete
-                              ? "secondary"
-                              : "outline"
-                          }
-                        >
-                          {account.studentProfile.isProfileComplete
-                            ? "Complete"
-                            : "Incomplete"}
-                        </Badge>
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-5">
-                    <h4 className="text-sm font-medium text-muted-foreground">
-                      Requests
-                    </h4>
-                    {account.requests.length > 0 ? (
-                      <ul className="mt-2 space-y-1 text-sm">
-                        {account.requests.slice(0, 10).map((request) => (
-                          <li key={request.id}>
-                            <Link
-                              className="underline"
-                              href={`/admin/requests?request=${request.id}`}
-                            >
-                              {request.referenceNumber} · {request.status}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        No requests yet.
-                      </p>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No student profile yet.
-                </p>
-              )}
-            </section>
-
-            {account.isBanned && (
+          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
               <section>
-                <h3 className="font-semibold">Status</h3>
-                <p className="mt-2">
-                  <Badge variant="destructive">Banned</Badge>
-                </p>
-                <p className="mt-2 text-sm">
-                  {account.banReason?.trim()
-                    ? account.banReason
-                    : "No reason given."}
-                </p>
-                <p className="mt-1 font-mono text-sm tabular-nums text-muted-foreground">
-                  {account.banExpires
-                    ? `Until ${format(
-                        new Date(account.banExpires),
-                        "MMM d, yyyy",
-                      )}`
-                    : "No expiry."}
-                </p>
+                <h3 className="font-semibold">Account</h3>
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+                  <div>
+                    <dt className="text-muted-foreground">Email</dt>
+                    <dd className="font-medium break-all">{account.email}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Email verified</dt>
+                    <dd>
+                      {account.emailVerified ? "Verified" : "Not verified"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Joined</dt>
+                    <dd className="font-mono tabular-nums">
+                      {format(new Date(account.createdAt), "MMM d, yyyy")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">
+                      Two-factor authentication
+                    </dt>
+                    <dd>{account.twoFactorEnabled ? "On" : "Off"}</dd>
+                  </div>
+                </dl>
               </section>
-            )}
 
-            <AccountActions account={account} onClose={onClose} />
+              <section>
+                <h3 className="font-semibold">Student profile</h3>
+                {account.studentProfile ? (
+                  <>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+                      <div>
+                        <dt className="text-muted-foreground">Full name</dt>
+                        <dd className="font-medium">
+                          {account.studentProfile.fullName}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">
+                          Student number
+                        </dt>
+                        <dd className="font-mono tabular-nums">
+                          {account.studentProfile.studentNumber}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Course</dt>
+                        <dd>{account.studentProfile.course}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Year level</dt>
+                        <dd>
+                          {formatEnumValue(account.studentProfile.yearLevel)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Profile</dt>
+                        <dd className="mt-1">
+                          <Badge
+                            variant={
+                              account.studentProfile.isProfileComplete
+                                ? "secondary"
+                                : "outline"
+                            }
+                          >
+                            {account.studentProfile.isProfileComplete
+                              ? "Complete"
+                              : "Incomplete"}
+                          </Badge>
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="mt-5">
+                      <h4 className="text-sm font-medium text-muted-foreground">
+                        Requests
+                      </h4>
+                      {account.requests.length > 0 ? (
+                        <ul className="mt-2 space-y-1 text-sm">
+                          {account.requests.slice(0, 10).map((request) => (
+                            <li key={request.id}>
+                              <Link
+                                className="underline"
+                                href={`/admin/requests?request=${request.id}`}
+                              >
+                                {request.referenceNumber} · {request.status}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          No requests yet.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    No student profile yet.
+                  </p>
+                )}
+              </section>
+            </div>
+
+            <div className="min-h-0 space-y-6 overflow-y-auto border-t bg-muted/20 px-6 py-5 md:border-l md:border-t-0">
+              {account.isBanned && (
+                <section>
+                  <h3 className="font-semibold">Status</h3>
+                  <p className="mt-2 text-sm">
+                    {account.banReason?.trim()
+                      ? account.banReason
+                      : "No reason given."}
+                  </p>
+                  <p className="mt-1 font-mono text-sm tabular-nums text-muted-foreground">
+                    {account.banExpires
+                      ? `Until ${format(
+                          new Date(account.banExpires),
+                          "MMM d, yyyy",
+                        )}`
+                      : "No expiry."}
+                  </p>
+                </section>
+              )}
+
+              <AccountActions account={account} onClose={onClose} />
+            </div>
           </div>
         )}
       </DialogContent>
