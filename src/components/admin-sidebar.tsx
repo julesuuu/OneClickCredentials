@@ -34,7 +34,6 @@ const mainNavigation = [
     title: "Workspace",
     items: [
       { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-      { title: "Accounts", url: "/admin/accounts", icon: Users },
       { title: "Requests", url: "/admin/requests", icon: ClipboardList },
       { title: "Appointments", url: "/admin/appointments", icon: Calendar },
     ],
@@ -52,6 +51,7 @@ const mainNavigation = [
         url: "/admin/availability",
         icon: CalendarCog,
       },
+      { title: "Accounts", url: "/admin/accounts", icon: Users },
     ],
   },
 ];
