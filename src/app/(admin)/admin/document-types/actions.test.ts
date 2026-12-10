@@ -110,14 +110,16 @@ describe("admin guard", () => {
 
 describe("createDocumentType", () => {
   it("honours the inactive choice instead of always activating", async () => {
-    await createDocumentType(
-      formData({
-        name: "  Authentication of Documents  ",
-        description: "",
-        price: "120",
-        isActive: "false",
-      }),
-    );
+    await expect(
+      createDocumentType(
+        formData({
+          name: "  Authentication of Documents  ",
+          description: "",
+          price: "120",
+          isActive: "false",
+        }),
+      ),
+    ).resolves.toEqual({ success: true });
 
     expect(createMock).toHaveBeenCalledWith({
       data: {
@@ -129,10 +131,50 @@ describe("createDocumentType", () => {
     });
   });
 
+  it("stores a whitespace-only description as empty", async () => {
+    await createDocumentType(
+      formData({ name: "Diploma", description: "   ", price: "200" }),
+    );
+
+    expect(createMock).toHaveBeenCalledWith({
+      data: {
+        name: "Diploma",
+        description: null,
+        price: 200,
+        isActive: false,
+      },
+    });
+  });
+
   it("rejects a fractional price instead of failing inside Prisma", async () => {
     await expect(
       createDocumentType(formData({ name: "Diploma", price: "150.50" })),
-    ).rejects.toThrow("whole pesos");
+    ).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("whole pesos"),
+    });
+
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a price above the cap", async () => {
+    await expect(
+      createDocumentType(formData({ name: "Diploma", price: "500001" })),
+    ).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("Keep the price under ₱500,000"),
+    });
+
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a blank name", async () => {
+    await expect(
+      createDocumentType(formData({ name: "   ", price: "150" })),
+    ).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("Enter a name"),
+    });
 
     expect(createMock).not.toHaveBeenCalled();
   });
@@ -142,9 +184,57 @@ describe("createDocumentType", () => {
 
     await expect(
       createDocumentType(formData({ name: "diploma", price: "200" })),
-    ).rejects.toThrow("already exists");
+    ).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("already exists"),
+    });
 
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("generalises an unexpected database failure", async () => {
+    createMock.mockRejectedValueOnce(new Error("Connection pool exhausted"));
+
+    await expect(
+      createDocumentType(formData({ name: "Diploma", price: "200" })),
+    ).resolves.toEqual({
+      success: false,
+      error: "Could not add the document type. Try again.",
+    });
+  });
+});
+
+describe("getDocumentTypes", () => {
+  it("maps usage counts onto each row in name order", async () => {
+    findManyMock.mockResolvedValueOnce([
+      {
+        id: "dt_1",
+        name: "Diploma",
+        description: null,
+        price: 200,
+        isActive: true,
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+        _count: { requestItems: 14 },
+      },
+    ]);
+
+    await expect(getDocumentTypes()).resolves.toEqual([
+      {
+        id: "dt_1",
+        name: "Diploma",
+        description: null,
+        price: 200,
+        isActive: true,
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+        requestCount: 14,
+      },
+    ]);
+    expect(findManyMock).toHaveBeenCalledWith({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { requestItems: true } } },
+    });
   });
 });
 
@@ -155,9 +245,10 @@ describe("deleteDocumentType", () => {
       _count: { requestItems: 12 },
     });
 
-    await expect(deleteDocumentType("dt_1")).rejects.toThrow(
-      "used by 12 requests",
-    );
+    await expect(deleteDocumentType("dt_1")).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("used by 12 requests"),
+    });
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
@@ -172,9 +263,10 @@ describe("deleteDocumentType", () => {
     Object.assign(error, { code: "P2003" });
     deleteMock.mockRejectedValueOnce(error);
 
-    await expect(deleteDocumentType("dt_1")).rejects.toThrow(
-      "Disable it instead",
-    );
+    await expect(deleteDocumentType("dt_1")).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("Disable it instead"),
+    });
   });
 
   it("deletes an unused type", async () => {
@@ -187,6 +279,26 @@ describe("deleteDocumentType", () => {
       success: true,
     });
     expect(deleteMock).toHaveBeenCalledWith({ where: { id: "dt_1" } });
+  });
+});
+
+describe("toggleDocumentTypeActive", () => {
+  it("writes the new state and reports success", async () => {
+    await expect(toggleDocumentTypeActive("dt_1", true)).resolves.toEqual({
+      success: true,
+    });
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "dt_1" },
+      data: { isActive: true },
+    });
+  });
+
+  it("refuses an empty id", async () => {
+    await expect(toggleDocumentTypeActive("", true)).resolves.toEqual({
+      success: false,
+      error: "Choose a document type to update.",
+    });
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });
 

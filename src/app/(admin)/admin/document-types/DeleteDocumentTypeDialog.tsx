@@ -37,7 +37,12 @@ export function DeleteDocumentTypeDialog({
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteDocumentType(documentType!.id),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
       queryClient.invalidateQueries({ queryKey: ["documentTypes"] });
       toast.success(`${documentType!.name} deleted`);
       close();
@@ -49,7 +54,12 @@ export function DeleteDocumentTypeDialog({
 
   const disableMutation = useMutation({
     mutationFn: () => toggleDocumentTypeActive(documentType!.id, false),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
       queryClient.invalidateQueries({ queryKey: ["documentTypes"] });
       toast.success(
         `${documentType!.name} is now inactive — hidden from new requests`,

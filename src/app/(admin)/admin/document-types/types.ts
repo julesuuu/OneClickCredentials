@@ -8,3 +8,7 @@ export interface DocumentTypeRow {
   updatedAt: Date;
   requestCount: number;
 }
+
+export type ActionResult =
+  | { success: true }
+  | { success: false; error: string };

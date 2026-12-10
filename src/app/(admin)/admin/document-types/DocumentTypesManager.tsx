@@ -39,7 +39,6 @@ import { DeleteDocumentTypeDialog } from "./DeleteDocumentTypeDialog";
 import { DocumentTypeFormDialog } from "./DocumentTypeFormDialog";
 import { Price } from "./price";
 import { type DocumentTypeRow } from "./types";
-
 type SortKey = "name" | "price" | "updatedAt";
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -70,21 +69,7 @@ export function DocumentTypesManager({
     isFetching,
   } = useQuery({
     queryKey: ["documentTypes"],
-    queryFn: async () => {
-      const data = await getDocumentTypes();
-      return data.map(
-        (item): DocumentTypeRow => ({
-          id: item.id,
-          name: item.name,
-          description: item.description,
-          price: item.price,
-          isActive: item.isActive,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt,
-          requestCount: item._count.requestItems,
-        }),
-      );
-    },
+    queryFn: () => getDocumentTypes(),
     initialData,
   });
 
@@ -123,7 +108,15 @@ export function DocumentTypesManager({
       }
       toast.error(error.message);
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (result, variables, context) => {
+      if (!result.success) {
+        if (context?.previous) {
+          queryClient.setQueryData(["documentTypes"], context.previous);
+        }
+        toast.error(result.error);
+        return;
+      }
+
       queryClient.invalidateQueries({ queryKey: ["documentTypes"] });
       toast.success(
         variables.isActive
@@ -203,7 +196,7 @@ export function DocumentTypesManager({
         </Button>
       </div>
 
-      {activeCount === 0 ? (
+      {documentTypes.length > 0 && activeCount === 0 ? (
         <div
           role="status"
           className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
@@ -298,6 +291,12 @@ export function DocumentTypesManager({
               </SelectContent>
             </Select>
           </div>
+
+          <p aria-live="polite" className="sr-only">
+            {isFiltered
+              ? `${visibleTypes.length} of ${documentTypes.length} document types match`
+              : ""}
+          </p>
 
           {visibleTypes.length === 0 ? (
             <Card>

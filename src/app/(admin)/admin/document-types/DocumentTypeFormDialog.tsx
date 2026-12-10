@@ -91,7 +91,12 @@ function DocumentTypeForm({
       documentType
         ? updateDocumentType(formData)
         : createDocumentType(formData),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
       queryClient.invalidateQueries({ queryKey: ["documentTypes"] });
       toast.success(
         documentType
