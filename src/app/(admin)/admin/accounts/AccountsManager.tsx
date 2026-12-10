@@ -28,6 +28,7 @@ import {
 import { formatEnumValue } from "@/lib/utils";
 import { updateWorkspaceParams } from "../workspace-links";
 import { AccountDetailDialog } from "./AccountDetailDialog";
+import { CreateAccountDialog } from "./CreateAccountDialog";
 import { listAccounts } from "./actions";
 import type { AccountListItem, AccountListQuery } from "./account-types";
 
@@ -103,6 +104,7 @@ export default function AccountsManager() {
   };
 
   const [searchInput, setSearchInput] = useState(searchTerm);
+  const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
     if (searchInput === searchTerm) return;
@@ -134,13 +136,22 @@ export default function AccountsManager() {
 
   return (
     <div className="space-y-5">
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="text-3xl font-bold tracking-tight"
-      >
-        Accounts
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-3xl font-bold tracking-tight"
+        >
+          Accounts
+        </h1>
+        <Button
+          variant="default"
+          className="min-h-11 sm:min-h-9"
+          onClick={() => setCreateOpen(true)}
+        >
+          Create account
+        </Button>
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Input
           aria-label="Search accounts"
@@ -370,6 +381,7 @@ export default function AccountsManager() {
           </div>
         </div>
       )}
+      <CreateAccountDialog open={createOpen} onOpenChange={setCreateOpen} />
       {accountId && (
         <AccountDetailDialog
           key={accountId}
