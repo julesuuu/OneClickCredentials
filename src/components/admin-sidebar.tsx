@@ -124,10 +124,15 @@ export function AdminSidebar() {
             </SidebarMenu>
           </SidebarHeader>
           <SidebarContent>
-            {mainNavigation.map(renderNavigationGroup)}
-            <div className="mt-auto">
-              {policiesNavigation.map(renderNavigationGroup)}
-            </div>
+            <nav
+              aria-label="Admin sections"
+              className="flex flex-1 flex-col gap-2"
+            >
+              {mainNavigation.map(renderNavigationGroup)}
+              <div className="mt-auto">
+                {policiesNavigation.map(renderNavigationGroup)}
+              </div>
+            </nav>
           </SidebarContent>
 
           <SidebarFooter>

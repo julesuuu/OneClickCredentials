@@ -27,7 +27,9 @@ export default async function Layout({
       <AdminSidebar />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <AdminHeader />
-        <main className="flex-1 overflow-auto p-6">{children}</main>
+        <main className="flex-1 overflow-auto p-6" aria-label="Admin workspace">
+          {children}
+        </main>
       </div>
     </SidebarProvider>
   );

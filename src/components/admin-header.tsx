@@ -47,13 +47,13 @@ export function AdminHeader() {
                   <Link href="/admin">
                     {currentLabel ? (
                       <>
-                        <Home className="h-4 w-4 md:hidden" />
+                        <Home className="h-4 w-4 md:hidden" aria-hidden="true" />
+                        <span className="sr-only md:hidden">Admin</span>
                         <span className="hidden md:inline">Admin</span>
                       </>
                     ) : (
                       "Admin"
                     )}
-                    <span className="sr-only">Admin</span>
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
