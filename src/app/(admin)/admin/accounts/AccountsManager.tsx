@@ -47,9 +47,9 @@ const columns = ["Person", "Type", "Student", "Profile", "Status", "Joined"];
 
 const typeBadgeVariants: Record<
   AccountListItem["type"],
-  "default" | "secondary" | "outline"
+  "secondary" | "outline"
 > = {
-  Admin: "default",
+  Admin: "secondary",
   Student: "secondary",
   "Regular user": "outline",
 };
@@ -175,7 +175,11 @@ export default function AccountsManager() {
         </div>
       </div>
       {isError ? (
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button
+          variant="outline"
+          className="min-h-11 sm:min-h-9"
+          onClick={() => refetch()}
+        >
           Could not load accounts · Retry
         </Button>
       ) : (
@@ -243,16 +247,23 @@ export default function AccountsManager() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {account.studentProfile
-                          ? `${account.studentProfile.studentNumber} · ${account.studentProfile.course} · ${formatEnumValue(account.studentProfile.yearLevel)}`
-                          : "—"}
+                        {account.studentProfile ? (
+                          <>
+                            <span className="font-mono tabular-nums">
+                              {account.studentProfile.studentNumber}
+                            </span>
+                            {` · ${account.studentProfile.course} · ${formatEnumValue(account.studentProfile.yearLevel)}`}
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                       <TableCell>
                         {account.studentProfile ? (
                           <Badge
                             variant={
                               account.studentProfile.isProfileComplete
-                                ? "default"
+                                ? "secondary"
                                 : "outline"
                             }
                           >
