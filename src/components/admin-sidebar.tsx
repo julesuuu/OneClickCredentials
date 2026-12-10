@@ -27,6 +27,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { SignedIn, UserButton } from "@daveyplate/better-auth-ui";
 
 const mainNavigation = [
@@ -107,40 +108,42 @@ export function AdminSidebar() {
   return (
     <>
       <SignedIn>
-        <Sidebar collapsible="icon" variant="floating">
-          <SidebarHeader>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton size="lg">
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
-                    <Image
-                      src="/icon.svg"
-                      alt="OneClick Credentials"
-                      width={28}
-                      height={29}
-                      className="h-7 w-auto"
-                    />
-                  </div>
-                  <div className="grid flex-1 text-left leading-tight text-base">
-                    <span className="truncate font-semibold">
-                      OneClick Credentials
-                    </span>
-                  </div>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarHeader>
-          <SidebarContent>
-            {mainNavigation.map(renderNavigationGroup)}
-            <div className="mt-auto">
-              {policiesNavigation.map(renderNavigationGroup)}
-            </div>
-          </SidebarContent>
+        <TooltipProvider delayDuration={0}>
+          <Sidebar collapsible="icon" variant="floating">
+            <SidebarHeader>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton size="lg">
+                    <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
+                      <Image
+                        src="/icon.svg"
+                        alt="OneClick Credentials"
+                        width={28}
+                        height={29}
+                        className="h-7 w-auto"
+                      />
+                    </div>
+                    <div className="grid flex-1 text-left leading-tight text-base">
+                      <span className="truncate font-semibold">
+                        OneClick Credentials
+                      </span>
+                    </div>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarHeader>
+            <SidebarContent>
+              {mainNavigation.map(renderNavigationGroup)}
+              <div className="mt-auto">
+                {policiesNavigation.map(renderNavigationGroup)}
+              </div>
+            </SidebarContent>
 
-          <SidebarFooter>
-            <UserButton size={isCollapsed ? "icon" : "default"} />
-          </SidebarFooter>
-        </Sidebar>
+            <SidebarFooter>
+              <UserButton size={isCollapsed ? "icon" : "default"} />
+            </SidebarFooter>
+          </Sidebar>
+        </TooltipProvider>
       </SignedIn>
     </>
   );
