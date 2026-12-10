@@ -1,0 +1,330 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatEnumValue } from "@/lib/utils";
+import { updateWorkspaceParams } from "../workspace-links";
+import { listAccounts } from "./actions";
+import type { AccountListItem, AccountListQuery } from "./account-types";
+
+const typeOptions = [
+  { value: "all", label: "All accounts" },
+  { value: "admin", label: "Admins" },
+  { value: "student", label: "Students" },
+  { value: "regular", label: "No profile yet" },
+] as const;
+
+const statusOptions = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "banned", label: "Banned" },
+] as const;
+
+const columns = ["Person", "Type", "Student", "Profile", "Status", "Joined"];
+
+const typeBadgeVariants: Record<
+  AccountListItem["type"],
+  "default" | "secondary" | "outline"
+> = {
+  Admin: "default",
+  Student: "secondary",
+  "Regular user": "outline",
+};
+
+type TypeFilter = NonNullable<AccountListQuery["type"]>;
+type BannedFilter = NonNullable<AccountListQuery["banned"]>;
+
+export default function AccountsManager() {
+  const params = useSearchParams();
+  const searchTerm = params.get("q") ?? "";
+  const requestedType = params.get("type");
+  const typeFilter: TypeFilter =
+    requestedType === "admin" ||
+    requestedType === "student" ||
+    requestedType === "regular"
+      ? requestedType
+      : "all";
+  const requestedBanned = params.get("banned");
+  const bannedFilter: BannedFilter =
+    requestedBanned === "banned" || requestedBanned === "active"
+      ? requestedBanned
+      : "all";
+  const incomplete = params.get("incomplete") === "1";
+  const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
+  const page =
+    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  const [searchInput, setSearchInput] = useState(searchTerm);
+
+  useEffect(() => {
+    if (searchInput === searchTerm) return;
+    const timeout = setTimeout(() => {
+      updateWorkspaceParams({ q: searchInput || null, page: "1" });
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [searchInput, searchTerm]);
+
+  const accountsQuery: AccountListQuery = {
+    search: searchTerm || undefined,
+    type: typeFilter,
+    banned: bannedFilter,
+    profileIncomplete: incomplete,
+    page,
+  };
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin-accounts", accountsQuery],
+    queryFn: () => listAccounts(accountsQuery),
+  });
+
+  const accounts = data?.accounts ?? [];
+  const currentPage = data?.page ?? page;
+  const totalPages = data
+    ? Math.max(1, Math.ceil(data.total / data.pageSize))
+    : 1;
+  const total = data?.total ?? 0;
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-3xl font-bold tracking-tight">Accounts</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <Input
+          aria-label="Search accounts"
+          placeholder="Search by name, email, or student number"
+          className="min-h-11 sm:h-9 sm:min-h-9 sm:max-w-md"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <Select
+          value={typeFilter}
+          onValueChange={(value) =>
+            updateWorkspaceParams({ type: value, page: "1" })
+          }
+        >
+          <SelectTrigger
+            aria-label="Filter by account type"
+            className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {typeOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={bannedFilter}
+          onValueChange={(value) =>
+            updateWorkspaceParams({ banned: value, page: "1" })
+          }
+        >
+          <SelectTrigger
+            aria-label="Filter by account status"
+            className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {statusOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex min-h-11 items-center gap-2 sm:min-h-9">
+          <Switch
+            id="incomplete-profiles"
+            checked={incomplete}
+            onCheckedChange={(checked) =>
+              updateWorkspaceParams({
+                incomplete: checked ? "1" : null,
+                page: "1",
+              })
+            }
+          />
+          <Label htmlFor="incomplete-profiles">
+            Incomplete profiles only
+          </Label>
+        </div>
+      </div>
+      {isError ? (
+        <Button variant="outline" onClick={() => refetch()}>
+          Could not load accounts · Retry
+        </Button>
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {columns.map((heading) => (
+                  <TableHead key={heading}>{heading}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, index) => (
+                  <TableRow key={index}>
+                    <TableCell colSpan={columns.length}>
+                      <Skeleton className="h-10 w-full" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : accounts.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="py-8 text-center"
+                  >
+                    No accounts match.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                accounts.map((account) => {
+                  const banDetail = [
+                    account.banReason,
+                    account.banExpires
+                      ? `until ${format(
+                          new Date(account.banExpires),
+                          "MMM d, yyyy",
+                        )}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <TableRow key={account.id}>
+                      <TableCell>
+                        <button
+                          type="button"
+                          className="flex min-h-11 flex-col items-start justify-center text-left sm:min-h-9"
+                          onClick={() =>
+                            updateWorkspaceParams({ account: account.id })
+                          }
+                        >
+                          <span className="block max-w-56 truncate font-medium underline">
+                            {account.name}
+                          </span>
+                          <span className="block max-w-56 truncate text-xs text-muted-foreground">
+                            {account.email}
+                          </span>
+                        </button>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={typeBadgeVariants[account.type]}>
+                          {account.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {account.studentProfile
+                          ? `${account.studentProfile.studentNumber} · ${account.studentProfile.course} · ${formatEnumValue(account.studentProfile.yearLevel)}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell>
+                        {account.studentProfile ? (
+                          <Badge
+                            variant={
+                              account.studentProfile.isProfileComplete
+                                ? "default"
+                                : "outline"
+                            }
+                          >
+                            {account.studentProfile.isProfileComplete
+                              ? "Complete"
+                              : "Incomplete"}
+                          </Badge>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {account.isBanned ? (
+                          <>
+                            <Badge variant="destructive">Banned</Badge>
+                            {banDetail && (
+                              <div
+                                className="mt-1 max-w-56 truncate text-xs text-muted-foreground"
+                                title={banDetail}
+                              >
+                                {banDetail}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <Badge variant="secondary">Active</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs tabular-nums md:text-sm">
+                        {format(new Date(account.createdAt), "MMM d, yyyy")}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      {!isError && !isLoading && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Page {currentPage} of {totalPages} · {total} accounts
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              className="min-h-11 sm:min-h-9"
+              disabled={currentPage <= 1}
+              onClick={() =>
+                updateWorkspaceParams({
+                  page: String(currentPage - 1),
+                })
+              }
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              className="min-h-11 sm:min-h-9"
+              disabled={currentPage >= totalPages}
+              onClick={() =>
+                updateWorkspaceParams({
+                  page: String(currentPage + 1),
+                })
+              }
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
