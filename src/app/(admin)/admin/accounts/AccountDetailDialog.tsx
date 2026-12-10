@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEnumValue } from "@/lib/utils";
+import { AccountActions } from "./AccountActions";
 import { getAccountDetail } from "./actions";
 import type { AccountDetail } from "./account-types";
 
@@ -217,6 +218,8 @@ export function AccountDetailDialog({
                 </p>
               </section>
             )}
+
+            <AccountActions account={account} onClose={onClose} />
           </div>
         )}
       </DialogContent>
