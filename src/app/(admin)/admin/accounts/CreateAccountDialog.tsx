@@ -32,6 +32,15 @@ interface CreateAccountValues {
   password: string;
 }
 
+function generateTemporaryPassword(length = 16): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const values = new Uint32Array(length);
+  crypto.getRandomValues(values);
+  return Array.from(values, (value) => alphabet[value % alphabet.length]).join(
+    "",
+  );
+}
+
 export function CreateAccountDialog({
   open,
   onOpenChange,
@@ -43,12 +52,14 @@ export function CreateAccountDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const resetForm = () => {
     setName("");
     setEmail("");
     setPassword("");
+    setShowPassword(false);
     setFormError(null);
   };
 
@@ -69,7 +80,7 @@ export function CreateAccountDialog({
       await client.invalidateQueries({ queryKey: ["admin-accounts"] });
       resetForm();
       onOpenChange(false);
-      if (newId) updateWorkspaceParams({ account: newId });
+      if (newId) updateWorkspaceParams({ account: newId }, true);
     },
     onError: (error) => setFormError(error.message),
   });
@@ -87,8 +98,8 @@ export function CreateAccountDialog({
         <DialogHeader>
           <DialogTitle>Create account</DialogTitle>
           <DialogDescription>
-            Enter the person&apos;s details and a temporary password for
-            their new login.
+            Enter the person&apos;s details and a temporary password for their
+            new login.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -128,19 +139,51 @@ export function CreateAccountDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="create-account-password">
-              Temporary password
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="create-account-password">
+                Temporary password
+              </Label>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11 sm:min-h-9"
+                disabled={isPending}
+                onClick={() => setShowPassword((shown) => !shown)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </Button>
+            </div>
             <Input
               id="create-account-password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               minLength={8}
               required
+              aria-describedby="create-account-password-help"
               value={password}
               disabled={isPending}
               onChange={(event) => setPassword(event.target.value)}
             />
+            <p
+              id="create-account-password-help"
+              className="text-sm text-muted-foreground"
+            >
+              At least 8 characters. Give it to the person directly or by phone
+              — not in an email or chat they keep — and ask them to change it at
+              first sign-in.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 sm:min-h-9"
+              disabled={isPending}
+              onClick={() => {
+                setPassword(generateTemporaryPassword());
+                setShowPassword(true);
+              }}
+            >
+              Generate a strong password
+            </Button>
           </div>
           {formError && (
             <p role="alert" className="text-sm text-destructive">

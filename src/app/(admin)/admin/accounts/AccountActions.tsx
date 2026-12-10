@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -73,6 +73,16 @@ const banExpirySeconds: Record<BanExpiry, number | undefined> = {
   "30": 2592000,
 };
 
+const banExpiryLabels: Record<BanExpiry, string> = {
+  none: "No expiry",
+  "7": "7 days",
+  "30": "30 days",
+};
+
+function countLabel(count: number, singular: string): string {
+  return `${count} ${singular}${count === 1 ? "" : "s"}`;
+}
+
 export function AccountActions({
   account,
   onClose,
@@ -88,6 +98,8 @@ export function AccountActions({
 
   const [banReason, setBanReason] = useState("");
   const [banExpiry, setBanExpiry] = useState<BanExpiry>("none");
+  const [banConfirmOpen, setBanConfirmOpen] = useState(false);
+  const banCancelRef = useRef<HTMLButtonElement>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteEmail, setDeleteEmail] = useState("");
 
@@ -135,13 +147,41 @@ export function AccountActions({
   const isPending = mutation.isPending;
 
   const deleteEmailMatches =
-    deleteEmail.trim().toLowerCase() ===
-    account.email.trim().toLowerCase();
+    deleteEmail.trim().toLowerCase() === account.email.trim().toLowerCase();
+
+  const impact = account.deletionImpact;
+  const impactParts: string[] = [];
+  if (impact) {
+    if (impact.paidRequestCount > 0)
+      impactParts.push(countLabel(impact.paidRequestCount, "paid request"));
+    if (impact.completedRequestCount > 0)
+      impactParts.push(
+        countLabel(impact.completedRequestCount, "completed request"),
+      );
+    if (
+      impact.paidRequestCount === 0 &&
+      impact.completedRequestCount === 0 &&
+      impact.requestCount > 0
+    )
+      impactParts.push(countLabel(impact.requestCount, "request"));
+    if (impact.appointmentCount > 0)
+      impactParts.push(
+        countLabel(impact.appointmentCount, "pickup appointment"),
+      );
+    if (impact.paymentCount > 0)
+      impactParts.push(countLabel(impact.paymentCount, "payment"));
+  }
 
   return (
     <div className="space-y-6">
       <section>
         <h3 className="font-semibold">Role</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {isAdmin ? "Admin role" : "Regular user role"} ·{" "}
+          {account.studentProfile
+            ? "has a student profile"
+            : "no student profile yet"}
+        </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {isAdmin ? (
             <AlertDialog>
@@ -158,9 +198,12 @@ export function AccountActions({
                   <AlertDialogTitle>Demote this admin?</AlertDialogTitle>
                   <AlertDialogDescription>
                     This account will lose admin access and will no longer be
-                    able to open admin pages or manage accounts. Access
-                    already granted to an existing session can take a few
-                    minutes to end.
+                    able to open admin pages or manage accounts. Access already
+                    granted to an existing session can take a few minutes to
+                    end.{" "}
+                    {account.studentProfile
+                      ? "After demotion it keeps its student profile, so it will appear under the Students filter."
+                      : "After demotion it will have no student profile, so it will appear under “No profile yet”."}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -200,7 +243,10 @@ export function AccountActions({
                   </AlertDialogTitle>
                   <AlertDialogDescription>
                     This account will gain full registrar access, including
-                    access to admin pages and account controls.
+                    access to admin pages and account controls.{" "}
+                    {account.studentProfile
+                      ? "It has a student profile: after promotion it will be an Admin with a student profile and will no longer appear under the Students filter. Its profile and requests remain."
+                      : "It has no student profile yet."}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -284,67 +330,99 @@ export function AccountActions({
             </AlertDialog>
           </div>
         ) : (
-          <form
-            className="mt-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!guards.canBan || !actorReady || isPending) return;
-              mutation.mutate({
-                kind: "ban",
-                successMessage: "Account banned.",
-                execute: () =>
-                  authClient.admin.banUser({
-                    userId: account.id,
-                    banReason: banReason.trim() || undefined,
-                    banExpiresIn: banExpirySeconds[banExpiry],
-                  }),
-              });
-            }}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                aria-label="Ban reason (optional)"
-                placeholder="Ban reason (optional)"
-                className="min-w-48 flex-1"
-                value={banReason}
-                disabled={!guards.canBan || !actorReady || isPending}
-                onChange={(event) => setBanReason(event.target.value)}
-              />
-              <Select
-                value={banExpiry}
-                disabled={!guards.canBan || !actorReady || isPending}
-                onValueChange={(value) => setBanExpiry(value as BanExpiry)}
-              >
-                <SelectTrigger
-                  aria-label="Ban expiry"
-                  className="w-40"
+          <>
+            <form
+              className="mt-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!guards.canBan || !actorReady || isPending) return;
+                setBanConfirmOpen(true);
+              }}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  aria-label="Ban reason (optional)"
+                  placeholder="Ban reason (optional)"
+                  className="min-w-48 flex-1"
+                  value={banReason}
+                  disabled={!guards.canBan || !actorReady || isPending}
+                  onChange={(event) => setBanReason(event.target.value)}
+                />
+                <Select
+                  value={banExpiry}
+                  disabled={!guards.canBan || !actorReady || isPending}
+                  onValueChange={(value) => setBanExpiry(value as BanExpiry)}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No expiry</SelectItem>
-                  <SelectItem value="7">7 days</SelectItem>
-                  <SelectItem value="30">30 days</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={!guards.canBan || !actorReady || isPending}
+                  <SelectTrigger aria-label="Ban expiry" className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No expiry</SelectItem>
+                    <SelectItem value="7">7 days</SelectItem>
+                    <SelectItem value="30">30 days</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={!guards.canBan || !actorReady || isPending}
+                >
+                  Ban account
+                </Button>
+                {guards.banDisabledReason && (
+                  <p className="text-sm text-muted-foreground">
+                    {guards.banDisabledReason}
+                  </p>
+                )}
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Banning blocks new sign-ins right away. An existing session can
+                take a few minutes to end.
+              </p>
+            </form>
+            <AlertDialog open={banConfirmOpen} onOpenChange={setBanConfirmOpen}>
+              <AlertDialogContent
+                onOpenAutoFocus={(event) => {
+                  event.preventDefault();
+                  banCancelRef.current?.focus();
+                }}
               >
-                Ban account
-              </Button>
-              {guards.banDisabledReason && (
-                <p className="text-sm text-muted-foreground">
-                  {guards.banDisabledReason}
-                </p>
-              )}
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Banning blocks new sign-ins right away. An existing session can
-              take a few minutes to end.
-            </p>
-          </form>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Ban this account?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {account.name} ({account.email}) will be blocked from
+                    signing in. Reason:{" "}
+                    {banReason.trim() ? banReason.trim() : "No reason given."}{" "}
+                    Expiry: {banExpiryLabels[banExpiry]}. Banning blocks new
+                    sign-ins right away; an existing session can take a few
+                    minutes to end.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel ref={banCancelRef}>
+                    Cancel
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    disabled={isPending}
+                    onClick={() =>
+                      mutation.mutate({
+                        kind: "ban",
+                        successMessage: "Account banned.",
+                        execute: () =>
+                          authClient.admin.banUser({
+                            userId: account.id,
+                            banReason: banReason.trim() || undefined,
+                            banExpiresIn: banExpirySeconds[banExpiry],
+                          }),
+                      })
+                    }
+                  >
+                    Ban account
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
         )}
       </section>
 
@@ -355,9 +433,7 @@ export function AccountActions({
             <AlertDialogTrigger asChild>
               <Button
                 variant="outline"
-                disabled={
-                  !guards.canImpersonate || !actorReady || isPending
-                }
+                disabled={!guards.canImpersonate || !actorReady || isPending}
               >
                 Impersonate
               </Button>
@@ -369,8 +445,8 @@ export function AccountActions({
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   You will view the app as {account.name} ({account.email}).
-                  This creates a temporary session recorded against your
-                  admin account.
+                  This creates a temporary session recorded against your admin
+                  account.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -408,9 +484,8 @@ export function AccountActions({
               <AlertDialogHeader>
                 <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This revokes their sessions. They will need to sign in
-                  again, and an existing session can take a few minutes to
-                  sign out.
+                  This revokes their sessions. They will need to sign in again,
+                  and an existing session can take a few minutes to sign out.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -439,7 +514,9 @@ export function AccountActions({
       <section className="border-t pt-6">
         <h3 className="font-semibold text-destructive">Danger zone</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Permanently remove this account. This cannot be undone.
+          Permanently remove this login and its sessions, student profile and
+          notifications, requests and their items, payments and payment events,
+          and pickup appointments. This cannot be undone.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
@@ -466,10 +543,18 @@ export function AccountActions({
             <DialogHeader>
               <DialogTitle>Delete account</DialogTitle>
               <DialogDescription>
-                Deleting this account permanently removes its login, profile,
-                and requests. This cannot be undone and the account cannot
-                be restored.
+                Deleting this account permanently removes its login and
+                sessions, any student profile and its notifications, requests
+                and their items, payments and payment events, and pickup
+                appointments. This cannot be undone and the account cannot be
+                restored.
               </DialogDescription>
+              {impactParts.length > 0 && (
+                <p className="text-sm font-medium">
+                  This account has {impactParts.join(", ")} — all of it will be
+                  permanently removed with the account.
+                </p>
+              )}
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="delete-account-email">
@@ -484,8 +569,8 @@ export function AccountActions({
                 onChange={(event) => setDeleteEmail(event.target.value)}
               />
               <p className="text-sm text-muted-foreground">
-                Type <span className="font-mono">{account.email}</span>{" "}
-                exactly to enable deletion.
+                Type <span className="font-mono">{account.email}</span> exactly
+                to enable deletion.
               </p>
             </div>
             <DialogFooter>
