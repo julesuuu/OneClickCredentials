@@ -71,9 +71,15 @@ export function CancelControl({ kind, id, reference }: CancelProps) {
               : "This releases your pickup slot. Your request will stay active."}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep {kind}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={confirm}>
+        <AlertDialogFooter className="flex-col-reverse sm:flex-col-reverse sm:justify-center">
+          <AlertDialogCancel className="w-full whitespace-normal">
+            Keep {kind}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            className="w-full whitespace-normal"
+            onClick={confirm}
+          >
             {label}
           </AlertDialogAction>
         </AlertDialogFooter>
