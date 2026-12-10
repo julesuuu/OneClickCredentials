@@ -9,7 +9,7 @@ export default function DataProtection() {
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         <div className="mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <Shield className="h-10 w-10 text-primary" />
+            <Shield className="h-10 w-10 text-primary-text" />
             <h1 className="text-4xl font-bold text-foreground">
               Data Protection Policy
             </h1>
@@ -22,7 +22,7 @@ export default function DataProtection() {
         <div className="space-y-8">
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Eye className="h-6 w-6 text-primary" />
+              <Eye className="h-6 w-6 text-primary-text" />
               Introduction
             </h2>
             <p className="text-muted-foreground leading-relaxed">
@@ -45,7 +45,7 @@ export default function DataProtection() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Database className="h-6 w-6 text-primary" />
+              <Database className="h-6 w-6 text-primary-text" />
               Information We Collect
             </h2>
             <Card>
@@ -103,40 +103,40 @@ export default function DataProtection() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Lock className="h-6 w-6 text-primary" />
+              <Lock className="h-6 w-6 text-primary-text" />
               How We Use Your Information
             </h2>
             <Card>
               <CardContent className="pt-6">
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>To process and fulfill your document requests</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>
                       To communicate with you about your request status
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>To send email notifications</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>To process payments securely</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>To maintain your student profile</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>To improve our services and user experience</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>To comply with legal obligations</span>
                   </li>
                 </ul>
@@ -211,28 +211,28 @@ export default function DataProtection() {
                 </p>
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Encryption</strong> - SSL/TLS encryption for data
                       in transit; encrypted storage for sensitive data at rest
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Access Controls</strong> - Role-based access
                       control (RBAC) with need-to-know principle
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Secure Infrastructure</strong> - Firewalls,
                       intrusion detection/prevention systems (IDS/IPS)
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Vulnerability Management</strong> - Regular
                       security assessments, penetration testing, and patch
@@ -240,7 +240,7 @@ export default function DataProtection() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Employee Confidentiality</strong> - All employees
                       sign confidentiality agreements; mandatory data privacy
@@ -248,21 +248,21 @@ export default function DataProtection() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Secure Development</strong> - Secure coding
                       practices and code review processes
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>PCI-DSS Compliance</strong> - Secure payment
                       processing via Xendit (PCI-DSS Level 1 compliant)
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       <strong>Backup & Disaster Recovery</strong> - Regular
                       automated backups with tested restore procedures
@@ -286,14 +286,14 @@ export default function DataProtection() {
                 </p>
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">1.</span>
+                    <span className="text-primary-text mt-1">1.</span>
                     <span>
                       <strong>Detection & Assessment</strong> - We monitor for
                       security incidents and assess potential breaches promptly
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">2.</span>
+                    <span className="text-primary-text mt-1">2.</span>
                     <span>
                       <strong>NPC Notification</strong> - We will notify the
                       National Privacy Commission within 72 hours of discovering
@@ -301,7 +301,7 @@ export default function DataProtection() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">3.</span>
+                    <span className="text-primary-text mt-1">3.</span>
                     <span>
                       <strong>Data Subject Notification</strong> - Affected
                       individuals will be notified without undue delay when the
@@ -309,7 +309,7 @@ export default function DataProtection() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">4.</span>
+                    <span className="text-primary-text mt-1">4.</span>
                     <span>
                       <strong>Remediation</strong> - We will take immediate
                       action to mitigate the breach and prevent future incidents
@@ -331,7 +331,7 @@ export default function DataProtection() {
                 </p>
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       We are accountable for personal information under our
                       control or custody, including information transferred to
@@ -339,21 +339,21 @@ export default function DataProtection() {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       We use contractual means to ensure third-party processors
                       provide comparable protection
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       We have designated a Data Protection Officer (DPO)
                       responsible for compliance
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">✓</span>
+                    <span className="text-primary-text mt-1">✓</span>
                     <span>
                       Our privacy practices are documented and subject to
                       regular review
@@ -493,15 +493,15 @@ export default function DataProtection() {
                 </p>
                 <div className="space-y-3 text-muted-foreground mb-6">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-5 w-5 text-primary" />
+                    <Mail className="h-5 w-5 text-primary-text" />
                     <span>dpo@oneclickcredentials.com</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Phone className="h-5 w-5 text-primary" />
+                    <Phone className="h-5 w-5 text-primary-text" />
                     <span>+63 (XXX) XXX-XXXX</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-5 w-5 text-primary" />
+                    <MapPin className="h-5 w-5 text-primary-text" />
                     <span>OneClick Credentials, [Address]</span>
                   </div>
                 </div>

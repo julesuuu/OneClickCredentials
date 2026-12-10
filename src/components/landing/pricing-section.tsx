@@ -37,7 +37,7 @@ export function PricingSection() {
     <section className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20" aria-labelledby="pricing-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 max-w-2xl space-y-2">
-          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
             Fee Schedule
           </p>
           <h2 id="pricing-heading" className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
@@ -132,7 +132,7 @@ export function HowItWorksSection() {
     <section className="w-full border-b border-border/70 bg-background py-16 md:py-20" aria-labelledby="how-it-works-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-12 mx-auto max-w-2xl space-y-2 text-center">
-          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
             Workflow
           </p>
           <h2 id="how-it-works-heading" className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
@@ -151,10 +151,10 @@ export function HowItWorksSection() {
                 className="group flex flex-col items-center text-center p-6 rounded-xl border border-border/60 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-lg"
                 role="listitem"
               >
-                <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary-text transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <Icon className="size-6" aria-hidden="true" />
                 </div>
-                <span className="mb-2 block font-mono text-xs font-semibold tabular-nums text-primary">
+                <span className="mb-2 block font-mono text-xs font-semibold tabular-nums text-primary-text">
                   Step {item.step}
                 </span>
                 <h3 className="mb-2 text-base font-semibold tracking-tight text-foreground">

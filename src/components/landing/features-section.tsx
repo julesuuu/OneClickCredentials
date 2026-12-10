@@ -42,14 +42,14 @@ function FeatureCard({ feature, index }: { feature: typeof features[0]; index: n
       style={{ animationDelay: `${index * 100}ms` }}
     >
       <div className="flex items-center justify-between">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
           <feature.icon className="size-5" aria-hidden="true" />
         </div>
         <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {feature.code}
         </span>
       </div>
-      <h3 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
+      <h3 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary-text transition-colors">
         {feature.title}
       </h3>
       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -64,7 +64,7 @@ export function FeaturesSection() {
     <section className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20" aria-labelledby="features-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 max-w-2xl space-y-2">
-          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
             Capabilities
           </p>
           <h2 id="features-heading" className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">

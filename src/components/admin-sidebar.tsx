@@ -30,9 +30,9 @@ import { SignedIn, UserButton } from "@daveyplate/better-auth-ui";
 
 const mainNavigation = [
   {
-    title: "Daily work",
+    title: "Workspace",
     items: [
-      { title: "Today", url: "/admin", icon: LayoutDashboard },
+      { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
       { title: "Requests", url: "/admin/requests", icon: ClipboardList },
       { title: "Appointments", url: "/admin/appointments", icon: Calendar },
     ],
@@ -41,12 +41,12 @@ const mainNavigation = [
     title: "Setup",
     items: [
       {
-        title: "Document types and fees",
+        title: "Document types",
         url: "/admin/document-types",
         icon: FileText,
       },
       {
-        title: "Pickup availability",
+        title: "Pickup dates",
         url: "/admin/availability",
         icon: CalendarCog,
       },
@@ -54,9 +54,9 @@ const mainNavigation = [
   },
 ];
 
-const legalNavigation = [
+const policiesNavigation = [
   {
-    title: "Legal",
+    title: "Policies",
     items: [
       { title: "Privacy Policy", url: "/privacy-policy", icon: Lock },
       { title: "Terms of Service", url: "/terms-of-service", icon: Scale },
@@ -69,6 +69,31 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const { state, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
+
+  const renderNavigationGroup = (
+    group: (typeof mainNavigation)[number] | (typeof policiesNavigation)[number],
+  ) => (
+    <SidebarGroup key={group.title}>
+      <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {group.items.map((item) => {
+            const isActive = pathname === item.url;
+            return (
+              <SidebarMenuItem key={item.title} className="pb-1">
+                <SidebarMenuButton asChild isActive={isActive}>
+                  <Link href={item.url} onClick={() => setOpenMobile(false)}>
+                    <item.icon className="h-4 w-4" />
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
 
   return (
     <>
@@ -97,62 +122,9 @@ export function AdminSidebar() {
             </SidebarMenu>
           </SidebarHeader>
           <SidebarContent>
-            {mainNavigation.map((group) => (
-              <SidebarGroup key={group.title}>
-                <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map((item) => {
-                      const isActive = pathname === item.url;
-                      return (
-                        <SidebarMenuItem key={item.title} className="pb-1">
-                          <SidebarMenuButton asChild isActive={isActive}>
-                            <Link
-                              href={item.url}
-                              onClick={() => setOpenMobile(false)}
-                            >
-                              <item.icon className="h-4 w-4" />
-                              <span>{item.title}</span>
-                            </Link>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-
+            {mainNavigation.map(renderNavigationGroup)}
             <div className="mt-auto">
-              {legalNavigation.map((group) => (
-                <SidebarGroup key={group.title}>
-                  <details>
-                    <summary
-                      className="cursor-pointer p-2 text-sm"
-                      aria-label="Policies"
-                    >
-                      {isCollapsed ? <Scale size={16} /> : "Policies"}
-                    </summary>
-                    <SidebarGroupContent>
-                      <SidebarMenu>
-                        {group.items.map((item) => {
-                          const isActive = pathname === item.url;
-                          return (
-                            <SidebarMenuItem key={item.title} className="pb-1">
-                              <SidebarMenuButton asChild isActive={isActive}>
-                                <Link href={item.url}>
-                                  <item.icon className="h-4 w-4" />
-                                  <span>{item.title}</span>
-                                </Link>
-                              </SidebarMenuButton>
-                            </SidebarMenuItem>
-                          );
-                        })}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </details>
-                </SidebarGroup>
-              ))}
+              {policiesNavigation.map(renderNavigationGroup)}
             </div>
           </SidebarContent>
 

@@ -69,9 +69,7 @@ export default function AdminStudentsPage() {
 
   return (
     <div className="container mx-auto py-10">
-      <h1 className="text-2xl font-bold tracking-tight mb-6">
-        Student directory
-      </h1>
+      <h1 className="text-3xl font-bold tracking-tight mb-6">Students</h1>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         {id ? (

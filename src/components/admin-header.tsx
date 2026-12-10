@@ -18,12 +18,12 @@ import { Home } from "lucide-react";
 
 const routeLabels: Record<string, string> = {
   requests: "Requests",
-  admin: "Today",
-  students: "Student directory",
-  "document-types": "Document types and fees",
+  admin: "Dashboard",
+  students: "Students",
+  "document-types": "Document types",
   payments: "Payments",
   appointments: "Appointments",
-  availability: "Pickup availability",
+  availability: "Pickup dates",
 };
 
 export function AdminHeader() {

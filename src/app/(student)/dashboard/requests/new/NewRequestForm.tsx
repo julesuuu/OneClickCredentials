@@ -229,7 +229,7 @@ export function NewRequestForm({
               <Separator />
               <div className="flex items-baseline justify-between pt-0.5">
                 <span className="text-sm font-semibold">Total due</span>
-                <span className="font-mono text-lg font-bold tabular-nums text-primary">
+                <span className="font-mono text-lg font-bold tabular-nums text-primary-text">
                   ₱{total.toLocaleString()}
                 </span>
               </div>

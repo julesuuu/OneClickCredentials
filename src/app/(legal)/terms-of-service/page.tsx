@@ -9,7 +9,7 @@ export default function TermsPage() {
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         <div className="mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <Scale className="h-10 w-10 text-primary" />
+            <Scale className="h-10 w-10 text-primary-text" />
             <h1 className="text-4xl font-bold text-foreground">
               Terms of Service
             </h1>
@@ -45,26 +45,26 @@ export default function TermsPage() {
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-primary-text mt-0.5" />
                     <span>Online submission of document requests</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-primary-text mt-0.5" />
                     <span>
                       Hybrid payment options (online via Xendit or cash on
                       pickup)
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-primary-text mt-0.5" />
                     <span>Real-time request status tracking</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-primary-text mt-0.5" />
                     <span>Scheduled pickup at a designated time</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+                    <CheckCircle className="h-5 w-5 text-primary-text mt-0.5" />
                     <span>Email notifications for request updates</span>
                   </li>
                 </ul>
@@ -83,22 +83,22 @@ export default function TermsPage() {
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Be currently enrolled to our institution</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Be at least 18 years of age</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>
                       Provide accurate and complete information during
                       registration and request submission
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>
                       Maintain the security of your account credentials
                     </span>
@@ -239,15 +239,15 @@ export default function TermsPage() {
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Warranties of merchantability</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Fitness for a particular purpose</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Non-infringement</span>
                   </li>
                 </ul>
@@ -307,15 +307,15 @@ export default function TermsPage() {
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Violation of these Terms of Service</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Fraudulent or illegal activity</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary-text mt-1">•</span>
                     <span>Non-payment of applicable fees</span>
                   </li>
                 </ul>

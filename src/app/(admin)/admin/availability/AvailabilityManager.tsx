@@ -1,11 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { endOfMonth, format, startOfMonth } from "date-fns";
 import { Loader2 } from "lucide-react";
+import type { DayButton } from "react-day-picker";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
   APPOINTMENT_MAX_DAYS,
   earliestBookableDate,
@@ -19,6 +27,31 @@ import {
   setAppointmentDate,
 } from "../appointments/actions";
 
+function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
+  const { day, modifiers, ...rest } = props;
+  const states = modifiers as unknown as Record<string, boolean | undefined>;
+  const isOpen = states.open === true;
+  const beyond = states.beyond === true;
+  const pending = states.pending === true;
+  const baseLabel = rest["aria-label"] ?? format(day.date, "PPP");
+  const stateLabel = isOpen
+    ? "open, activate to close"
+    : beyond
+      ? "not bookable"
+      : "closed, activate to open";
+
+  return (
+    <CalendarDayButton
+      day={day}
+      modifiers={modifiers}
+      {...rest}
+      aria-label={`${baseLabel}, ${stateLabel}${pending ? ", saving" : ""}`}
+      aria-pressed={isOpen}
+      aria-disabled={pending || undefined}
+    />
+  );
+}
+
 export function AvailabilityManager() {
   const [month, setMonth] = useState(() =>
     startOfMonth(toLocalCalendarDate(todayKeyInManila())),
@@ -26,21 +59,26 @@ export function AvailabilityManager() {
   const [dates, setDates] = useState<Map<string, boolean>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [pendingDates, setPendingDates] = useState<Set<string>>(new Set());
+  const [saveMessage, setSaveMessage] = useState("");
+  const loadSequence = useRef(0);
 
   const loadMonth = useCallback(async (target: Date) => {
+    const sequence = ++loadSequence.current;
     setIsLoading(true);
     try {
       const rows = await getAppointmentDates(
         format(startOfMonth(target), "yyyy-MM-dd"),
         format(endOfMonth(target), "yyyy-MM-dd"),
       );
+      if (sequence !== loadSequence.current) return;
       setDates(new Map(rows.map((row) => [row.date, row.isOpen])));
     } catch (error) {
+      if (sequence !== loadSequence.current) return;
       toast.error(
         error instanceof Error ? error.message : "Could not load pickup dates",
       );
     } finally {
-      setIsLoading(false);
+      if (sequence === loadSequence.current) setIsLoading(false);
     }
   }, []);
 
@@ -60,13 +98,12 @@ export function AvailabilityManager() {
     const key = format(day, "yyyy-MM-dd");
     const selectedDate = parseDateOnly(key);
 
-    if (pendingDates.has(key)) return;
+    if (pendingDates.has(key) || isLoading) return;
 
     const current = dates.get(key) ?? false;
     const next = !current;
 
     if (next && (selectedDate < bookableFrom || selectedDate > bookableTo)) {
-      toast.error("That date is outside the booking window.");
       return;
     }
 
@@ -75,6 +112,9 @@ export function AvailabilityManager() {
 
     try {
       await setAppointmentDate(key, next);
+      setSaveMessage(
+        `${format(day, "PPP")} ${next ? "opened" : "closed"}`,
+      );
     } catch (error) {
       setDates((previous) => new Map(previous).set(key, current));
       toast.error(
@@ -91,28 +131,48 @@ export function AvailabilityManager() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Pickup availability
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Click a date to open or close it. Dates more than{" "}
-          <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> out
-          can’t be opened.
+      <div className="mx-auto w-full max-w-md text-center">
+        <h1 className="text-3xl font-bold tracking-tight">Pickup dates</h1>
+        <p className="text-muted-foreground mx-auto mt-1 max-w-md text-balance">
+          Click a date to open or close it. Only dates within the next{" "}
+          <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> can
+          be opened.
         </p>
       </div>
 
-      <Card className="max-w-2xl">
-        <CardContent className="space-y-4 pt-6">
+      <Card className="mx-auto w-full max-w-md">
+        <CardContent className="flex flex-col items-center space-y-4 px-4 pt-6 min-[400px]:px-6">
           <Calendar
+            className="p-0 [--cell-size:1.75rem] min-[360px]:[--cell-size:2.25rem] min-[400px]:p-2 sm:[--cell-size:2.5rem]"
+            classNames={{
+              weekdays: "flex gap-1",
+              week: "mt-2 flex w-full gap-1",
+              disabled: "text-muted-foreground",
+            }}
+            components={{ DayButton: AvailabilityDayButton }}
+            disabled={
+              isLoading
+                ? () => true
+                : (day) => {
+                    const key = format(day, "yyyy-MM-dd");
+                    const current = parseDateOnly(key);
+                    return (
+                      (current < bookableFrom || current > bookableTo) &&
+                      dates.get(key) !== true
+                    );
+                  }
+            }
             month={month}
             onMonthChange={setMonth}
             onDayClick={(day) => {
               void toggleDate(day);
             }}
             modifiers={{
-              open: (day) => dates.get(format(day, "yyyy-MM-dd")) === true,
+              open: (day) =>
+                !isLoading &&
+                dates.get(format(day, "yyyy-MM-dd")) === true,
               closed: (day) => {
+                if (isLoading) return false;
                 const key = format(day, "yyyy-MM-dd");
                 const current = parseDateOnly(key);
                 return (
@@ -121,37 +181,60 @@ export function AvailabilityManager() {
                   dates.get(key) !== true
                 );
               },
+              beyond: (day) => {
+                if (isLoading) return false;
+                const key = format(day, "yyyy-MM-dd");
+                const current = parseDateOnly(key);
+                return (
+                  (current < bookableFrom || current > bookableTo) &&
+                  dates.get(key) !== true
+                );
+              },
               pending: (day) => pendingDates.has(format(day, "yyyy-MM-dd")),
             }}
             modifiersClassNames={{
-              open: "bg-primary/10 text-primary font-semibold",
+              open: "bg-primary/15 font-semibold text-foreground dark:bg-primary/20 dark:text-primary-text",
               closed: "text-muted-foreground line-through",
+              beyond: "text-muted-foreground",
               pending: "opacity-50",
             }}
           />
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-sm bg-primary/30" /> Open
+              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-primary/15 dark:bg-primary/25" />{" "}
+              Open
             </span>
             <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-sm bg-muted-foreground/30" />{" "}
+              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-muted-foreground/30" />{" "}
               Closed
             </span>
             <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-sm border border-dashed" /> Not
-              bookable (more than {APPOINTMENT_MAX_DAYS} days out)
+              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-dashed" />{" "}
+              Not bookable
             </span>
           </div>
 
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p
+            className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground"
+            aria-busy={isLoading}
+          >
             {isLoading && (
-              <Loader2
-                className="h-3.5 w-3.5 animate-spin"
-                aria-label="Loading availability"
-              />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             )}
-            {openCount} open {openCount === 1 ? "date" : "dates"} this month.
+            {isLoading ? (
+              <span>Loading pickup dates…</span>
+            ) : (
+              <span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  {openCount}
+                </span>{" "}
+                open {openCount === 1 ? "date" : "dates"} this month
+              </span>
+            )}
+            <span className="sr-only" role="status">
+              {saveMessage}
+            </span>
           </p>
         </CardContent>
       </Card>

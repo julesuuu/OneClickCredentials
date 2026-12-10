@@ -41,19 +41,19 @@ function DocumentCard({ document }: { document: Document }) {
         aria-label={`View details for ${document.name}`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
             <Icon className="size-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <span className="block text-sm font-medium text-foreground truncate">
               {document.name}
             </span>
-            <span className="block font-mono text-[11px] tabular-nums text-muted-foreground">
+            <span className="block font-mono text-xs tabular-nums text-muted-foreground">
               {document.code}
             </span>
           </div>
         </div>
-        <span className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-primary" aria-hidden="true">
+        <span className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-primary-text" aria-hidden="true">
           →
         </span>
       </button>
@@ -66,7 +66,7 @@ export function DocumentsSection() {
     <section className="w-full border-b border-border/70 bg-background py-16 md:py-20" aria-labelledby="documents-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 space-y-2">
-          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+          <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
             Catalog
           </p>
           <h2 id="documents-heading" className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
@@ -99,7 +99,7 @@ export function DocumentsSection() {
         </div>
         <p className="mt-8 text-center text-sm text-muted-foreground">
           Don&apos;t see what you need?{" "}
-          <Link href="/auth/sign-in" className="font-medium text-primary hover:underline">
+          <Link href="/auth/sign-in" className="font-medium text-primary-text hover:underline">
             Contact the registrar
           </Link>{" "}
           for special requests.

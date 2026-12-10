@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T11:49:19Z",
+  "title": "Design System: OneClick Credentials",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Registrar Orange", "canonical": "oklch(0.553 0.195 38.402)", "tonalRamp": ["oklch(0.15 0.06 38)", "oklch(0.25 0.10 38)", "oklch(0.35 0.14 38)", "oklch(0.45 0.18 38)", "oklch(0.553 0.195 38.402)", "oklch(0.65 0.17 38)", "oklch(0.78 0.12 38)", "oklch(0.92 0.05 38)"] },
+      "primary-dark": { "role": "primary", "displayName": "Registrar Orange Deep", "canonical": "oklch(0.47 0.157 37.304)", "tonalRamp": ["oklch(0.15 0.05 37)", "oklch(0.20 0.07 37)", "oklch(0.27 0.10 37)", "oklch(0.35 0.13 37)", "oklch(0.47 0.157 37.304)", "oklch(0.58 0.15 37)", "oklch(0.72 0.11 37)", "oklch(0.88 0.05 37)"] },
+      "primary-text": { "role": "primary", "displayName": "Registrar Orange Text", "canonical": "oklch(0.553 0.195 38.402)", "tonalRamp": ["oklch(0.15 0.06 38)", "oklch(0.25 0.10 38)", "oklch(0.35 0.14 38)", "oklch(0.45 0.18 38)", "oklch(0.553 0.195 38.402)", "oklch(0.65 0.17 38)", "oklch(0.78 0.12 38)", "oklch(0.92 0.05 38)"] },
+      "primary-text-dark": { "role": "primary", "displayName": "Registrar Orange Text (Dark)", "canonical": "oklch(0.705 0.213 47.604)", "tonalRamp": ["oklch(0.15 0.06 48)", "oklch(0.25 0.10 48)", "oklch(0.35 0.14 48)", "oklch(0.47 0.18 48)", "oklch(0.58 0.20 48)", "oklch(0.705 0.213 47.604)", "oklch(0.82 0.14 48)", "oklch(0.93 0.06 48)"] },
+      "background": { "role": "neutral", "displayName": "Paper", "canonical": "oklch(1 0 0)", "tonalRamp": ["oklch(0.15 0 0)", "oklch(0.25 0 0)", "oklch(0.37 0 0)", "oklch(0.50 0 0)", "oklch(0.65 0 0)", "oklch(0.80 0 0)", "oklch(0.92 0 0)", "oklch(1 0 0)"] },
+      "foreground": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(0.145 0 0)", "tonalRamp": ["oklch(0.145 0 0)", "oklch(0.25 0 0)", "oklch(0.37 0 0)", "oklch(0.50 0 0)", "oklch(0.65 0 0)", "oklch(0.80 0 0)", "oklch(0.92 0 0)", "oklch(0.985 0 0)"] },
+      "muted": { "role": "neutral", "displayName": "Muted Ground", "canonical": "oklch(0.97 0 0)", "tonalRamp": ["oklch(0.15 0 0)", "oklch(0.25 0 0)", "oklch(0.37 0 0)", "oklch(0.50 0 0)", "oklch(0.65 0 0)", "oklch(0.80 0 0)", "oklch(0.922 0 0)", "oklch(0.97 0 0)"] },
+      "muted-foreground": { "role": "neutral", "displayName": "Muted Ink", "canonical": "oklch(0.52 0 0)", "tonalRamp": ["oklch(0.15 0 0)", "oklch(0.25 0 0)", "oklch(0.37 0 0)", "oklch(0.556 0 0)", "oklch(0.65 0 0)", "oklch(0.80 0 0)", "oklch(0.92 0 0)", "oklch(0.97 0 0)"] },
+      "secondary": { "role": "neutral", "displayName": "Quiet Fill", "canonical": "oklch(0.967 0.001 286.375)", "tonalRamp": ["oklch(0.15 0.002 286)", "oklch(0.25 0.002 286)", "oklch(0.37 0.002 286)", "oklch(0.50 0.002 286)", "oklch(0.65 0.001 286)", "oklch(0.80 0.001 286)", "oklch(0.90 0.001 286)", "oklch(0.967 0.001 286)"] },
+      "destructive": { "role": "semantic", "displayName": "Rejection Red", "canonical": "oklch(0.58 0.22 27)", "tonalRamp": ["oklch(0.15 0.05 27)", "oklch(0.25 0.09 27)", "oklch(0.35 0.13 27)", "oklch(0.45 0.18 27)", "oklch(0.58 0.22 27)", "oklch(0.68 0.18 27)", "oklch(0.80 0.12 27)", "oklch(0.93 0.05 27)"] },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(0.922 0 0)", "tonalRamp": ["oklch(0.15 0 0)", "oklch(0.25 0 0)", "oklch(0.37 0 0)", "oklch(0.50 0 0)", "oklch(0.65 0 0)", "oklch(0.80 0 0)", "oklch(0.922 0 0)", "oklch(0.97 0 0)"] },
+      "ring": { "role": "neutral", "displayName": "Focus Ring", "canonical": "oklch(0.708 0 0)", "tonalRamp": ["oklch(0.15 0 0)", "oklch(0.25 0 0)", "oklch(0.37 0 0)", "oklch(0.50 0 0)", "oklch(0.65 0 0)", "oklch(0.708 0 0)", "oklch(0.85 0 0)", "oklch(0.97 0 0)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Landing hero headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Landing section titles and app page titles." },
+      "title": { "displayName": "Title", "purpose": "Card titles and the wordmark." },
+      "body": { "displayName": "Body", "purpose": "Paragraphs, form text, table cells, and control labels." },
+      "label": { "displayName": "Label / Mono", "purpose": "Eyebrow labels; mono face reserved for reference numbers, prices, timestamps." },
+      "badge": { "displayName": "Badge", "purpose": "Pill labels for counts and short states." }
+    },
+    "shadows": [
+      { "name": "hover-glow", "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)", "purpose": "Document list rows on hover (shadow-md)." },
+      { "name": "hover-lift", "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)", "purpose": "Landing feature/pricing cards on hover; hero tracker at rest (shadow-lg)." },
+      { "name": "showcase-hover", "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)", "purpose": "Hero tracker preview on hover (shadow-xl)." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for control and surface transitions." },
+      { "name": "duration-press", "value": "150ms", "purpose": "Button/input state transitions; press nudges down 1px." },
+      { "name": "duration-lift", "value": "300ms", "purpose": "Landing card hover lift and shadow response." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one signal action per view. Registrar Orange fill, softens on hover, nudges down when pressed.",
+      "html": "<button class=\"ds-btn-primary\">Get Started</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:oklch(0.553 0.195 38.402);color:oklch(0.98 0.016 73.684);font:500 14px/1.43 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .15s cubic-bezier(0.4,0,0.2,1),transform .15s cubic-bezier(0.4,0,0.2,1),box-shadow .15s}.ds-btn-primary:hover{background:oklch(0.553 0.195 38.402 / 0.8)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:none;border-color:oklch(0.708 0 0);box-shadow:0 0 0 3px oklch(0.708 0 0 / 0.5)}.ds-btn-primary:disabled{opacity:.5;pointer-events:none}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action: paper fill, hairline border, muted wash on hover.",
+      "html": "<button class=\"ds-btn-outline\">Log In</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border:1px solid oklch(0.922 0 0);border-radius:10px;background:oklch(1 0 0);color:oklch(0.145 0 0);font:500 14px/1.43 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .15s cubic-bezier(0.4,0,0.2,1),box-shadow .15s}.ds-btn-outline:hover{background:oklch(0.97 0 0)}.ds-btn-outline:active{transform:translateY(1px)}.ds-btn-outline:focus-visible{outline:none;border-color:oklch(0.708 0 0);box-shadow:0 0 0 3px oklch(0.708 0 0 / 0.5)}.ds-btn-outline:disabled{opacity:.5;pointer-events:none}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Rejects and cancels: translucent red tint with red text, never a solid red block.",
+      "html": "<button class=\"ds-btn-destructive\">Reject Request</button>",
+      "css": ".ds-btn-destructive{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:oklch(0.58 0.22 27 / 0.1);color:oklch(0.58 0.22 27);font:500 14px/1.43 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background-color .15s cubic-bezier(0.4,0,0.2,1),transform .15s}.ds-btn-destructive:hover{background:oklch(0.58 0.22 27 / 0.2)}.ds-btn-destructive:active{transform:translateY(1px)}.ds-btn-destructive:focus-visible{outline:none;border-color:oklch(0.58 0.22 27 / 0.4);box-shadow:0 0 0 3px oklch(0.58 0.22 27 / 0.2)}.ds-btn-destructive:disabled{opacity:.5;pointer-events:none}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact field: transparent fill, hairline border, neutral focus ring, red only when invalid.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Search requests\">",
+      "css": ".ds-input{height:32px;width:100%;padding:4px 10px;border:1px solid oklch(0.922 0 0);border-radius:10px;background:transparent;color:oklch(0.145 0 0);font:400 14px/1.43 Geist,ui-sans-serif,system-ui,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:oklch(0.556 0 0)}.ds-input:focus-visible{border-color:oklch(0.708 0 0);box-shadow:0 0 0 3px oklch(0.708 0 0 / 0.5)}.ds-input:disabled{opacity:.5;pointer-events:none}.ds-input[aria-invalid=true]{border-color:oklch(0.58 0.22 27);box-shadow:0 0 0 3px oklch(0.58 0.22 27 / 0.2)}"
+    },
+    {
+      "name": "Default Badge",
+      "kind": "chip",
+      "refersTo": "badge-primary",
+      "description": "Solid signal pill for counts and short states.",
+      "html": "<span class=\"ds-badge\">New</span>",
+      "css": ".ds-badge{display:inline-flex;height:20px;align-items:center;padding:2px 8px;border-radius:26px;background:oklch(0.553 0.195 38.402);color:oklch(0.98 0.016 73.684);font:500 12px/1.33 Geist,ui-sans-serif,system-ui,sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Status Badge — Ready",
+      "kind": "chip",
+      "refersTo": "badge-primary",
+      "description": "Signature request-stage pill: emerald tint, stage always written in words.",
+      "html": "<span class=\"ds-status-ready\">Ready for pickup</span>",
+      "css": ".ds-status-ready{display:inline-flex;height:20px;align-items:center;padding:2px 8px;border:1px solid rgb(16 185 129 / 0.25);border-radius:26px;background:rgb(16 185 129 / 0.1);color:#047857;font:500 12px/1.33 Geist,ui-sans-serif,system-ui,sans-serif;white-space:nowrap}@media (prefers-color-scheme:dark){.ds-status-ready{color:#34d399}}"
+    },
+    {
+      "name": "Status Badge — Pending",
+      "kind": "chip",
+      "refersTo": "badge-primary",
+      "description": "Signature request-stage pill: amber tint for requests awaiting the registrar.",
+      "html": "<span class=\"ds-status-pending\">Pending</span>",
+      "css": ".ds-status-pending{display:inline-flex;height:20px;align-items:center;padding:2px 8px;border:1px solid rgb(245 158 11 / 0.25);border-radius:26px;background:rgb(245 158 11 / 0.1);color:#b45309;font:500 12px/1.33 Geist,ui-sans-serif,system-ui,sans-serif;white-space:nowrap}@media (prefers-color-scheme:dark){.ds-status-pending{color:#fbbf24}}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "button-outline",
+      "description": "Stacked paper: hairline ring instead of shadow, muted footer behind a top hairline.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Transcript of Records</div><div class=\"ds-card-desc\">Official academic transcript for completed terms.</div><div class=\"ds-card-footer\">Ready for pickup</div></div>",
+      "css": ".ds-card{background:oklch(1 0 0);color:oklch(0.145 0 0);border-radius:14px;box-shadow:0 0 0 1px oklch(0.145 0 0 / 0.1);padding:16px 0 0;font:400 14px/1.43 Geist,ui-sans-serif,system-ui,sans-serif;overflow:hidden}.ds-card-title{padding:0 16px;font-size:16px;font-weight:500;line-height:1.375}.ds-card-desc{padding:2px 16px 0;color:oklch(0.556 0 0)}.ds-card-footer{margin-top:16px;padding:16px;background:oklch(0.97 0 0 / 0.5);border-top:1px solid oklch(0.922 0 0)}"
+    },
+    {
+      "name": "Progress Tracker",
+      "kind": "custom",
+      "refersTo": "badge-primary",
+      "description": "Signature of the Visible Queue: segmented stage bar with the current step pulsed in Registrar Orange.",
+      "html": "<div class=\"ds-tracker\"><div class=\"ds-track\"><span class=\"ds-seg ds-done\"></span><span class=\"ds-seg ds-done\"></span><span class=\"ds-seg ds-current\"></span><span class=\"ds-seg\"></span></div><div class=\"ds-labels\"><span>Submitted</span><span>Processing</span><span class=\"ds-now\">Ready</span><span>Completed</span></div></div>",
+      "css": ".ds-tracker{font:400 11px/1.33 Geist,ui-sans-serif,system-ui,sans-serif;color:oklch(0.556 0 0)}.ds-track{display:flex;gap:8px}.ds-seg{height:4px;flex:1;border-radius:999px;background:oklch(0.922 0 0)}.ds-seg.ds-done{background:oklch(0.553 0.195 38.402)}.ds-seg.ds-current{background:oklch(0.553 0.195 38.402 / 0.6);animation:ds-pulse 2s cubic-bezier(0.4,0,0.6,1) infinite}@keyframes ds-pulse{0%,100%{opacity:1}50%{opacity:.5}}.ds-labels{display:flex;gap:8px;margin-top:4px}.ds-labels span{flex:1}.ds-labels .ds-now{color:oklch(0.145 0 0);font-weight:500}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Visible Queue",
+    "overview": "OneClickCredentials replaces a physical registrar queue with a visible one. Every request sits at a known stage — Submitted, Processing, Ready, Completed — under one reference number, and the interface's job is to keep that queue legible: to students checking progress on a phone, and to registrar staff working the line from a desktop. The design stays calm and trustworthy because the documents are official and the student is usually anxious; nothing in the system should feel like a sales page inside the app.\n\nThe visual language is a clean paper-and-ink system warmed by a single signal color. Surfaces are near-white with hairline borders and flat, ring-outlined cards; text is Geist at compact, highly legible sizes; and Registrar Orange is spent sparingly on the action or stage that needs attention — the primary button, the current step, the link that moves the request forward. Marketing surfaces (landing) breathe more: larger type, wider sections, and soft shadows on hover. App surfaces (dashboard, admin) tighten up: smaller controls, denser tables, status badges doing the talking.",
+    "keyCharacteristics": [
+      "One accent color, used as a signal — never as decoration across whole surfaces",
+      "Flat at rest; depth from hairline rings and tonal shifts, shadows only on hover and overlays",
+      "Compact, quiet components: 32px controls, small status text, mono reference numbers",
+      "Paper-white surfaces with near-black ink in light mode; inverted paper in dark mode",
+      "Status always carried in words (badge labels, progress stages), never in color alone"
+    ],
+    "rules": [
+      { "name": "The Signal Rule", "body": "Registrar Orange appears on at most the one element that carries the action or the current stage on any screen — a single primary button, one progress segment, one link. Its rarity is what makes it read as \"act here\" and \"you are here\".", "section": "colors" },
+      { "name": "The Tabular Rule", "body": "Reference numbers, prices, and timestamps are set in mono with tabular figures. If a number will be compared, scanned, or copied into a follow-up, it is mono.", "section": "typography" },
+      { "name": "The Flat-by-Default Rule", "body": "App cards and panels never carry a resting shadow. If a surface needs to stand out in the app, change its tone or ring — shadow is reserved for hover response, the landing showcase, and overlays.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do spend Registrar Orange on one action or current stage per screen, per the Signal Rule.",
+      "Do separate app surfaces with hairline rings and tonal steps; reserve shadows for hover, the landing showcase, and overlays.",
+      "Do set reference numbers, prices, and timestamps in mono with tabular figures.",
+      "Do write the request stage in words inside its badge; let color reinforce, never replace, the label.",
+      "Do keep app controls compact at desktop sizes (32px) with a 44px minimum at phone width, and marketing controls generous (36px+); density is part of the register distinction.",
+      "Do use the token scale (Paper, Ink, Muted, Hairline) for every new surface instead of introducing raw grays."
+    ],
+    "donts": [
+      "Don't introduce a secondary brand color; chart steps and status hues are functional only.",
+      "Don't add resting shadows to dashboard or admin cards — flat by default in the app.",
+      "Don't set essential status or error meaning in color alone; every tinted badge and progress segment carries text.",
+      "Don't use display-size type inside the app; the top steps belong to the landing hero and section titles.",
+      "Don't make corners square or fully round outside the badge pill — stay on the radius scale.",
+      "Don't copy the landing page's airy spacing into registrar screens; admin density is a feature, not a flaw."
+    ]
+  }
+}

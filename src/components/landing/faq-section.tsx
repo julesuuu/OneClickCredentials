@@ -37,7 +37,7 @@ export function FAQSection() {
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
           <div className="space-y-2">
-            <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary">
+            <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
               FAQ
             </p>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">

@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { ClipboardList, CreditCard, Package } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  ClipboardList,
+  CreditCard,
+  Package,
+} from "lucide-react";
 import { AdminLookup } from "./lookup/AdminLookup";
 import { upcomingToday } from "./today-pickups";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,10 +53,31 @@ export default async function AdminDashboardPage() {
 
   const attentionItems = allAttentionItems.filter((item) => item.count > 0);
 
+  const officeStats = [
+    { value: `${data.activeRequests}`, label: "Active requests", note: null },
+    {
+      value: `₱${data.pendingPaymentTotal.toLocaleString()}`,
+      label: "Awaiting payment review",
+      note: null,
+    },
+    {
+      value: `${data.totalStudents}`,
+      label: "Students",
+      note: `${data.newStudentsThisMonth} new this month`,
+    },
+    {
+      value: `${data.activeDocumentTypes}`,
+      label: "Document types available",
+      note: null,
+    },
+  ];
+
+  const statusEntries = Object.entries(data.statusBreakdown);
+
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Today</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground mt-1">
           {formatDateOnly(todayKeyInManila(), {
             weekday: "long",
@@ -59,6 +86,19 @@ export default async function AdminDashboardPage() {
             year: "numeric",
           })}
         </p>
+        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 lg:grid-cols-4">
+          {officeStats.map((stat) => (
+            <div key={stat.label}>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                {stat.value}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {stat.label}
+                {stat.note ? ` · ${stat.note}` : null}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <AdminLookup />
@@ -73,16 +113,19 @@ export default async function AdminDashboardPage() {
                   <li key={b.id}>
                     <Link
                       href={`${scheduleHref}&booking=${b.id}`}
-                      className="flex items-baseline gap-4 py-3 hover:underline"
+                      className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-muted/40 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
-                      <span className="text-sm font-semibold">
+                      <span className="w-11 shrink-0 rounded-md bg-muted px-2 py-1 text-center font-mono text-xs font-semibold tabular-nums">
                         {b.timeSlot}
                       </span>
-                      <span>
+                      <span className="min-w-0 text-sm font-medium">
                         {b.documentRequest.user.studentProfile?.fullName ??
                           b.documentRequest.user.name}
                         <small className="block text-muted-foreground">
-                          {b.documentRequest.referenceNumber} ·{" "}
+                          <span className="font-mono text-xs">
+                            {b.documentRequest.referenceNumber}
+                          </span>{" "}
+                          ·{" "}
                           {summarizeDocuments(
                             b.documentRequest.items.map(
                               (i) => i.documentType.name,
@@ -95,32 +138,51 @@ export default async function AdminDashboardPage() {
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                No upcoming pickups today.
-              </p>
+              <div className="flex items-center gap-3 py-1">
+                <span className="shrink-0 rounded-full bg-muted p-2">
+                  <CalendarClock
+                    className="h-4 w-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </span>
+                <p className="text-sm text-muted-foreground">
+                  {data.todaysAppointments > 0
+                    ? "No upcoming pickups left today."
+                    : "No pickups scheduled today."}
+                </p>
+              </div>
             )}
-            <Link className="text-sm underline" href={scheduleHref}>
+            <Link
+              className="inline-flex items-center gap-1.5 text-sm font-medium underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              href={scheduleHref}
+            >
               View today’s schedule ({data.todaysAppointments})
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </CardContent>
         </Card>
       </div>
       <details className="border-t pt-4">
-        <summary className="cursor-pointer font-medium">
-          Office summary and recent activity
+        <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          Status breakdown and recent activity
         </summary>
-        <p className="my-4 text-sm text-muted-foreground">
-          {data.totalStudents} students ({data.newStudentsThisMonth} new this
-          month) · {data.activeRequests} active requests ·{" "}
-          {data.activeDocumentTypes} active document types (
-          {data.inactiveDocumentTypes} inactive) · ₱
-          {data.pendingPaymentTotal.toLocaleString()} awaiting review
-        </p>
-        <p className="mb-4 text-sm">
-          Requests by status:{" "}
-          {Object.entries(data.statusBreakdown)
-            .map(([status, count]) => `${status}: ${count}`)
-            .join(" · ") || "No requests yet."}
+        <p className="mt-4 mb-3 text-sm font-medium">Requests by status</p>
+        {statusEntries.length ? (
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {statusEntries.map(([status, count]) => (
+              <div key={status} className="rounded-lg border px-3 py-2.5">
+                <p className="text-xl font-semibold tabular-nums">{count}</p>
+                <p className="text-xs text-muted-foreground">{status}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mb-3 text-sm text-muted-foreground">
+            No requests yet.
+          </p>
+        )}
+        <p className="mb-4 text-sm text-muted-foreground">
+          {data.inactiveDocumentTypes} inactive document types
         </p>
         <AdminActivityFeed items={data.recentActivity} />
       </details>

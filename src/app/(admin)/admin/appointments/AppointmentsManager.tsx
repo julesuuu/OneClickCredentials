@@ -184,7 +184,7 @@ export default function AppointmentsManager() {
         <Button variant="outline" asChild>
           <Link href="/admin/availability">
             <CalendarCog className="h-4 w-4" />
-            Manage availability
+            Manage pickup dates
           </Link>
         </Button>
       </div>

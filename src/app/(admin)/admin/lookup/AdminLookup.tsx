@@ -18,14 +18,14 @@ export function AdminLookup() {
   return (
     <section className="space-y-3">
       <form
-        className="flex items-center gap-3"
+        className="flex flex-col gap-3 sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           setQuery(text.trim());
         }}
       >
         <Input
-          className="max-w-lg"
+          className="w-full sm:max-w-lg sm:flex-1"
           aria-label="Find student or request"
           placeholder="Find student or request by name, number, email or reference"
           value={text}
@@ -34,11 +34,18 @@ export function AdminLookup() {
             setQuery("");
           }}
         />
-        <Button type="submit" disabled={!text.trim()}>
+        <Button
+          type="submit"
+          disabled={!text.trim()}
+          className="w-full shrink-0 sm:w-auto"
+        >
           Find
         </Button>
-        <Link className="text-sm underline" href="/admin/students">
-          Student directory
+        <Link
+          className="shrink-0 self-start text-sm whitespace-nowrap underline sm:self-center"
+          href="/admin/students"
+        >
+          Students
         </Link>
       </form>
       {query && (

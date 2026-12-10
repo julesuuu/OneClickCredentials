@@ -49,7 +49,7 @@ export function FlowStepIndicator({
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
                 "relative z-10 flex min-h-11 w-full flex-col items-center gap-1.5 rounded-lg px-2 py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:text-sm",
-                isCurrent && "font-semibold text-primary",
+                isCurrent && "font-semibold text-primary-text",
                 isDone && !isCurrent && "font-medium text-foreground",
                 !isDone && !isCurrent && "text-muted-foreground",
                 isDisabled && "cursor-not-allowed opacity-45",
@@ -61,7 +61,7 @@ export function FlowStepIndicator({
                   isDone && "border-primary bg-primary text-primary-foreground",
                   isCurrent &&
                     !isDone &&
-                    "border-primary bg-primary/10 text-primary ring-2 ring-primary/20",
+                    "border-primary bg-primary/10 text-primary-text ring-2 ring-primary/20",
                   !isDone &&
                     !isCurrent &&
                     "border-border text-muted-foreground",

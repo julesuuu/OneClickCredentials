@@ -53,7 +53,7 @@ export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recent Activity</CardTitle>
+        <CardTitle>Recent activity</CardTitle>
       </CardHeader>
       <CardContent className="pt-0">
         {items.length === 0 ? (

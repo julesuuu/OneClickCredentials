@@ -51,7 +51,7 @@ export function DashboardHeader({ userId }: { userId: string }) {
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-background focus:text-primary"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-background focus:text-primary-text"
       >
         Skip to main content
       </a>

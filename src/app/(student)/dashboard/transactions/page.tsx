@@ -73,14 +73,14 @@ function ProgressStrip({ current }: { current: number }) {
               className={cn(
                 "flex items-center gap-1 text-xs leading-tight",
                 done && "font-medium text-foreground",
-                isCurrent && "font-semibold text-primary",
+                isCurrent && "font-semibold text-primary-text",
                 !done && !isCurrent && "text-muted-foreground",
               )}
             >
               {done && (
-                <Check aria-hidden className="size-3 shrink-0 text-primary" />
+                <Check aria-hidden className="size-3 shrink-0 text-primary-text" />
               )}
-              <span className="truncate">{label}</span>
+              <span className="sm:truncate">{label}</span>
               <span className="sr-only">
                 {done ? "complete" : isCurrent ? "current" : "upcoming"}
               </span>

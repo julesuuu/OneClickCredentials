@@ -60,7 +60,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         onClick={() => fileInputRef.current?.click()}
         disabled={uploading}
         aria-busy={uploading}
-        className="relative flex size-16 cursor-pointer items-center justify-center rounded-full bg-primary/10 text-primary outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+        className="relative flex size-16 cursor-pointer items-center justify-center rounded-full bg-primary/10 text-primary-text outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         aria-label={`Upload profile picture for ${name}`}
       >
         {imageUrl ? (

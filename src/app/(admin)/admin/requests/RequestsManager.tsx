@@ -194,7 +194,16 @@ export default function RequestsManager() {
             <TableHeader>
               <TableRow>
                 {columns.map((heading) => (
-                  <TableHead key={heading}>{heading}</TableHead>
+                  <TableHead
+                    key={heading}
+                    className={
+                      heading === "Documents" || heading === "Date"
+                        ? "hidden md:table-cell"
+                        : undefined
+                    }
+                  >
+                    {heading}
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -214,7 +223,7 @@ export default function RequestsManager() {
                 >
                   <TableCell>
                     <button
-                      className="font-mono underline"
+                      className="font-mono text-xs underline md:text-sm"
                       data-record-link
                       onClick={(event) => {
                         opener.current = event.currentTarget;
@@ -228,18 +237,18 @@ export default function RequestsManager() {
                       {r.referenceNumber}
                     </button>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-28 text-xs whitespace-normal md:max-w-none md:text-sm md:whitespace-nowrap">
                     {r.user.studentProfile?.fullName ?? r.user.email}
                     <div className="text-xs text-muted-foreground">
                       {r.user.studentProfile?.studentNumber}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden md:table-cell">
                     {summarizeDocuments(
                       r.items.map((i) => i.documentType.name),
                     )}
                   </TableCell>
-                  <TableCell className="tabular-nums">
+                  <TableCell className="text-xs tabular-nums md:text-sm">
                     ₱
                     {(paymentView && r.payment
                       ? r.payment.amount
@@ -259,7 +268,7 @@ export default function RequestsManager() {
                       }
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden md:table-cell">
                     {new Date(
                       paymentView && r.payment
                         ? r.payment.createdAt

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -37,9 +36,19 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
       </CardHeader>
       <CardContent className="pt-0">
         {items.length === 0 ? (
-          <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            You&apos;re all caught up.
+          <div className="flex items-center gap-3 py-4">
+            <span className="shrink-0 rounded-full bg-muted p-2.5">
+              <CheckCircle2
+                className="h-5 w-5 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </span>
+            <div>
+              <p className="text-base font-semibold">You&apos;re all caught up.</p>
+              <p className="text-sm text-muted-foreground">
+                No requests, pickups, or payments need you right now.
+              </p>
+            </div>
           </div>
         ) : (
           <div className="divide-y divide-border/70">
@@ -50,28 +59,25 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
                 <Link
                   key={item.key}
                   href={item.href}
-                  className="-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted/40 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="-mx-2 flex min-h-11 items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   <span
                     className={cn(
-                      "shrink-0 rounded-full p-2",
+                      "shrink-0 rounded-full p-2.5",
                       toneClasses[item.tone],
                     )}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{item.label}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base font-semibold">{item.label}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       {item.description}
                     </p>
                   </div>
-                  <Badge
-                    variant="secondary"
-                    className="shrink-0 tabular-nums"
-                  >
+                  <span className="shrink-0 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
                     {item.count}
-                  </Badge>
+                  </span>
                   <ArrowRight
                     className="h-4 w-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"

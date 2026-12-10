@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         <div className="mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <Shield className="h-10 w-10 text-primary" />
+            <Shield className="h-10 w-10 text-primary-text" />
             <h1 className="text-4xl font-bold text-foreground">
               Privacy Policy
             </h1>
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
         <div className="space-y-8">
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Eye className="h-6 w-6 text-primary" />
+              <Eye className="h-6 w-6 text-primary-text" />
               Overview
             </h2>
             <p className="text-muted-foreground leading-relaxed">
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Hand className="h-6 w-6 text-primary" />
+              <Hand className="h-6 w-6 text-primary-text" />
               Your Consent
             </h2>
             <Card>
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Globe className="h-6 w-6 text-primary" />
+              <Globe className="h-6 w-6 text-primary-text" />
               What Information We Collect
             </h2>
             <Card>
@@ -140,7 +140,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <MessageSquare className="h-6 w-6 text-primary-text" />
               How We Use Your Information
             </h2>
             <Card>
@@ -150,49 +150,49 @@ export default function PrivacyPage() {
                 </p>
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">1.</span>
+                    <span className="text-primary-text mt-1">1.</span>
                     <span>
                       <strong>Request Processing</strong> - To process and
                       fulfill your document requests with the school registrar
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">2.</span>
+                    <span className="text-primary-text mt-1">2.</span>
                     <span>
                       <strong>Student Profile</strong> - To keep your school and
                       contact details available when you apply for documents
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">3.</span>
+                    <span className="text-primary-text mt-1">3.</span>
                     <span>
                       <strong>Notifications</strong> - To send you email and SMS
                       updates about your request status
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">4.</span>
+                    <span className="text-primary-text mt-1">4.</span>
                     <span>
                       <strong>Payment Processing</strong> - To process payments
                       through Xendit and maintain transaction records
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">5.</span>
+                    <span className="text-primary-text mt-1">5.</span>
                     <span>
                       <strong>Customer Support</strong> - To respond to your
                       inquiries and provide assistance
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">6.</span>
+                    <span className="text-primary-text mt-1">6.</span>
                     <span>
                       <strong>Service Improvement</strong> - To analyze usage
                       patterns and improve our platform
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-primary mt-1">7.</span>
+                    <span className="text-primary-text mt-1">7.</span>
                     <span>
                       <strong>Legal Compliance</strong> - To comply with
                       applicable laws and regulations
@@ -265,7 +265,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <Hand className="h-6 w-6 text-primary" />
+              <Hand className="h-6 w-6 text-primary-text" />
               Your Rights Under RA 10173, GDPR & CCPA
             </h2>
             <Card>
@@ -439,7 +439,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-              <AlertCircle className="h-6 w-6 text-primary" />
+              <AlertCircle className="h-6 w-6 text-primary-text" />
               Changes to This Policy
             </h2>
             <Card>
@@ -469,15 +469,15 @@ export default function PrivacyPage() {
                 </p>
                 <div className="space-y-3 text-muted-foreground mb-6">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-5 w-5 text-primary" />
+                    <Mail className="h-5 w-5 text-primary-text" />
                     <span>support@oneclickcredentials.com</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Phone className="h-5 w-5 text-primary" />
+                    <Phone className="h-5 w-5 text-primary-text" />
                     <span>+63 (XXX) XXX-XXXX</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-5 w-5 text-primary" />
+                    <MapPin className="h-5 w-5 text-primary-text" />
                     <span>OneClick Credentials, [Address]</span>
                   </div>
                 </div>
