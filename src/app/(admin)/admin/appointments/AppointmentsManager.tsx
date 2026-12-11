@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { StatusFilter } from "../status-filter";
 import { updateWorkspaceParams } from "../workspace-links";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Calendar, CalendarCog, Search } from "lucide-react";
@@ -190,47 +191,28 @@ export default function AppointmentsManager() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div
-          className="flex shrink-0 flex-wrap gap-1 rounded-lg bg-muted p-1"
-          role="tablist"
-          aria-label="Filter by status"
-        >
-          {filterOptions.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              role="tab"
-              aria-selected={filter === opt.value}
-              onClick={() => setFilter(opt.value)}
-              className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                filter === opt.value
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <div className="relative w-full sm:max-w-md">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Pickup date"
-            type="date"
-            className="w-40"
-            value={date}
-            onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
+            aria-label="Search appointments"
+            placeholder="Search by name, student number, or reference..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
           />
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, student number, or reference..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
         </div>
+        <StatusFilter
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
+        />
+        <Input
+          aria-label="Pickup date"
+          type="date"
+          className="w-40"
+          value={date}
+          onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
+        />
       </div>
 
       {params.has("booking") && !isError && !isLoading && !selected && (
