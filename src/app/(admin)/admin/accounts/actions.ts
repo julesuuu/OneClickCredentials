@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth-guards";
 import {
   buildAccountWhere,
   deriveAccountType,
+  deriveMissingProfileFields,
   isAccountBanned,
   type AccountListItem,
   type AccountListQuery,
@@ -104,12 +105,20 @@ export async function listAccounts(
     : 25;
 
   const where = buildAccountWhere(query);
+  const orderBy =
+    query.sort === "oldest"
+      ? ({ createdAt: "asc" } as const)
+      : query.sort === "nameAsc"
+        ? ({ name: "asc" } as const)
+        : query.sort === "nameDesc"
+          ? ({ name: "desc" } as const)
+          : ({ createdAt: "desc" } as const);
 
   const [users, total, adminCount] = await Promise.all([
     prisma.user.findMany({
       where,
       select: accountSelect,
-      orderBy: { createdAt: "desc" },
+      orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -135,6 +144,21 @@ export async function getAccountDetail(
     where: { id: userId },
     select: {
       ...accountSelect,
+      studentProfile: {
+        select: {
+          ...studentProfileSelect,
+          firstName: true,
+          middleName: true,
+          lastName: true,
+          citizenship: true,
+          civilStatus: true,
+          address: true,
+          contactEmail: true,
+          gender: true,
+          birthDate: true,
+          phoneNumber: true,
+        },
+      },
       twoFactorEnabled: true,
       documentRequests: {
         select: {
@@ -151,14 +175,60 @@ export async function getAccountDetail(
 
   if (!user) return null;
 
-  const adminCount = await prisma.user.count({
-    where: { role: "admin" },
-  });
+  const [
+    adminCount,
+    requestCount,
+    paidRequestCount,
+    completedRequestCount,
+    appointmentCount,
+    paymentCount,
+  ] = await Promise.all([
+    prisma.user.count({ where: { role: "admin" } }),
+    prisma.documentRequest.count({ where: { userId } }),
+    prisma.documentRequest.count({
+      where: { userId, payment: { is: { status: "Paid" } } },
+    }),
+    prisma.documentRequest.count({
+      where: { userId, status: "Completed" },
+    }),
+    prisma.appointment.count({
+      where: { documentRequest: { is: { userId } } },
+    }),
+    prisma.payment.count({
+      where: { documentRequest: { is: { userId } } },
+    }),
+  ]);
 
   return {
     ...mapAccount(user),
     twoFactorEnabled: user.twoFactorEnabled ?? false,
     adminCount,
+    deletionImpact: {
+      requestCount,
+      paidRequestCount,
+      completedRequestCount,
+      appointmentCount,
+      paymentCount,
+    },
+    missingProfileFields: user.studentProfile?.isProfileComplete
+      ? []
+      : deriveMissingProfileFields(user.studentProfile),
+    onboardingProfile: user.studentProfile
+      ? {
+          firstName: user.studentProfile.firstName,
+          middleName: user.studentProfile.middleName,
+          lastName: user.studentProfile.lastName,
+          citizenship: user.studentProfile.citizenship,
+          civilStatus: user.studentProfile.civilStatus,
+          address: user.studentProfile.address,
+          contactEmail: user.studentProfile.contactEmail,
+          gender: user.studentProfile.gender,
+          birthDate: user.studentProfile.birthDate,
+          phoneNumber: user.studentProfile.phoneNumber,
+          course: user.studentProfile.course,
+          yearLevel: user.studentProfile.yearLevel,
+        }
+      : null,
     requests: (user.documentRequests ?? []).map((request) => ({
       id: request.id,
       referenceNumber: request.referenceNumber,

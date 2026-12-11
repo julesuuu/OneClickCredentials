@@ -30,54 +30,89 @@ import { updateWorkspaceParams } from "../workspace-links";
 import { AccountDetailDialog } from "./AccountDetailDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
 import { listAccounts } from "./actions";
-import type { AccountListItem, AccountListQuery } from "./account-types";
+import { deriveAccountRoleLabel } from "./account-types";
+import type { AccountListQuery } from "./account-types";
 
-const typeOptions = [
-  { value: "all", label: "All accounts" },
+const roleOptions = [
+  { value: "all", label: "All roles" },
   { value: "admin", label: "Admins" },
-  { value: "student", label: "Students" },
-  { value: "regular", label: "No profile yet" },
+  { value: "regular", label: "Regular users" },
+] as const;
+
+const profileOptions = [
+  { value: "all", label: "All profile states" },
+  { value: "has", label: "Has student profile" },
+  { value: "none", label: "No profile yet" },
 ] as const;
 
 const statusOptions = [
-  { value: "all", label: "All" },
+  { value: "all", label: "All statuses" },
   { value: "active", label: "Active" },
   { value: "banned", label: "Banned" },
 ] as const;
 
-const columns = ["Person", "Type", "Student", "Profile", "Status", "Joined"];
+const pageSizeOptions = [25, 50, 100] as const;
 
-const typeBadgeVariants: Record<
-  AccountListItem["type"],
-  "secondary" | "outline"
-> = {
-  Admin: "secondary",
-  Student: "secondary",
-  "Regular user": "outline",
-};
+const columns = [
+  { label: "Person", sort: "name" },
+  { label: "Role" },
+  { label: "Profile", hideMobile: true },
+  { label: "Status" },
+  { label: "Joined", sort: "joined" },
+] as const;
 
-type TypeFilter = NonNullable<AccountListQuery["type"]>;
+type RoleFilter = NonNullable<AccountListQuery["role"]>;
+type ProfileFilter = NonNullable<AccountListQuery["profile"]>;
 type BannedFilter = NonNullable<AccountListQuery["banned"]>;
 
 export default function AccountsManager() {
   const params = useSearchParams();
   const searchTerm = params.get("q") ?? "";
   const requestedType = params.get("type");
-  const typeFilter: TypeFilter =
-    requestedType === "admin" ||
-    requestedType === "student" ||
-    requestedType === "regular"
-      ? requestedType
-      : "all";
+  // Role and profile are independent filters (new F2). Old `type` links
+  // map onto both dimensions so shared/bookmarked URLs keep working.
+  const requestedRole = params.get("role");
+  const roleFilter: RoleFilter =
+    requestedRole === "admin" || requestedRole === "regular"
+      ? requestedRole
+      : requestedType === "admin"
+        ? "admin"
+        : requestedType === "student" || requestedType === "regular"
+          ? "regular"
+          : "all";
+  const requestedProfile = params.get("profile");
+  const profileFilter: ProfileFilter =
+    requestedProfile === "has" || requestedProfile === "none"
+      ? requestedProfile
+      : requestedType === "student"
+        ? "has"
+        : requestedType === "regular"
+          ? "none"
+          : "all";
   const requestedBanned = params.get("banned");
   const bannedFilter: BannedFilter =
     requestedBanned === "banned" || requestedBanned === "active"
       ? requestedBanned
       : "all";
-  const incomplete = params.get("incomplete") === "1";
+  // "No profile yet" accounts have no profile to be incomplete (F5).
+  const incomplete =
+    params.get("incomplete") === "1" && profileFilter !== "none";
   const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const requestedPageSize = Number.parseInt(params.get("pageSize") ?? "25", 10);
+  const pageSize = pageSizeOptions.includes(
+    requestedPageSize as (typeof pageSizeOptions)[number],
+  )
+    ? requestedPageSize
+    : 25;
+  const requestedSort = params.get("sort");
+  const sort: NonNullable<AccountListQuery["sort"]> =
+    requestedSort === "oldest" ||
+    requestedSort === "nameAsc" ||
+    requestedSort === "nameDesc"
+      ? requestedSort
+      : "newest";
   const accountId = params.get("account");
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -87,24 +122,38 @@ export default function AccountsManager() {
   useEffect(() => {
     if (previousAccountId.current && !accountId) {
       requestAnimationFrame(() => {
-        const links = document.querySelectorAll<HTMLButtonElement>(
-          "[data-account-link]",
-        );
         const target = opener.current?.isConnected
           ? opener.current
-          : links[Math.min(rowIndex.current, links.length - 1)];
-        (target ?? heading.current)?.focus({ preventScroll: true });
+          : heading.current;
+        target?.focus({ preventScroll: true });
       });
     }
     previousAccountId.current = accountId;
   }, [accountId]);
 
+  const closingRef = useRef(false);
   const closeAccount = () => {
-    updateWorkspaceParams({ account: null });
+    if (closingRef.current) return;
+    closingRef.current = true;
+    window.setTimeout(() => {
+      closingRef.current = false;
+    }, 600);
+    if (window.history.state?.fromQueue) window.history.back();
+    else updateWorkspaceParams({ account: null });
   };
 
   const [searchInput, setSearchInput] = useState(searchTerm);
   const [createOpen, setCreateOpen] = useState(false);
+  const [jumpInput, setJumpInput] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Sync the draft when `q` changes externally (Back/Forward, pasted link)
+  // during render, without clobbering the caret while typing a debounced value.
+  const [prevSearchTerm, setPrevSearchTerm] = useState(searchTerm);
+  if (searchTerm !== prevSearchTerm) {
+    setPrevSearchTerm(searchTerm);
+    setSearchInput(searchTerm);
+  }
 
   useEffect(() => {
     if (searchInput === searchTerm) return;
@@ -114,12 +163,21 @@ export default function AccountsManager() {
     return () => clearTimeout(timeout);
   }, [searchInput, searchTerm]);
 
+  const clearSearch = () => {
+    setSearchInput("");
+    updateWorkspaceParams({ q: null, page: "1" });
+    searchRef.current?.focus();
+  };
+
   const accountsQuery: AccountListQuery = {
     search: searchTerm || undefined,
-    type: typeFilter,
+    role: roleFilter,
+    profile: profileFilter,
     banned: bannedFilter,
     profileIncomplete: incomplete,
+    sort,
     page,
+    pageSize,
   };
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -133,105 +191,291 @@ export default function AccountsManager() {
     ? Math.max(1, Math.ceil(data.total / data.pageSize))
     : 1;
   const total = data?.total ?? 0;
+  const hasActiveFilters = Boolean(
+    searchTerm ||
+    roleFilter !== "all" ||
+    profileFilter !== "all" ||
+    bannedFilter !== "all" ||
+    incomplete,
+  );
+  const toggleSort = (field: "name" | "joined") => {
+    const next =
+      field === "name"
+        ? sort === "nameAsc"
+          ? "nameDesc"
+          : "nameAsc"
+        : sort === "oldest"
+          ? "newest"
+          : "oldest";
+    updateWorkspaceParams({
+      sort: next === "newest" ? null : next,
+      page: "1",
+    });
+  };
+  const clearFilters = () => {
+    setSearchInput("");
+    updateWorkspaceParams({
+      q: null,
+      type: null,
+      role: null,
+      profile: null,
+      banned: null,
+      incomplete: null,
+      page: "1",
+    });
+  };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-3xl font-bold tracking-tight"
-        >
-          Accounts
-        </h1>
+        <div className="space-y-1">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-2xl font-bold tracking-tight"
+          >
+            Accounts
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Find a person and manage their login, profile, role, and access.
+          </p>
+        </div>
         <Button
           variant="default"
-          className="min-h-11 sm:min-h-9"
+          className="min-h-11 sm:h-8"
           onClick={() => setCreateOpen(true)}
         >
           Create account
         </Button>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Input
-          aria-label="Search accounts"
-          placeholder="Search by name, email, or student number"
-          className="min-h-11 sm:h-9 sm:min-h-9 sm:max-w-md"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <Select
-          value={typeFilter}
-          onValueChange={(value) =>
-            updateWorkspaceParams({ type: value, page: "1" })
-          }
-        >
-          <SelectTrigger
-            aria-label="Filter by account type"
-            className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {typeOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={bannedFilter}
-          onValueChange={(value) =>
-            updateWorkspaceParams({ banned: value, page: "1" })
-          }
-        >
-          <SelectTrigger
-            aria-label="Filter by account status"
-            className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {statusOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="flex min-h-11 items-center gap-2 sm:min-h-9">
-          <Switch
-            id="incomplete-profiles"
-            checked={incomplete}
-            onCheckedChange={(checked) =>
-              updateWorkspaceParams({
-                incomplete: checked ? "1" : null,
-                page: "1",
-              })
-            }
-          />
-          <Label htmlFor="incomplete-profiles">
-            Incomplete profiles only
-          </Label>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="account-search">Search</Label>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <Input
+              ref={searchRef}
+              id="account-search"
+              aria-label="Search accounts"
+              placeholder="Search by account name, student name, email, or student number"
+              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72 lg:w-80"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && searchInput) clearSearch();
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              aria-label="Clear search"
+              disabled={!searchInput}
+              tabIndex={searchInput ? 0 : -1}
+              className={`min-h-11 shrink-0 sm:h-8 ${
+                searchInput ? "" : "invisible"
+              }`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={clearSearch}
+            >
+              Clear
+            </Button>
+          </div>
         </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="filter-role">Role</Label>
+          <Select
+            value={roleFilter}
+            onValueChange={(value) =>
+              updateWorkspaceParams({ role: value, type: null, page: "1" })
+            }
+          >
+            <SelectTrigger
+              id="filter-role"
+              aria-label="Filter by role"
+              className="min-h-11 w-full sm:h-8 sm:w-auto"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {roleOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="filter-profile">Student profile</Label>
+          <Select
+            value={profileFilter}
+            onValueChange={(value) =>
+              updateWorkspaceParams(
+                value === "none"
+                  ? {
+                      profile: value,
+                      type: null,
+                      incomplete: null,
+                      page: "1",
+                    }
+                  : { profile: value, type: null, page: "1" },
+              )
+            }
+          >
+            <SelectTrigger
+              id="filter-profile"
+              aria-label="Filter by student profile"
+              className="min-h-11 w-full sm:h-8 sm:w-auto"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {profileOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="filter-status">Account status</Label>
+          <Select
+            value={bannedFilter}
+            onValueChange={(value) =>
+              updateWorkspaceParams({ banned: value, page: "1" })
+            }
+          >
+            <SelectTrigger
+              id="filter-status"
+              aria-label="Filter by account status"
+              className="min-h-11 w-full sm:h-8 sm:w-auto"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {statusOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
+            <Switch
+              id="incomplete-profiles"
+              checked={incomplete}
+              disabled={profileFilter === "none"}
+              aria-describedby={
+                profileFilter === "none"
+                  ? "incomplete-profiles-help"
+                  : undefined
+              }
+              className="data-checked:bg-foreground"
+              onCheckedChange={(checked) =>
+                updateWorkspaceParams({
+                  incomplete: checked ? "1" : null,
+                  page: "1",
+                })
+              }
+            />
+            <Label htmlFor="incomplete-profiles">
+              Student profiles incomplete only
+            </Label>
+          </div>
+          {profileFilter === "none" && (
+            <p
+              id="incomplete-profiles-help"
+              className="text-xs text-muted-foreground"
+            >
+              Unavailable with “No profile yet.”
+            </p>
+          )}
+        </div>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Role and student profile are independent — an admin may also have a
+        student profile.
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          {isLoading
+            ? "Loading accounts…"
+            : `${total} ${total === 1 ? "account" : "accounts"}`}
+        </p>
+        {hasActiveFilters && (
+          <Button
+            variant="outline"
+            className="min-h-11 sm:h-8"
+            onClick={clearFilters}
+          >
+            Clear all filters
+          </Button>
+        )}
       </div>
       {isError ? (
         <Button
           variant="outline"
-          className="min-h-11 sm:min-h-9"
+          className="min-h-11 sm:h-8"
           onClick={() => refetch()}
         >
           Could not load accounts · Retry
         </Button>
       ) : (
-        <div className="rounded-md border">
+        <div className="rounded-md border" aria-busy={isLoading}>
           <Table>
             <TableHeader>
               <TableRow>
-                {columns.map((heading) => (
-                  <TableHead key={heading}>{heading}</TableHead>
-                ))}
+                {columns.map((column) => {
+                  const ariaSort =
+                    "sort" in column && column.sort === "name"
+                      ? sort === "nameAsc"
+                        ? "ascending"
+                        : sort === "nameDesc"
+                          ? "descending"
+                          : "none"
+                      : "sort" in column && column.sort === "joined"
+                        ? sort === "oldest"
+                          ? "ascending"
+                          : sort === "newest"
+                            ? "descending"
+                            : "none"
+                        : undefined;
+                  return (
+                    <TableHead
+                      key={column.label}
+                      aria-sort={ariaSort}
+                      className={
+                        "hideMobile" in column && column.hideMobile
+                          ? "hidden md:table-cell"
+                          : undefined
+                      }
+                    >
+                      {"sort" in column && column.sort ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                          onClick={() =>
+                            toggleSort(
+                              column.sort === "name" ? "name" : "joined",
+                            )
+                          }
+                        >
+                          {column.label}
+                          {ariaSort === "ascending" && (
+                            <span aria-hidden>↑</span>
+                          )}
+                          {ariaSort === "descending" && (
+                            <span aria-hidden>↓</span>
+                          )}
+                        </button>
+                      ) : (
+                        column.label
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -249,11 +493,48 @@ export default function AccountsManager() {
                     colSpan={columns.length}
                     className="py-8 text-center"
                   >
-                    No accounts match.
+                    {hasActiveFilters ? (
+                      <div className="space-y-3">
+                        <p>No accounts match your search and filters.</p>
+                        <Button
+                          variant="outline"
+                          className="min-h-11 sm:h-8"
+                          onClick={clearFilters}
+                        >
+                          Clear search and filters
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <p>No accounts yet.</p>
+                        <Button
+                          variant="outline"
+                          className="min-h-11 sm:h-8"
+                          onClick={() => setCreateOpen(true)}
+                        >
+                          Create the first account
+                        </Button>
+                      </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
                 accounts.map((account, index) => {
+                  const displayName =
+                    account.studentProfile?.fullName ?? account.name;
+                  const secondaryLine =
+                    account.studentProfile &&
+                    account.studentProfile.fullName !== account.name
+                      ? `${account.name} · ${account.email}`
+                      : account.email;
+                  const profileFacts = account.studentProfile
+                    ? [
+                        account.studentProfile.studentNumber.trim() ||
+                          "No student number",
+                        account.studentProfile.course.trim(),
+                        formatEnumValue(account.studentProfile.yearLevel),
+                      ].filter(Boolean)
+                    : [];
                   const banDetail = [
                     account.banReason,
                     account.banExpires
@@ -270,6 +551,13 @@ export default function AccountsManager() {
                       key={account.id}
                       className="cursor-pointer hover:bg-muted/40"
                       onClick={(event) => {
+                        const selection = window.getSelection();
+                        if (
+                          selection &&
+                          !selection.isCollapsed &&
+                          selection.toString().trim().length > 0
+                        )
+                          return;
                         if ((event.target as HTMLElement).closest("button"))
                           return;
                         event.currentTarget
@@ -283,51 +571,64 @@ export default function AccountsManager() {
                         <button
                           type="button"
                           data-account-link
-                          className="flex min-h-11 flex-col items-start justify-center text-left sm:min-h-9"
+                          aria-label={`View account for ${displayName} (${account.email})`}
+                          className="flex min-h-11 flex-col items-start justify-center rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
                           onClick={(event) => {
                             opener.current = event.currentTarget;
                             rowIndex.current = index;
-                            updateWorkspaceParams({ account: account.id });
+                            updateWorkspaceParams(
+                              { account: account.id },
+                              !accountId,
+                            );
                           }}
                         >
-                          <span className="block max-w-56 truncate font-medium underline">
-                            {account.name}
+                          <span
+                            className="block max-w-36 truncate font-medium underline sm:max-w-56"
+                            title={displayName}
+                          >
+                            {displayName}
                           </span>
-                          <span className="block max-w-56 truncate text-xs text-muted-foreground">
-                            {account.email}
+                          <span
+                            className="block max-w-36 truncate text-xs text-muted-foreground sm:max-w-56"
+                            title={secondaryLine}
+                          >
+                            {secondaryLine}
                           </span>
                         </button>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={typeBadgeVariants[account.type]}>
-                          {account.type}
+                        <Badge
+                          variant={
+                            account.role === "admin" ? "secondary" : "outline"
+                          }
+                        >
+                          {deriveAccountRoleLabel(account.role)}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         {account.studentProfile ? (
                           <>
-                            <span className="font-mono tabular-nums">
-                              {account.studentProfile.studentNumber}
+                            <span
+                              className="font-mono tabular-nums"
+                              title={profileFacts.join(" · ")}
+                            >
+                              {profileFacts[0]}
                             </span>
-                            {` · ${account.studentProfile.course} · ${formatEnumValue(account.studentProfile.yearLevel)}`}
+                            {profileFacts.length > 1 && (
+                              <span>{` · ${profileFacts.slice(1).join(" · ")}`}</span>
+                            )}
+                            <span
+                              className={`block text-xs ${
+                                account.studentProfile.isProfileComplete
+                                  ? "text-muted-foreground"
+                                  : "font-medium text-destructive"
+                              }`}
+                            >
+                              {account.studentProfile.isProfileComplete
+                                ? "Complete profile"
+                                : "Incomplete profile"}
+                            </span>
                           </>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {account.studentProfile ? (
-                          <Badge
-                            variant={
-                              account.studentProfile.isProfileComplete
-                                ? "secondary"
-                                : "outline"
-                            }
-                          >
-                            {account.studentProfile.isProfileComplete
-                              ? "Complete"
-                              : "Incomplete"}
-                          </Badge>
                         ) : (
                           "—"
                         )}
@@ -337,10 +638,7 @@ export default function AccountsManager() {
                           <>
                             <Badge variant="destructive">Banned</Badge>
                             {banDetail && (
-                              <div
-                                className="mt-1 max-w-56 truncate text-xs text-muted-foreground"
-                                title={banDetail}
-                              >
+                              <div className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
                                 {banDetail}
                               </div>
                             )}
@@ -362,13 +660,62 @@ export default function AccountsManager() {
       )}
       {!isError && !isLoading && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="font-mono text-sm text-muted-foreground tabular-nums">
             Page {currentPage} of {totalPages} · {total} accounts
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Label htmlFor="accounts-page-size">Per page</Label>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(value) =>
+                updateWorkspaceParams({ pageSize: value, page: "1" })
+              }
+            >
+              <SelectTrigger
+                id="accounts-page-size"
+                aria-label="Accounts per page"
+                className="min-h-11 w-24 sm:h-8"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizeOptions.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const parsed = Number.parseInt(jumpInput, 10);
+                if (!Number.isFinite(parsed)) return;
+                const target = Math.min(totalPages, Math.max(1, parsed));
+                updateWorkspaceParams({ page: String(target) });
+                setJumpInput("");
+              }}
+            >
+              <Input
+                aria-label="Jump to page"
+                inputMode="numeric"
+                placeholder="Page"
+                className="min-h-11 w-20 sm:h-8"
+                value={jumpInput}
+                onChange={(e) => setJumpInput(e.target.value)}
+              />
+              <Button
+                type="submit"
+                variant="outline"
+                className="min-h-11 sm:h-8"
+              >
+                Go
+              </Button>
+            </form>
             <Button
               variant="outline"
-              className="min-h-11 sm:min-h-9"
+              className="min-h-11 sm:h-8"
               disabled={currentPage <= 1}
               onClick={() =>
                 updateWorkspaceParams({
@@ -380,7 +727,7 @@ export default function AccountsManager() {
             </Button>
             <Button
               variant="outline"
-              className="min-h-11 sm:min-h-9"
+              className="min-h-11 sm:h-8"
               disabled={currentPage >= totalPages}
               onClick={() =>
                 updateWorkspaceParams({
