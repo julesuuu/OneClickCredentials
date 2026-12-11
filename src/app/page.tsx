@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { resolveAuthDestination } from "@/lib/auth-guards";
 import { PublicHeader } from "@/components/public-header";
 import {
   FeaturesSection,
@@ -13,13 +12,11 @@ import {
 } from "@/components/landing";
 
 export default async function Landing() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (session?.user) {
-    redirect(session.user.role === "admin" ? "/admin" : "/dashboard");
-  }
+  // Null means unauthenticated/deleted-user: show the public landing page.
+  // Banned/unknown sessions resolve to sign-in inside the helper, and
+  // non-auth infrastructure errors are rethrown by it (logged there).
+  const destination = await resolveAuthDestination();
+  if (destination) redirect(destination);
 
   return (
     <>

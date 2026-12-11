@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAccountWhere,
+  deriveAccountCapabilities,
   deriveAccountRoleLabel,
   deriveAccountType,
   deriveMissingProfileFields,
-  evaluateAccountGuards,
   formatDeletionImpact,
   isAccountBanned,
 } from "./account-types";
@@ -13,6 +13,10 @@ describe("deriveAccountType", () => {
   it("admin role wins over a profile", () => {
     expect(deriveAccountType("admin", true)).toBe("Admin");
   });
+  it("superadmin role wins over a profile", () => {
+    expect(deriveAccountType("superadmin", true)).toBe("Superadmin");
+    expect(deriveAccountType("superadmin", false)).toBe("Superadmin");
+  });
   it("non-admin with profile is a Student", () => {
     expect(deriveAccountType("user", true)).toBe("Student");
     expect(deriveAccountType(null, true)).toBe("Student");
@@ -20,13 +24,20 @@ describe("deriveAccountType", () => {
   it("non-admin without profile is a Regular user", () => {
     expect(deriveAccountType("user", false)).toBe("Regular user");
   });
+  it("unknown persisted roles are never mislabeled regular or student", () => {
+    expect(deriveAccountType("owner", true)).toBe("Unknown");
+    expect(deriveAccountType("owner", false)).toBe("Unknown");
+    expect(deriveAccountType("admin,user", true)).toBe("Unknown");
+  });
 });
 
 describe("deriveAccountRoleLabel", () => {
   it("role is separate from having a student profile (F4)", () => {
     expect(deriveAccountRoleLabel("admin")).toBe("Admin");
+    expect(deriveAccountRoleLabel("superadmin")).toBe("Superadmin");
     expect(deriveAccountRoleLabel("user")).toBe("Regular user");
     expect(deriveAccountRoleLabel(null)).toBe("Regular user");
+    expect(deriveAccountRoleLabel("owner")).toBe("Unknown role");
   });
 });
 
@@ -120,58 +131,96 @@ describe("isAccountBanned", () => {
   });
 });
 
-describe("evaluateAccountGuards", () => {
-  it("blocks acting on yourself", () => {
-    const g = evaluateAccountGuards({
-      actorId: "a1",
-      targetId: "a1",
-      targetIsAdmin: true,
-      adminCount: 3,
+describe("deriveAccountCapabilities", () => {
+  it("gives superadmins full capabilities over admins, including impersonation", () => {
+    const caps = deriveAccountCapabilities(
+      { id: "s1", role: "superadmin" },
+      { id: "a2", role: "admin", hasStudentProfile: true },
+    );
+    expect(caps).toMatchObject({
+      view: true,
+      ban: true,
+      unban: true,
+      revoke: true,
+      setRole: true,
+      delete: true,
+      impersonate: true,
     });
-    expect(g.canDemote).toBe(false);
-    expect(g.canBan).toBe(false);
-    expect(g.canDelete).toBe(false);
-    expect(g.canImpersonate).toBe(false);
-    expect(g.canRevoke).toBe(false);
-    expect(g.revokeDisabledReason).toContain("your own account");
-    expect(g.demoteDisabledReason).toContain("your own account");
   });
-  it("blocks demoting/deleting the last admin, allows with a second admin", () => {
-    const last = evaluateAccountGuards({
-      actorId: "a1",
-      targetId: "a2",
-      targetIsAdmin: true,
-      adminCount: 1,
+
+  it("gives admins no role-change or delete capability over regular users", () => {
+    const caps = deriveAccountCapabilities(
+      { id: "a1", role: "admin" },
+      { id: "u1", role: "user", hasStudentProfile: true },
+    );
+    expect(caps).toMatchObject({
+      ban: true,
+      revoke: true,
+      impersonate: true,
+      setRole: false,
+      delete: false,
     });
-    expect(last.canDemote).toBe(false);
-    expect(last.canBan).toBe(false);
-    expect(last.canDelete).toBe(false);
-    const two = evaluateAccountGuards({
-      actorId: "a1",
-      targetId: "a2",
-      targetIsAdmin: true,
-      adminCount: 2,
-    });
-    expect(two.canDemote).toBe(true);
-    expect(two.canDelete).toBe(true);
   });
-  it("never impersonates admins, allows regular users", () => {
+
+  it("denies impersonation of an actively banned student, leaving other capabilities unchanged", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    const bannedStudent = {
+      id: "u1", role: "user" as const, hasStudentProfile: true,
+      banned: true, banExpires: null,
+    };
     expect(
-      evaluateAccountGuards({
-        actorId: "a1",
-        targetId: "a2",
-        targetIsAdmin: true,
-        adminCount: 2,
-      }).canImpersonate,
-    ).toBe(false);
+      deriveAccountCapabilities({ id: "a1", role: "admin" }, bannedStudent, now),
+    ).toMatchObject({
+      view: true,
+      ban: true,
+      unban: true,
+      revoke: true,
+      impersonate: false,
+      setRole: false,
+      delete: false,
+    });
     expect(
-      evaluateAccountGuards({
-        actorId: "a1",
-        targetId: "u1",
-        targetIsAdmin: false,
-        adminCount: 1,
-      }).canImpersonate,
+      deriveAccountCapabilities(
+        { id: "s1", role: "superadmin" }, bannedStudent, now,
+      ),
+    ).toMatchObject({
+      view: true,
+      ban: true,
+      unban: true,
+      revoke: true,
+      impersonate: false,
+      setRole: true,
+      delete: true,
+    });
+  });
+
+  it("allows impersonation when the ban expiry is exactly now (expired)", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    expect(
+      deriveAccountCapabilities(
+        { id: "a1", role: "admin" },
+        {
+          id: "u1", role: "user", hasStudentProfile: true,
+          banned: true, banExpires: "2026-12-10T00:00:00Z",
+        },
+        now,
+      ).impersonate,
     ).toBe(true);
+  });
+
+  it("leaves unknown-role and self targets read-only", () => {
+    expect(
+      deriveAccountCapabilities(
+        { id: "s1", role: "superadmin" },
+        { id: "u9", role: null, hasStudentProfile: true },
+      ),
+    ).toMatchObject({ view: true, ban: false, setRole: false, delete: false });
+    expect(
+      deriveAccountCapabilities(
+        { id: "s1", role: "superadmin" },
+        { id: "s1", role: "superadmin", hasStudentProfile: false },
+      ),
+    ).toMatchObject({ view: true, ban: false, delete: false });
   });
 });
 
@@ -193,10 +242,34 @@ describe("buildAccountWhere", () => {
     });
     expect(JSON.stringify(where)).not.toContain("isProfileComplete");
   });
-  it("student type requires a profile and a non-admin role", () => {
+  it("student type requires a profile and an ordinary role only", () => {
     const where = buildAccountWhere({ type: "student" });
-    expect(JSON.stringify(where)).toContain('"isNot":null');
-    expect(JSON.stringify(where)).toContain('"not":"admin"');
+    const json = JSON.stringify(where);
+    expect(json).toContain('"isNot":null');
+    expect(json).toContain('"role":"user"');
+    expect(json).toContain('"role":null');
+    expect(json).toContain('"role":""');
+    expect(json).not.toContain('"not":"admin"');
+    expect(json).not.toContain("superadmin");
+  });
+  it("supports the superadmin role filter and legacy type", () => {
+    expect(JSON.stringify(buildAccountWhere({ role: "superadmin" }))).toContain(
+      '"role":"superadmin"',
+    );
+    expect(JSON.stringify(buildAccountWhere({ type: "superadmin" }))).toContain(
+      '"role":"superadmin"',
+    );
+    expect(JSON.stringify(buildAccountWhere({ type: "admin" }))).toContain(
+      '"role":"admin"',
+    );
+  });
+  it("regular role means ordinary roles only, excluding staff and unknown roles", () => {
+    const json = JSON.stringify(buildAccountWhere({ role: "regular" }));
+    expect(json).toContain('"role":"user"');
+    expect(json).toContain('"role":null');
+    expect(json).toContain('"role":""');
+    expect(json).not.toContain("superadmin");
+    expect(json).not.toContain('"not":"admin"');
   });
   it("role and profile filters are independent (new F2)", () => {
     const adminWithProfile = buildAccountWhere({

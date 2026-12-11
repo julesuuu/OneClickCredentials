@@ -1,9 +1,15 @@
 "use server";
 
 import prisma from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guards";
+import {
+  accountVisibilityWhere,
+  requireAccountManager,
+} from "@/lib/account-authorization";
+import { normalizeRole } from "@/lib/account-permissions";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   buildAccountWhere,
+  deriveAccountCapabilities,
   deriveAccountType,
   deriveMissingProfileFields,
   isAccountBanned,
@@ -90,10 +96,22 @@ function mapAccount(user: MappableUser): AccountListItem {
   };
 }
 
+function intersectUserWhere(
+  requested: Prisma.UserWhereInput,
+  visibility: Prisma.UserWhereInput,
+): Prisma.UserWhereInput {
+  const requestedEmpty = Object.keys(requested).length === 0;
+  const visibilityEmpty = Object.keys(visibility).length === 0;
+  if (requestedEmpty) return visibility;
+  if (visibilityEmpty) return requested;
+  // AND at the top level keeps any OR inside either side intact.
+  return { AND: [requested, visibility] };
+}
+
 export async function listAccounts(
   query: AccountListQuery = {},
 ): Promise<AccountListResult> {
-  await requireAdmin();
+  const actor = await requireAccountManager();
 
   const requestedPage = query.page ?? 1;
   const page = Number.isFinite(requestedPage)
@@ -104,7 +122,10 @@ export async function listAccounts(
     ? Math.min(100, Math.max(1, Math.floor(requestedPageSize)))
     : 25;
 
-  const where = buildAccountWhere(query);
+  const where = intersectUserWhere(
+    buildAccountWhere(query),
+    accountVisibilityWhere(actor),
+  );
   const orderBy =
     query.sort === "oldest"
       ? ({ createdAt: "asc" } as const)
@@ -114,7 +135,7 @@ export async function listAccounts(
           ? ({ name: "desc" } as const)
           : ({ createdAt: "desc" } as const);
 
-  const [users, total, adminCount] = await Promise.all([
+  const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
       select: accountSelect,
@@ -123,7 +144,6 @@ export async function listAccounts(
       take: pageSize,
     }),
     prisma.user.count({ where }),
-    prisma.user.count({ where: { role: "admin" } }),
   ]);
 
   return {
@@ -131,17 +151,18 @@ export async function listAccounts(
     total,
     page,
     pageSize,
-    adminCount,
   };
 }
 
 export async function getAccountDetail(
   userId: string,
 ): Promise<AccountDetail | null> {
-  await requireAdmin();
+  const actor = await requireAccountManager();
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
+  // Visibility is part of the initial query, before any sensitive detail or
+  // counts are fetched: hidden and absent targets both return null below.
+  const user = await prisma.user.findFirst({
+    where: intersectUserWhere({ id: userId }, accountVisibilityWhere(actor)),
     select: {
       ...accountSelect,
       studentProfile: {
@@ -176,14 +197,12 @@ export async function getAccountDetail(
   if (!user) return null;
 
   const [
-    adminCount,
     requestCount,
     paidRequestCount,
     completedRequestCount,
     appointmentCount,
     paymentCount,
   ] = await Promise.all([
-    prisma.user.count({ where: { role: "admin" } }),
     prisma.documentRequest.count({ where: { userId } }),
     prisma.documentRequest.count({
       where: { userId, payment: { is: { status: "Paid" } } },
@@ -202,7 +221,13 @@ export async function getAccountDetail(
   return {
     ...mapAccount(user),
     twoFactorEnabled: user.twoFactorEnabled ?? false,
-    adminCount,
+    capabilities: deriveAccountCapabilities(actor, {
+      id: user.id,
+      role: normalizeRole(user.role),
+      hasStudentProfile: Boolean(user.studentProfile),
+      banned: user.banned,
+      banExpires: user.banExpires,
+    }),
     deletionImpact: {
       requestCount,
       paidRequestCount,
@@ -241,10 +266,14 @@ export async function getAccountDetail(
 export async function resolveStudentProfileUserId(
   profileId: string,
 ): Promise<string | null> {
-  await requireAdmin();
+  const actor = await requireAccountManager();
+  const visibility = accountVisibilityWhere(actor);
 
-  const profile = await prisma.studentProfile.findUnique({
-    where: { id: profileId },
+  const profile = await prisma.studentProfile.findFirst({
+    where:
+      Object.keys(visibility).length === 0
+        ? { id: profileId }
+        : { id: profileId, user: visibility },
     select: { userId: true },
   });
 

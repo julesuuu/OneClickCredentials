@@ -1,21 +1,23 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import {
+  isAuthError,
+  requireStudent,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { NewRequestForm } from "./NewRequestForm";
 import { getBlockedDocumentTypeIds } from "../actions";
 
 export default async function NewRequestPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    redirect("/auth/sign-in");
-  }
-
-  if (session.user.role === "admin") {
-    redirect("/admin");
+  let session;
+  try {
+    session = await requireStudent();
+  } catch (error) {
+    if (!isAuthError(error)) {
+      console.error("New request page guard failed", error);
+      throw error;
+    }
+    redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
   const profile = await prisma.studentProfile.findUnique({

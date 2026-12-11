@@ -14,7 +14,16 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { authClient } from "@/lib/auth-client";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import type { AccountActor } from "@/lib/account-permissions";
 import { updateWorkspaceParams } from "../workspace-links";
 
 const unwrap = <T,>(res: {
@@ -26,10 +35,13 @@ const unwrap = <T,>(res: {
   return res.data;
 };
 
+type CreatableRole = "user" | "admin";
+
 interface CreateAccountValues {
   name: string;
   email: string;
   password: string;
+  role: CreatableRole;
 }
 
 function generateTemporaryPassword(length = 16): string {
@@ -44,11 +56,15 @@ function generateTemporaryPassword(length = 16): string {
 export function CreateAccountDialog({
   open,
   onOpenChange,
+  viewer,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  viewer: AccountActor;
 }) {
   const client = useQueryClient();
+  const isSuperadminViewer = viewer.role === "superadmin";
+  const [role, setRole] = useState<CreatableRole>("user");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,6 +78,7 @@ export function CreateAccountDialog({
   }>({});
 
   const resetForm = () => {
+    setRole("user");
     setName("");
     setEmail("");
     setPassword("");
@@ -69,23 +86,35 @@ export function CreateAccountDialog({
     setCopied(false);
     setFieldErrors({});
   };
-  const isDirty = name.length > 0 || email.length > 0 || password.length > 0;
+  const isDirty =
+    role !== "user" ||
+    name.length > 0 ||
+    email.length > 0 ||
+    password.length > 0;
 
   const mutation = useMutation({
     mutationFn: async (values: CreateAccountValues) => {
+      // The approved role is explicit and top-level (never inside data):
+      // admins create regular users only; superadmins may pick user/admin.
+      const approvedRole: CreatableRole = isSuperadminViewer
+        ? values.role
+        : "user";
       const data = unwrap(
         await authClient.admin.createUser({
           name: values.name,
           email: values.email,
           password: values.password,
+          role: approvedRole,
           data: { emailVerified: true },
         }),
       );
-      return data?.user.id;
+      return { id: data?.user.id, role: approvedRole };
     },
-    onSuccess: async (newId) => {
+    onSuccess: async ({ id: newId, role: createdRole }) => {
       toast.success(
-        "Account created — a regular user with no student profile yet.",
+        createdRole === "admin"
+          ? "Account created — an admin with no student profile yet."
+          : "Account created — a regular user with no student profile yet.",
         newId
           ? {
               action: {
@@ -95,7 +124,9 @@ export function CreateAccountDialog({
             }
           : undefined,
       );
-      await client.invalidateQueries({ queryKey: ["admin-accounts"] });
+      await client.invalidateQueries({
+        queryKey: [...accountQueryKeys.listRoot(viewer)],
+      });
       resetForm();
       onOpenChange(false);
     },
@@ -137,8 +168,11 @@ export function CreateAccountDialog({
         <DialogHeader>
           <DialogTitle>Create account</DialogTitle>
           <DialogDescription>
-            This creates a regular user with no student profile. Promote
-            separately if needed; the person completes onboarding after sign-in.
+            {isSuperadminViewer
+              ? role === "admin"
+                ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
+                : "This creates a regular user with no student profile. Promote separately if needed; the person completes onboarding after sign-in."
+              : "This creates a regular user only with no student profile. You cannot promote accounts — only superadmins can change roles. The person completes onboarding after sign-in."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -159,6 +193,7 @@ export function CreateAccountDialog({
               name: name.trim(),
               email: email.trim(),
               password,
+              role,
             });
           }}
           className="flex min-h-0 flex-col gap-4"
@@ -309,6 +344,36 @@ export function CreateAccountDialog({
                 </Button>
               </div>
             </div>
+            {isSuperadminViewer && (
+              <div className="space-y-2">
+                <Label htmlFor="create-account-role">Account role</Label>
+                <Select
+                  value={role}
+                  disabled={isPending}
+                  onValueChange={(value) => setRole(value as CreatableRole)}
+                >
+                  <SelectTrigger
+                    id="create-account-role"
+                    aria-label="Account role"
+                    aria-describedby="create-account-role-help"
+                    className="min-h-11 w-full sm:h-8"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper" align="start">
+                    <SelectItem value="user">Regular user</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p
+                  id="create-account-role-help"
+                  className="text-sm text-muted-foreground"
+                >
+                  Admins get full registrar access. Superadmin accounts are
+                  provisioned separately and cannot be created here.
+                </p>
+              </div>
+            )}
             {fieldErrors.form && (
               <p role="alert" className="text-sm text-destructive">
                 {fieldErrors.form}

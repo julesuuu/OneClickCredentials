@@ -2,7 +2,6 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { requireStudent } from "@/lib/auth-guards";
 import {
   APPOINTMENT_MAX_DAYS,
@@ -14,11 +13,14 @@ import {
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
-import { headers } from "next/headers";
 
 export async function getMyAppointments() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return [];
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    return [];
+  }
 
   const appointments = await prisma.appointment.findMany({
     where: {
@@ -197,8 +199,7 @@ export async function createAppointment(
 }
 
 export async function cancelAppointment(appointmentId: string) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error("Not authenticated");
+  const session = await requireStudent();
 
   const appointment = await prisma.appointment.findFirst({
     where: {
@@ -269,8 +270,7 @@ export async function rescheduleAppointment(
   date: string,
   timeSlot: string,
 ) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error("Not authenticated");
+  const session = await requireStudent();
 
   const appointment = await prisma.appointment.findFirst({
     where: {

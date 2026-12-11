@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth-guards";
 
 export type SetPasswordResult =
   | { success: true }
@@ -25,9 +26,9 @@ export async function setPassword(
   }
 
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
-
-  if (!session?.user?.id) {
+  try {
+    await requireStudent();
+  } catch {
     return { success: false, error: "Unauthorized" };
   }
 

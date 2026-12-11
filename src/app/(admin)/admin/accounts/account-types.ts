@@ -1,6 +1,21 @@
 import type { Prisma } from "@/generated/prisma/client";
+import {
+  canManageAccount,
+  isActivelyBanned,
+  normalizeRole,
+  type AccountAction,
+  type AccountActor,
+  type AccountTarget,
+} from "@/lib/account-permissions";
 
-export type AccountType = "Admin" | "Student" | "Regular user";
+export type AccountType =
+  | "Admin"
+  | "Superadmin"
+  | "Student"
+  | "Regular user"
+  | "Unknown";
+
+export type AccountCapabilities = Record<AccountAction, boolean>;
 
 export interface AccountStudentProfileSummary {
   id: string;
@@ -36,7 +51,8 @@ export interface AccountDeletionImpact {
 
 export interface AccountDetail extends AccountListItem {
   twoFactorEnabled: boolean;
-  adminCount: number;
+  /** Server-derived from the centralized account policy for this actor/target. */
+  capabilities: AccountCapabilities;
   deletionImpact: AccountDeletionImpact;
   /** Required onboarding fields still missing; empty when profile is complete or absent. */
   missingProfileFields: string[];
@@ -53,9 +69,9 @@ export interface AccountDetail extends AccountListItem {
 export interface AccountListQuery {
   search?: string;
   /** Legacy single-axis filter, kept for old shared links; superseded by role+profile. */
-  type?: "all" | "admin" | "student" | "regular";
+  type?: "all" | "admin" | "superadmin" | "student" | "regular";
   /** Independent role dimension (new F2). */
-  role?: "all" | "admin" | "regular";
+  role?: "all" | "admin" | "superadmin" | "regular";
   /** Independent student-profile dimension (new F2). */
   profile?: "all" | "has" | "none";
   banned?: "all" | "banned" | "active";
@@ -70,22 +86,48 @@ export interface AccountListResult {
   total: number;
   page: number;
   pageSize: number;
-  adminCount: number;
 }
 
 export function deriveAccountType(
   role: string | null | undefined,
   hasStudentProfile: boolean,
 ): AccountType {
-  if (role === "admin") return "Admin";
+  const normalized = normalizeRole(role);
+  if (normalized === "superadmin") return "Superadmin";
+  if (normalized === "admin") return "Admin";
+  // Unknown persisted roles are read-only for managers and must not be
+  // presented as ordinary students/regular users.
+  if (normalized === null) return "Unknown";
   return hasStudentProfile ? "Student" : "Regular user";
 }
 
 /** Role is a separate fact from having a student profile (F4). */
 export function deriveAccountRoleLabel(
   role: string | null | undefined,
-): "Admin" | "Regular user" {
-  return role === "admin" ? "Admin" : "Regular user";
+): "Admin" | "Superadmin" | "Regular user" | "Unknown role" {
+  const normalized = normalizeRole(role);
+  if (normalized === "superadmin") return "Superadmin";
+  if (normalized === "admin") return "Admin";
+  if (normalized === null) return "Unknown role";
+  return "Regular user";
+}
+
+/** Server-derived capabilities for one actor/target pair, via the centralized policy. */
+export function deriveAccountCapabilities(
+  actor: AccountActor,
+  target: AccountTarget,
+  now?: Date,
+): AccountCapabilities {
+  return {
+    view: canManageAccount(actor, target, "view", now),
+    create: canManageAccount(actor, target, "create", now),
+    ban: canManageAccount(actor, target, "ban", now),
+    unban: canManageAccount(actor, target, "unban", now),
+    revoke: canManageAccount(actor, target, "revoke", now),
+    impersonate: canManageAccount(actor, target, "impersonate", now),
+    setRole: canManageAccount(actor, target, "setRole", now),
+    delete: canManageAccount(actor, target, "delete", now),
+  };
 }
 
 export interface AccountProfileFields {
@@ -178,72 +220,7 @@ export function isAccountBanned(
   account: { banned: boolean | null; banExpires: string | Date | null },
   now: Date = new Date(),
 ): boolean {
-  if (!account.banned) return false;
-  if (!account.banExpires) return true;
-  const expires =
-    account.banExpires instanceof Date
-      ? account.banExpires
-      : new Date(account.banExpires);
-  return expires.getTime() > now.getTime();
-}
-
-export function evaluateAccountGuards(input: {
-  actorId: string;
-  targetId: string;
-  targetIsAdmin: boolean;
-  adminCount: number;
-}): {
-  canPromote: boolean;
-  promoteDisabledReason: string | null;
-  canDemote: boolean;
-  demoteDisabledReason: string | null;
-  canBan: boolean;
-  banDisabledReason: string | null;
-  canDelete: boolean;
-  deleteDisabledReason: string | null;
-  canImpersonate: boolean;
-  impersonateDisabledReason: string | null;
-  canRevoke: boolean;
-  revokeDisabledReason: string | null;
-} {
-  const isSelf = input.actorId === input.targetId;
-  const isLastAdmin = input.targetIsAdmin && input.adminCount <= 1;
-  const selfReason = "This is your own account.";
-  const lastAdminReason = "This is the last admin account.";
-
-  const promoteDisabledReason = isSelf
-    ? selfReason
-    : input.targetIsAdmin
-      ? "Already an admin."
-      : null;
-  const demoteDisabledReason = isSelf
-    ? selfReason
-    : isLastAdmin
-      ? lastAdminReason
-      : null;
-  const banDisabledReason = demoteDisabledReason;
-  const deleteDisabledReason = demoteDisabledReason;
-  const impersonateDisabledReason = isSelf
-    ? selfReason
-    : input.targetIsAdmin
-      ? "Admin accounts cannot be impersonated."
-      : null;
-  const revokeDisabledReason = isSelf ? selfReason : null;
-
-  return {
-    canPromote: promoteDisabledReason === null,
-    promoteDisabledReason,
-    canDemote: demoteDisabledReason === null,
-    demoteDisabledReason,
-    canBan: banDisabledReason === null,
-    banDisabledReason,
-    canDelete: deleteDisabledReason === null,
-    deleteDisabledReason,
-    canImpersonate: impersonateDisabledReason === null,
-    impersonateDisabledReason,
-    canRevoke: revokeDisabledReason === null,
-    revokeDisabledReason,
-  };
+  return isActivelyBanned(account, now);
 }
 
 export function buildAccountWhere(
@@ -273,20 +250,27 @@ export function buildAccountWhere(
   // Role and profile-possession are independent dimensions (new F2).
   // The legacy `type` axis still applies when role/profile are not given,
   // so old shared links keep their meaning.
-  const nonAdmin: Prisma.UserWhereInput = {
-    OR: [{ role: null }, { role: { not: "admin" } }],
+  // "Regular" means known ordinary roles only (persisted user/null/""),
+  // matching normalizeRole(...) === "user"; staff and unknown roles are
+  // not regular. Actor visibility is intersected separately in the action.
+  const ordinaryRole: Prisma.UserWhereInput = {
+    OR: [{ role: "user" }, { role: null }, { role: "" }],
   };
   if (query.role === "admin") {
     conditions.push({ role: "admin" });
+  } else if (query.role === "superadmin") {
+    conditions.push({ role: "superadmin" });
   } else if (query.role === "regular") {
-    conditions.push(nonAdmin);
+    conditions.push(ordinaryRole);
   } else if (!query.role && query.type === "admin") {
     conditions.push({ role: "admin" });
+  } else if (!query.role && query.type === "superadmin") {
+    conditions.push({ role: "superadmin" });
   } else if (
     !query.role &&
     (query.type === "student" || query.type === "regular")
   ) {
-    conditions.push(nonAdmin);
+    conditions.push(ordinaryRole);
   }
 
   if (query.profile === "has") {

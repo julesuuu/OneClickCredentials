@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
 export function ImpersonationBar() {
+  const client = useQueryClient();
   const { data } = authClient.useSession();
   const impersonatedBy = (
     data?.session as { impersonatedBy?: string | null } | undefined
   )?.impersonatedBy;
+  const userRole = (data?.user as { role?: string } | undefined)?.role;
+  const isAdminTarget = userRole === "admin";
   const [isStopping, setIsStopping] = useState(false);
   const announcedRef = useRef(false);
 
@@ -21,13 +25,15 @@ export function ImpersonationBar() {
       if (sessionStorage.getItem("impersonation-arrival")) {
         sessionStorage.removeItem("impersonation-arrival");
         toast.success(
-          "You are now viewing as this student. Use Stop impersonating to return to your admin account.",
+          isAdminTarget
+            ? "You are now viewing as this admin. Use Stop impersonating to return to your superadmin account."
+            : "You are now viewing as this student. Use Stop impersonating to return to your staff account.",
         );
       }
     } catch {
       // storage unavailable — the persistent bar still identifies the mode
     }
-  }, [impersonatedBy]);
+  }, [impersonatedBy, isAdminTarget]);
 
   if (!impersonatedBy) {
     return null;
@@ -44,7 +50,18 @@ export function ImpersonationBar() {
         setIsStopping(false);
         return;
       }
-      window.location.href = "/admin";
+      // Clear account caches before the identity transition, then route
+      // through / so the restored staff role resolves its own home fresh
+      // (admins and impersonated admins to /admin, superadmins to
+      // /superadmin/accounts).
+      for (const queryKey of [
+        ["admin-accounts"],
+        ["admin-account"],
+        ["admin-lookup"],
+      ]) {
+        client.removeQueries({ queryKey });
+      }
+      window.location.href = "/";
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -63,7 +80,8 @@ export function ImpersonationBar() {
     >
       <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-full bg-background px-4 py-2 text-foreground shadow-lg ring-1 ring-border">
         <p className="text-sm">
-          Viewing as student <span className="font-medium">{user?.email}</span>
+          Viewing as {isAdminTarget ? "admin" : "student"}{" "}
+          <span className="font-medium">{user?.email}</span>
           {user?.name && user.name !== user?.email ? ` (${user.name})` : ""}
         </p>
         <Button

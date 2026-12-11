@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "email:preview": "tsx scripts/preview-emails.ts",
     "postinstall": "prisma generate",
-    "seed": "dotenv -e .env.local -- tsx prisma/seed.ts"
+    "seed": "dotenv -e .env.local -- tsx prisma/seed.ts",
+    "bootstrap:superadmin": "dotenv -e .env.local -- tsx scripts/bootstrap-superadmin.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.5.6",

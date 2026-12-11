@@ -176,6 +176,12 @@ model DocumentRequest {
   status          String       @default("Pending")
   declineReason   String?
   submitToken     String?      @unique
+  // Immutable staff-attribution snapshot for impersonated submissions.
+  // Plain nullable columns (no relation/FK) so attribution survives actor
+  // deletion; rows predating impersonation attribution stay null.
+  submittedByStaffId   String?
+  submittedByStaffName String?
+  submittedByStaffRole String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

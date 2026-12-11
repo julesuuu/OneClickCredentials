@@ -1,9 +1,12 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { auth } from "@/lib/auth";
+import {
+  isAuthError,
+  requireStudent,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 
 export default async function Layout({
@@ -11,16 +14,15 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
-    redirect("/auth/sign-in");
-  }
-
-  if (session.user.role === "admin") {
-    redirect("/admin");
+  let session;
+  try {
+    session = await requireStudent();
+  } catch (error) {
+    if (!isAuthError(error)) {
+      console.error("Student layout guard failed", error);
+      throw error;
+    }
+    redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
   const profile = await prisma.studentProfile.findUnique({
