@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatRequestReference } from "@/lib/request-reference";
-import { ArrowRight, Calendar, Check, CreditCard, Loader2 } from "lucide-react";
+import { ArrowRight, Calendar, Check, CreditCard } from "lucide-react";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
