@@ -1,17 +1,18 @@
 "use server";
 
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { studentFormSchema } from "./types";
 
 export async function submitOnboardingAction(formData: unknown) {
+  let session;
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
+    session = await requireStudent();
+  } catch {
+    return { success: false, error: "Unauthorized. Please sign in again." };
+  }
 
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized. Please sign in again." };
-    }
+  try {
 
     const validationResult = studentFormSchema.safeParse(formData);
     if (!validationResult.success) {

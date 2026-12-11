@@ -11,6 +11,7 @@ import {
 
 vi.mock("@/lib/prisma", () => ({
   default: {
+    user: { findUnique: vi.fn() },
     documentType: { findMany: vi.fn() },
     documentRequest: { findUnique: vi.fn(), findMany: vi.fn() },
     studentProfile: { findUnique: vi.fn() },
@@ -39,6 +40,7 @@ vi.mock("@/lib/payment-events", () => ({
 }));
 
 const sessionMock = auth.api.getSession as unknown as ReturnType<typeof vi.fn>;
+const userMock = prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>;
 const findManyMock = prisma.documentType.findMany as unknown as ReturnType<
   typeof vi.fn
 >;
@@ -109,6 +111,7 @@ beforeEach(() => {
     },
   });
   emailMock.mockResolvedValue({ sent: true, id: "email_1" });
+  userMock.mockResolvedValue({ role: "user", banned: false, banExpires: null });
   profileMock.mockResolvedValue({ id: "profile_1", isProfileComplete: true });
 });
 
@@ -323,6 +326,19 @@ describe("createDocumentRequest", () => {
       }),
     );
   });
+
+  it.each(["admin", "superadmin"])(
+    "rejects staff role %s instead of letting them create as a student",
+    async (role) => {
+      userMock.mockResolvedValue({ role, banned: false, banExpires: null });
+
+      await expect(
+        createDocumentRequest(makeFormData(["doc_1"])),
+      ).rejects.toThrow("Forbidden");
+      expect(findManyMock).not.toHaveBeenCalled();
+      expect(transactionMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects an unauthenticated request", async () => {
     sessionMock.mockResolvedValue(null);

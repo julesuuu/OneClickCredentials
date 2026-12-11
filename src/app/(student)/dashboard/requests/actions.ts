@@ -2,20 +2,21 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
-import { requireStudent } from "@/lib/auth-guards";
+import {
+  requireCompleteStudentProfile,
+  requireStudent,
+} from "@/lib/auth-guards";
 import {
   canCancelRequest,
   TERMINAL_REQUEST_STATUSES,
 } from "@/lib/request-rules";
 import { canCancelPayment } from "@/lib/payment-rules";
 import { cancelSession } from "@/lib/xendit";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 const MAX_DOCUMENTS = 10;
@@ -42,11 +43,10 @@ export async function getDocumentTypes() {
 }
 
 export async function getMyDocumentRequests() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
     return [];
   }
 
@@ -70,11 +70,12 @@ export async function getMyDocumentRequests() {
 }
 
 export async function getBlockedDocumentTypeIds(): Promise<string[]> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) return [];
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    return [];
+  }
 
   const activeRequests = await prisma.documentRequest.findMany({
     where: {
@@ -98,22 +99,10 @@ export async function getBlockedDocumentTypeIds(): Promise<string[]> {
 }
 
 export async function createDocumentRequest(formData: FormData) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    throw new Error("Unauthorized");
-  }
-
-  const profile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { id: true, isProfileComplete: true },
-  });
-
-  if (!profile?.isProfileComplete) {
-    throw new Error("Complete your profile before requesting documents.");
-  }
+  // Fresh student guard: staff roles (admin/superadmin, including stale
+  // sessions) cannot create requests as a student outside impersonation,
+  // and a complete profile is required before any document lookup runs.
+  const { session } = await requireCompleteStudentProfile();
 
   const submitToken = (formData.get("submitToken") as string | null) || null;
   const documentTypeIds = Array.from(

@@ -1,9 +1,10 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { auth } from "@/lib/auth";
+import { requireFreshSession, requireStudent } from "@/lib/auth-guards";
+import { normalizeRole } from "@/lib/account-permissions";
+import { getRoleHome } from "@/lib/role-routing";
 import prisma from "@/lib/prisma";
 
 export default async function Layout({
@@ -11,16 +12,27 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
-    redirect("/auth/sign-in");
-  }
-
-  if (session.user.role === "admin") {
-    redirect("/admin");
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    // Staff roles go to their own homes from authoritative fresh role data
+    // (admins keep registrar access, superadmins their accounts workspace);
+    // unknown/unauthenticated/banned sessions go to sign-in. Impersonated
+    // student sessions pass requireStudent above and never reach here.
+    let destination = "/auth/sign-in";
+    try {
+      const fresh = await requireFreshSession();
+      const role = normalizeRole(fresh.user.role);
+      destination = fresh.session.impersonatedBy
+        ? "/dashboard"
+        : role
+          ? getRoleHome(role)
+          : "/auth/sign-in";
+    } catch {
+      destination = "/auth/sign-in";
+    }
+    redirect(destination);
   }
 
   const profile = await prisma.studentProfile.findUnique({

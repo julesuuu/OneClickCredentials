@@ -394,7 +394,6 @@ describe("listAccounts", () => {
     expect(result.page).toBe(2);
     expect(result.pageSize).toBe(25);
     // Temporary transport field for the pre-Task-4 UI: never a staff-wide count.
-    expect(result.adminCount).toBe(0);
     expect(userCount).not.toHaveBeenCalledWith({ where: { role: "admin" } });
     // total uses the exact same scoped where as findMany
     expect(userCount.mock.calls[0][0].where).toEqual(
@@ -492,7 +491,6 @@ describe("listAccounts", () => {
     expect(result.accounts.find((a) => a.id === "super_1")?.type).toBe(
       "Superadmin",
     );
-    expect(result.adminCount).toBe(0);
     expect(userCount).not.toHaveBeenCalledWith({ where: { role: "admin" } });
   });
 
@@ -532,7 +530,6 @@ describe("getAccountDetail", () => {
     expect(result?.type).toBe("Student");
     expect(result?.createdAt).toBe("2026-01-15T00:00:00.000Z");
     expect(result?.twoFactorEnabled).toBe(true);
-    expect(result?.adminCount).toBe(0);
     expect(userCount).not.toHaveBeenCalledWith({ where: { role: "admin" } });
     expect(result?.capabilities).toEqual({
       view: true,

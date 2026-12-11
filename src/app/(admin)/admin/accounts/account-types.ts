@@ -7,7 +7,12 @@ import {
   type AccountTarget,
 } from "@/lib/account-permissions";
 
-export type AccountType = "Admin" | "Superadmin" | "Student" | "Regular user";
+export type AccountType =
+  | "Admin"
+  | "Superadmin"
+  | "Student"
+  | "Regular user"
+  | "Unknown";
 
 export type AccountCapabilities = Record<AccountAction, boolean>;
 
@@ -47,12 +52,6 @@ export interface AccountDetail extends AccountListItem {
   twoFactorEnabled: boolean;
   /** Server-derived from the centralized account policy for this actor/target. */
   capabilities: AccountCapabilities;
-  /**
-   * Temporary transport field for the pre-Task-4 UI in AccountActions.
-   * Always 0: staff-wide counts are never returned and this value must
-   * never be used for authorization.
-   */
-  adminCount: number;
   deletionImpact: AccountDeletionImpact;
   /** Required onboarding fields still missing; empty when profile is complete or absent. */
   missingProfileFields: string[];
@@ -86,8 +85,6 @@ export interface AccountListResult {
   total: number;
   page: number;
   pageSize: number;
-  /** Temporary transport field (see AccountDetail.adminCount); always 0. */
-  adminCount: number;
 }
 
 export function deriveAccountType(
@@ -97,16 +94,20 @@ export function deriveAccountType(
   const normalized = normalizeRole(role);
   if (normalized === "superadmin") return "Superadmin";
   if (normalized === "admin") return "Admin";
+  // Unknown persisted roles are read-only for managers and must not be
+  // presented as ordinary students/regular users.
+  if (normalized === null) return "Unknown";
   return hasStudentProfile ? "Student" : "Regular user";
 }
 
 /** Role is a separate fact from having a student profile (F4). */
 export function deriveAccountRoleLabel(
   role: string | null | undefined,
-): "Admin" | "Superadmin" | "Regular user" {
+): "Admin" | "Superadmin" | "Regular user" | "Unknown role" {
   const normalized = normalizeRole(role);
   if (normalized === "superadmin") return "Superadmin";
   if (normalized === "admin") return "Admin";
+  if (normalized === null) return "Unknown role";
   return "Regular user";
 }
 
@@ -224,147 +225,6 @@ export function isAccountBanned(
       ? account.banExpires
       : new Date(account.banExpires);
   return expires.getTime() > now.getTime();
-}
-
-export function evaluateAccountGuards(input: {
-  actorId: string;
-  targetId: string;
-  targetIsAdmin: boolean;
-  /**
-   * @deprecated Temporary transport for the pre-Task-4 UI. Ignored for
-   * authorization: the old last-admin-count rule is intentionally removed.
-   */
-  adminCount?: number;
-  actorRole?: string | null;
-  targetRole?: string | null;
-  hasStudentProfile?: boolean;
-}): {
-  canPromote: boolean;
-  promoteDisabledReason: string | null;
-  canDemote: boolean;
-  demoteDisabledReason: string | null;
-  canBan: boolean;
-  banDisabledReason: string | null;
-  canDelete: boolean;
-  deleteDisabledReason: string | null;
-  canImpersonate: boolean;
-  impersonateDisabledReason: string | null;
-  canRevoke: boolean;
-  revokeDisabledReason: string | null;
-} {
-  const isSelf = input.actorId === input.targetId;
-  const selfReason = "This is your own account.";
-
-  // Legacy callers (AccountActions until Task 4) pass neither role: fall back
-  // to an admin actor and a target role derived from targetIsAdmin, and assume
-  // a profile is present. Explicit roles/profile always win and are checked
-  // through the centralized policy; the staff count never participates.
-  const normalizedActorRole = normalizeRole(
-    input.actorRole !== undefined ? input.actorRole : "admin",
-  );
-  const normalizedTargetRole = normalizeRole(
-    input.targetRole !== undefined
-      ? input.targetRole
-      : input.targetIsAdmin
-        ? "admin"
-        : "user",
-  );
-  const hasStudentProfile = input.hasStudentProfile ?? true;
-
-  const capabilities: AccountCapabilities = normalizedActorRole
-    ? deriveAccountCapabilities(
-        { id: input.actorId, role: normalizedActorRole },
-        {
-          id: input.targetId,
-          role: normalizedTargetRole,
-          hasStudentProfile,
-        },
-      )
-    : {
-        view: false,
-        create: false,
-        ban: false,
-        unban: false,
-        revoke: false,
-        impersonate: false,
-        setRole: false,
-        delete: false,
-      };
-
-  const canPromote = capabilities.setRole && normalizedTargetRole === "user";
-  const canDemote = capabilities.setRole && normalizedTargetRole === "admin";
-  const canBan = capabilities.ban;
-  const canDelete = capabilities.delete;
-  const canImpersonate = capabilities.impersonate;
-  const canRevoke = capabilities.revoke;
-
-  const promoteDisabledReason = isSelf
-    ? selfReason
-    : normalizedTargetRole === "admin"
-      ? "Already an admin."
-      : normalizedTargetRole === "superadmin"
-        ? "Superadmin accounts cannot be promoted."
-        : normalizedTargetRole === null
-          ? "This account cannot be changed."
-          : !canPromote
-            ? "Only superadmins can change roles."
-            : null;
-  const demoteDisabledReason = isSelf
-    ? selfReason
-    : normalizedTargetRole === "user"
-      ? "Not an admin."
-      : normalizedTargetRole === "superadmin"
-        ? "Superadmin accounts cannot be demoted."
-        : normalizedTargetRole === null
-          ? "This account cannot be changed."
-          : !canDemote
-            ? "Only superadmins can change roles."
-            : null;
-  const banDisabledReason = isSelf
-    ? selfReason
-    : !canBan
-      ? "This account cannot be banned."
-      : null;
-  const deleteDisabledReason = isSelf
-    ? selfReason
-    : !canDelete
-      ? normalizedTargetRole === "superadmin" || normalizedTargetRole === null
-        ? "This account cannot be deleted."
-        : "Only superadmins can delete accounts."
-      : null;
-  const impersonateDisabledReason = isSelf
-    ? selfReason
-    : normalizedTargetRole === "admin"
-      ? "Admin accounts cannot be impersonated."
-      : normalizedTargetRole === "superadmin"
-        ? "Superadmin accounts cannot be impersonated."
-        : normalizedTargetRole === null
-          ? "This account cannot be impersonated."
-          : normalizedTargetRole === "user" && !hasStudentProfile
-            ? "This account has no student profile to impersonate."
-            : !canImpersonate
-              ? "This account cannot be impersonated."
-              : null;
-  const revokeDisabledReason = isSelf
-    ? selfReason
-    : !canRevoke
-      ? "This account's sessions cannot be revoked."
-      : null;
-
-  return {
-    canPromote,
-    promoteDisabledReason,
-    canDemote,
-    demoteDisabledReason,
-    canBan,
-    banDisabledReason,
-    canDelete,
-    deleteDisabledReason,
-    canImpersonate,
-    impersonateDisabledReason,
-    canRevoke,
-    revokeDisabledReason,
-  };
 }
 
 export function buildAccountWhere(

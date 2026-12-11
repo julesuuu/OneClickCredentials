@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +18,9 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { auth } from "@/lib/auth";
+import { requireFreshSession, requireStudent } from "@/lib/auth-guards";
+import { normalizeRole } from "@/lib/account-permissions";
+import { getRoleHome } from "@/lib/role-routing";
 import prisma from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { canCancelRequest } from "@/lib/request-rules";
@@ -97,9 +98,27 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<{ canceled?: string }>;
 }) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user?.id) redirect("/auth/sign-in");
-  if (session.user.role === "admin") redirect("/admin");
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    // Authoritative fresh role decides the destination: staff roles go to
+    // their own homes, everyone else to sign-in. The dashboard layout has
+    // normally already redirected staff away from this page.
+    let destination = "/auth/sign-in";
+    try {
+      const fresh = await requireFreshSession();
+      const role = normalizeRole(fresh.user.role);
+      destination = fresh.session.impersonatedBy
+        ? "/dashboard"
+        : role
+          ? getRoleHome(role)
+          : "/auth/sign-in";
+    } catch {
+      destination = "/auth/sign-in";
+    }
+    redirect(destination);
+  }
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
     select: { id: true, isProfileComplete: true },

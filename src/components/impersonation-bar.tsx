@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
 export function ImpersonationBar() {
+  const client = useQueryClient();
   const { data } = authClient.useSession();
   const impersonatedBy = (
     data?.session as { impersonatedBy?: string | null } | undefined
@@ -21,7 +23,7 @@ export function ImpersonationBar() {
       if (sessionStorage.getItem("impersonation-arrival")) {
         sessionStorage.removeItem("impersonation-arrival");
         toast.success(
-          "You are now viewing as this student. Use Stop impersonating to return to your admin account.",
+          "You are now viewing as this student. Use Stop impersonating to return to your staff account.",
         );
       }
     } catch {
@@ -44,7 +46,17 @@ export function ImpersonationBar() {
         setIsStopping(false);
         return;
       }
-      window.location.href = "/admin";
+      // Clear account caches before the identity transition, then route
+      // through / so the restored staff role resolves its own home fresh
+      // (admins to /admin, superadmins to /superadmin/accounts).
+      for (const queryKey of [
+        ["admin-accounts"],
+        ["admin-account"],
+        ["admin-lookup"],
+      ]) {
+        client.removeQueries({ queryKey });
+      }
+      window.location.href = "/";
     } catch (error) {
       toast.error(
         error instanceof Error

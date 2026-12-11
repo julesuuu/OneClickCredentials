@@ -1,6 +1,7 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { requireFreshSession } from "@/lib/auth-guards";
+import { normalizeRole } from "@/lib/account-permissions";
+import { getRoleHome } from "@/lib/role-routing";
 import { PublicHeader } from "@/components/public-header";
 import {
   FeaturesSection,
@@ -13,13 +14,21 @@ import {
 } from "@/components/landing";
 
 export default async function Landing() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (session?.user) {
-    redirect(session.user.role === "admin" ? "/admin" : "/dashboard");
+  let destination: string | null = null;
+  try {
+    const session = await requireFreshSession();
+    const role = normalizeRole(session.user.role);
+    // Unknown persisted roles have no home; sign-in avoids redirect loops
+    // between this page and the role layouts below.
+    destination = role ? getRoleHome(role) : "/auth/sign-in";
+  } catch (error) {
+    // Banned sessions are forbidden everywhere; unauthenticated visitors
+    // simply see the public landing page below.
+    if (error instanceof Error && error.message === "Forbidden") {
+      destination = "/auth/sign-in";
+    }
   }
+  if (destination) redirect(destination);
 
   return (
     <>

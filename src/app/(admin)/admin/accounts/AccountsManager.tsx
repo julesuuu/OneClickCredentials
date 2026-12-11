@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatEnumValue } from "@/lib/utils";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import { normalizeRole, type AccountActor } from "@/lib/account-permissions";
 import { updateWorkspaceParams } from "../workspace-links";
 import { AccountDetailDialog } from "./AccountDetailDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
@@ -33,9 +35,15 @@ import { listAccounts } from "./actions";
 import { deriveAccountRoleLabel } from "./account-types";
 import type { AccountListQuery } from "./account-types";
 
-const roleOptions = [
+const adminRoleOptions = [
+  { value: "all", label: "All roles" },
+  { value: "regular", label: "Regular users" },
+] as const;
+
+const superadminRoleOptions = [
   { value: "all", label: "All roles" },
   { value: "admin", label: "Admins" },
+  { value: "superadmin", label: "Superadmins" },
   { value: "regular", label: "Regular users" },
 ] as const;
 
@@ -65,21 +73,38 @@ type RoleFilter = NonNullable<AccountListQuery["role"]>;
 type ProfileFilter = NonNullable<AccountListQuery["profile"]>;
 type BannedFilter = NonNullable<AccountListQuery["banned"]>;
 
-export default function AccountsManager() {
+export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
+  const client = useQueryClient();
   const params = useSearchParams();
+  const isSuperadminViewer = viewer.role === "superadmin";
+  const roleOptions = isSuperadminViewer
+    ? superadminRoleOptions
+    : adminRoleOptions;
   const searchTerm = params.get("q") ?? "";
   const requestedType = params.get("type");
   // Role and profile are independent filters (new F2). Old `type` links
   // map onto both dimensions so shared/bookmarked URLs keep working.
   const requestedRole = params.get("role");
-  const roleFilter: RoleFilter =
-    requestedRole === "admin" || requestedRole === "regular"
+  const parsedRoleFilter: RoleFilter =
+    requestedRole === "admin" ||
+    requestedRole === "superadmin" ||
+    requestedRole === "regular"
       ? requestedRole
       : requestedType === "admin"
         ? "admin"
-        : requestedType === "student" || requestedType === "regular"
-          ? "regular"
-          : "all";
+        : requestedType === "superadmin"
+          ? "superadmin"
+          : requestedType === "student" || requestedType === "regular"
+            ? "regular"
+            : "all";
+  // Admins have no staff role filters: a crafted staff filter deep link is
+  // presented as "all" (their visible regular users) rather than an empty
+  // staff-filtered list. The server still scopes results independently.
+  const roleFilter: RoleFilter =
+    !isSuperadminViewer &&
+    (parsedRoleFilter === "admin" || parsedRoleFilter === "superadmin")
+      ? "all"
+      : parsedRoleFilter;
   const requestedProfile = params.get("profile");
   const profileFilter: ProfileFilter =
     requestedProfile === "has" || requestedProfile === "none"
@@ -118,6 +143,23 @@ export default function AccountsManager() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const rowIndex = useRef(0);
   const previousAccountId = useRef<string | null>(null);
+  const previousViewer = useRef<AccountActor | null>(null);
+
+  // Viewer-scoped keys already stop another manager's data being served,
+  // but drop the previous viewer's cached account entries outright when
+  // the signed-in identity changes under this mounted manager.
+  useEffect(() => {
+    const previous = previousViewer.current;
+    if (
+      previous &&
+      (previous.id !== viewer.id || previous.role !== viewer.role)
+    ) {
+      for (const queryKey of accountQueryKeys.forViewer(previous)) {
+        client.removeQueries({ queryKey: [...queryKey] });
+      }
+    }
+    previousViewer.current = viewer;
+  }, [client, viewer]);
 
   useEffect(() => {
     if (previousAccountId.current && !accountId) {
@@ -181,7 +223,7 @@ export default function AccountsManager() {
   };
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin-accounts", accountsQuery],
+    queryKey: accountQueryKeys.list(viewer, accountsQuery),
     queryFn: () => listAccounts(accountsQuery),
   });
 
@@ -599,7 +641,10 @@ export default function AccountsManager() {
                       <TableCell>
                         <Badge
                           variant={
-                            account.role === "admin" ? "secondary" : "outline"
+                            normalizeRole(account.role) === "admin" ||
+                            normalizeRole(account.role) === "superadmin"
+                              ? "secondary"
+                              : "outline"
                           }
                         >
                           {deriveAccountRoleLabel(account.role)}
@@ -744,12 +789,17 @@ export default function AccountsManager() {
           </div>
         </div>
       )}
-      <CreateAccountDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateAccountDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        viewer={viewer}
+      />
       {accountId && (
         <AccountDetailDialog
           key={accountId}
           id={accountId}
           onClose={closeAccount}
+          viewer={viewer}
         />
       )}
     </div>

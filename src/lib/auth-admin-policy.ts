@@ -115,8 +115,11 @@ export async function enforceAdminEndpointPolicy(input: {
     const requestedRole = body.role === undefined ? "user" : body.role;
     if (requestedRole !== "user" && requestedRole !== "admin") deny();
     // create-user spreads data after role, email and name in 1.5.6. Only image
-    // is an exposed optional field; reject identity/privilege overrides.
-    if (Object.keys(record(body.data)).some((key) => key !== "image")) deny();
+    // and an explicit emailVerified:true (the staff password-handover flow)
+    // are exposed; reject identity/privilege overrides.
+    const data = record(body.data);
+    if (Object.keys(data).some((key) => key !== "image" && key !== "emailVerified")) deny();
+    if ("emailVerified" in data && data.emailVerified !== true) deny();
     if (!canManageAccount(actor, {
       id: "", role: normalizeRole(requestedRole), hasStudentProfile: false,
     }, "create")) deny();

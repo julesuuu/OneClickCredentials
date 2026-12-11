@@ -1,25 +1,36 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { AdminHeader } from "@/components/admin-header";
-import { auth } from "@/lib/auth";
+import { requireAdmin, requireFreshSession } from "@/lib/auth-guards";
+import { normalizeRole } from "@/lib/account-permissions";
+import { getRoleHome } from "@/lib/role-routing";
 
 export default async function Layout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
-    redirect("/auth/sign-in");
-  }
-
-  if (session.user.role !== "admin") {
-    redirect("/dashboard");
+  try {
+    await requireAdmin();
+  } catch {
+    // Send each role to its own home from authoritative fresh role data:
+    // students (including impersonated sessions) to /dashboard, superadmins
+    // to /superadmin/accounts, unknown/unauthenticated/banned to sign-in.
+    // No destination routes back here for a non-admin, so no loops.
+    let destination = "/auth/sign-in";
+    try {
+      const session = await requireFreshSession();
+      const role = normalizeRole(session.user.role);
+      destination = session.session.impersonatedBy
+        ? "/dashboard"
+        : role
+          ? getRoleHome(role)
+          : "/auth/sign-in";
+    } catch {
+      destination = "/auth/sign-in";
+    }
+    redirect(destination);
   }
 
   return (

@@ -1,20 +1,28 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { requireFreshSession, requireStudent } from "@/lib/auth-guards";
+import { normalizeRole } from "@/lib/account-permissions";
+import { getRoleHome } from "@/lib/role-routing";
 import prisma from "@/lib/prisma";
 import { OnboardingForm } from "./OnboardingForm";
 
 export default async function OnboardingPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    redirect("/auth/sign-in");
-  }
-
-  if (session.user.role === "admin") {
-    redirect("/admin");
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    let destination = "/auth/sign-in";
+    try {
+      const fresh = await requireFreshSession();
+      const role = normalizeRole(fresh.user.role);
+      destination = fresh.session.impersonatedBy
+        ? "/dashboard"
+        : role
+          ? getRoleHome(role)
+          : "/auth/sign-in";
+    } catch {
+      destination = "/auth/sign-in";
+    }
+    redirect(destination);
   }
 
   const studentProfile = await prisma.studentProfile.findUnique({

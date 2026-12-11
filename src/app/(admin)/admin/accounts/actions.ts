@@ -108,13 +108,6 @@ function intersectUserWhere(
   return { AND: [requested, visibility] };
 }
 
-/**
- * Temporary transport value for the pre-Task-4 UI (AccountActions still
- * reads account.adminCount). It is never queried from staff rows and must
- * never drive authorization; Task 4 removes the field with that caller.
- */
-const TEMPORARY_ADMIN_COUNT = 0;
-
 export async function listAccounts(
   query: AccountListQuery = {},
 ): Promise<AccountListResult> {
@@ -158,7 +151,6 @@ export async function listAccounts(
     total,
     page,
     pageSize,
-    adminCount: TEMPORARY_ADMIN_COUNT,
   };
 }
 
@@ -234,7 +226,6 @@ export async function getAccountDetail(
       role: normalizeRole(user.role),
       hasStudentProfile: Boolean(user.studentProfile),
     }),
-    adminCount: TEMPORARY_ADMIN_COUNT,
     deletionImpact: {
       requestCount,
       paidRequestCount,

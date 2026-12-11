@@ -215,10 +215,22 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
       name: "Staff", email: "staff@example.com", role: "admin",
     })).rejects.toMatchObject(forbidden);
   });
+  it("staff-created accounts can be marked email verified for password handover", async () => {
+    await expect(invoke("/admin/create-user", "actor", {
+      name: "New", email: "new@example.com", role: "user",
+      data: { emailVerified: true },
+    })).resolves.toMatchObject({ user: { role: "user", emailVerified: true } });
+    await expect(invoke("/admin/create-user", "root", {
+      name: "Staff", email: "staff@example.com", role: "admin",
+      data: { emailVerified: true },
+    })).resolves.toMatchObject({ user: { role: "admin", emailVerified: true } });
+  });
   it.each([
     { role: "superadmin" }, { role: ["user"] }, { role: "unknown" },
     { role: "user", data: { role: "superadmin" } },
     { data: { id: "root" } },
+    { data: { emailVerified: "yes" } },
+    { data: { emailVerified: false } },
   ])("rejects unsafe creation input %j", async (extra) => {
     await expect(invoke("/admin/create-user", "root", {
       name: "New", email: "new@example.com", ...extra,

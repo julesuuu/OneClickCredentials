@@ -5,15 +5,34 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { authClient } from "@/lib/auth-client";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import {
+  normalizeRole,
+  type AccountActor,
+} from "@/lib/account-permissions";
 import { searchAdminWorkspace } from "./actions";
 
 export function AdminLookup() {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
+  // Cache scope only (presentation): the lookup action re-authorizes with
+  // requireAdmin on the server. Scoping by actor prevents one admin's
+  // cached results being served after an identity switch in this client.
+  const { data: sessionData } = authClient.useSession();
+  const sessionRole = sessionData?.user
+    ? normalizeRole(sessionData.user.role)
+    : null;
+  const viewer: AccountActor | null =
+    sessionData?.user && sessionRole
+      ? { id: sessionData.user.id, role: sessionRole }
+      : null;
   const results = useQuery({
-    queryKey: ["admin-lookup", query],
+    queryKey: viewer
+      ? accountQueryKeys.lookup(viewer, query)
+      : ["admin-lookup", "pending-viewer", query],
     queryFn: () => searchAdminWorkspace(query),
-    enabled: !!query,
+    enabled: !!query && viewer !== null,
   });
   return (
     <section className="space-y-3">
