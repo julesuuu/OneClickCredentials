@@ -436,10 +436,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           )}
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">
-        Role and student profile are independent — an admin may also have a
-        student profile.
-      </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {isLoading
