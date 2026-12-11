@@ -71,11 +71,18 @@ payments and implies a refusal, not a money-back outcome.
    - *Amendment (2026-12-11):* student-facing surfaces label a
      refund-caused cancellation “Refunded” for clarity, display-only. When
      `status === "Cancelled"` and the payment is `Refunded`, the card badge
-     reads “Refunded” (neutral muted style, like admin’s payment badge) and
-     the detail banner reads “This request was refunded — no further steps
-     are available.” The guard is scoped to `Cancelled`+`Refunded`, so a
-     `Completed` request refunded after pickup keeps its “Completed” badge.
-     Internal/admin status remains `Cancelled`; no new request status.
+     reads “Refunded” and the detail banner reads “This request was
+     refunded — no further steps are available.” The guard is scoped to
+     `Cancelled`+`Refunded`, so a `Completed` request refunded after pickup
+     keeps its “Completed” badge. Internal/admin status remains `Cancelled`;
+     no new request status.
+   - *Amendment (2026-12-11, color coding):* student badge hues are one per
+     outcome family — Pending amber, Processing sky, Ready emerald,
+     Completed emerald (explicit, previously the muted fallback), Refunded
+     violet (distinct from Completed and from destructive
+     Cancelled/Rejected), with the card’s payment-line “Refunded” text violet
+     to match. Muted remains only the unknown-status fallback. Admin’s
+     separate badge variants are unchanged.
 
 ## Non-goals
 
