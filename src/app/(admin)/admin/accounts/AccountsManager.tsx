@@ -257,7 +257,7 @@ export default function AccountsManager() {
               id="account-search"
               aria-label="Search accounts"
               placeholder="Search by account name, student name, email, or student number"
-              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72 lg:w-80"
+              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => {
@@ -291,7 +291,7 @@ export default function AccountsManager() {
             <SelectTrigger
               id="filter-role"
               aria-label="Filter by role"
-              className="min-h-11 w-full sm:h-8 sm:w-36"
+              className="min-h-11 w-full sm:h-8 sm:w-32"
             >
               <SelectValue />
             </SelectTrigger>
@@ -324,7 +324,7 @@ export default function AccountsManager() {
             <SelectTrigger
               id="filter-profile"
               aria-label="Filter by student profile"
-              className="min-h-11 w-full sm:h-8 sm:w-48"
+              className="min-h-11 w-full sm:h-8 sm:w-44"
             >
               <SelectValue />
             </SelectTrigger>
@@ -348,7 +348,7 @@ export default function AccountsManager() {
             <SelectTrigger
               id="filter-status"
               aria-label="Filter by account status"
-              className="min-h-11 w-full sm:h-8 sm:w-36"
+              className="min-h-11 w-full sm:h-8 sm:w-32"
             >
               <SelectValue />
             </SelectTrigger>
