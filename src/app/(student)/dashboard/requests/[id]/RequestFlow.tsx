@@ -23,6 +23,10 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
       ? []
       : ["appointment"];
 
+  const refundedCancellation =
+    flow.request.status === "Cancelled" &&
+    flow.payment?.status === "Refunded";
+
   return (
     <div
       data-request-flow
@@ -51,11 +55,12 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
           </div>
           {flow.isTerminal && (
             <Badge
-              variant="destructive"
+              variant={refundedCancellation ? "outline" : "destructive"}
               className="mt-1 w-fit max-w-full whitespace-normal"
             >
-              This request is {flow.request.status.toLowerCase()} — no further
-              steps are available.
+              {refundedCancellation
+                ? "This request was refunded — no further steps are available."
+                : `This request is ${flow.request.status.toLowerCase()} — no further steps are available.`}
             </Badge>
           )}
         </CardHeader>

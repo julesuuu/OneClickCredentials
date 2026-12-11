@@ -215,6 +215,8 @@ export default async function TransactionsPage({
           );
           const detail = `/dashboard/requests/${request.id}`;
           const statusLabel = stages[current]?.label ?? request.status;
+          const refundedCancellation =
+            request.status === "Cancelled" && payment?.status === "Refunded";
 
           return (
             <li key={request.id}>
@@ -234,8 +236,8 @@ export default async function TransactionsPage({
                       </p>
                     </div>
                     <RequestStatusBadge
-                      status={request.status}
-                      label={statusLabel}
+                      status={refundedCancellation ? "Refunded" : request.status}
+                      label={refundedCancellation ? "Refunded" : statusLabel}
                     />
                   </div>
 

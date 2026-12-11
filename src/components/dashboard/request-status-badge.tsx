@@ -9,6 +9,7 @@ const statusStyles: Record<string, string> = {
     "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   Rejected: "border-destructive/25 bg-destructive/10 text-destructive",
   Cancelled: "border-destructive/25 bg-destructive/10 text-destructive",
+  Refunded: "border-border bg-muted text-muted-foreground",
 };
 
 export function RequestStatusBadge({
