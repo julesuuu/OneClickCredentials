@@ -66,7 +66,7 @@ export async function createAppointment(
     throw new Error("This request already has an appointment");
   }
 
-  if (existing && ["Completed", "No-show"].includes(existing.status)) {
+  if (existing && ["Completed"].includes(existing.status)) {
     throw new Error("This request can no longer be rebooked");
   }
 

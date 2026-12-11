@@ -21,6 +21,7 @@ const TERMINAL_PAYMENT_STATUSES: readonly string[] = ["Refunded", "Cancelled"];
 const BOOKABLE_APPOINTMENT_STATUSES: readonly (string | null)[] = [
   null,
   "Cancelled",
+  "No-show",
 ];
 
 function pad2(value: number): string {

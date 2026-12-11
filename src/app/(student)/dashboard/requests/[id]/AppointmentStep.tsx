@@ -44,8 +44,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   }, []);
 
   const appointment = flow.appointment;
-  const terminal =
-    appointment && ["Completed", "No-show"].includes(appointment.status);
+  const terminal = appointment && ["Completed"].includes(appointment.status);
 
   if (booked) {
     return (
@@ -162,6 +161,24 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
         <CardTitle>Choose a pickup date</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5 pt-2">
+        {appointment?.status === "No-show" && (
+          <div className="rounded-lg border border-border/70 bg-muted/30 p-4 text-sm">
+            <p className="font-medium">
+              Your previous appointment was marked as no-show.
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              You missed your pickup on{" "}
+              {formatDateOnly(appointment.date, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}{" "}
+              ({appointment.timeSlot} session). Choose a new date below to
+              rebook.
+            </p>
+          </div>
+        )}
         <div className="flex justify-center">
           <Calendar
             className="rounded-lg border border-border/70 bg-muted/15 p-3"
