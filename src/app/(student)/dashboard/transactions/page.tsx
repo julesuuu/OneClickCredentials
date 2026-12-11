@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +18,11 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { auth } from "@/lib/auth";
+import {
+  isAuthError,
+  requireStudent,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { canCancelRequest } from "@/lib/request-rules";
@@ -97,9 +100,16 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<{ canceled?: string }>;
 }) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user?.id) redirect("/auth/sign-in");
-  if (session.user.role === "admin") redirect("/admin");
+  let session;
+  try {
+    session = await requireStudent();
+  } catch (error) {
+    if (!isAuthError(error)) {
+      console.error("Transactions page guard failed", error);
+      throw error;
+    }
+    redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
+  }
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
     select: { id: true, isProfileComplete: true },

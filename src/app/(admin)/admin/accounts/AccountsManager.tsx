@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatEnumValue } from "@/lib/utils";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import { normalizeRole, type AccountActor } from "@/lib/account-permissions";
 import { updateWorkspaceParams } from "../workspace-links";
 import { AccountDetailDialog } from "./AccountDetailDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
@@ -33,9 +36,15 @@ import { listAccounts } from "./actions";
 import { deriveAccountRoleLabel } from "./account-types";
 import type { AccountListQuery } from "./account-types";
 
-const roleOptions = [
+const adminRoleOptions = [
+  { value: "all", label: "All roles" },
+  { value: "regular", label: "Regular users" },
+] as const;
+
+const superadminRoleOptions = [
   { value: "all", label: "All roles" },
   { value: "admin", label: "Admins" },
+  { value: "superadmin", label: "Superadmins" },
   { value: "regular", label: "Regular users" },
 ] as const;
 
@@ -65,21 +74,38 @@ type RoleFilter = NonNullable<AccountListQuery["role"]>;
 type ProfileFilter = NonNullable<AccountListQuery["profile"]>;
 type BannedFilter = NonNullable<AccountListQuery["banned"]>;
 
-export default function AccountsManager() {
+export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
+  const client = useQueryClient();
   const params = useSearchParams();
+  const isSuperadminViewer = viewer.role === "superadmin";
+  const roleOptions = isSuperadminViewer
+    ? superadminRoleOptions
+    : adminRoleOptions;
   const searchTerm = params.get("q") ?? "";
   const requestedType = params.get("type");
   // Role and profile are independent filters (new F2). Old `type` links
   // map onto both dimensions so shared/bookmarked URLs keep working.
   const requestedRole = params.get("role");
-  const roleFilter: RoleFilter =
-    requestedRole === "admin" || requestedRole === "regular"
+  const parsedRoleFilter: RoleFilter =
+    requestedRole === "admin" ||
+    requestedRole === "superadmin" ||
+    requestedRole === "regular"
       ? requestedRole
       : requestedType === "admin"
         ? "admin"
-        : requestedType === "student" || requestedType === "regular"
-          ? "regular"
-          : "all";
+        : requestedType === "superadmin"
+          ? "superadmin"
+          : requestedType === "student" || requestedType === "regular"
+            ? "regular"
+            : "all";
+  // Admins have no staff role filters: a crafted staff filter deep link is
+  // presented as "all" (their visible regular users) rather than an empty
+  // staff-filtered list. The server still scopes results independently.
+  const roleFilter: RoleFilter =
+    !isSuperadminViewer &&
+    (parsedRoleFilter === "admin" || parsedRoleFilter === "superadmin")
+      ? "all"
+      : parsedRoleFilter;
   const requestedProfile = params.get("profile");
   const profileFilter: ProfileFilter =
     requestedProfile === "has" || requestedProfile === "none"
@@ -118,6 +144,23 @@ export default function AccountsManager() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const rowIndex = useRef(0);
   const previousAccountId = useRef<string | null>(null);
+  const previousViewer = useRef<AccountActor | null>(null);
+
+  // Viewer-scoped keys already stop another manager's data being served,
+  // but drop the previous viewer's cached account entries outright when
+  // the signed-in identity changes under this mounted manager.
+  useEffect(() => {
+    const previous = previousViewer.current;
+    if (
+      previous &&
+      (previous.id !== viewer.id || previous.role !== viewer.role)
+    ) {
+      for (const queryKey of accountQueryKeys.forViewer(previous)) {
+        client.removeQueries({ queryKey: [...queryKey] });
+      }
+    }
+    previousViewer.current = viewer;
+  }, [client, viewer]);
 
   useEffect(() => {
     if (previousAccountId.current && !accountId) {
@@ -144,7 +187,6 @@ export default function AccountsManager() {
 
   const [searchInput, setSearchInput] = useState(searchTerm);
   const [createOpen, setCreateOpen] = useState(false);
-  const [jumpInput, setJumpInput] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Sync the draft when `q` changes externally (Back/Forward, pasted link)
@@ -181,7 +223,7 @@ export default function AccountsManager() {
   };
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin-accounts", accountsQuery],
+    queryKey: accountQueryKeys.list(viewer, accountsQuery),
     queryFn: () => listAccounts(accountsQuery),
   });
 
@@ -237,7 +279,9 @@ export default function AccountsManager() {
             Accounts
           </h1>
           <p className="text-sm text-muted-foreground">
-            Find a person and manage their login, profile, role, and access.
+            {viewer.role === "superadmin"
+              ? "Find anyone and manage their login, profile, role, and access."
+              : "Find a student or regular user and help with their login, profile, and access."}
           </p>
         </div>
         <Button
@@ -245,39 +289,41 @@ export default function AccountsManager() {
           className="min-h-11 sm:h-8"
           onClick={() => setCreateOpen(true)}
         >
+          <Plus className="size-4" aria-hidden />
           Create account
         </Button>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <Input
               ref={searchRef}
               id="account-search"
               aria-label="Search accounts"
-              placeholder="Search by account name, student name, email, or student number"
-              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72"
+              placeholder="Name, email, or student number"
+              className={`min-h-11 pl-9 sm:h-8 ${searchInput ? "pr-10" : ""}`}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape" && searchInput) clearSearch();
               }}
             />
-            <Button
-              type="button"
-              variant="outline"
-              aria-label="Clear search"
-              disabled={!searchInput}
-              tabIndex={searchInput ? 0 : -1}
-              className={`min-h-11 shrink-0 sm:h-8 ${
-                searchInput ? "" : "invisible"
-              }`}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={clearSearch}
-            >
-              Clear
-            </Button>
+            {searchInput && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={clearSearch}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            )}
           </div>
         </div>
         <div className="flex flex-col gap-1">
@@ -338,6 +384,38 @@ export default function AccountsManager() {
           </Select>
         </div>
         <div className="flex flex-col gap-1">
+          <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
+            <Switch
+              id="incomplete-profiles"
+              checked={incomplete}
+              disabled={profileFilter === "none"}
+              aria-describedby={
+                profileFilter === "none"
+                  ? "incomplete-profiles-help"
+                  : undefined
+              }
+              className="border-border data-checked:bg-foreground data-unchecked:bg-border"
+              onCheckedChange={(checked) =>
+                updateWorkspaceParams({
+                  incomplete: checked ? "1" : null,
+                  page: "1",
+                })
+              }
+            />
+            <Label htmlFor="incomplete-profiles">
+              Incomplete profiles only
+            </Label>
+          </div>
+          {profileFilter === "none" && (
+            <p
+              id="incomplete-profiles-help"
+              className="text-xs text-muted-foreground"
+            >
+              Unavailable with “No profile yet.”
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
           <Label htmlFor="filter-status">Account status</Label>
           <Select
             value={bannedFilter}
@@ -361,48 +439,14 @@ export default function AccountsManager() {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
-            <Switch
-              id="incomplete-profiles"
-              checked={incomplete}
-              disabled={profileFilter === "none"}
-              aria-describedby={
-                profileFilter === "none"
-                  ? "incomplete-profiles-help"
-                  : undefined
-              }
-              className="data-checked:bg-foreground"
-              onCheckedChange={(checked) =>
-                updateWorkspaceParams({
-                  incomplete: checked ? "1" : null,
-                  page: "1",
-                })
-              }
-            />
-            <Label htmlFor="incomplete-profiles">
-              Student profiles incomplete only
-            </Label>
-          </div>
-          {profileFilter === "none" && (
-            <p
-              id="incomplete-profiles-help"
-              className="text-xs text-muted-foreground"
-            >
-              Unavailable with “No profile yet.”
-            </p>
-          )}
-        </div>
       </div>
-      <p className="text-sm text-muted-foreground">
-        Role and student profile are independent — an admin may also have a
-        student profile.
-      </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {isLoading
             ? "Loading accounts…"
-            : `${total} ${total === 1 ? "account" : "accounts"}`}
+            : isError
+              ? "Could not load accounts"
+              : `${total} ${total === 1 ? "account" : "accounts"}`}
         </p>
         {hasActiveFilters && (
           <Button
@@ -415,13 +459,19 @@ export default function AccountsManager() {
         )}
       </div>
       {isError ? (
-        <Button
-          variant="outline"
-          className="min-h-11 sm:h-8"
-          onClick={() => refetch()}
-        >
-          Could not load accounts · Retry
-        </Button>
+        <div className="space-y-3 rounded-md border p-6 text-center">
+          <p className="font-medium">Could not load accounts.</p>
+          <p className="text-sm text-muted-foreground">
+            Check your connection, then try again.
+          </p>
+          <Button
+            variant="outline"
+            className="min-h-11 sm:h-8"
+            onClick={() => refetch()}
+          >
+            Retry
+          </Button>
+        </div>
       ) : (
         <div className="rounded-md border" aria-busy={isLoading}>
           <Table>
@@ -464,10 +514,10 @@ export default function AccountsManager() {
                         >
                           {column.label}
                           {ariaSort === "ascending" && (
-                            <span aria-hidden>↑</span>
+                            <ChevronUp className="size-3.5" aria-hidden />
                           )}
                           {ariaSort === "descending" && (
-                            <span aria-hidden>↓</span>
+                            <ChevronDown className="size-3.5" aria-hidden />
                           )}
                         </button>
                       ) : (
@@ -481,10 +531,25 @@ export default function AccountsManager() {
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, index) => (
-                  <TableRow key={index}>
-                    <TableCell colSpan={columns.length}>
-                      <Skeleton className="h-10 w-full" />
-                    </TableCell>
+                  <TableRow key={index} aria-hidden="true">
+                    {columns.map((column, columnIndex) => (
+                      <TableCell
+                        key={column.label}
+                        className={
+                          "hideMobile" in column && column.hideMobile
+                            ? "hidden md:table-cell"
+                            : undefined
+                        }
+                      >
+                        <Skeleton
+                          className={
+                            columnIndex === 0
+                              ? "h-4 w-40 max-w-full"
+                              : "h-4 w-20 max-w-full"
+                          }
+                        />
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))
               ) : accounts.length === 0 ? (
@@ -495,18 +560,26 @@ export default function AccountsManager() {
                   >
                     {hasActiveFilters ? (
                       <div className="space-y-3">
-                        <p>No accounts match your search and filters.</p>
+                        <p className="font-medium">
+                          No accounts match your search and filters.
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Try a different search term, or clear the filters.
+                        </p>
                         <Button
                           variant="outline"
                           className="min-h-11 sm:h-8"
                           onClick={clearFilters}
                         >
-                          Clear search and filters
+                          Clear all filters
                         </Button>
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <p>No accounts yet.</p>
+                        <p className="font-medium">No accounts yet.</p>
+                        <p className="text-sm text-muted-foreground">
+                          Create the first account to get started.
+                        </p>
                         <Button
                           variant="outline"
                           className="min-h-11 sm:h-8"
@@ -522,6 +595,7 @@ export default function AccountsManager() {
                 accounts.map((account, index) => {
                   const displayName =
                     account.studentProfile?.fullName ?? account.name;
+                  const normalizedRole = normalizeRole(account.role);
                   const secondaryLine =
                     account.studentProfile &&
                     account.studentProfile.fullName !== account.name
@@ -549,7 +623,7 @@ export default function AccountsManager() {
                   return (
                     <TableRow
                       key={account.id}
-                      className="cursor-pointer hover:bg-muted/40"
+                      className="cursor-pointer transition-colors duration-150 hover:bg-muted/40"
                       onClick={(event) => {
                         const selection = window.getSelection();
                         if (
@@ -583,7 +657,7 @@ export default function AccountsManager() {
                           }}
                         >
                           <span
-                            className="block max-w-36 truncate font-medium underline sm:max-w-56"
+                            className="block max-w-36 truncate font-medium sm:max-w-56"
                             title={displayName}
                           >
                             {displayName}
@@ -599,7 +673,9 @@ export default function AccountsManager() {
                       <TableCell>
                         <Badge
                           variant={
-                            account.role === "admin" ? "secondary" : "outline"
+                            normalizedRole === "superadmin"
+                              ? "secondary"
+                              : "outline"
                           }
                         >
                           {deriveAccountRoleLabel(account.role)}
@@ -644,7 +720,13 @@ export default function AccountsManager() {
                             )}
                           </>
                         ) : (
-                          <Badge variant="secondary">Active</Badge>
+                          <Badge variant="secondary">
+                            <span
+                              className="mr-1.5 inline-flex size-1.5 rounded-full bg-emerald-500"
+                              aria-hidden
+                            />
+                            Active
+                          </Badge>
                         )}
                       </TableCell>
                       <TableCell className="font-mono text-xs tabular-nums md:text-sm">
@@ -661,7 +743,7 @@ export default function AccountsManager() {
       {!isError && !isLoading && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-sm text-muted-foreground tabular-nums">
-            Page {currentPage} of {totalPages} · {total} accounts
+            Page {currentPage} of {totalPages}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Label htmlFor="accounts-page-size">Per page</Label>
@@ -690,33 +772,6 @@ export default function AccountsManager() {
                 ))}
               </SelectContent>
             </Select>
-            <form
-              className="flex items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const parsed = Number.parseInt(jumpInput, 10);
-                if (!Number.isFinite(parsed)) return;
-                const target = Math.min(totalPages, Math.max(1, parsed));
-                updateWorkspaceParams({ page: String(target) });
-                setJumpInput("");
-              }}
-            >
-              <Input
-                aria-label="Jump to page"
-                inputMode="numeric"
-                placeholder="Page"
-                className="min-h-11 w-20 sm:h-8"
-                value={jumpInput}
-                onChange={(e) => setJumpInput(e.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="outline"
-                className="min-h-11 sm:h-8"
-              >
-                Go
-              </Button>
-            </form>
             <Button
               variant="outline"
               className="min-h-11 sm:h-8"
@@ -744,12 +799,17 @@ export default function AccountsManager() {
           </div>
         </div>
       )}
-      <CreateAccountDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateAccountDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        viewer={viewer}
+      />
       {accountId && (
         <AccountDetailDialog
           key={accountId}
           id={accountId}
           onClose={closeAccount}
+          viewer={viewer}
         />
       )}
     </div>

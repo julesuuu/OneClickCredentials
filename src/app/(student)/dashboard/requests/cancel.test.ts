@@ -8,6 +8,7 @@ import { cancelRequest } from "./actions";
 
 vi.mock("@/lib/prisma", () => ({
   default: {
+    user: { findUnique: vi.fn() },
     documentRequest: { findFirst: vi.fn() },
     studentProfile: { findUnique: vi.fn() },
     $transaction: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock("@/lib/xendit", () => ({
 }));
 
 const sessionMock = auth.api.getSession as unknown as ReturnType<typeof vi.fn>;
+const userMock = prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>;
 const findFirstMock = prisma.documentRequest
   .findFirst as unknown as ReturnType<typeof vi.fn>;
 const profileMock = prisma.studentProfile.findUnique as unknown as ReturnType<
@@ -89,6 +91,7 @@ beforeEach(() => {
     },
   });
   profileMock.mockResolvedValue({ id: "profile_1" });
+  userMock.mockResolvedValue({ role: "user", banned: false, banExpires: null });
   findFirstMock.mockResolvedValue(request);
   cancelSessionMock.mockResolvedValue(undefined);
 });

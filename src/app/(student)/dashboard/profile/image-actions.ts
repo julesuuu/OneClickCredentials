@@ -1,16 +1,16 @@
 "use server";
 
-import { headers } from "next/headers";
 import { UTApi } from "uploadthing/server";
-import { auth } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 
 const utapi = new UTApi();
 
 export async function updateProfileImage(imageUrl: string) {
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session?.user?.id) {
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
     return { success: false, error: "Unauthorized" };
   }
 

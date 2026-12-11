@@ -39,8 +39,10 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Providers>{children}</Providers>
-          <ImpersonationBar />
+          <Providers>
+            {children}
+            <ImpersonationBar />
+          </Providers>
           <Toaster />
         </ThemeProvider>
         <SpeedInsights />

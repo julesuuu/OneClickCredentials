@@ -1,7 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { studentFormSchema } from "../onboarding/types";
 
@@ -11,8 +10,12 @@ const profileUpdateSchema = studentFormSchema.omit({
 });
 
 export async function getProfile() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user?.id) return null;
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    return null;
+  }
 
   const [profile, user] = await Promise.all([
     prisma.studentProfile.findUnique({
@@ -56,11 +59,14 @@ export async function getProfile() {
 }
 
 export async function updateProfile(formData: unknown) {
+  let session;
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized" };
-    }
+    session = await requireStudent();
+  } catch {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  try {
 
     const validated = profileUpdateSchema.safeParse(formData);
     if (!validated.success) {

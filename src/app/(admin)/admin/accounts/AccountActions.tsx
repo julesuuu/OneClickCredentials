@@ -36,7 +36,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { authClient } from "@/lib/auth-client";
-import { evaluateAccountGuards, formatDeletionImpact } from "./account-types";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import {
+  normalizeRole,
+  type AccountActor,
+} from "@/lib/account-permissions";
+import { formatDeletionImpact } from "./account-types";
 import type { AccountDetail } from "./account-types";
 
 type AccountActionKind =
@@ -111,17 +116,16 @@ const pendingLabels: Record<AccountActionKind, string> = {
 export function AccountActions({
   account,
   onClose,
+  viewer,
   exitViewAfterRoleChange = false,
 }: {
   account: AccountDetail;
   onClose: () => void;
+  viewer: AccountActor;
   exitViewAfterRoleChange?: boolean;
 }) {
   const client = useQueryClient();
   const router = useRouter();
-  const { data: sessionData } = authClient.useSession();
-  const actorId = sessionData?.user.id ?? "";
-  const actorReady = actorId.length > 0;
 
   const [banReason, setBanReason] = useState("");
   const [banExpiry, setBanExpiry] = useState<BanExpiry>("none");
@@ -138,13 +142,84 @@ export function AccountActions({
 
   const displayName = account.studentProfile?.fullName ?? account.name;
 
-  const isAdmin = account.role === "admin";
-  const guards = evaluateAccountGuards({
-    actorId,
-    targetId: account.id,
-    targetIsAdmin: isAdmin,
-    adminCount: account.adminCount,
-  });
+  // Actions render from the server-derived capabilities on the detail
+  // payload. The viewer prop only scopes caches; every mutation is
+  // independently authorized by the server.
+  const capabilities = account.capabilities;
+  const targetRole = normalizeRole(account.role);
+  const isAdmin = targetRole === "admin";
+  const isSelf = viewer.id === account.id;
+  const selfReason = "This is your own account.";
+  const canPromote = capabilities.setRole && targetRole === "user";
+  const canDemote = capabilities.setRole && targetRole === "admin";
+  const guards = {
+    canPromote,
+    promoteDisabledReason: isSelf
+      ? selfReason
+      : targetRole === "admin"
+        ? "Already an admin."
+        : targetRole === "superadmin"
+          ? "Superadmin accounts cannot be promoted."
+          : targetRole === null
+            ? "This account cannot be changed."
+            : !canPromote
+              ? "Only superadmins can change roles."
+              : null,
+    canDemote,
+    demoteDisabledReason: isSelf
+      ? selfReason
+      : targetRole === "user"
+        ? "Not an admin."
+        : targetRole === "superadmin"
+          ? "Superadmin accounts cannot be demoted."
+          : targetRole === null
+            ? "This account cannot be changed."
+            : !canDemote
+              ? "Only superadmins can change roles."
+              : null,
+    canBan: capabilities.ban,
+    banDisabledReason: isSelf
+      ? selfReason
+      : !capabilities.ban
+        ? "This account cannot be banned."
+        : null,
+    canUnban: capabilities.unban,
+    unbanDisabledReason: isSelf
+      ? selfReason
+      : !capabilities.unban
+        ? "This account cannot be unbanned."
+        : null,
+    canDelete: capabilities.delete,
+    deleteDisabledReason: isSelf
+      ? selfReason
+      : !capabilities.delete
+        ? targetRole === "superadmin" || targetRole === null
+          ? "This account cannot be deleted."
+          : "Only superadmins can delete accounts."
+        : null,
+    canImpersonate: capabilities.impersonate,
+    impersonateDisabledReason: isSelf
+      ? selfReason
+      : viewer.impersonatedBy
+        ? "You cannot impersonate accounts while impersonating."
+        : targetRole === "superadmin" || targetRole === null
+          ? "This account cannot be impersonated."
+          : targetRole === "admin" && viewer.role !== "superadmin"
+            ? "Admin accounts can only be impersonated by a superadmin."
+            : targetRole === "user" && !account.studentProfile
+              ? "This account has no student profile to impersonate."
+              : account.isBanned
+                ? "This account is banned and cannot be impersonated."
+                : !capabilities.impersonate
+                  ? "This account cannot be impersonated."
+                  : null,
+    canRevoke: capabilities.revoke,
+    revokeDisabledReason: isSelf
+      ? selfReason
+      : !capabilities.revoke
+        ? "This account's sessions cannot be revoked."
+        : null,
+  };
   const roleDisabledReason = isAdmin
     ? guards.demoteDisabledReason
     : guards.promoteDisabledReason;
@@ -169,6 +244,11 @@ export function AccountActions({
         setBanNoReasonAck(false);
       }
       if (variables.kind === "impersonate") {
+        // Clear this viewer's account caches before the identity transition
+        // so staff-scoped results cannot be served to the student session.
+        for (const queryKey of accountQueryKeys.forViewer(viewer)) {
+          client.removeQueries({ queryKey: [...queryKey] });
+        }
         try {
           sessionStorage.setItem("impersonation-arrival", "1");
         } catch {
@@ -183,11 +263,15 @@ export function AccountActions({
     },
     onSettled: async (_data, error, variables) => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["admin-accounts"] }),
         client.invalidateQueries({
-          queryKey: ["admin-account", account.id],
+          queryKey: [...accountQueryKeys.listRoot(viewer)],
         }),
-        client.invalidateQueries({ queryKey: ["admin-lookup"] }),
+        client.invalidateQueries({
+          queryKey: [...accountQueryKeys.detail(viewer, account.id)],
+        }),
+        client.invalidateQueries({
+          queryKey: [...accountQueryKeys.lookupRoot(viewer)],
+        }),
       ]);
       router.refresh();
       if (!error && variables?.kind === "delete") {
@@ -223,9 +307,9 @@ export function AccountActions({
 
   return (
     <div className="space-y-6">
-      {!actorReady && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Checking your session…
+      {targetRole === null && (
+        <p role="status" className="rounded-md border px-3 py-2 text-sm">
+          This account has an unrecognized role and is read-only.
         </p>
       )}
       {isPending && pendingKind && (
@@ -257,7 +341,7 @@ export function AccountActions({
               <AlertDialogTrigger asChild>
                 <Button
                   variant="outline"
-                  disabled={!guards.canDemote || !actorReady || isPending}
+                  disabled={!guards.canDemote || isPending}
                   aria-describedby={
                     guards.demoteDisabledReason
                       ? "account-role-reason"
@@ -307,14 +391,14 @@ export function AccountActions({
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-          ) : (
+          ) : targetRole === "user" ? (
             <AlertDialog
               open={roleConfirmOpen}
               onOpenChange={guardedOpenChange(setRoleConfirmOpen)}
             >
               <AlertDialogTrigger asChild>
                 <Button
-                  disabled={!guards.canPromote || !actorReady || isPending}
+                  disabled={!guards.canPromote || isPending}
                   aria-describedby={
                     guards.promoteDisabledReason
                       ? "account-role-reason"
@@ -364,8 +448,14 @@ export function AccountActions({
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {targetRole === "superadmin"
+                ? "Superadmin accounts are not mutable here."
+                : "This account has an unrecognized role and is read-only."}
+            </p>
           )}
-          {roleDisabledReason && (
+          {(isAdmin || targetRole === "user") && roleDisabledReason && (
             <p
               id="account-role-reason"
               className="text-sm text-muted-foreground"
@@ -397,7 +487,13 @@ export function AccountActions({
               onOpenChange={guardedOpenChange(setUnbanOpen)}
             >
               <AlertDialogTrigger asChild>
-                <Button variant="outline" disabled={isPending}>
+                <Button
+                  variant="outline"
+                  disabled={!guards.canUnban || isPending}
+                  aria-describedby={
+                    guards.unbanDisabledReason ? "unban-reason" : undefined
+                  }
+                >
                   {actionLabel("unban", "Unban account")}
                 </Button>
               </AlertDialogTrigger>
@@ -430,6 +526,11 @@ export function AccountActions({
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            {guards.unbanDisabledReason && (
+              <p id="unban-reason" className="text-sm text-muted-foreground">
+                {guards.unbanDisabledReason}
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -437,7 +538,7 @@ export function AccountActions({
               className="mt-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!guards.canBan || !actorReady || isPending) return;
+                if (!guards.canBan || isPending) return;
                 setBanNoReasonAck(false);
                 setBanConfirmOpen(true);
               }}
@@ -452,7 +553,7 @@ export function AccountActions({
                     className="mt-1"
                     rows={2}
                     value={banReason}
-                    disabled={!guards.canBan || !actorReady || isPending}
+                    disabled={!guards.canBan || isPending}
                     onChange={(event) => setBanReason(event.target.value)}
                   />
                 </div>
@@ -461,7 +562,7 @@ export function AccountActions({
                     <Label htmlFor="ban-expiry">Ban expiry</Label>
                     <Select
                       value={banExpiry}
-                      disabled={!guards.canBan || !actorReady || isPending}
+                      disabled={!guards.canBan || isPending}
                       onValueChange={(value) =>
                         setBanExpiry(value as BanExpiry)
                       }
@@ -486,7 +587,7 @@ export function AccountActions({
                   <Button
                     type="submit"
                     variant="outline"
-                    disabled={!guards.canBan || !actorReady || isPending}
+                    disabled={!guards.canBan || isPending}
                     aria-describedby={
                       guards.banDisabledReason
                         ? "ban-disabled-reason"
@@ -576,7 +677,7 @@ export function AccountActions({
             <AlertDialogTrigger asChild>
               <Button
                 variant="outline"
-                disabled={!guards.canImpersonate || !actorReady || isPending}
+                disabled={!guards.canImpersonate || isPending}
                 aria-describedby={
                   guards.impersonateDisabledReason
                     ? "impersonate-reason"
@@ -592,10 +693,10 @@ export function AccountActions({
                   View the app as this person?
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  You will view the app as {displayName} ({account.email}). This
-                  creates a temporary session recorded against your admin
-                  account, until you stop impersonating. Do not submit forms or
-                  pass challenges as this person.{" "}
+                  You will view the app as {displayName} ({account.email}).{" "}
+                  {targetRole === "admin"
+                    ? "This creates a temporary session recorded against your superadmin account, until you stop impersonating. Actions you take are recorded as this admin's."
+                    : "This creates a temporary session recorded against your admin account, until you stop impersonating. Do not submit forms or pass challenges as this person."}{" "}
                   {account.isBanned
                     ? `This account is currently banned${account.banExpires ? ` until ${format(new Date(account.banExpires), "MMM d, yyyy")}` : ""}.`
                     : "This account is currently active."}{" "}
@@ -642,7 +743,7 @@ export function AccountActions({
             <AlertDialogTrigger asChild>
               <Button
                 variant="outline"
-                disabled={!guards.canRevoke || !actorReady || isPending}
+                disabled={!guards.canRevoke || isPending}
                 aria-describedby={
                   guards.revokeDisabledReason ? "revoke-reason" : undefined
                 }
@@ -703,7 +804,7 @@ export function AccountActions({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
             variant="destructive"
-            disabled={!guards.canDelete || !actorReady || isPending}
+            disabled={!guards.canDelete || isPending}
             aria-describedby={
               guards.deleteDisabledReason ? "delete-reason" : undefined
             }
@@ -781,7 +882,6 @@ export function AccountActions({
                 variant="destructive"
                 disabled={
                   !guards.canDelete ||
-                  !actorReady ||
                   !deleteEmailMatches ||
                   isPending
                 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import prisma from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth-guards";
 import { updateProfileImage } from "./image-actions";
 
 const { deleteFilesMock } = vi.hoisted(() => ({
@@ -21,15 +21,11 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: vi.fn() } },
+vi.mock("@/lib/auth-guards", () => ({
+  requireStudent: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers()),
-}));
-
-const sessionMock = auth.api.getSession as unknown as ReturnType<typeof vi.fn>;
+const sessionMock = requireStudent as unknown as ReturnType<typeof vi.fn>;
 const userFindUniqueMock = prisma.user.findUnique as unknown as ReturnType<
   typeof vi.fn
 >;
@@ -50,13 +46,14 @@ function makeTransaction() {
 beforeEach(() => {
   vi.clearAllMocks();
   sessionMock.mockResolvedValue({
-    user: { id: "user_1", email: "student@example.com" },
+    user: { id: "user_1", email: "student@example.com", role: "user" },
+    session: { impersonatedBy: null },
   });
 });
 
 describe("updateProfileImage", () => {
   it("rejects unauthenticated requests", async () => {
-    sessionMock.mockResolvedValue(null);
+    sessionMock.mockRejectedValue(new Error("Unauthorized"));
 
     await expect(
       updateProfileImage("https://abc.ufs.sh/f/key_1"),

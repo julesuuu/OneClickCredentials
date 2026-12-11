@@ -15,30 +15,33 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEnumValue } from "@/lib/utils";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import type { AccountActor } from "@/lib/account-permissions";
 import { StatusBadge } from "../status-badge";
 import { AccountActions } from "./AccountActions";
 import { getAccountDetail } from "./actions";
 import { deriveAccountType } from "./account-types";
 import type { AccountType } from "./account-types";
 
-const typeBadgeVariants: Record<
-  AccountType,
-  "default" | "secondary" | "outline"
-> = {
-  Admin: "default",
-  Student: "secondary",
+const typeBadgeVariants: Record<AccountType, "secondary" | "outline"> = {
+  Admin: "outline",
+  Superadmin: "secondary",
+  Student: "outline",
   "Regular user": "outline",
+  Unknown: "outline",
 };
 
 export function AccountDetailDialog({
   id,
   onClose,
+  viewer,
 }: {
   id: string;
   onClose: () => void;
+  viewer: AccountActor;
 }) {
   const detail = useQuery({
-    queryKey: ["admin-account", id],
+    queryKey: accountQueryKeys.detail(viewer, id),
     queryFn: () => getAccountDetail(id),
   });
   const account = detail.data;
@@ -201,19 +204,33 @@ export function AccountDetailDialog({
                       </h4>
                       {account.requests.length > 0 ? (
                         <ul className="mt-2 space-y-1 text-sm">
-                          {account.requests.slice(0, 10).map((request) => (
-                            <li key={request.id}>
-                              <Link
+                          {account.requests.slice(0, 10).map((request) =>
+                            // Superadmins get account-support details only:
+                            // registrar request records stay link-free for them.
+                            viewer.role === "superadmin" ? (
+                              <li
+                                key={request.id}
                                 className="flex min-h-11 flex-wrap items-center gap-2 py-1"
-                                href={`/admin/requests?request=${request.id}`}
                               >
-                                <span className="font-mono tabular-nums underline">
+                                <span className="font-mono tabular-nums">
                                   {request.referenceNumber}
                                 </span>
                                 <StatusBadge status={request.status} />
-                              </Link>
-                            </li>
-                          ))}
+                              </li>
+                            ) : (
+                              <li key={request.id}>
+                                <Link
+                                  className="flex min-h-11 flex-wrap items-center gap-2 py-1"
+                                  href={`/admin/requests?request=${request.id}`}
+                                >
+                                  <span className="font-mono tabular-nums underline">
+                                    {request.referenceNumber}
+                                  </span>
+                                  <StatusBadge status={request.status} />
+                                </Link>
+                              </li>
+                            ),
+                          )}
                         </ul>
                       ) : (
                         <p className="mt-2 text-sm text-muted-foreground">
@@ -250,7 +267,11 @@ export function AccountDetailDialog({
                 </section>
               )}
 
-              <AccountActions account={account} onClose={onClose} />
+              <AccountActions
+                account={account}
+                onClose={onClose}
+                viewer={viewer}
+              />
             </div>
           </div>
         )}
