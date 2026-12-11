@@ -85,6 +85,14 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
       throw new Error("Only paid payments can be refunded.");
     }
 
+    await tx.documentRequest.updateMany({
+      where: {
+        id: payment.documentRequestId,
+        status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+      },
+      data: { status: "Cancelled" },
+    });
+
     const studentProfileId = payment.documentRequest.user.studentProfile?.id;
 
     if (studentProfileId) {
