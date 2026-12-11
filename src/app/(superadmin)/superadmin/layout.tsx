@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { SuperadminSidebar } from "@/components/superadmin-sidebar";
 import { SuperadminHeader } from "@/components/superadmin-header";
 import {
   isAuthError,
@@ -24,12 +22,9 @@ export default async function Layout({
   }
 
   return (
-    <SidebarProvider defaultOpen={true}>
-      <SuperadminSidebar />
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <SuperadminHeader />
-        <main className="flex-1 overflow-auto p-6">{children}</main>
-      </div>
-    </SidebarProvider>
+    <div className="flex min-h-dvh w-full flex-col">
+      <SuperadminHeader />
+      <main className="flex-1 overflow-auto p-6">{children}</main>
+    </div>
   );
 }
