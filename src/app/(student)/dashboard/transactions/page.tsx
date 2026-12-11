@@ -18,9 +18,11 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { requireFreshSession, requireStudent } from "@/lib/auth-guards";
-import { normalizeRole } from "@/lib/account-permissions";
-import { getRoleHome } from "@/lib/role-routing";
+import {
+  isAuthError,
+  requireStudent,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { canCancelRequest } from "@/lib/request-rules";
@@ -101,23 +103,12 @@ export default async function TransactionsPage({
   let session;
   try {
     session = await requireStudent();
-  } catch {
-    // Authoritative fresh role decides the destination: staff roles go to
-    // their own homes, everyone else to sign-in. The dashboard layout has
-    // normally already redirected staff away from this page.
-    let destination = "/auth/sign-in";
-    try {
-      const fresh = await requireFreshSession();
-      const role = normalizeRole(fresh.user.role);
-      destination = fresh.session.impersonatedBy
-        ? "/dashboard"
-        : role
-          ? getRoleHome(role)
-          : "/auth/sign-in";
-    } catch {
-      destination = "/auth/sign-in";
+  } catch (error) {
+    if (!isAuthError(error)) {
+      console.error("Transactions page guard failed", error);
+      throw error;
     }
-    redirect(destination);
+    redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },

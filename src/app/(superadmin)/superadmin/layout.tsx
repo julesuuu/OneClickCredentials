@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { SuperadminSidebar } from "@/components/superadmin-sidebar";
 import { SuperadminHeader } from "@/components/superadmin-header";
-import { requireFreshSession, requireSuperadmin } from "@/lib/auth-guards";
-import { normalizeRole } from "@/lib/account-permissions";
-import { getRoleHome } from "@/lib/role-routing";
+import {
+  isAuthError,
+  requireSuperadmin,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 
 export default async function Layout({
   children,
@@ -13,24 +15,12 @@ export default async function Layout({
 }) {
   try {
     await requireSuperadmin();
-  } catch {
-    // Resolve the destination from authoritative fresh role data so each
-    // known role lands on its own home (never back here), unknown roles and
-    // unauthenticated/banned sessions land on sign-in, and an impersonated
-    // session returns to the effective student's dashboard.
-    let destination = "/auth/sign-in";
-    try {
-      const session = await requireFreshSession();
-      const role = normalizeRole(session.user.role);
-      destination = session.session.impersonatedBy
-        ? "/dashboard"
-        : role
-          ? getRoleHome(role)
-          : "/auth/sign-in";
-    } catch {
-      destination = "/auth/sign-in";
+  } catch (error) {
+    if (!isAuthError(error)) {
+      console.error("Superadmin layout guard failed", error);
+      throw error;
     }
-    redirect(destination);
+    redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
   return (

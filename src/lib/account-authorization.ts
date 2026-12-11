@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { requireFreshSession } from "@/lib/auth-guards";
+import { ForbiddenError, requireFreshSession } from "@/lib/auth-guards";
 import { normalizeRole, type AccountActor } from "@/lib/account-permissions";
 
 export async function requireAccountManager(): Promise<AccountActor> {
@@ -7,7 +7,7 @@ export async function requireAccountManager(): Promise<AccountActor> {
   const role = normalizeRole(session.user.role);
 
   if ((role !== "admin" && role !== "superadmin") || session.session.impersonatedBy) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   return { id: session.user.id, role };
@@ -15,7 +15,7 @@ export async function requireAccountManager(): Promise<AccountActor> {
 
 export function accountVisibilityWhere(actor: AccountActor): Prisma.UserWhereInput {
   if (actor.role === "superadmin") return {};
-  if (actor.role !== "admin") throw new Error("Forbidden");
+  if (actor.role !== "admin") throw new ForbiddenError();
 
   return {
     id: { not: actor.id },

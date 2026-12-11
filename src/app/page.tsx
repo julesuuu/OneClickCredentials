@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireFreshSession } from "@/lib/auth-guards";
-import { normalizeRole } from "@/lib/account-permissions";
-import { getRoleHome } from "@/lib/role-routing";
+import { resolveAuthDestination } from "@/lib/auth-guards";
 import { PublicHeader } from "@/components/public-header";
 import {
   FeaturesSection,
@@ -14,20 +12,10 @@ import {
 } from "@/components/landing";
 
 export default async function Landing() {
-  let destination: string | null = null;
-  try {
-    const session = await requireFreshSession();
-    const role = normalizeRole(session.user.role);
-    // Unknown persisted roles have no home; sign-in avoids redirect loops
-    // between this page and the role layouts below.
-    destination = role ? getRoleHome(role) : "/auth/sign-in";
-  } catch (error) {
-    // Banned sessions are forbidden everywhere; unauthenticated visitors
-    // simply see the public landing page below.
-    if (error instanceof Error && error.message === "Forbidden") {
-      destination = "/auth/sign-in";
-    }
-  }
+  // Null means unauthenticated/deleted-user: show the public landing page.
+  // Banned/unknown sessions resolve to sign-in inside the helper, and
+  // non-auth infrastructure errors are rethrown by it (logged there).
+  const destination = await resolveAuthDestination();
   if (destination) redirect(destination);
 
   return (

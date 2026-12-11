@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ForbiddenError,
+  UnauthorizedError,
+  isAuthError,
   requireAdmin,
   requireCompleteStudentProfile,
+  requireFreshSession,
   requireStudent,
   requireSuperadmin,
+  resolveAuthDestination,
 } from "./auth-guards";
 
 const mocks = vi.hoisted(() => ({
@@ -160,5 +165,101 @@ describe("fresh authorization guards", () => {
     await expect(requireCompleteStudentProfile()).rejects.toThrow(
       "Complete your profile before requesting documents.",
     );
+  });
+});
+
+describe("typed auth errors", () => {
+  it("throws typed errors with the preserved legacy messages", async () => {
+    mocks.getSession.mockResolvedValue(null);
+    await expect(requireFreshSession()).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+    await expect(requireFreshSession()).rejects.toThrow("Unauthorized");
+
+    mocks.getSession.mockResolvedValue(session);
+    mocks.findUser.mockResolvedValue({ role: "admin", banned: true, banExpires: null });
+    await expect(requireFreshSession()).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(requireFreshSession()).rejects.toThrow("Forbidden");
+
+    mocks.findUser.mockResolvedValue({ role: "superadmin" });
+    await expect(requireAdmin()).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("recognizes only typed auth errors", async () => {
+    expect(isAuthError(new UnauthorizedError())).toBe(true);
+    expect(isAuthError(new ForbiddenError())).toBe(true);
+    expect(isAuthError(new Error("Forbidden"))).toBe(false);
+    expect(isAuthError(new Error("Unauthorized"))).toBe(false);
+    expect(isAuthError(new Error("database is down"))).toBe(false);
+    expect(
+      isAuthError(new Error("Complete your profile before requesting documents.")),
+    ).toBe(false);
+    expect(isAuthError("Forbidden")).toBe(false);
+    expect(isAuthError(null)).toBe(false);
+    expect(isAuthError(undefined)).toBe(false);
+  });
+});
+
+describe("resolveAuthDestination", () => {
+  it("returns null for unauthenticated and deleted-user sessions", async () => {
+    mocks.getSession.mockResolvedValue(null);
+    await expect(resolveAuthDestination()).resolves.toBeNull();
+
+    mocks.getSession.mockResolvedValue(session);
+    mocks.findUser.mockResolvedValue(null);
+    await expect(resolveAuthDestination()).resolves.toBeNull();
+  });
+
+  it("routes banned and unknown-role sessions to sign-in", async () => {
+    mocks.findUser.mockResolvedValue({ role: "admin", banned: true, banExpires: null });
+    await expect(resolveAuthDestination()).resolves.toBe("/auth/sign-in");
+
+    mocks.findUser.mockResolvedValue({ role: "owner" });
+    await expect(resolveAuthDestination()).resolves.toBe("/auth/sign-in");
+  });
+
+  it.each([
+    ["user", "/dashboard"],
+    [null, "/dashboard"],
+    ["admin", "/admin"],
+    ["superadmin", "/superadmin/accounts"],
+  ])("routes persisted role %s to %s", async (role, destination) => {
+    mocks.findUser.mockResolvedValue({ role, banned: false, banExpires: null });
+    await expect(resolveAuthDestination()).resolves.toBe(destination);
+  });
+
+  it("routes impersonated sessions to the effective student's dashboard", async () => {
+    mocks.getSession.mockResolvedValue({
+      ...session,
+      user: { ...session.user, role: "user" },
+      session: { ...session.session, impersonatedBy: "staff" },
+    });
+    mocks.findUser.mockResolvedValue({ role: "user" });
+    await expect(resolveAuthDestination()).resolves.toBe("/dashboard");
+  });
+
+  it("rethrows and logs non-auth infrastructure errors instead of signing in", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("database is down");
+    mocks.findUser.mockRejectedValue(boom);
+
+    try {
+      await expect(resolveAuthDestination()).rejects.toBe(boom);
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("rethrows session-provider failures that are not auth errors", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("provider unavailable");
+    mocks.getSession.mockRejectedValue(boom);
+
+    try {
+      await expect(resolveAuthDestination()).rejects.toBe(boom);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

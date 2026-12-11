@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
-import { requireFreshSession, requireStudent } from "@/lib/auth-guards";
-import { normalizeRole } from "@/lib/account-permissions";
-import { getRoleHome } from "@/lib/role-routing";
+import {
+  isAuthError,
+  requireStudent,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { OnboardingForm } from "./OnboardingForm";
 
@@ -9,20 +11,12 @@ export default async function OnboardingPage() {
   let session;
   try {
     session = await requireStudent();
-  } catch {
-    let destination = "/auth/sign-in";
-    try {
-      const fresh = await requireFreshSession();
-      const role = normalizeRole(fresh.user.role);
-      destination = fresh.session.impersonatedBy
-        ? "/dashboard"
-        : role
-          ? getRoleHome(role)
-          : "/auth/sign-in";
-    } catch {
-      destination = "/auth/sign-in";
+  } catch (error) {
+    if (!isAuthError(error)) {
+      console.error("Onboarding page guard failed", error);
+      throw error;
     }
-    redirect(destination);
+    redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
   const studentProfile = await prisma.studentProfile.findUnique({
