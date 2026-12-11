@@ -73,6 +73,25 @@ export default function RequestsManager() {
 
   const close = () => {
     const context = new URLSearchParams(schedule);
+    // Opened from an account detail: return to that Accounts list/dialog.
+    if (context.get("account")) {
+      const params = new URLSearchParams();
+      for (const key of [
+        "account",
+        "q",
+        "type",
+        "role",
+        "profile",
+        "banned",
+        "incomplete",
+        "page",
+      ]) {
+        const value = context.get(key);
+        if (value) params.set(key, value);
+      }
+      router.replace(`/admin/accounts?${params}`);
+      return;
+    }
     const booking = context.get("booking");
     if (booking) {
       router.replace(scheduleHref(booking, schedule));
