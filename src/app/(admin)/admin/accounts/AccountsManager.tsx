@@ -4,14 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import {
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  Search,
-  SearchX,
-  UserPlus,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -194,7 +187,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
 
   const [searchInput, setSearchInput] = useState(searchTerm);
   const [createOpen, setCreateOpen] = useState(false);
-  const [jumpInput, setJumpInput] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Sync the draft when `q` changes externally (Back/Forward, pasted link)
@@ -301,42 +293,37 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           Create account
         </Button>
       </div>
-      <div className="flex flex-col gap-3 rounded-md border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="relative min-w-0 flex-1 sm:w-72">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                ref={searchRef}
-                id="account-search"
-                aria-label="Search accounts"
-                placeholder="Search by account name, student name, email, or student number"
-                className="min-h-11 pl-9 sm:h-8"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" && searchInput) clearSearch();
-                }}
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label="Clear search"
-              disabled={!searchInput}
-              tabIndex={searchInput ? 0 : -1}
-              className={`min-h-11 shrink-0 sm:h-8 ${
-                searchInput ? "" : "invisible"
-              }`}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={clearSearch}
-            >
-              Clear
-            </Button>
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              ref={searchRef}
+              id="account-search"
+              aria-label="Search accounts"
+              placeholder="Search by account name, student name, email, or student number"
+              className={`min-h-11 pl-9 sm:h-8 ${searchInput ? "pr-10" : ""}`}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && searchInput) clearSearch();
+              }}
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={clearSearch}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            )}
           </div>
         </div>
         <div className="flex flex-col gap-1">
@@ -457,7 +444,9 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {isLoading
             ? "Loading accounts…"
-            : `${total} ${total === 1 ? "account" : "accounts"}`}
+            : isError
+              ? "Could not load accounts"
+              : `${total} ${total === 1 ? "account" : "accounts"}`}
         </p>
         {hasActiveFilters && (
           <Button
@@ -470,13 +459,19 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
         )}
       </div>
       {isError ? (
-        <Button
-          variant="outline"
-          className="min-h-11 sm:h-8"
-          onClick={() => refetch()}
-        >
-          Could not load accounts · Retry
-        </Button>
+        <div className="space-y-3 rounded-md border p-6 text-center">
+          <p className="font-medium">Could not load accounts.</p>
+          <p className="text-sm text-muted-foreground">
+            Check your connection, then try again.
+          </p>
+          <Button
+            variant="outline"
+            className="min-h-11 sm:h-8"
+            onClick={() => refetch()}
+          >
+            Retry
+          </Button>
+        </div>
       ) : (
         <div className="rounded-md border" aria-busy={isLoading}>
           <Table>
@@ -536,10 +531,25 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, index) => (
-                  <TableRow key={index}>
-                    <TableCell colSpan={columns.length}>
-                      <Skeleton className="h-10 w-full" />
-                    </TableCell>
+                  <TableRow key={index} aria-hidden="true">
+                    {columns.map((column, columnIndex) => (
+                      <TableCell
+                        key={column.label}
+                        className={
+                          "hideMobile" in column && column.hideMobile
+                            ? "hidden md:table-cell"
+                            : undefined
+                        }
+                      >
+                        <Skeleton
+                          className={
+                            columnIndex === 0
+                              ? "h-4 w-40 max-w-full"
+                              : "h-4 w-20 max-w-full"
+                          }
+                        />
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))
               ) : accounts.length === 0 ? (
@@ -550,12 +560,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                   >
                     {hasActiveFilters ? (
                       <div className="space-y-3">
-                        <div
-                          className="mx-auto flex size-10 items-center justify-center rounded-full bg-muted"
-                          aria-hidden
-                        >
-                          <SearchX className="size-5 text-muted-foreground" />
-                        </div>
                         <p className="font-medium">
                           No accounts match your search and filters.
                         </p>
@@ -567,17 +571,11 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                           className="min-h-11 sm:h-8"
                           onClick={clearFilters}
                         >
-                          Clear search and filters
+                          Clear all filters
                         </Button>
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <div
-                          className="mx-auto flex size-10 items-center justify-center rounded-full bg-muted"
-                          aria-hidden
-                        >
-                          <UserPlus className="size-5 text-muted-foreground" />
-                        </div>
                         <p className="font-medium">No accounts yet.</p>
                         <p className="text-sm text-muted-foreground">
                           Create the first account to get started.
@@ -659,7 +657,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                           }}
                         >
                           <span
-                            className="block max-w-36 truncate font-medium underline sm:max-w-56"
+                            className="block max-w-36 truncate font-medium sm:max-w-56"
                             title={displayName}
                           >
                             {displayName}
@@ -676,10 +674,8 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                         <Badge
                           variant={
                             normalizedRole === "superadmin"
-                              ? "default"
-                              : normalizedRole === "admin"
-                                ? "secondary"
-                                : "outline"
+                              ? "secondary"
+                              : "outline"
                           }
                         >
                           {deriveAccountRoleLabel(account.role)}
@@ -747,7 +743,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
       {!isError && !isLoading && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-sm text-muted-foreground tabular-nums">
-            Page {currentPage} of {totalPages} · {total} accounts
+            Page {currentPage} of {totalPages}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Label htmlFor="accounts-page-size">Per page</Label>
@@ -776,33 +772,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                 ))}
               </SelectContent>
             </Select>
-            <form
-              className="flex items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const parsed = Number.parseInt(jumpInput, 10);
-                if (!Number.isFinite(parsed)) return;
-                const target = Math.min(totalPages, Math.max(1, parsed));
-                updateWorkspaceParams({ page: String(target) });
-                setJumpInput("");
-              }}
-            >
-              <Input
-                aria-label="Jump to page"
-                inputMode="numeric"
-                placeholder="Page"
-                className="min-h-11 w-20 sm:h-8"
-                value={jumpInput}
-                onChange={(e) => setJumpInput(e.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="outline"
-                className="min-h-11 sm:h-8"
-              >
-                Go
-              </Button>
-            </form>
             <Button
               variant="outline"
               className="min-h-11 sm:h-8"

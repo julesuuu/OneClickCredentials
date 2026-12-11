@@ -23,13 +23,10 @@ import { getAccountDetail } from "./actions";
 import { deriveAccountType } from "./account-types";
 import type { AccountType } from "./account-types";
 
-const typeBadgeVariants: Record<
-  AccountType,
-  "default" | "secondary" | "outline"
-> = {
-  Admin: "default",
-  Superadmin: "default",
-  Student: "secondary",
+const typeBadgeVariants: Record<AccountType, "secondary" | "outline"> = {
+  Admin: "outline",
+  Superadmin: "secondary",
+  Student: "outline",
   "Regular user": "outline",
   Unknown: "outline",
 };
