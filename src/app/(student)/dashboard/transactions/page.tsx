@@ -282,9 +282,12 @@ export default async function TransactionsPage({
                                 "text-emerald-700 dark:text-emerald-400",
                               payment?.status === "Failed" &&
                                 "text-destructive",
+                              payment?.status === "Refunded" &&
+                                "text-violet-700 dark:text-violet-400",
                               cashDue && "text-amber-700 dark:text-amber-400",
                               payment?.status !== "Paid" &&
                                 payment?.status !== "Failed" &&
+                                payment?.status !== "Refunded" &&
                                 !cashDue &&
                                 "text-muted-foreground",
                             )}
