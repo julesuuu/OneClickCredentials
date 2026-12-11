@@ -506,9 +506,8 @@ export function AccountActions({
                 </div>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Banning blocks new sign-ins right away. An existing session can
-                take a few minutes to end — if this person must lose access
-                right away, also revoke their sessions.
+                An existing session can take a few minutes to end. Revoke
+                sessions below to cut access right away.
               </p>
             </form>
             <AlertDialog
@@ -522,10 +521,8 @@ export function AccountActions({
                     {displayName} ({account.email}) will be blocked from signing
                     in. Reason:{" "}
                     {banReason.trim() ? banReason.trim() : "No reason given."}{" "}
-                    Expiry: {banExpiryLabels[banExpiry]}. Banning blocks new
-                    sign-ins right away; an existing session can take a few
-                    minutes to end — if this person must lose access right away,
-                    also revoke their sessions.
+                    Expiry: {banExpiryLabels[banExpiry]}. Existing sessions may
+                    take a few minutes to end.
                   </AlertDialogDescription>
                   {confirmError}
                   {needsNoReasonAck && (
@@ -694,14 +691,13 @@ export function AccountActions({
 
       <section className="border-t pt-6">
         <h3 className="font-semibold text-destructive">Danger zone</h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Permanently remove this login and its sessions, student profile and
-          notifications, requests and their items, payments and payment events,
-          and pickup appointments. This cannot be undone.
-        </p>
-        {impactSummary && (
+        {impactSummary ? (
           <p className="mt-2 text-sm font-medium whitespace-pre-line tabular-nums">
             {impactSummary}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            This cannot be undone.
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -733,11 +729,7 @@ export function AccountActions({
             <DialogHeader>
               <DialogTitle>Delete account</DialogTitle>
               <DialogDescription>
-                Deleting this account permanently removes its login and
-                sessions, any student profile and its notifications, requests
-                and their items, payments and payment events, and pickup
-                appointments. This cannot be undone and the account cannot be
-                restored.
+                This cannot be undone and the account cannot be restored.
               </DialogDescription>
               {impactSummary && (
                 <p className="text-sm font-medium whitespace-pre-line tabular-nums">
