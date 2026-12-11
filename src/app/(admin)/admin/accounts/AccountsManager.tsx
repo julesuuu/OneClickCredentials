@@ -4,6 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import {
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  Search,
+  SearchX,
+  UserPlus,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -279,7 +287,9 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             Accounts
           </h1>
           <p className="text-sm text-muted-foreground">
-            Find a person and manage their login, profile, role, and access.
+            {viewer.role === "superadmin"
+              ? "Find anyone and manage their login, profile, role, and access."
+              : "Find a student or regular user and help with their login, profile, and access."}
           </p>
         </div>
         <Button
@@ -287,25 +297,32 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           className="min-h-11 sm:h-8"
           onClick={() => setCreateOpen(true)}
         >
+          <Plus className="size-4" aria-hidden />
           Create account
         </Button>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+      <div className="flex flex-col gap-3 rounded-md border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            <Input
-              ref={searchRef}
-              id="account-search"
-              aria-label="Search accounts"
-              placeholder="Search by account name, student name, email, or student number"
-              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && searchInput) clearSearch();
-              }}
-            />
+            <div className="relative min-w-0 flex-1 sm:w-72">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                ref={searchRef}
+                id="account-search"
+                aria-label="Search accounts"
+                placeholder="Search by account name, student name, email, or student number"
+                className="min-h-11 pl-9 sm:h-8"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && searchInput) clearSearch();
+                }}
+              />
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -502,10 +519,10 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                         >
                           {column.label}
                           {ariaSort === "ascending" && (
-                            <span aria-hidden>↑</span>
+                            <ChevronUp className="size-3.5" aria-hidden />
                           )}
                           {ariaSort === "descending" && (
-                            <span aria-hidden>↓</span>
+                            <ChevronDown className="size-3.5" aria-hidden />
                           )}
                         </button>
                       ) : (
@@ -533,7 +550,18 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                   >
                     {hasActiveFilters ? (
                       <div className="space-y-3">
-                        <p>No accounts match your search and filters.</p>
+                        <div
+                          className="mx-auto flex size-10 items-center justify-center rounded-full bg-muted"
+                          aria-hidden
+                        >
+                          <SearchX className="size-5 text-muted-foreground" />
+                        </div>
+                        <p className="font-medium">
+                          No accounts match your search and filters.
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Try a different search term, or clear the filters.
+                        </p>
                         <Button
                           variant="outline"
                           className="min-h-11 sm:h-8"
@@ -544,7 +572,16 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <p>No accounts yet.</p>
+                        <div
+                          className="mx-auto flex size-10 items-center justify-center rounded-full bg-muted"
+                          aria-hidden
+                        >
+                          <UserPlus className="size-5 text-muted-foreground" />
+                        </div>
+                        <p className="font-medium">No accounts yet.</p>
+                        <p className="text-sm text-muted-foreground">
+                          Create the first account to get started.
+                        </p>
                         <Button
                           variant="outline"
                           className="min-h-11 sm:h-8"
@@ -560,6 +597,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                 accounts.map((account, index) => {
                   const displayName =
                     account.studentProfile?.fullName ?? account.name;
+                  const normalizedRole = normalizeRole(account.role);
                   const secondaryLine =
                     account.studentProfile &&
                     account.studentProfile.fullName !== account.name
@@ -587,7 +625,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                   return (
                     <TableRow
                       key={account.id}
-                      className="cursor-pointer hover:bg-muted/40"
+                      className="cursor-pointer transition-colors duration-150 hover:bg-muted/40"
                       onClick={(event) => {
                         const selection = window.getSelection();
                         if (
@@ -637,10 +675,11 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                       <TableCell>
                         <Badge
                           variant={
-                            normalizeRole(account.role) === "admin" ||
-                            normalizeRole(account.role) === "superadmin"
-                              ? "secondary"
-                              : "outline"
+                            normalizedRole === "superadmin"
+                              ? "default"
+                              : normalizedRole === "admin"
+                                ? "secondary"
+                                : "outline"
                           }
                         >
                           {deriveAccountRoleLabel(account.role)}
@@ -685,7 +724,13 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                             )}
                           </>
                         ) : (
-                          <Badge variant="secondary">Active</Badge>
+                          <Badge variant="secondary">
+                            <span
+                              className="mr-1.5 inline-flex size-1.5 rounded-full bg-emerald-500"
+                              aria-hidden
+                            />
+                            Active
+                          </Badge>
                         )}
                       </TableCell>
                       <TableCell className="font-mono text-xs tabular-nums md:text-sm">
