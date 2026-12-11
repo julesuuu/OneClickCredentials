@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,13 +15,17 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatEnumValue } from "@/lib/utils";
+import { StatusBadge } from "../status-badge";
 import { AccountActions } from "./AccountActions";
 import { getAccountDetail } from "./actions";
 import { deriveAccountType } from "./account-types";
 import type { AccountType } from "./account-types";
 
-const typeBadgeVariants: Record<AccountType, "secondary" | "outline"> = {
-  Admin: "secondary",
+const typeBadgeVariants: Record<
+  AccountType,
+  "default" | "secondary" | "outline"
+> = {
+  Admin: "default",
   Student: "secondary",
   "Regular user": "outline",
 };
@@ -38,6 +43,7 @@ export function AccountDetailDialog({
   });
   const account = detail.data;
 
+  const displayName = account?.studentProfile?.fullName ?? account?.name;
   const description = account
     ? account.email
     : detail.isLoading
@@ -59,7 +65,7 @@ export function AccountDetailDialog({
         <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="text-lg">
-              {account ? account.name : "Account details"}
+              {account ? displayName : "Account details"}
             </DialogTitle>
             {accountType && (
               <Badge variant={typeBadgeVariants[accountType]}>
@@ -99,16 +105,21 @@ export function AccountDetailDialog({
           <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
               <section>
-                <h3 className="font-semibold">Account</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  Account
+                </h3>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">Email</dt>
-                    <dd className="font-medium break-all">{account.email}</dd>
-                  </div>
                   <div>
                     <dt className="text-muted-foreground">Email verified</dt>
                     <dd>
-                      {account.emailVerified ? "Verified" : "Not verified"}
+                      {account.emailVerified ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                          <BadgeCheck className="size-4" aria-hidden />
+                          Verified
+                        </span>
+                      ) : (
+                        "Not verified"
+                      )}
                     </dd>
                   </div>
                   <div>
@@ -121,13 +132,23 @@ export function AccountDetailDialog({
                     <dt className="text-muted-foreground">
                       Two-factor authentication
                     </dt>
-                    <dd>{account.twoFactorEnabled ? "On" : "Off"}</dd>
+                    <dd
+                      className={
+                        account.twoFactorEnabled
+                          ? "font-medium text-emerald-700 dark:text-emerald-400"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {account.twoFactorEnabled ? "On" : "Off"}
+                    </dd>
                   </div>
                 </dl>
               </section>
 
               <section>
-                <h3 className="font-semibold">Student profile</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  Student profile
+                </h3>
                 {account.studentProfile ? (
                   <>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
@@ -159,10 +180,11 @@ export function AccountDetailDialog({
                         <dt className="text-muted-foreground">Profile</dt>
                         <dd className="mt-1">
                           <Badge
-                            variant={
+                            variant="outline"
+                            className={
                               account.studentProfile.isProfileComplete
-                                ? "secondary"
-                                : "outline"
+                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : "border-destructive/40 text-destructive"
                             }
                           >
                             {account.studentProfile.isProfileComplete
@@ -182,10 +204,13 @@ export function AccountDetailDialog({
                           {account.requests.slice(0, 10).map((request) => (
                             <li key={request.id}>
                               <Link
-                                className="underline"
+                                className="flex min-h-11 flex-wrap items-center gap-2 py-1"
                                 href={`/admin/requests?request=${request.id}`}
                               >
-                                {request.referenceNumber} · {request.status}
+                                <span className="font-mono tabular-nums underline">
+                                  {request.referenceNumber}
+                                </span>
+                                <StatusBadge status={request.status} />
                               </Link>
                             </li>
                           ))}
