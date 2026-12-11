@@ -132,6 +132,18 @@
   }
 }
 
+@layer utilities {
+  /* Form fields get a 1px focus ring (see ui/input, textarea, select);
+     this also thins the ring-[3px] shipped by better-auth-ui inputs. */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [data-slot="select-trigger"]:focus-visible {
+    --tw-ring-shadow: 0 0 0
+      calc(1px + var(--tw-ring-offset-width, 0px)) var(--tw-ring-color) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
