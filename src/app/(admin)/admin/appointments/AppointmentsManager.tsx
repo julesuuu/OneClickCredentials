@@ -107,6 +107,7 @@ export default function AppointmentsManager() {
   const params = useSearchParams();
   const search = params.get("q") ?? "";
   const date = params.get("date") ?? "";
+  const sort = params.get("sort") === "earliest" ? "earliest" : "latest";
   const booking = params.get("booking");
   const filter =
     filterOptions.find((o) => o.value === params.get("status"))?.value ?? "all";
@@ -149,7 +150,7 @@ export default function AppointmentsManager() {
   const filtered = useMemo(() => {
     if (!appointments) return [];
     const searchLower = search.toLowerCase();
-    return appointments.filter((a) => {
+    const rows = appointments.filter((a) => {
       if (date && formatDateKey(a.date) !== date) return false;
       const profile = a.documentRequest.user.studentProfile;
       const name = profile?.fullName?.toLowerCase() ?? "";
@@ -165,7 +166,13 @@ export default function AppointmentsManager() {
       if (filter === "Overdue") return isOverdue(a);
       return a.status === filter;
     });
-  }, [appointments, search, filter, date]);
+    const direction = sort === "earliest" ? 1 : -1;
+    return rows.sort((a, b) => {
+      const byDate = new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (byDate !== 0) return byDate * direction;
+      return a.timeSlot.localeCompare(b.timeSlot);
+    });
+  }, [appointments, search, filter, date, sort]);
 
   return (
     <div className="space-y-6">
@@ -237,7 +244,23 @@ export default function AppointmentsManager() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
+                <TableHead
+                  aria-sort={sort === "earliest" ? "ascending" : "descending"}
+                >
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                    onClick={() =>
+                      updateWorkspaceParams({
+                        sort: sort === "earliest" ? null : "earliest",
+                      })
+                    }
+                    aria-label={`Sort by date: ${sort} first`}
+                  >
+                    Date
+                    <span aria-hidden>{sort === "earliest" ? "↑" : "↓"}</span>
+                  </button>
+                </TableHead>
                 <TableHead>Time</TableHead>
                 <TableHead>Student</TableHead>
                 <TableHead>Document</TableHead>

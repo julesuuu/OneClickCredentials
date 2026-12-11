@@ -163,7 +163,7 @@ export function CreateAccountDialog({
           }}
           className="flex min-h-0 flex-col gap-4"
         >
-          <div className="min-h-0 space-y-4 overflow-y-auto">
+          <div className="-m-1 min-h-0 space-y-4 overflow-y-auto p-1">
             <div className="space-y-2">
               <Label htmlFor="create-account-name">Account display name</Label>
               <Input

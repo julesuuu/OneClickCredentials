@@ -314,7 +314,6 @@ export function AccountActions({
             >
               <AlertDialogTrigger asChild>
                 <Button
-                  variant="outline"
                   disabled={!guards.canPromote || !actorReady || isPending}
                   aria-describedby={
                     guards.promoteDisabledReason
@@ -346,7 +345,6 @@ export function AccountActions({
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
-                    variant="outline"
                     disabled={isPending}
                     onClick={(event) => {
                       event.preventDefault();
@@ -508,9 +506,8 @@ export function AccountActions({
                 </div>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Banning blocks new sign-ins right away. An existing session can
-                take a few minutes to end — if this person must lose access
-                right away, also revoke their sessions.
+                An existing session can take a few minutes to end. Revoke
+                sessions below to cut access right away.
               </p>
             </form>
             <AlertDialog
@@ -524,10 +521,8 @@ export function AccountActions({
                     {displayName} ({account.email}) will be blocked from signing
                     in. Reason:{" "}
                     {banReason.trim() ? banReason.trim() : "No reason given."}{" "}
-                    Expiry: {banExpiryLabels[banExpiry]}. Banning blocks new
-                    sign-ins right away; an existing session can take a few
-                    minutes to end — if this person must lose access right away,
-                    also revoke their sessions.
+                    Expiry: {banExpiryLabels[banExpiry]}. Existing sessions may
+                    take a few minutes to end.
                   </AlertDialogDescription>
                   {confirmError}
                   {needsNoReasonAck && (
@@ -572,143 +567,137 @@ export function AccountActions({
       </section>
 
       <section>
-        <details>
-          <summary className="cursor-pointer rounded-sm font-semibold focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-            Session tools
-          </summary>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <AlertDialog
-              open={impersonateOpen}
-              onOpenChange={guardedOpenChange(setImpersonateOpen)}
-            >
-              <AlertDialogTrigger asChild>
-                <Button
+        <h3 className="font-semibold">Session</h3>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <AlertDialog
+            open={impersonateOpen}
+            onOpenChange={guardedOpenChange(setImpersonateOpen)}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                disabled={!guards.canImpersonate || !actorReady || isPending}
+                aria-describedby={
+                  guards.impersonateDisabledReason
+                    ? "impersonate-reason"
+                    : undefined
+                }
+              >
+                {actionLabel("impersonate", "Impersonate")}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  View the app as this person?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  You will view the app as {displayName} ({account.email}). This
+                  creates a temporary session recorded against your admin
+                  account, until you stop impersonating. Do not submit forms or
+                  pass challenges as this person.{" "}
+                  {account.isBanned
+                    ? `This account is currently banned${account.banExpires ? ` until ${format(new Date(account.banExpires), "MMM d, yyyy")}` : ""}.`
+                    : "This account is currently active."}{" "}
+                  {account.emailVerified
+                    ? "Its email is verified."
+                    : "Its email is not verified."}
+                </AlertDialogDescription>
+                {confirmError}
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
                   variant="outline"
-                  disabled={!guards.canImpersonate || !actorReady || isPending}
-                  aria-describedby={
-                    guards.impersonateDisabledReason
-                      ? "impersonate-reason"
-                      : undefined
-                  }
+                  disabled={isPending}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    mutation.mutate({
+                      kind: "impersonate",
+                      successMessage: "Impersonating this account.",
+                      execute: () =>
+                        authClient.admin.impersonateUser({
+                          userId: account.id,
+                        }),
+                    });
+                  }}
                 >
                   {actionLabel("impersonate", "Impersonate")}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    View the app as this person?
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    You will view the app as {displayName} ({account.email}).
-                    This creates a temporary session recorded against your admin
-                    account, until you stop impersonating. Do not submit forms
-                    or pass challenges as this person.{" "}
-                    {account.isBanned
-                      ? `This account is currently banned${account.banExpires ? ` until ${format(new Date(account.banExpires), "MMM d, yyyy")}` : ""}.`
-                      : "This account is currently active."}{" "}
-                    {account.emailVerified
-                      ? "Its email is verified."
-                      : "Its email is not verified."}
-                  </AlertDialogDescription>
-                  {confirmError}
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="outline"
-                    disabled={isPending}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      mutation.mutate({
-                        kind: "impersonate",
-                        successMessage: "Impersonating this account.",
-                        execute: () =>
-                          authClient.admin.impersonateUser({
-                            userId: account.id,
-                          }),
-                      });
-                    }}
-                  >
-                    {actionLabel("impersonate", "Impersonate")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            {guards.impersonateDisabledReason && (
-              <p
-                id="impersonate-reason"
-                className="text-sm text-muted-foreground"
-              >
-                {guards.impersonateDisabledReason}
-              </p>
-            )}
-            <AlertDialog
-              open={revokeOpen}
-              onOpenChange={guardedOpenChange(setRevokeOpen)}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          {guards.impersonateDisabledReason && (
+            <p
+              id="impersonate-reason"
+              className="text-sm text-muted-foreground"
             >
-              <AlertDialogTrigger asChild>
-                <Button
+              {guards.impersonateDisabledReason}
+            </p>
+          )}
+          <AlertDialog
+            open={revokeOpen}
+            onOpenChange={guardedOpenChange(setRevokeOpen)}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                disabled={!guards.canRevoke || !actorReady || isPending}
+                aria-describedby={
+                  guards.revokeDisabledReason ? "revoke-reason" : undefined
+                }
+              >
+                {actionLabel("revoke", "Revoke all sessions")}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This revokes their sessions. They will need to sign in again,
+                  and an existing session can take a few minutes to sign out.
+                </AlertDialogDescription>
+                {confirmError}
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
                   variant="outline"
-                  disabled={!guards.canRevoke || !actorReady || isPending}
-                  aria-describedby={
-                    guards.revokeDisabledReason ? "revoke-reason" : undefined
-                  }
+                  disabled={isPending}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    mutation.mutate({
+                      kind: "revoke",
+                      successMessage: "All sessions revoked.",
+                      execute: () =>
+                        authClient.admin.revokeUserSessions({
+                          userId: account.id,
+                        }),
+                    });
+                  }}
                 >
                   {actionLabel("revoke", "Revoke all sessions")}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This revokes their sessions. They will need to sign in
-                    again, and an existing session can take a few minutes to
-                    sign out.
-                  </AlertDialogDescription>
-                  {confirmError}
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="outline"
-                    disabled={isPending}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      mutation.mutate({
-                        kind: "revoke",
-                        successMessage: "All sessions revoked.",
-                        execute: () =>
-                          authClient.admin.revokeUserSessions({
-                            userId: account.id,
-                          }),
-                      });
-                    }}
-                  >
-                    {actionLabel("revoke", "Revoke all sessions")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            {guards.revokeDisabledReason && (
-              <p id="revoke-reason" className="text-sm text-muted-foreground">
-                {guards.revokeDisabledReason}
-              </p>
-            )}
-          </div>
-        </details>
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          {guards.revokeDisabledReason && (
+            <p id="revoke-reason" className="text-sm text-muted-foreground">
+              {guards.revokeDisabledReason}
+            </p>
+          )}
+        </div>
       </section>
 
       <section className="border-t pt-6">
         <h3 className="font-semibold text-destructive">Danger zone</h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Permanently remove this login and its sessions, student profile and
-          notifications, requests and their items, payments and payment events,
-          and pickup appointments. This cannot be undone.
-        </p>
-        {impactSummary && (
+        {impactSummary ? (
           <p className="mt-2 text-sm font-medium whitespace-pre-line tabular-nums">
             {impactSummary}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            This cannot be undone.
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -740,11 +729,7 @@ export function AccountActions({
             <DialogHeader>
               <DialogTitle>Delete account</DialogTitle>
               <DialogDescription>
-                Deleting this account permanently removes its login and
-                sessions, any student profile and its notifications, requests
-                and their items, payments and payment events, and pickup
-                appointments. This cannot be undone and the account cannot be
-                restored.
+                This cannot be undone and the account cannot be restored.
               </DialogDescription>
               {impactSummary && (
                 <p className="text-sm font-medium whitespace-pre-line tabular-nums">

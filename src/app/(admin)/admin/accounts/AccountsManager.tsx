@@ -257,7 +257,7 @@ export default function AccountsManager() {
               id="account-search"
               aria-label="Search accounts"
               placeholder="Search by account name, student name, email, or student number"
-              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72 lg:w-80"
+              className="min-h-11 min-w-0 flex-1 sm:h-8 sm:w-72"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => {
@@ -291,11 +291,11 @@ export default function AccountsManager() {
             <SelectTrigger
               id="filter-role"
               aria-label="Filter by role"
-              className="min-h-11 w-full sm:h-8 sm:w-auto"
+              className="min-h-11 w-full sm:h-8 sm:w-32"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {roleOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -324,11 +324,11 @@ export default function AccountsManager() {
             <SelectTrigger
               id="filter-profile"
               aria-label="Filter by student profile"
-              className="min-h-11 w-full sm:h-8 sm:w-auto"
+              className="min-h-11 w-full sm:h-8 sm:w-44"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {profileOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -348,11 +348,11 @@ export default function AccountsManager() {
             <SelectTrigger
               id="filter-status"
               aria-label="Filter by account status"
-              className="min-h-11 w-full sm:h-8 sm:w-auto"
+              className="min-h-11 w-full sm:h-8 sm:w-32"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {statusOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -678,7 +678,11 @@ export default function AccountsManager() {
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent
+                position="popper"
+                align="start"
+                className="min-w-24"
+              >
                 {pageSizeOptions.map((size) => (
                   <SelectItem key={size} value={String(size)}>
                     {size}

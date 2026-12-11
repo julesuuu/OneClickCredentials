@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,30 +18,17 @@ import { formatEnumValue } from "@/lib/utils";
 import { StatusBadge } from "../status-badge";
 import { AccountActions } from "./AccountActions";
 import { getAccountDetail } from "./actions";
-import { deriveAccountRoleLabel } from "./account-types";
+import { deriveAccountType } from "./account-types";
+import type { AccountType } from "./account-types";
 
-function CopyTextButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      aria-label={label}
-      className="min-h-11 px-2 text-xs sm:h-8"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1600);
-        } catch {
-          setCopied(false);
-        }
-      }}
-    >
-      {copied ? "Copied" : "Copy"}
-    </Button>
-  );
-}
+const typeBadgeVariants: Record<
+  AccountType,
+  "default" | "secondary" | "outline"
+> = {
+  Admin: "default",
+  Student: "secondary",
+  "Regular user": "outline",
+};
 
 export function AccountDetailDialog({
   id,
@@ -56,74 +42,17 @@ export function AccountDetailDialog({
     queryFn: () => getAccountDetail(id),
   });
   const account = detail.data;
-  // Carry the Accounts list state (filters + this account) to Requests so
-  // closing a request opened from here returns to this dialog (new F6).
-  const searchParams = useSearchParams();
-  const accountContext = searchParams.toString();
-  const legacyType = searchParams.get("type");
-  const roleParam = searchParams.get("role");
-  const currentRoleFilter =
-    roleParam === "admin" || roleParam === "regular"
-      ? roleParam
-      : legacyType === "admin"
-        ? "admin"
-        : legacyType === "student" || legacyType === "regular"
-          ? "regular"
-          : "all";
-  const exitViewAfterRoleChange = account
-    ? account.role === "admin"
-      ? currentRoleFilter === "admin"
-      : currentRoleFilter === "regular"
-    : false;
 
   const displayName = account?.studentProfile?.fullName ?? account?.name;
   const description = account
-    ? account.studentProfile && account.studentProfile.fullName !== account.name
-      ? `${account.name} · ${account.email}`
-      : account.email
+    ? account.email
     : detail.isLoading
       ? "Loading account details…"
       : "Account details";
 
-  const onboarding = account?.onboardingProfile;
-  const onboardingFields = onboarding
-    ? [
-        { label: "First name", value: onboarding.firstName?.trim() ?? "" },
-        { label: "Middle name", value: onboarding.middleName?.trim() ?? "" },
-        { label: "Last name", value: onboarding.lastName?.trim() ?? "" },
-        {
-          label: "Citizenship",
-          value: onboarding.citizenship?.trim() ?? "",
-        },
-        {
-          label: "Civil status",
-          value: onboarding.civilStatus
-            ? formatEnumValue(onboarding.civilStatus)
-            : "",
-        },
-        { label: "Address", value: onboarding.address?.trim() ?? "" },
-        {
-          label: "Contact email",
-          value: onboarding.contactEmail?.trim() ?? "",
-          copy: true,
-        },
-        {
-          label: "Gender",
-          value: onboarding.gender ? formatEnumValue(onboarding.gender) : "",
-        },
-        {
-          label: "Birth date",
-          value: onboarding.birthDate
-            ? format(new Date(onboarding.birthDate), "MMM d, yyyy")
-            : "",
-        },
-        {
-          label: "Phone number",
-          value: onboarding.phoneNumber?.trim() ?? "",
-          copy: true,
-        },
-      ]
-    : [];
+  const accountType = account
+    ? deriveAccountType(account.role, Boolean(account.studentProfile))
+    : null;
 
   return (
     <Dialog
@@ -138,22 +67,12 @@ export function AccountDetailDialog({
             <DialogTitle className="text-lg">
               {account ? displayName : "Account details"}
             </DialogTitle>
-            {account && (
-              <>
-                <Badge
-                  variant={account.role === "admin" ? "secondary" : "outline"}
-                >
-                  {deriveAccountRoleLabel(account.role)}
-                </Badge>
-                {account.studentProfile && (
-                  <Badge variant="secondary">Student profile</Badge>
-                )}
-              </>
+            {accountType && (
+              <Badge variant={typeBadgeVariants[accountType]}>
+                {accountType}
+              </Badge>
             )}
             {account?.isBanned && <Badge variant="destructive">Banned</Badge>}
-            {account && !account.isBanned && (
-              <Badge variant="secondary">Active</Badge>
-            )}
           </div>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
@@ -183,25 +102,24 @@ export function AccountDetailDialog({
             </Button>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:overflow-hidden">
-            <div className="space-y-6 px-6 py-5 md:min-h-0 md:overflow-y-auto">
+          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
               <section>
-                <h3 className="font-semibold">Account</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  Account
+                </h3>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">Email</dt>
-                    <dd className="flex flex-wrap items-center gap-1 font-medium break-all">
-                      {account.email}
-                      <CopyTextButton
-                        value={account.email}
-                        label="Copy email"
-                      />
-                    </dd>
-                  </div>
                   <div>
                     <dt className="text-muted-foreground">Email verified</dt>
                     <dd>
-                      {account.emailVerified ? "Verified" : "Not verified"}
+                      {account.emailVerified ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                          <BadgeCheck className="size-4" aria-hidden />
+                          Verified
+                        </span>
+                      ) : (
+                        "Not verified"
+                      )}
                     </dd>
                   </div>
                   <div>
@@ -214,25 +132,23 @@ export function AccountDetailDialog({
                     <dt className="text-muted-foreground">
                       Two-factor authentication
                     </dt>
-                    <dd>{account.twoFactorEnabled ? "On" : "Off"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Account ID</dt>
-                    <dd className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono text-xs break-all tabular-nums">
-                        {account.id}
-                      </span>
-                      <CopyTextButton
-                        value={account.id}
-                        label="Copy account ID"
-                      />
+                    <dd
+                      className={
+                        account.twoFactorEnabled
+                          ? "font-medium text-emerald-700 dark:text-emerald-400"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {account.twoFactorEnabled ? "On" : "Off"}
                     </dd>
                   </div>
                 </dl>
               </section>
 
               <section>
-                <h3 className="font-semibold">Student profile</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  Student profile
+                </h3>
                 {account.studentProfile ? (
                   <>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
@@ -246,14 +162,8 @@ export function AccountDetailDialog({
                         <dt className="text-muted-foreground">
                           Student number
                         </dt>
-                        <dd className="flex flex-wrap items-center gap-1">
-                          <span className="font-mono tabular-nums">
-                            {account.studentProfile.studentNumber}
-                          </span>
-                          <CopyTextButton
-                            value={account.studentProfile.studentNumber}
-                            label="Copy student number"
-                          />
+                        <dd className="font-mono tabular-nums">
+                          {account.studentProfile.studentNumber}
                         </dd>
                       </div>
                       <div>
@@ -270,63 +180,46 @@ export function AccountDetailDialog({
                         <dt className="text-muted-foreground">Profile</dt>
                         <dd className="mt-1">
                           <Badge
-                            variant={
+                            variant="outline"
+                            className={
                               account.studentProfile.isProfileComplete
-                                ? "secondary"
-                                : "outline"
+                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : "border-destructive/40 text-destructive"
                             }
                           >
                             {account.studentProfile.isProfileComplete
                               ? "Complete"
                               : "Incomplete"}
                           </Badge>
-                          {!account.studentProfile.isProfileComplete &&
-                            account.missingProfileFields.length > 0 && (
-                              <div className="mt-2 text-sm">
-                                <p>Still needed:</p>
-                                <ul className="mt-1 list-disc pl-5">
-                                  {account.missingProfileFields.map((field) => (
-                                    <li key={field}>{field}</li>
-                                  ))}
-                                </ul>
-                                <p className="mt-1">
-                                  Ask the student to complete these in
-                                  onboarding.
-                                </p>
-                              </div>
-                            )}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="mt-5">
                       <h4 className="text-sm font-medium text-muted-foreground">
-                        Onboarding details
+                        Requests
                       </h4>
-                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-                        {onboardingFields.map((field) => (
-                          <div key={field.label}>
-                            <dt className="text-muted-foreground">
-                              {field.label}
-                            </dt>
-                            <dd
-                              className={
-                                field.value
-                                  ? "mt-1 flex flex-wrap items-center gap-1"
-                                  : "mt-1 font-medium text-destructive"
-                              }
-                            >
-                              {field.value || "Missing"}
-                              {field.value && "copy" in field && field.copy && (
-                                <CopyTextButton
-                                  value={field.value}
-                                  label={`Copy ${field.label.toLowerCase()}`}
-                                />
-                              )}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      {account.requests.length > 0 ? (
+                        <ul className="mt-2 space-y-1 text-sm">
+                          {account.requests.slice(0, 10).map((request) => (
+                            <li key={request.id}>
+                              <Link
+                                className="flex min-h-11 flex-wrap items-center gap-2 py-1"
+                                href={`/admin/requests?request=${request.id}`}
+                              >
+                                <span className="font-mono tabular-nums underline">
+                                  {request.referenceNumber}
+                                </span>
+                                <StatusBadge status={request.status} />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          No requests yet.
+                        </p>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -335,70 +228,29 @@ export function AccountDetailDialog({
                   </p>
                 )}
               </section>
-
-              <section>
-                <h3 className="font-semibold">
-                  Requests (
-                  {account.deletionImpact?.requestCount ??
-                    account.requests.length}
-                  )
-                </h3>
-                {account.requests.length > 0 ? (
-                  <>
-                    <ul className="mt-2 space-y-1 text-sm">
-                      {account.requests.slice(0, 10).map((request) => (
-                        <li key={request.id}>
-                          <Link
-                            className="flex min-h-11 flex-wrap items-center gap-2 py-1 underline"
-                            href={`/admin/requests?${new URLSearchParams({
-                              request: request.id,
-                              schedule: accountContext,
-                            })}`}
-                          >
-                            <span className="font-mono tabular-nums">
-                              {request.referenceNumber}
-                            </span>
-                            <StatusBadge status={request.status} />
-                            <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                              {format(
-                                new Date(request.createdAt),
-                                "MMM d, yyyy",
-                              )}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                    {(account.deletionImpact?.requestCount ??
-                      account.requests.length) > 10 && (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        Showing latest 10 of{" "}
-                        {account.deletionImpact?.requestCount}.
-                      </p>
-                    )}
-                    <p className="mt-2 text-sm">
-                      <Link
-                        className="underline"
-                        href={`/admin/requests?q=${encodeURIComponent(account.email)}`}
-                      >
-                        View all in Requests
-                      </Link>
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    No requests yet.
-                  </p>
-                )}
-              </section>
             </div>
 
-            <div className="space-y-6 border-t bg-muted/20 px-6 py-5 md:min-h-0 md:overflow-y-auto md:border-t-0 md:border-l">
-              <AccountActions
-                account={account}
-                onClose={onClose}
-                exitViewAfterRoleChange={exitViewAfterRoleChange}
-              />
+            <div className="min-h-0 space-y-6 overflow-y-auto border-t bg-muted/20 px-6 py-5 md:border-l md:border-t-0">
+              {account.isBanned && (
+                <section>
+                  <h3 className="font-semibold">Status</h3>
+                  <p className="mt-2 text-sm">
+                    {account.banReason?.trim()
+                      ? account.banReason
+                      : "No reason given."}
+                  </p>
+                  <p className="mt-1 font-mono text-sm tabular-nums text-muted-foreground">
+                    {account.banExpires
+                      ? `Until ${format(
+                          new Date(account.banExpires),
+                          "MMM d, yyyy",
+                        )}`
+                      : "No expiry."}
+                  </p>
+                </section>
+              )}
+
+              <AccountActions account={account} onClose={onClose} />
             </div>
           </div>
         )}
