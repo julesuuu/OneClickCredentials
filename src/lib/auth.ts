@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma from "./prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -8,6 +9,8 @@ import ForgotPasswordEmail from "@/components/emails/password-reset";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
 import { passkey } from "@better-auth/passkey";
+import { ac, roles } from "@/lib/auth-access-control";
+import { enforceAdminEndpointPolicy, preventSuperadminDeletion } from "@/lib/auth-admin-policy";
 
 let resend: Resend | null = null;
 export function getResendClient(): Resend {
@@ -115,7 +118,23 @@ export const auth = betterAuth({
     "https://oneclickapp.online",
     "https://one-click-credentials.vercel.app",
   ],
-  hooks: {},
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      await enforceAdminEndpointPolicy({
+        path: ctx.path,
+        body: ctx.body,
+        query: ctx.query,
+        headers: ctx.headers ?? new Headers(),
+      });
+    }),
+  },
+  databaseHooks: {
+    user: {
+      delete: {
+        before: preventSuperadminDeletion,
+      },
+    },
+  },
   plugins: [
     passkey({
       rpID:
@@ -126,7 +145,7 @@ export const auth = betterAuth({
       origin: process.env.NEXT_PUBLIC_BASE_URL,
     }),
     nextCookies(),
-    admin(),
+    admin({ ac, roles, adminRoles: ["admin", "superadmin"] }),
     emailOTP({
       storeOTP: "hashed",
       overrideDefaultEmailVerification: true,
