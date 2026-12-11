@@ -60,8 +60,13 @@ QWEN.md
 #tool-specific
 .superpowers*
 .agents/
+.claude/
 .qwen/
 skills-lock.json
 
 #email previews
 .email-preview/
+
+# graphify
+graphify-out/
+
