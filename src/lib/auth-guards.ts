@@ -1,18 +1,43 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { normalizeRole } from "@/lib/account-permissions";
 
-export async function requireStudent() {
+// For application guards only. Provider hooks must not call back into getSession.
+export async function requireFreshSession() {
   const session = await auth.api.getSession({
     headers: await headers(),
+    query: { disableCookieCache: true },
   });
 
   if (!session?.user?.id) {
     throw new Error("Unauthorized");
   }
 
-  if (session.user.role === "admin") {
-    throw new Error("Admins cannot access student payments");
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true, banned: true, banExpires: true },
+  });
+
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
+  if (user.banned && (!user.banExpires || user.banExpires.getTime() > Date.now())) {
+    throw new Error("Forbidden");
+  }
+
+  return {
+    ...session,
+    user: { ...session.user, role: user.role ?? undefined },
+  };
+}
+
+export async function requireStudent() {
+  const session = await requireFreshSession();
+
+  if (normalizeRole(session.user.role) !== "user") {
+    throw new Error("Forbidden");
   }
 
   return session;
@@ -33,15 +58,19 @@ export async function requireCompleteStudentProfile() {
 }
 
 export async function requireAdmin() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await requireFreshSession();
 
-  if (!session?.user?.id) {
-    throw new Error("Unauthorized");
+  if (normalizeRole(session.user.role) !== "admin" || session.session.impersonatedBy) {
+    throw new Error("Forbidden");
   }
 
-  if (session.user.role !== "admin") {
+  return session;
+}
+
+export async function requireSuperadmin() {
+  const session = await requireFreshSession();
+
+  if (normalizeRole(session.user.role) !== "superadmin" || session.session.impersonatedBy) {
     throw new Error("Forbidden");
   }
 
