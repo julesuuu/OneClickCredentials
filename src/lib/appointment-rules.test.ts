@@ -139,6 +139,9 @@ describe("canBookAppointment", () => {
 
   it("allows a paid request", () => {
     expect(canBookAppointment(base)).toBe(true);
+    expect(
+      canBookAppointment({ ...base, existingAppointmentStatus: "No-show" }),
+    ).toBe(true);
   });
 
   it("allows pending cash with no or a cancelled appointment", () => {
@@ -163,7 +166,7 @@ describe("canBookAppointment", () => {
     expect(canBookAppointment({ ...base, ...patch })).toBe(false);
   });
 
-  it.each(["Scheduled", "Completed", "No-show"])(
+  it.each(["Scheduled", "Completed"])(
     "blocks an existing %s appointment",
     (existingAppointmentStatus) => {
       expect(canBookAppointment({ ...base, existingAppointmentStatus })).toBe(
