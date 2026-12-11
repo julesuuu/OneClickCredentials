@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { StatusBadge } from "../status-badge";
+import { StatusFilter } from "../status-filter";
 import { scheduleHref, updateWorkspaceParams } from "../workspace-links";
 import { getAllRequests } from "./actions";
 import { RequestRecordDialog } from "./RequestRecordDialog";
@@ -45,6 +47,7 @@ export default function RequestsManager() {
   const paymentView = view !== "all";
   const statuses = paymentView ? paymentStatuses : requestStatuses;
   const status = statuses.find((s) => s === params.get("status")) ?? "";
+  const sort = params.get("sort") === "oldest" ? "oldest" : "newest";
   const search = params.get("q") ?? "";
   const id = params.get("request");
   const schedule = params.get("schedule") ?? "";
@@ -117,6 +120,15 @@ export default function RequestsManager() {
       value?.toLowerCase().includes(search.trim().toLowerCase()),
     );
   });
+  rows.sort((a, b) => {
+    const aTime = new Date(
+      paymentView && a.payment ? a.payment.createdAt : a.createdAt,
+    ).getTime();
+    const bTime = new Date(
+      paymentView && b.payment ? b.payment.createdAt : b.createdAt,
+    ).getTime();
+    return sort === "oldest" ? aTime - bTime : bTime - aTime;
+  });
 
   const columns = [
     "Reference",
@@ -179,7 +191,7 @@ export default function RequestsManager() {
           {totals.outstanding.toLocaleString()} outstanding
         </p>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Input
           aria-label="Search requests"
           placeholder="Search by reference, student name or number"
@@ -188,18 +200,32 @@ export default function RequestsManager() {
           onChange={(e) => updateWorkspaceParams({ q: e.target.value })}
         />
         {view !== "review" && (
-          <select
-            aria-label="Filter by status"
-            className="rounded-md border bg-background px-3 text-sm"
+          <StatusFilter
+            options={[
+              { value: "", label: "All" },
+              ...statuses.map((s) => ({ value: s, label: s })),
+            ]}
             value={status}
-            onChange={(e) => updateWorkspaceParams({ status: e.target.value })}
-          >
-            <option value="">All statuses</option>
-            {statuses.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+            onChange={(value) => updateWorkspaceParams({ status: value })}
+          />
         )}
+        <Button
+          variant="outline"
+          aria-pressed={sort === "oldest"}
+          aria-label={`Sort by date: ${sort} first`}
+          onClick={() =>
+            updateWorkspaceParams({
+              sort: sort === "oldest" ? null : "oldest",
+            })
+          }
+        >
+          {sort === "oldest" ? (
+            <ArrowUpNarrowWide className="h-4 w-4" />
+          ) : (
+            <ArrowDownWideNarrow className="h-4 w-4" />
+          )}
+          {sort === "oldest" ? "Oldest first" : "Newest first"}
+        </Button>
       </div>
       {list.isError ? (
         <Button variant="outline" onClick={() => list.refetch()}>
