@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -209,23 +208,6 @@ export default function RequestsManager() {
             onChange={(value) => updateWorkspaceParams({ status: value })}
           />
         )}
-        <Button
-          variant="outline"
-          aria-pressed={sort === "oldest"}
-          aria-label={`Sort by date: ${sort} first`}
-          onClick={() =>
-            updateWorkspaceParams({
-              sort: sort === "oldest" ? null : "oldest",
-            })
-          }
-        >
-          {sort === "oldest" ? (
-            <ArrowUpNarrowWide className="h-4 w-4" />
-          ) : (
-            <ArrowDownWideNarrow className="h-4 w-4" />
-          )}
-          {sort === "oldest" ? "Oldest first" : "Newest first"}
-        </Button>
       </div>
       {list.isError ? (
         <Button variant="outline" onClick={() => list.refetch()}>
@@ -238,18 +220,46 @@ export default function RequestsManager() {
           <Table>
             <TableHeader>
               <TableRow>
-                {columns.map((heading) => (
-                  <TableHead
-                    key={heading}
-                    className={
-                      heading === "Documents" || heading === "Date"
-                        ? "hidden md:table-cell"
-                        : undefined
-                    }
-                  >
-                    {heading}
-                  </TableHead>
-                ))}
+                {columns.map((heading) => {
+                  const isDate = heading === "Date";
+                  return (
+                    <TableHead
+                      key={heading}
+                      aria-sort={
+                        isDate
+                          ? sort === "oldest"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
+                      className={
+                        heading === "Documents" || heading === "Date"
+                          ? "hidden md:table-cell"
+                          : undefined
+                      }
+                    >
+                      {isDate ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                          onClick={() =>
+                            updateWorkspaceParams({
+                              sort: sort === "oldest" ? null : "oldest",
+                            })
+                          }
+                          aria-label={`Sort by date: ${sort} first`}
+                        >
+                          Date
+                          <span aria-hidden>
+                            {sort === "oldest" ? "↑" : "↓"}
+                          </span>
+                        </button>
+                      ) : (
+                        heading
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
