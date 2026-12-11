@@ -12,7 +12,7 @@ export const roles = {
     session: ["list", "revoke"],
   }),
   superadmin: ac.newRole({
-    user: ["create", "get", "list", "ban", "impersonate", "set-role", "delete"],
+    user: ["create", "get", "list", "ban", "impersonate", "impersonate-admins", "set-role", "delete"],
     session: ["list", "revoke"],
   }),
 };

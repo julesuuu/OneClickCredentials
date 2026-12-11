@@ -591,7 +591,7 @@ describe("getAccountDetail", () => {
     expect(userCount).not.toHaveBeenCalled();
   });
 
-  it("superadmin detail for an admin grants role/delete but not impersonation", async () => {
+  it("superadmin detail for an admin grants role/delete and impersonation", async () => {
     setActor("superadmin", "super_1");
     const result = await getAccountDetail("admin_2");
     expect(result?.type).toBe("Admin");
@@ -601,7 +601,7 @@ describe("getAccountDetail", () => {
       ban: true,
       unban: true,
       revoke: true,
-      impersonate: false,
+      impersonate: true,
       setRole: true,
       delete: true,
     });

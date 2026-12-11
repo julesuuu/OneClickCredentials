@@ -51,6 +51,36 @@ describe("requireAccountManager", () => {
     mocks.findUser.mockResolvedValue({ role: "superadmin" });
     await expect(requireAccountManager()).rejects.toThrow("Forbidden");
   });
+
+  it("accepts a verified superadmin-impersonated admin as that admin", async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { id: "actor", role: "admin" },
+      session: { id: "session", impersonatedBy: "root" },
+    });
+    mocks.findUser.mockImplementation(
+      async ({ where }: { where: { id: string } }) =>
+        where.id === "root"
+          ? { role: "superadmin", banned: false, banExpires: null }
+          : { role: "admin", banned: false, banExpires: null },
+    );
+    await expect(requireAccountManager()).resolves.toEqual({
+      id: "actor", role: "admin", impersonatedBy: "root",
+    });
+  });
+
+  it("rejects an impersonated admin when the impersonator is demoted", async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { id: "actor", role: "admin" },
+      session: { id: "session", impersonatedBy: "root" },
+    });
+    mocks.findUser.mockImplementation(
+      async ({ where }: { where: { id: string } }) =>
+        where.id === "root"
+          ? { role: "admin", banned: false, banExpires: null }
+          : { role: "admin", banned: false, banExpires: null },
+    );
+    await expect(requireAccountManager()).rejects.toThrow("Forbidden");
+  });
 });
 
 describe("accountVisibilityWhere", () => {

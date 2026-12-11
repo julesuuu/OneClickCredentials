@@ -37,7 +37,7 @@ describe("canManageAccount", () => {
     ["admin", "superadmin", []],
     ["admin", null, []],
     ["superadmin", "user", actions],
-    ["superadmin", "admin", ["view", "create", "ban", "unban", "revoke", "setRole", "delete"]],
+    ["superadmin", "admin", ["view", "create", "ban", "unban", "revoke", "impersonate", "setRole", "delete"]],
     ["superadmin", "superadmin", ["view"]],
     ["superadmin", null, ["view"]],
   ];
@@ -73,6 +73,41 @@ describe("canManageAccount", () => {
       )).toBe(false);
     },
   );
+
+  it.each([true, false])(
+    "allows a superadmin to impersonate an unbanned admin (hasStudentProfile=%s)",
+    (hasStudentProfile) => {
+      expect(canManageAccount(
+        { id: "actor", role: "superadmin" },
+        { id: "target", role: "admin", hasStudentProfile },
+        "impersonate",
+      )).toBe(true);
+    },
+  );
+
+  it("denies impersonating an actively banned admin", () => {
+    expect(canManageAccount(
+      { id: "actor", role: "superadmin" },
+      {
+        id: "target", role: "admin", hasStudentProfile: false,
+        banned: true, banExpires: null,
+      },
+      "impersonate",
+    )).toBe(false);
+  });
+
+  it("denies nested impersonation from an impersonated session", () => {
+    expect(canManageAccount(
+      { id: "actor", role: "admin", impersonatedBy: "root" },
+      { id: "target", role: "user", hasStudentProfile: true },
+      "impersonate",
+    )).toBe(false);
+    expect(canManageAccount(
+      { id: "actor", role: "superadmin", impersonatedBy: "other-root" },
+      { id: "target", role: "admin", hasStudentProfile: false },
+      "impersonate",
+    )).toBe(false);
+  });
 
   it("allows a superadmin to view their own account", () => {
     expect(canManageAccount(

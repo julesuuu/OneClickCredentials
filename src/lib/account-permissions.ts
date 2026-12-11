@@ -1,6 +1,12 @@
 export type AppRole = "user" | "admin" | "superadmin";
 
-export type AccountActor = { id: string; role: AppRole };
+export type AccountActor = {
+  id: string;
+  role: AppRole;
+  // Set only for a superadmin-impersonated admin session: the effective
+  // actor is the impersonated admin, and impersonation must not nest.
+  impersonatedBy?: string | null;
+};
 
 export type AccountTarget = {
   id: string;
@@ -64,9 +70,16 @@ export function canManageAccount(
     case "unban":
     case "revoke":
       return true;
-    case "impersonate":
-      return target.role === "user" && target.hasStudentProfile &&
-        !isActivelyBanned(target, now);
+    case "impersonate": {
+      // No nesting: an impersonated session cannot impersonate anyone, so
+      // a superadmin -> admin -> student chain can never hide the origin.
+      if (actor.impersonatedBy) return false;
+      if (isActivelyBanned(target, now)) return false;
+      if (target.role === "user") return target.hasStudentProfile;
+      // Only superadmins may impersonate admins (admin actors are already
+      // denied admin targets above); superadmin targets stay denied.
+      return actor.role === "superadmin" && target.role === "admin";
+    }
     case "setRole":
     case "delete":
       return actor.role === "superadmin";

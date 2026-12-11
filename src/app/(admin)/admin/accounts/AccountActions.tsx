@@ -200,12 +200,12 @@ export function AccountActions({
     canImpersonate: capabilities.impersonate,
     impersonateDisabledReason: isSelf
       ? selfReason
-      : targetRole === "admin"
-        ? "Admin accounts cannot be impersonated."
-        : targetRole === "superadmin"
-          ? "Superadmin accounts cannot be impersonated."
-          : targetRole === null
-            ? "This account cannot be impersonated."
+      : viewer.impersonatedBy
+        ? "You cannot impersonate accounts while impersonating."
+        : targetRole === "superadmin" || targetRole === null
+          ? "This account cannot be impersonated."
+          : targetRole === "admin" && viewer.role !== "superadmin"
+            ? "Admin accounts can only be impersonated by a superadmin."
             : targetRole === "user" && !account.studentProfile
               ? "This account has no student profile to impersonate."
               : account.isBanned
@@ -693,10 +693,10 @@ export function AccountActions({
                   View the app as this person?
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  You will view the app as {displayName} ({account.email}). This
-                  creates a temporary session recorded against your admin
-                  account, until you stop impersonating. Do not submit forms or
-                  pass challenges as this person.{" "}
+                  You will view the app as {displayName} ({account.email}).{" "}
+                  {targetRole === "admin"
+                    ? "This creates a temporary session recorded against your superadmin account, until you stop impersonating. Actions you take are recorded as this admin's."
+                    : "This creates a temporary session recorded against your admin account, until you stop impersonating. Do not submit forms or pass challenges as this person."}{" "}
                   {account.isBanned
                     ? `This account is currently banned${account.banExpires ? ` until ${format(new Date(account.banExpires), "MMM d, yyyy")}` : ""}.`
                     : "This account is currently active."}{" "}

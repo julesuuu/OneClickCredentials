@@ -33,10 +33,10 @@ impersonation. Superadmins manage accounts in a dedicated workspace.
 | --- | --- | --- |
 | View accounts | Regular users only | Everyone |
 | Suspend/reactivate, revoke sessions | Regular users only | Regular users and admins |
-| Impersonate | Students only | Students only |
+| Impersonate | Students only | Students and admins |
 | Create admin accounts, promote/demote admins | No | Yes |
 | Permanently delete accounts | No | Regular users and admins |
-| Registrar operations | Yes | No |
+| Registrar operations | Yes | No (except while impersonating an admin) |
 
 Personal settings remain available without permitting self-role changes.
 Account creation must use the authentication provider's supported flow;
@@ -54,6 +54,15 @@ existing users can also be promoted to admin.
   Record the actual staff actor alongside the student identity for requests
   submitted through impersonation. Impersonation does not bypass ordinary
   student validation or payment rules.
+- Amended 2026-12-11: a superadmin may impersonate an unbanned admin from
+  the superadmin accounts page to work in the existing admin workspace as
+  that admin; no admin pages are added to the superadmin workspace, which
+  stays account-management only. The impersonator is revalidated fresh
+  (still an unbanned superadmin) on privileged calls, the session acts
+  strictly as the impersonated admin, and nested impersonation (an
+  impersonated admin impersonating a student) is denied so request
+  attribution can never hide the origin. Stop impersonating returns to
+  `/superadmin/accounts`.
 
 ## Enforcement and affected areas
 

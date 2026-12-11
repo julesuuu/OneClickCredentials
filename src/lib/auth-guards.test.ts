@@ -142,6 +142,37 @@ describe("fresh authorization guards", () => {
       .rejects.toThrow("Forbidden");
   });
 
+  it("allows a superadmin-impersonated admin in the admin guard", async () => {
+    mocks.getSession.mockResolvedValue({
+      ...session,
+      session: { ...session.session, impersonatedBy: "root" },
+    });
+    mocks.findUser.mockImplementation(
+      async ({ where }: { where: { id: string } }) =>
+        where.id === "root"
+          ? { role: "superadmin", banned: false, banExpires: null }
+          : { role: "admin", banned: false, banExpires: null },
+    );
+    await expect(requireAdmin()).resolves.toEqual(
+      expect.objectContaining({ user: expect.objectContaining({ role: "admin" }) }),
+    );
+  });
+
+  it.each([
+    { role: "admin", banned: false, banExpires: null },
+    { role: "superadmin", banned: true, banExpires: null },
+  ])("rejects an impersonated admin when the impersonator is %j", async (impersonator) => {
+    mocks.getSession.mockResolvedValue({
+      ...session,
+      session: { ...session.session, impersonatedBy: "root" },
+    });
+    mocks.findUser.mockImplementation(
+      async ({ where }: { where: { id: string } }) =>
+        where.id === "root" ? impersonator : { role: "admin", banned: false, banExpires: null },
+    );
+    await expect(requireAdmin()).rejects.toThrow("Forbidden");
+  });
+
   it("allows the effective student in a provider-verified impersonated session", async () => {
     mocks.getSession.mockResolvedValue({
       ...session,
@@ -236,6 +267,29 @@ describe("resolveAuthDestination", () => {
     });
     mocks.findUser.mockResolvedValue({ role: "user" });
     await expect(resolveAuthDestination()).resolves.toBe("/dashboard");
+  });
+
+  it("routes a verified superadmin-impersonated admin to the admin home", async () => {
+    mocks.getSession.mockResolvedValue({
+      ...session,
+      session: { ...session.session, impersonatedBy: "root" },
+    });
+    mocks.findUser.mockImplementation(
+      async ({ where }: { where: { id: string } }) =>
+        where.id === "root"
+          ? { role: "superadmin", banned: false, banExpires: null }
+          : { role: "admin", banned: false, banExpires: null },
+    );
+    await expect(resolveAuthDestination()).resolves.toBe("/admin");
+  });
+
+  it("routes an unverified impersonated admin to sign-in", async () => {
+    mocks.getSession.mockResolvedValue({
+      ...session,
+      session: { ...session.session, impersonatedBy: "staff" },
+    });
+    mocks.findUser.mockResolvedValue({ role: "admin", banned: false, banExpires: null });
+    await expect(resolveAuthDestination()).resolves.toBe("/auth/sign-in");
   });
 
   it("rethrows and logs non-auth infrastructure errors instead of signing in", async () => {

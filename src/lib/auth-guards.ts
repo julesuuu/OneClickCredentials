@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { normalizeRole } from "@/lib/account-permissions";
+import { isVerifiedSuperadminImpersonator } from "@/lib/impersonator";
 import { getRoleHome } from "@/lib/role-routing";
 
 /**
@@ -62,9 +63,10 @@ export async function requireFreshSession() {
 /**
  * Single destination rule for every guard failure in the root page, the
  * role layouts, and the student pages. Resolves from authoritative fresh
- * role data: impersonated sessions go to the effective student's dashboard,
- * known roles go to their own home (never back to a layout that rejected
- * them), and banned or unknown-role sessions go to sign-in. Returns null
+ * role data: impersonated student sessions go to the effective student's
+ * dashboard, a superadmin-impersonated admin session goes to the admin
+ * home, known roles go to their own home (never back to a layout that
+ * rejected them), and banned or unknown-role sessions go to sign-in. Returns null
  * only for unauthenticated/deleted-user sessions so callers can choose
  * (root renders the landing page; gated layouts/pages redirect to sign-in).
  * Non-auth infrastructure errors are logged and rethrown, never converted
@@ -73,7 +75,16 @@ export async function requireFreshSession() {
 export async function resolveAuthDestination(): Promise<string | null> {
   try {
     const session = await requireFreshSession();
-    if (session.session.impersonatedBy) return "/dashboard";
+    if (session.session.impersonatedBy) {
+      const impersonatedRole = normalizeRole(session.user.role);
+      if (
+        impersonatedRole === "admin" &&
+        (await isVerifiedSuperadminImpersonator(session.session.impersonatedBy))
+      ) {
+        return getRoleHome("admin");
+      }
+      return impersonatedRole === "user" ? "/dashboard" : "/auth/sign-in";
+    }
     const role = normalizeRole(session.user.role);
     return role ? getRoleHome(role) : "/auth/sign-in";
   } catch (error) {
@@ -111,7 +122,16 @@ export async function requireCompleteStudentProfile() {
 export async function requireAdmin() {
   const session = await requireFreshSession();
 
-  if (normalizeRole(session.user.role) !== "admin" || session.session.impersonatedBy) {
+  if (normalizeRole(session.user.role) !== "admin") {
+    throw new ForbiddenError();
+  }
+  // An impersonated admin session is valid only while its originator is
+  // still a verified superadmin; ordinary impersonated sessions (students)
+  // never reach here because their effective role is not admin.
+  if (
+    session.session.impersonatedBy &&
+    !(await isVerifiedSuperadminImpersonator(session.session.impersonatedBy))
+  ) {
     throw new ForbiddenError();
   }
 

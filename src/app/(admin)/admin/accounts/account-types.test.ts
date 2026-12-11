@@ -132,7 +132,7 @@ describe("isAccountBanned", () => {
 });
 
 describe("deriveAccountCapabilities", () => {
-  it("gives superadmins full capabilities over admins but not impersonation", () => {
+  it("gives superadmins full capabilities over admins, including impersonation", () => {
     const caps = deriveAccountCapabilities(
       { id: "s1", role: "superadmin" },
       { id: "a2", role: "admin", hasStudentProfile: true },
@@ -144,7 +144,7 @@ describe("deriveAccountCapabilities", () => {
       revoke: true,
       setRole: true,
       delete: true,
-      impersonate: false,
+      impersonate: true,
     });
   });
 

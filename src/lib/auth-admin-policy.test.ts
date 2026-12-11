@@ -318,9 +318,41 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     await expect(invoke("/admin/stop-impersonating", "student")).rejects.toBeDefined();
     expect(store.db.session.some((s) => s.token === "student-token")).toBe(true);
   });
-  it("impersonation cannot be used for privileged calls", async () => {
+  it("allows a superadmin to impersonate an admin", async () => {
+    await expect(invoke("/admin/impersonate-user", "root", { userId: "peer" }))
+      .resolves.toBeDefined();
+  });
+  it("denies impersonating an actively banned admin", async () => {
+    store.db.user[2].banned = true;
+    await expect(invoke("/admin/impersonate-user", "root", { userId: "peer" }))
+      .rejects.toMatchObject(forbidden);
+  });
+  it("superadmin impersonating an admin can use admin-privileged calls as that admin", async () => {
     store.db.session[0].impersonatedBy = "root";
     await expect(invoke("/admin/ban-user", "actor", { userId: "student" }))
+      .resolves.toBeDefined();
+    expect(store.db.user[1].banned).toBe(true);
+  });
+  it("impersonated admin cannot impersonate a student (no nesting)", async () => {
+    store.db.session[0].impersonatedBy = "root";
+    await expect(invoke("/admin/impersonate-user", "actor", { userId: "student" }))
+      .rejects.toMatchObject(forbidden);
+  });
+  it.each(["demoted", "banned"] as const)(
+    "denies impersonated-admin privileged calls when the superadmin impersonator is %s",
+    async (state) => {
+      store.db.session[0].impersonatedBy = "root";
+      const root = store.db.user.find((u) => u.id === "root")!;
+      if (state === "demoted") root.role = "admin";
+      else root.banned = true;
+      await expect(invoke("/admin/ban-user", "actor", { userId: "student" }))
+        .rejects.toMatchObject(forbidden);
+      expect(store.db.user[1].banned).toBe(false);
+    },
+  );
+  it("impersonated students keep stop-only access to privileged calls", async () => {
+    store.db.session[1].impersonatedBy = "actor";
+    await expect(invoke("/admin/ban-user", "student", { userId: "student" }))
       .rejects.toMatchObject(forbidden);
   });
   it.each([{ role: "admin" }, { role: ["user"] }, { data: { role: "superadmin" } }])(

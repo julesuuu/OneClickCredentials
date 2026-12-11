@@ -95,7 +95,13 @@ first superadmin.
    admins, regular users are still regular users, and nobody was promoted
    automatically.
 4. Confirm a superadmin does not gain registrar access from the role
-   alone, and that impersonation still targets students only.
+   alone. Impersonation targets students from the admin workspace and,
+   from the superadmin page, students and unbanned admins: an impersonated
+   admin session lands in `/admin`, acts strictly as that admin, cannot
+   impersonate further, loses privileged access if the superadmin is
+   demoted or banned, and Stop impersonating returns to
+   `/superadmin/accounts`. Admins still cannot impersonate admins or
+   superadmins, and nobody can impersonate a superadmin.
 
 ## Rollback caveat
 

@@ -4,6 +4,7 @@ import type { SessionWithImpersonatedBy, UserWithRole } from "better-auth/plugin
 import prisma from "@/lib/prisma";
 import { canManageAccount, normalizeRole } from "@/lib/account-permissions";
 import type { AccountAction } from "@/lib/account-permissions";
+import { isVerifiedSuperadminImpersonator } from "@/lib/impersonator";
 
 const targetActions: Readonly<Record<string, AccountAction>> = {
   "/admin/get-user": "view",
@@ -95,12 +96,26 @@ export async function enforceAdminEndpointPolicy(input: {
     if (role === "superadmin" || session.session.impersonatedBy) deny();
     return;
   }
-  if ((role !== "admin" && role !== "superadmin") || session.session.impersonatedBy ||
+  if ((role !== "admin" && role !== "superadmin") ||
     (persisted.banned && (!persisted.banExpires || persisted.banExpires.getTime() > Date.now()))) {
     deny();
   }
+  const impersonatedBy = session.session.impersonatedBy ?? undefined;
+  if (impersonatedBy) {
+    // Only a verified superadmin impersonating an admin may act through
+    // privileged endpoints, and then strictly as that admin: capabilities
+    // below evaluate the effective admin actor, and canManageAccount
+    // denies nested impersonation from an impersonated session.
+    // Impersonated students keep stop-impersonating-only access (above).
+    if (
+      role !== "admin" ||
+      !(await isVerifiedSuperadminImpersonator(impersonatedBy))
+    ) {
+      deny();
+    }
+  }
   session.user.role = role;
-  const actor = { id: persisted.id, role };
+  const actor = { id: persisted.id, role, impersonatedBy };
 
   if (path === "/admin/list-users") {
     if (role !== "superadmin") deny();

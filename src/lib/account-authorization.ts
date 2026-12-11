@@ -1,13 +1,26 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { ForbiddenError, requireFreshSession } from "@/lib/auth-guards";
 import { normalizeRole, type AccountActor } from "@/lib/account-permissions";
+import { isVerifiedSuperadminImpersonator } from "@/lib/impersonator";
 
 export async function requireAccountManager(): Promise<AccountActor> {
   const session = await requireFreshSession();
   const role = normalizeRole(session.user.role);
+  const impersonatedBy = session.session.impersonatedBy ?? undefined;
 
-  if ((role !== "admin" && role !== "superadmin") || session.session.impersonatedBy) {
+  if (role !== "admin" && role !== "superadmin") {
     throw new ForbiddenError();
+  }
+  if (impersonatedBy) {
+    // Only a verified superadmin impersonating an admin manages accounts,
+    // acting strictly as that admin (see canManageAccount).
+    if (
+      role !== "admin" ||
+      !(await isVerifiedSuperadminImpersonator(impersonatedBy))
+    ) {
+      throw new ForbiddenError();
+    }
+    return { id: session.user.id, role, impersonatedBy };
   }
 
   return { id: session.user.id, role };
