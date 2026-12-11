@@ -162,6 +162,52 @@ describe("deriveAccountCapabilities", () => {
     });
   });
 
+  it("denies impersonation of an actively banned student, leaving other capabilities unchanged", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    const bannedStudent = {
+      id: "u1", role: "user" as const, hasStudentProfile: true,
+      banned: true, banExpires: null,
+    };
+    expect(
+      deriveAccountCapabilities({ id: "a1", role: "admin" }, bannedStudent, now),
+    ).toMatchObject({
+      view: true,
+      ban: true,
+      unban: true,
+      revoke: true,
+      impersonate: false,
+      setRole: false,
+      delete: false,
+    });
+    expect(
+      deriveAccountCapabilities(
+        { id: "s1", role: "superadmin" }, bannedStudent, now,
+      ),
+    ).toMatchObject({
+      view: true,
+      ban: true,
+      unban: true,
+      revoke: true,
+      impersonate: false,
+      setRole: true,
+      delete: true,
+    });
+  });
+
+  it("allows impersonation when the ban expiry is exactly now (expired)", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    expect(
+      deriveAccountCapabilities(
+        { id: "a1", role: "admin" },
+        {
+          id: "u1", role: "user", hasStudentProfile: true,
+          banned: true, banExpires: "2026-12-10T00:00:00Z",
+        },
+        now,
+      ).impersonate,
+    ).toBe(true);
+  });
+
   it("leaves unknown-role and self targets read-only", () => {
     expect(
       deriveAccountCapabilities(

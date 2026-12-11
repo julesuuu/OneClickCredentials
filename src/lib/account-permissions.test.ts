@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canManageAccount,
+  isActivelyBanned,
   normalizeRole,
   type AccountAction,
   type AppRole,
@@ -79,5 +80,107 @@ describe("canManageAccount", () => {
       { id: "self", role: "superadmin", hasStudentProfile: false },
       "view",
     )).toBe(true);
+  });
+
+  describe("actively banned targets", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+
+    it.each<AppRole>(["admin", "superadmin"])(
+      "%s cannot impersonate a student banned with no expiry",
+      (role) => {
+        expect(canManageAccount(
+          { id: "actor", role },
+          {
+            id: "target", role: "user", hasStudentProfile: true,
+            banned: true, banExpires: null,
+          },
+          "impersonate",
+          now,
+        )).toBe(false);
+      },
+    );
+
+    it.each<AppRole>(["admin", "superadmin"])(
+      "%s cannot impersonate a student banned into the future",
+      (role) => {
+        expect(canManageAccount(
+          { id: "actor", role },
+          {
+            id: "target", role: "user", hasStudentProfile: true,
+            banned: true, banExpires: new Date("2026-12-11T00:00:00Z"),
+          },
+          "impersonate",
+          now,
+        )).toBe(false);
+      },
+    );
+
+    it("allows impersonation once the ban has expired, including at exact expiry", () => {
+      const target = {
+        id: "target", role: "user" as const, hasStudentProfile: true,
+        banned: true, banExpires: new Date("2026-12-10T00:00:00Z"),
+      };
+      expect(canManageAccount(
+        { id: "actor", role: "admin" }, target, "impersonate", now,
+      )).toBe(true);
+      expect(canManageAccount(
+        { id: "actor", role: "admin" }, target, "impersonate",
+        new Date("2026-12-10T00:00:01Z"),
+      )).toBe(true);
+    });
+
+    it("leaves every other capability unchanged for a banned student", () => {
+      const target = {
+        id: "target", role: "user" as const, hasStudentProfile: true,
+        banned: true, banExpires: null,
+      };
+      expect(canManageAccount(
+        { id: "actor", role: "admin" }, target, "view", now,
+      )).toBe(true);
+      expect(canManageAccount(
+        { id: "actor", role: "admin" }, target, "unban", now,
+      )).toBe(true);
+      expect(canManageAccount(
+        { id: "actor", role: "admin" }, target, "revoke", now,
+      )).toBe(true);
+      expect(canManageAccount(
+        { id: "actor", role: "superadmin" }, target, "setRole", now,
+      )).toBe(true);
+      expect(canManageAccount(
+        { id: "actor", role: "superadmin" }, target, "delete", now,
+      )).toBe(true);
+    });
+  });
+});
+
+describe("isActivelyBanned", () => {
+  const now = new Date("2026-12-10T00:00:00Z");
+
+  it("treats no-expiry and future bans as active", () => {
+    expect(isActivelyBanned({ banned: true, banExpires: null }, now)).toBe(true);
+    expect(
+      isActivelyBanned(
+        { banned: true, banExpires: "2026-12-11T00:00:00Z" }, now,
+      ),
+    ).toBe(true);
+  });
+
+  it("treats past and exact-expiry bans as expired", () => {
+    expect(
+      isActivelyBanned(
+        { banned: true, banExpires: "2026-12-09T00:00:00Z" }, now,
+      ),
+    ).toBe(false);
+    expect(
+      isActivelyBanned(
+        { banned: true, banExpires: "2026-12-10T00:00:00Z" }, now,
+      ),
+    ).toBe(false);
+  });
+
+  it("treats unbanned targets as inactive regardless of expiry", () => {
+    expect(isActivelyBanned({ banned: false, banExpires: null }, now)).toBe(false);
+    expect(isActivelyBanned({ banned: null, banExpires: null }, now)).toBe(false);
+    expect(isActivelyBanned({}, now)).toBe(false);
   });
 });

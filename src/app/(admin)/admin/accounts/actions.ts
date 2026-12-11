@@ -225,6 +225,8 @@ export async function getAccountDetail(
       id: user.id,
       role: normalizeRole(user.role),
       hasStudentProfile: Boolean(user.studentProfile),
+      banned: user.banned,
+      banExpires: user.banExpires,
     }),
     deletionImpact: {
       requestCount,

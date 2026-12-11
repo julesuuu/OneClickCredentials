@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import {
   canManageAccount,
+  isActivelyBanned,
   normalizeRole,
   type AccountAction,
   type AccountActor,
@@ -115,16 +116,17 @@ export function deriveAccountRoleLabel(
 export function deriveAccountCapabilities(
   actor: AccountActor,
   target: AccountTarget,
+  now?: Date,
 ): AccountCapabilities {
   return {
-    view: canManageAccount(actor, target, "view"),
-    create: canManageAccount(actor, target, "create"),
-    ban: canManageAccount(actor, target, "ban"),
-    unban: canManageAccount(actor, target, "unban"),
-    revoke: canManageAccount(actor, target, "revoke"),
-    impersonate: canManageAccount(actor, target, "impersonate"),
-    setRole: canManageAccount(actor, target, "setRole"),
-    delete: canManageAccount(actor, target, "delete"),
+    view: canManageAccount(actor, target, "view", now),
+    create: canManageAccount(actor, target, "create", now),
+    ban: canManageAccount(actor, target, "ban", now),
+    unban: canManageAccount(actor, target, "unban", now),
+    revoke: canManageAccount(actor, target, "revoke", now),
+    impersonate: canManageAccount(actor, target, "impersonate", now),
+    setRole: canManageAccount(actor, target, "setRole", now),
+    delete: canManageAccount(actor, target, "delete", now),
   };
 }
 
@@ -218,13 +220,7 @@ export function isAccountBanned(
   account: { banned: boolean | null; banExpires: string | Date | null },
   now: Date = new Date(),
 ): boolean {
-  if (!account.banned) return false;
-  if (!account.banExpires) return true;
-  const expires =
-    account.banExpires instanceof Date
-      ? account.banExpires
-      : new Date(account.banExpires);
-  return expires.getTime() > now.getTime();
+  return isActivelyBanned(account, now);
 }
 
 export function buildAccountWhere(

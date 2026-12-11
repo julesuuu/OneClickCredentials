@@ -6,6 +6,8 @@ export type AccountTarget = {
   id: string;
   role: AppRole | null;
   hasStudentProfile: boolean;
+  banned?: boolean | null;
+  banExpires?: Date | string | null;
 };
 
 export type AccountAction =
@@ -17,6 +19,18 @@ export type AccountAction =
   | "impersonate"
   | "setRole"
   | "delete";
+
+export function isActivelyBanned(
+  target: { banned?: boolean | null; banExpires?: Date | string | null },
+  now: Date = new Date(),
+): boolean {
+  if (!target.banned) return false;
+  if (!target.banExpires) return true;
+  const expires = target.banExpires instanceof Date
+    ? target.banExpires
+    : new Date(target.banExpires);
+  return expires.getTime() > now.getTime();
+}
 
 export function normalizeRole(role: string | null | undefined): AppRole | null {
   if (role == null || role === "") return "user";
@@ -31,6 +45,7 @@ export function canManageAccount(
   actor: AccountActor,
   target: AccountTarget,
   action: AccountAction,
+  now?: Date,
 ): boolean {
   if (actor.role !== "admin" && actor.role !== "superadmin") return false;
 
@@ -50,7 +65,8 @@ export function canManageAccount(
     case "revoke":
       return true;
     case "impersonate":
-      return target.role === "user" && target.hasStudentProfile;
+      return target.role === "user" && target.hasStudentProfile &&
+        !isActivelyBanned(target, now);
     case "setRole":
     case "delete":
       return actor.role === "superadmin";

@@ -169,8 +169,10 @@ export function CreateAccountDialog({
           <DialogTitle>Create account</DialogTitle>
           <DialogDescription>
             {isSuperadminViewer
-              ? "This creates the selected account with no student profile. The person completes onboarding after sign-in."
-              : "This creates a regular user with no student profile. Promote separately if needed; the person completes onboarding after sign-in."}
+              ? role === "admin"
+                ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
+                : "This creates a regular user with no student profile. Promote separately if needed; the person completes onboarding after sign-in."
+              : "This creates a regular user only with no student profile. You cannot promote accounts — only superadmins can change roles. The person completes onboarding after sign-in."}
           </DialogDescription>
         </DialogHeader>
         <form

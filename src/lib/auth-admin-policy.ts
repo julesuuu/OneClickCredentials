@@ -139,7 +139,7 @@ export async function enforceAdminEndpointPolicy(input: {
   if (typeof targetId !== "string" || !targetId) deny();
   const target = await prisma.user.findUnique({
     where: { id: targetId },
-    select: { id: true, role: true },
+    select: { id: true, role: true, banned: true, banExpires: true },
   });
   if (!target || !action) deny();
   const profile = action === "impersonate" ? await prisma.studentProfile.findUnique({
@@ -148,5 +148,6 @@ export async function enforceAdminEndpointPolicy(input: {
   }) : null;
   if (!canManageAccount(actor, {
     id: target.id, role: normalizeRole(target.role), hasStudentProfile: !!profile,
+    banned: target.banned, banExpires: target.banExpires,
   }, action)) deny();
 }

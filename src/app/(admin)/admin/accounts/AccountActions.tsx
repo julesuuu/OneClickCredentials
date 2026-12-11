@@ -208,9 +208,11 @@ export function AccountActions({
             ? "This account cannot be impersonated."
             : targetRole === "user" && !account.studentProfile
               ? "This account has no student profile to impersonate."
-              : !capabilities.impersonate
-                ? "This account cannot be impersonated."
-                : null,
+              : account.isBanned
+                ? "This account is banned and cannot be impersonated."
+                : !capabilities.impersonate
+                  ? "This account cannot be impersonated."
+                  : null,
     canRevoke: capabilities.revoke,
     revokeDisabledReason: isSelf
       ? selfReason

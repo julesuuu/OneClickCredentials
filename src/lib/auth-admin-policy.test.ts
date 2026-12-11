@@ -271,6 +271,27 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     await expect(invoke("/admin/impersonate-user", "root", { userId: "legacy" }))
       .rejects.toMatchObject(forbidden);
   });
+  it.each([
+    ["actor", null],
+    ["actor", "future"],
+    ["root", null],
+    ["root", "future"],
+  ] as const)("denies impersonating an actively banned student (%s, banExpires=%s) with no session mutation", async (actor, expiryKind) => {
+    store.db.user[1].banned = true;
+    store.db.user[1].banExpires = expiryKind === "future"
+      ? new Date(Date.now() + 3600_000)
+      : null;
+    const tokensBefore = store.db.session.map((s) => s.token);
+    await expect(invoke("/admin/impersonate-user", actor, { userId: "student" }))
+      .rejects.toMatchObject({ statusCode: 403, body: { message: "Forbidden" } });
+    expect(store.db.session.map((s) => s.token)).toEqual(tokensBefore);
+  });
+  it("allows impersonating a student whose ban has expired", async () => {
+    store.db.user[1].banned = true;
+    store.db.user[1].banExpires = new Date(Date.now() - 1000);
+    await expect(invoke("/admin/impersonate-user", "actor", { userId: "student" }))
+      .resolves.toBeDefined();
+  });
   it("permission checks use current actor, disallow arbitrary identity/role probes", async () => {
     await expect(invoke("/admin/has-permission", "actor", { permissions: { user: ["ban"] } }))
       .resolves.toMatchObject({ success: true });
