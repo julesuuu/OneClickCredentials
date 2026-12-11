@@ -88,6 +88,10 @@ beforeEach(() => {
 });
 
 describe("adminMarkPaymentRefunded", () => {
+  // Prisma is mocked, so these tests pin the calls the action issues — in
+  // particular the guarded cancel update. The request status in the fixture
+  // is intentionally unread by production code: the terminal-status guard
+  // lives in the updateMany `where` clause, not in branching.
   it.each(["Pending", "Processing", "Ready"])(
     "cancels a %s request when its refund is recorded",
     async (requestStatus) => {
@@ -112,6 +116,31 @@ describe("adminMarkPaymentRefunded", () => {
         },
         data: { status: "Cancelled" },
       });
+      expect(tx.notification.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          studentProfileId: "sp_1",
+          title: "Payment Refunded",
+          type: "PAYMENT_REFUNDED",
+          relatedEntityType: "payment",
+          relatedEntityId: "pay_1",
+        }),
+      });
+      expect(tx.paymentEvent.createMany).toHaveBeenCalledWith({
+        data: [
+          expect.objectContaining({
+            paymentId: "pay_1",
+            type: "REFUNDED",
+            fromStatus: "Paid",
+            toStatus: "Refunded",
+          }),
+        ],
+        skipDuplicates: true,
+      });
+      expect(sendEmailMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: "Payment Refunded: Transcript of Records",
+        }),
+      );
     },
   );
 
