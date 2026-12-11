@@ -29,12 +29,15 @@ export class BootstrapSuperadminError extends Error {
  * and never promotes anyone automatically.
  *
  * Runs in a single transaction under a fixed advisory lock so concurrent
- * bootstrap runs cannot both provision a superadmin. Inside the lock:
- * if a superadmin already exists, the same account returns
- * `"already-superadmin"` (idempotent rerun) and any different account is
- * refused. Otherwise the target is validated and promoted, and its
- * existing sessions are revoked in the same transaction so it must sign
- * in again with the new role.
+ * bootstrap runs cannot both provision a superadmin. Inside the lock the
+ * target is always validated first — a missing, unverified, or actively
+ * banned account is refused even if it (or another account) already holds
+ * the superadmin role. Only then does the idempotence check apply: a
+ * target that already carries the `superadmin` role returns
+ * `"already-superadmin"`, a different account is refused when a
+ * superadmin already exists, and otherwise the target is promoted and
+ * its existing sessions are revoked in the same transaction so it must
+ * sign in again with the new role.
  */
 export async function bootstrapSuperadmin(
   email: string,
@@ -52,11 +55,6 @@ export async function bootstrapSuperadmin(
       SELECT pg_advisory_xact_lock(${SUPERADMIN_BOOTSTRAP_LOCK_KEY})
     `;
 
-    const existingSuperadmin = await tx.user.findFirst({
-      where: { role: "superadmin" },
-      select: { id: true },
-    });
-
     const target = await tx.user.findUnique({
       where: { email: normalizedEmail },
       select: {
@@ -68,21 +66,9 @@ export async function bootstrapSuperadmin(
       },
     });
 
-    if (existingSuperadmin) {
-      // `findFirst` may return another superadmin row when several exist,
-      // so also treat a target that is itself already a superadmin as the
-      // idempotent same-account rerun.
-      if (
-        target?.id === existingSuperadmin.id ||
-        target?.role === "superadmin"
-      ) {
-        return "already-superadmin" as const;
-      }
-      throw new BootstrapSuperadminError(
-        "A superadmin already exists; bootstrap refuses to provision a different account.",
-      );
-    }
-
+    // Validation precedes idempotence unconditionally: a missing,
+    // unverified, or actively banned target is refused even when it (or
+    // another account) already holds the superadmin role.
     if (!target) {
       throw new BootstrapSuperadminError(
         "No existing account matches that email; bootstrap does not create accounts.",
@@ -107,6 +93,23 @@ export async function bootstrapSuperadmin(
     ) {
       throw new BootstrapSuperadminError(
         "That account is banned; bootstrap refuses actively banned accounts.",
+      );
+    }
+
+    // The persisted target role subsumes the multi-superadmin case: this
+    // account itself already holding the role is the idempotent rerun,
+    // regardless of which superadmin row a findFirst would return.
+    if (target.role === "superadmin") {
+      return "already-superadmin" as const;
+    }
+
+    const existingSuperadmin = await tx.user.findFirst({
+      where: { role: "superadmin" },
+      select: { id: true },
+    });
+    if (existingSuperadmin) {
+      throw new BootstrapSuperadminError(
+        "A superadmin already exists; bootstrap refuses to provision a different account.",
       );
     }
 

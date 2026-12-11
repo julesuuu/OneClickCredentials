@@ -220,6 +220,55 @@ describe("bootstrapSuperadmin", () => {
     expect(tx.session.deleteMany).not.toHaveBeenCalled();
   });
 
+  it("refuses a rerun for an already-superadmin account whose email is no longer verified", async () => {
+    const tx = makeTransaction({
+      existingSuperadmin: { id: "target_1" },
+      target: targetUser({ role: "superadmin", emailVerified: false }),
+    });
+
+    await expect(bootstrapSuperadmin("ada@example.com")).rejects.toThrow(
+      /not verified/i,
+    );
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.session.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["indefinite", null],
+    ["future expiry", new Date(Date.now() + 60_000)],
+  ])(
+    "refuses a rerun for an already-superadmin account that is now actively banned (%s)",
+    async (_label, banExpires) => {
+      const tx = makeTransaction({
+        existingSuperadmin: { id: "target_1" },
+        target: targetUser({
+          role: "superadmin",
+          banned: true,
+          banExpires,
+        }),
+      });
+
+      await expect(bootstrapSuperadmin("ada@example.com")).rejects.toThrow(
+        /banned/i,
+      );
+      expect(tx.user.update).not.toHaveBeenCalled();
+      expect(tx.session.deleteMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reports no such account when a superadmin exists but the target is missing", async () => {
+    const tx = makeTransaction({
+      existingSuperadmin: { id: "root_1" },
+      target: null,
+    });
+
+    await expect(bootstrapSuperadmin("ada@example.com")).rejects.toThrow(
+      /no existing account/i,
+    );
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.session.deleteMany).not.toHaveBeenCalled();
+  });
+
   it("refuses to provision a different account when a superadmin already exists", async () => {
     const tx = makeTransaction({
       existingSuperadmin: { id: "root_1" },

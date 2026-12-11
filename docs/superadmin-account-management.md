@@ -67,11 +67,14 @@ Possible outcomes, printed as a single safe line:
 
 - `promoted` — the account is now a superadmin. Its existing sessions are
   revoked in the same transaction, so it must sign in again.
-- `already-superadmin` — that account already is the superadmin; rerunning
-  bootstrap for the same account is safe and idempotent.
-- `refused: <reason>` with a nonzero exit — for example no such account,
-  an unverified or actively banned account, or a different account than
-  the one that is already superadmin.
+- `already-superadmin` — that existing, verified, unbanned account
+  already is a superadmin; rerunning bootstrap for the same account is
+  safe and idempotent.
+- `refused: <reason>` with a nonzero exit — for example no such account
+  (also reported as no such account when a superadmin already exists), an
+  unverified or actively banned account (refused even if that account
+  already holds the superadmin role), or a different account than the one
+  that is already superadmin.
 
 Concurrent bootstrap runs are serialized with a fixed PostgreSQL advisory
 transaction lock (`pg_advisory_xact_lock` with key `2026121106`, exported
