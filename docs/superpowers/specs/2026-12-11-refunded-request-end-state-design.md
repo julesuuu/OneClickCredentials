@@ -63,13 +63,19 @@ payments and implies a refusal, not a money-back outcome.
    `scripts/preview-emails.ts`) sets `Cancelled` on existing non-terminal
    requests whose payment is `Refunded`, logging the count. Idempotent; run
    once per environment. No Prisma migration — no schema change.
-4. **UI** — no new components or copy. Student card: badge becomes
-   “Cancelled”, progress strip is hidden (existing `Cancelled` rendering),
-   card sorts with finished requests, payment line still reads
-   `₱X · Refunded`, no action footer. Request detail banner already reads
-   “This request is cancelled — no further steps are available.” Admin
-   record: `Cancelled` has no next action, so the stuck Process/Reject cycle
+4. **UI** — no new components. Student card: progress strip is hidden
+   (existing `Cancelled` rendering), card sorts with finished requests,
+   payment line reads `₱X · Refunded`, no action footer. Admin record:
+   `Cancelled` has no next action, so the stuck Process/Reject cycle
    disappears; the existing status filter already includes `Cancelled`.
+   - *Amendment (2026-12-11):* student-facing surfaces label a
+     refund-caused cancellation “Refunded” for clarity, display-only. When
+     `status === "Cancelled"` and the payment is `Refunded`, the card badge
+     reads “Refunded” (neutral muted style, like admin’s payment badge) and
+     the detail banner reads “This request was refunded — no further steps
+     are available.” The guard is scoped to `Cancelled`+`Refunded`, so a
+     `Completed` request refunded after pickup keeps its “Completed” badge.
+     Internal/admin status remains `Cancelled`; no new request status.
 
 ## Non-goals
 
