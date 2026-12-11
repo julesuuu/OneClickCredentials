@@ -11,6 +11,7 @@ import {
   requireCompleteStudentProfile,
   requireStudent,
 } from "@/lib/auth-guards";
+import { resolveRequestStaffActor } from "@/lib/request-actor";
 import {
   canCancelRequest,
   TERMINAL_REQUEST_STATUSES,
@@ -104,6 +105,12 @@ export async function createDocumentRequest(formData: FormData) {
   // and a complete profile is required before any document lookup runs.
   const { session } = await requireCompleteStudentProfile();
 
+  // Trusted impersonation attribution: resolved solely from the provider
+  // session's impersonatedBy plus current database state, never from form
+  // data. Null for ordinary student submissions; throws Forbidden when the
+  // impersonator is no longer a valid staff actor (or the target is staff).
+  const staffActor = await resolveRequestStaffActor(session);
+
   const submitToken = (formData.get("submitToken") as string | null) || null;
   const documentTypeIds = Array.from(
     new Set(
@@ -193,6 +200,9 @@ export async function createDocumentRequest(formData: FormData) {
           totalPrice,
           status: "Pending",
           submitToken,
+          submittedByStaffId: staffActor?.id ?? null,
+          submittedByStaffName: staffActor?.name ?? null,
+          submittedByStaffRole: staffActor?.role ?? null,
           items: {
             create: ordered.map((type) => ({
               documentTypeId: type.id,
@@ -222,11 +232,16 @@ export async function createDocumentRequest(formData: FormData) {
         fromStatus: null,
         toStatus: "Pending",
         amount: payment.amount,
-        actor: {
-          type: "Student",
-          userId: session.user.id,
-          name: session.user.name ?? session.user.email,
-        },
+        // During impersonation the payment-created event names the actual
+        // staff actor (existing "Admin" actor type covers both staff
+        // roles); the request itself stays owned by the student.
+        actor: staffActor
+          ? { type: "Admin", userId: staffActor.id, name: staffActor.name }
+          : {
+              type: "Student",
+              userId: session.user.id,
+              name: session.user.name ?? session.user.email,
+            },
         source: "request_created",
         message: "Payment created with document request.",
       });

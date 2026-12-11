@@ -73,6 +73,34 @@ function makeFormData(ids: string[], token: string | null = "token_1") {
   return formData;
 }
 
+function mockImpersonatedSession(impersonatedBy = "staff_1") {
+  sessionMock.mockResolvedValue({
+    user: {
+      id: "user_1",
+      email: "student@example.com",
+      name: "Juan Dela Cruz",
+    },
+    session: { id: "session_imp", userId: "user_1", impersonatedBy },
+  });
+}
+
+function mockStaffLookup(staffOverrides: Record<string, unknown> = {}) {
+  userMock.mockImplementation(
+    async ({ where }: { where: { id: string } }) =>
+      where.id === "staff_1"
+        ? {
+            id: "staff_1",
+            name: "Ada Admin",
+            email: "ada@example.com",
+            role: "admin",
+            banned: false,
+            banExpires: null,
+            ...staffOverrides,
+          }
+        : { role: "user", banned: false, banExpires: null },
+  );
+}
+
 function makeTransaction() {
   const year = new Date().getFullYear();
   return {
@@ -165,6 +193,9 @@ describe("createDocumentRequest", () => {
         totalPrice: 300,
         status: "Pending",
         submitToken: "token_1",
+        submittedByStaffId: null,
+        submittedByStaffName: null,
+        submittedByStaffRole: null,
         items: {
           create: [
             { documentTypeId: "doc_2", unitPrice: 100 },
@@ -192,6 +223,11 @@ describe("createDocumentRequest", () => {
         type: "CREATED",
         toStatus: "Pending",
         amount: 300,
+        actor: {
+          type: "Student",
+          userId: "user_1",
+          name: "Juan Dela Cruz",
+        },
       }),
     );
     expect(emailMock).toHaveBeenCalledWith(
@@ -444,5 +480,105 @@ describe("createDocumentRequest", () => {
       collision,
     );
     expect(findUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["admin", "superadmin"])(
+    "records the authenticated %s impersonator snapshot and payment actor, ignoring form-supplied actor data",
+    async (role) => {
+      mockImpersonatedSession();
+      mockStaffLookup({ role, name: "Ada Admin" });
+      findManyMock.mockResolvedValue([documents[0]]);
+      const tx = makeTransaction();
+      transactionMock.mockImplementation(
+        async (callback: (client: typeof tx) => Promise<unknown>) =>
+          callback(tx),
+      );
+
+      const formData = makeFormData(["doc_1"]);
+      formData.append("submittedByStaffId", "evil_staff");
+      formData.append("submittedByStaffName", "Evil Actor");
+      formData.append("submittedByStaffRole", "superadmin");
+      formData.append("impersonatedBy", "evil_staff");
+
+      const result = await createDocumentRequest(formData);
+
+      expect(result).toEqual({ success: true, requestId: "req_1" });
+      expect(tx.documentRequest.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId: "user_1",
+          submittedByStaffId: "staff_1",
+          submittedByStaffName: "Ada Admin",
+          submittedByStaffRole: role,
+        }),
+      });
+      expect(recordPaymentEventMock).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({
+          paymentId: "pay_1",
+          type: "CREATED",
+          actor: { type: "Admin", userId: "staff_1", name: "Ada Admin" },
+        }),
+      );
+    },
+  );
+
+  it("rejects the request when the impersonator is actively banned", async () => {
+    mockImpersonatedSession();
+    mockStaffLookup({ banned: true, banExpires: null });
+    findManyMock.mockResolvedValue([documents[0]]);
+
+    await expect(
+      createDocumentRequest(makeFormData(["doc_1"])),
+    ).rejects.toThrow("Forbidden");
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(recordPaymentEventMock).not.toHaveBeenCalled();
+    expect(emailMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects the request when the impersonator has been demoted in the database", async () => {
+    mockImpersonatedSession();
+    mockStaffLookup({ role: "user" });
+    findManyMock.mockResolvedValue([documents[0]]);
+
+    await expect(
+      createDocumentRequest(makeFormData(["doc_1"])),
+    ).rejects.toThrow("Forbidden");
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(recordPaymentEventMock).not.toHaveBeenCalled();
+    expect(emailMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the original impersonated request on submit-token retry without rewriting snapshots or duplicating payment events", async () => {
+    mockImpersonatedSession();
+    mockStaffLookup({ role: "superadmin", name: "Ada Admin" });
+    findManyMock.mockResolvedValue([documents[0]]);
+    const tx = makeTransaction();
+    transactionMock
+      .mockImplementationOnce(
+        async (callback: (client: typeof tx) => Promise<unknown>) =>
+          callback(tx),
+      )
+      .mockRejectedValueOnce(makeDuplicateError({ target: ["submitToken"] }));
+    findUniqueMock.mockResolvedValue({ id: "req_1", userId: "user_1" });
+
+    const first = await createDocumentRequest(makeFormData(["doc_1"]));
+    const second = await createDocumentRequest(makeFormData(["doc_1"]));
+
+    expect(first).toEqual({ success: true, requestId: "req_1" });
+    expect(second).toEqual({ success: true, requestId: "req_1" });
+    // Only the first attempt created a request/payment event; the retry
+    // returned the existing row and wrote nothing further.
+    expect(tx.documentRequest.create).toHaveBeenCalledTimes(1);
+    expect(tx.documentRequest.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId: "user_1",
+        submittedByStaffId: "staff_1",
+        submittedByStaffName: "Ada Admin",
+        submittedByStaffRole: "superadmin",
+      }),
+    });
+    expect(tx.payment.create).toHaveBeenCalledTimes(1);
+    expect(recordPaymentEventMock).toHaveBeenCalledTimes(1);
+    expect(emailMock).toHaveBeenCalledTimes(1);
   });
 });
