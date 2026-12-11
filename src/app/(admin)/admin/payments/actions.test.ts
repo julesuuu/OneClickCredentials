@@ -1,0 +1,213 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import prisma from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth-guards";
+import { sendStudentNotificationEmail } from "@/lib/email";
+import { adminMarkPaymentRefunded } from "./actions";
+
+vi.mock("@/lib/prisma", () => ({
+  default: {
+    payment: { findUnique: vi.fn() },
+    $transaction: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/auth-guards", () => ({
+  requireAdmin: vi.fn(),
+}));
+
+vi.mock("@/lib/email", () => ({
+  sendStudentNotificationEmail: vi.fn(),
+}));
+
+vi.mock("@/lib/payments", () => ({
+  confirmPaymentPaid: vi.fn(),
+}));
+
+const requireAdminMock = requireAdmin as unknown as ReturnType<typeof vi.fn>;
+const paymentFindUniqueMock = prisma.payment
+  .findUnique as unknown as ReturnType<typeof vi.fn>;
+const transactionMock = prisma.$transaction as unknown as ReturnType<
+  typeof vi.fn
+>;
+const sendEmailMock = sendStudentNotificationEmail as unknown as ReturnType<
+  typeof vi.fn
+>;
+
+const basePayment = {
+  id: "pay_1",
+  documentRequestId: "req_1",
+  status: "Paid",
+  amount: 200,
+  documentRequest: {
+    referenceNumber: "OCC-2026-0042",
+    items: [{ documentType: { name: "Transcript of Records" } }],
+    user: {
+      email: "student@example.com",
+      name: "Juan Dela Cruz",
+      studentProfile: {
+        id: "sp_1",
+        fullName: "Juan Dela Cruz",
+        contactEmail: null,
+      },
+    },
+  },
+};
+
+function makeTx(appointmentStatus: string | null = null) {
+  return {
+    payment: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    documentRequest: {
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      update: vi.fn(),
+    },
+    paymentEvent: { createMany: vi.fn() },
+    notification: { create: vi.fn() },
+    appointment: {
+      findUnique: vi
+        .fn()
+        .mockResolvedValue(
+          appointmentStatus ? { id: "appt_1", status: appointmentStatus } : null,
+        ),
+      update: vi.fn(),
+    },
+  };
+}
+
+function useTx(tx: ReturnType<typeof makeTx>) {
+  transactionMock.mockImplementation(
+    async (callback: (transaction: typeof tx) => Promise<void>) => callback(tx),
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  requireAdminMock.mockResolvedValue({
+    user: { id: "admin_1", name: "Admin", email: "admin@example.com" },
+  });
+  sendEmailMock.mockResolvedValue({ sent: true, id: "email_1" });
+});
+
+describe("adminMarkPaymentRefunded", () => {
+  // Prisma is mocked, so these tests pin the calls the action issues — in
+  // particular the guarded cancel update. The request status in the fixture
+  // is intentionally unread by production code: the terminal-status guard
+  // lives in the updateMany `where` clause, not in branching.
+  it.each(["Pending", "Processing", "Ready"])(
+    "cancels a %s request when its refund is recorded",
+    async (requestStatus) => {
+      paymentFindUniqueMock.mockResolvedValue({
+        ...basePayment,
+        documentRequest: { ...basePayment.documentRequest, status: requestStatus },
+      });
+      const tx = makeTx();
+      useTx(tx);
+
+      const result = await adminMarkPaymentRefunded("pay_1");
+
+      expect(result).toEqual({ success: true });
+      expect(tx.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: "pay_1", status: "Paid" },
+        data: { status: "Refunded" },
+      });
+      expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: "req_1",
+          status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+        },
+        data: { status: "Cancelled" },
+      });
+      expect(tx.notification.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          studentProfileId: "sp_1",
+          title: "Payment Refunded",
+          type: "PAYMENT_REFUNDED",
+          relatedEntityType: "payment",
+          relatedEntityId: "pay_1",
+        }),
+      });
+      expect(tx.paymentEvent.createMany).toHaveBeenCalledWith({
+        data: [
+          expect.objectContaining({
+            paymentId: "pay_1",
+            type: "REFUNDED",
+            fromStatus: "Paid",
+            toStatus: "Refunded",
+          }),
+        ],
+        skipDuplicates: true,
+      });
+      expect(sendEmailMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: "Payment Refunded: Transcript of Records",
+        }),
+      );
+    },
+  );
+
+  it("excludes Completed, Rejected, and Cancelled from the cancel update", async () => {
+    paymentFindUniqueMock.mockResolvedValue(basePayment);
+    const tx = makeTx();
+    useTx(tx);
+
+    await adminMarkPaymentRefunded("pay_1");
+
+    expect(tx.documentRequest.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+        }),
+      }),
+    );
+  });
+
+  it.each(["Pending", "Failed", "Refunded", "Cancelled"])(
+    "rejects a refund for a %s payment without touching the request",
+    async (paymentStatus) => {
+      paymentFindUniqueMock.mockResolvedValue({
+        ...basePayment,
+        status: paymentStatus,
+      });
+
+      await expect(adminMarkPaymentRefunded("pay_1")).rejects.toThrow(
+        "Only paid payments can be refunded.",
+      );
+      expect(transactionMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not cancel the request when the payment update loses a double-refund race", async () => {
+    paymentFindUniqueMock.mockResolvedValue(basePayment);
+    const tx = makeTx();
+    tx.payment.updateMany.mockResolvedValue({ count: 0 });
+    useTx(tx);
+
+    await expect(adminMarkPaymentRefunded("pay_1")).rejects.toThrow(
+      "Only paid payments can be refunded.",
+    );
+    expect(tx.documentRequest.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("still cancels a scheduled appointment and clears its link alongside cancelling the request", async () => {
+    paymentFindUniqueMock.mockResolvedValue(basePayment);
+    const tx = makeTx("Scheduled");
+    useTx(tx);
+
+    await adminMarkPaymentRefunded("pay_1");
+
+    expect(tx.appointment.update).toHaveBeenCalledWith({
+      where: { id: "appt_1" },
+      data: { status: "Cancelled", notes: "Cancelled: payment refunded" },
+    });
+    expect(tx.documentRequest.update).toHaveBeenCalledWith({
+      where: { id: "req_1" },
+      data: { appointmentId: null },
+    });
+    expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "req_1",
+        status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+      },
+      data: { status: "Cancelled" },
+    });
+  });
+});
