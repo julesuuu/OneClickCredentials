@@ -305,7 +305,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
               ref={searchRef}
               id="account-search"
               aria-label="Search accounts"
-              placeholder="Search by account name, student name, email, or student number"
+              placeholder="Name, email, or student number"
               className={`min-h-11 pl-9 sm:h-8 ${searchInput ? "pr-10" : ""}`}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -384,6 +384,38 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           </Select>
         </div>
         <div className="flex flex-col gap-1">
+          <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
+            <Switch
+              id="incomplete-profiles"
+              checked={incomplete}
+              disabled={profileFilter === "none"}
+              aria-describedby={
+                profileFilter === "none"
+                  ? "incomplete-profiles-help"
+                  : undefined
+              }
+              className="border-border data-checked:bg-foreground data-unchecked:bg-border"
+              onCheckedChange={(checked) =>
+                updateWorkspaceParams({
+                  incomplete: checked ? "1" : null,
+                  page: "1",
+                })
+              }
+            />
+            <Label htmlFor="incomplete-profiles">
+              Incomplete profiles only
+            </Label>
+          </div>
+          {profileFilter === "none" && (
+            <p
+              id="incomplete-profiles-help"
+              className="text-xs text-muted-foreground"
+            >
+              Unavailable with “No profile yet.”
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
           <Label htmlFor="filter-status">Account status</Label>
           <Select
             value={bannedFilter}
@@ -406,38 +438,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
-            <Switch
-              id="incomplete-profiles"
-              checked={incomplete}
-              disabled={profileFilter === "none"}
-              aria-describedby={
-                profileFilter === "none"
-                  ? "incomplete-profiles-help"
-                  : undefined
-              }
-              className="data-checked:bg-foreground"
-              onCheckedChange={(checked) =>
-                updateWorkspaceParams({
-                  incomplete: checked ? "1" : null,
-                  page: "1",
-                })
-              }
-            />
-            <Label htmlFor="incomplete-profiles">
-              Student profiles incomplete only
-            </Label>
-          </div>
-          {profileFilter === "none" && (
-            <p
-              id="incomplete-profiles-help"
-              className="text-xs text-muted-foreground"
-            >
-              Unavailable with “No profile yet.”
-            </p>
-          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
