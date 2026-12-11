@@ -26,6 +26,7 @@ const typeBadgeVariants: Record<
   "default" | "secondary" | "outline"
 > = {
   Admin: "default",
+  Superadmin: "default",
   Student: "secondary",
   "Regular user": "outline",
 };
