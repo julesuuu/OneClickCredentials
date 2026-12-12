@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resolveAuthDestination } from "@/lib/auth-guards";
+import { HelpButton } from "@/components/help-button";
 import { PublicHeader } from "@/components/public-header";
 import {
   FeaturesSection,
@@ -22,16 +22,7 @@ export default async function Landing() {
   return (
     <>
       <PublicHeader />
-      <Link
-        href="/help"
-        aria-label="Help"
-        title="Help"
-        className="group fixed right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:right-5 sm:bottom-5"
-      >
-        <span className="grid size-9 place-items-center rounded-full bg-foreground text-lg font-semibold text-background shadow-md transition-colors group-hover:bg-foreground/90">
-          ?
-        </span>
-      </Link>
+      <HelpButton />
       <main id="main-content" className="min-h-screen w-full bg-background overflow-x-hidden">
         {/* Hero Section */}
         <HeroSection />
