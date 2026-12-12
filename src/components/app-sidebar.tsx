@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CircleHelp,
   ClipboardList,
   CreditCard,
   Lock,
@@ -36,6 +37,11 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
           title: "Security",
           url: "/dashboard/security",
           icon: ShieldCheck,
+        },
+        {
+          title: "Student Help",
+          url: "/help",
+          icon: CircleHelp,
         },
       ],
     },

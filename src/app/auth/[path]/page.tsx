@@ -55,6 +55,12 @@ export default async function AuthPage({
           }}
         />
 
+        {path === "sign-in" && (
+          <Link href="/help" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            Student Help
+          </Link>
+        )}
+
         {!["callback", "sign-out"].includes(path) && (
           <p className="max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
             By continuing, you agree to our{" "}

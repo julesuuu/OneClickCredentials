@@ -17,7 +17,7 @@ const footerLinks = {
     { label: "How It Works", href: "#how-it-works" },
   ],
   support: [
-    { label: "Help Center", href: "/help" },
+    { label: "Student Help", href: "/help" },
     { label: "Contact Us", href: "mailto:support@oneclick.edu" },
     { label: "System Status", href: "/status" },
     { label: "Feedback", href: "/feedback" },
