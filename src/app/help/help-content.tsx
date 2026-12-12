@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Bell,
   CalendarCheck,
@@ -9,6 +11,7 @@ import {
   LifeBuoy,
   type LucideIcon,
 } from 'lucide-react';
+import { useState } from 'react';
 
 import {
   Accordion,
@@ -16,9 +19,31 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
 
 import { GuideVisual } from './guide-visual';
-import { guides } from './guides.en';
+import { guides as english } from './guides.en';
+import { guides as filipino } from './guides.fil';
+import { saveHelpLanguage, type HelpLanguage } from './help-language';
+
+const languages = {
+  en: {
+    label: 'English',
+    selector: 'Help language',
+    heading: 'What do you need help with?',
+    hint: 'Tap a topic to see the steps and pictures.',
+    step: 'Step',
+    guides: english,
+  },
+  fil: {
+    label: 'Filipino',
+    selector: 'Wika ng gabay',
+    heading: 'Paano ka namin matutulungan?',
+    hint: 'Pumili ng paksa para makita ang mga hakbang at larawan.',
+    step: 'Hakbang',
+    guides: filipino,
+  },
+};
 
 const icons: Record<string, LucideIcon> = {
   'sign-in': LogIn,
@@ -31,15 +56,44 @@ const icons: Record<string, LucideIcon> = {
   troubleshooting: LifeBuoy,
 };
 
-export function HelpContent(): React.JSX.Element {
+export function HelpContent({ initialLanguage }: { initialLanguage: HelpLanguage }) {
+  const [language, setLanguage] = useState(initialLanguage);
+  const copy = languages[language];
+
+  function selectLanguage(next: HelpLanguage) {
+    setLanguage(next);
+    saveHelpLanguage(next);
+  }
+
   return (
-    <div className="mx-auto max-w-2xl [overflow-wrap:anywhere]">
+    <div lang={language} className="mx-auto max-w-2xl [overflow-wrap:anywhere]">
       <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-        What do you need help with?
+        {copy.heading}
       </h1>
-      <p className="mt-3 text-muted-foreground">Tap a topic to see the steps and pictures.</p>
-      <Accordion type="multiple" className="mt-6 border-y">
-        {guides.map(({ id, title, steps }) => {
+      <div className="mt-3 flex flex-wrap-reverse items-center justify-between gap-3">
+        <p className="text-muted-foreground">{copy.hint}</p>
+        <div
+          role="group"
+          aria-label={copy.selector}
+          className="inline-flex rounded-xl bg-muted p-1"
+        >
+          {(['en', 'fil'] as const).map((code) => (
+            <Button
+              key={code}
+              type="button"
+              variant="ghost"
+              lang={code}
+              aria-pressed={language === code}
+              onClick={() => selectLanguage(code)}
+              className="min-h-11 flex-1 px-4 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm sm:min-h-9"
+            >
+              {languages[code].label}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <Accordion type="multiple" className="mt-5 border-y">
+        {copy.guides.map(({ id, title, steps }) => {
           const Icon = icons[id];
           return (
             <AccordionItem key={id} value={id} className="scroll-mt-20">
@@ -54,7 +108,7 @@ export function HelpContent(): React.JSX.Element {
                       <p className="flex items-start gap-2 font-medium sm:-ml-8">
                         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">
                           <span>
-                            <span className="sr-only">Step </span>
+                            <span className="sr-only">{copy.step} </span>
                             {index + 1}
                           </span>
                         </span>

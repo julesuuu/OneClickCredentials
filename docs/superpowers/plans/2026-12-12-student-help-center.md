@@ -2,9 +2,11 @@
 
 > **Implementation record:** This is the original plan. Later decisions in the
 > [current design](../specs/2026-12-12-student-help-center-design.md) supersede its
-> entry points and naming. The landing page links to `/help`; signed-in students
+> entry points, naming and English-only scope. The landing page links to `/help`; signed-in students
 > use `/dashboard/help` from the sidebar. Both routes share `help-content.tsx`.
 > Authentication and legal pages use `PublicHeader` without a floating button.
+> `help-guides.tsx` reads the saved language; `help-content.tsx` switches between
+> `guides.en.ts` and `guides.fil.ts` without closing expanded topics.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -14,6 +14,12 @@ landing page header. Signed-in students use “Help” in the dashboard sidebar
 or mobile drawer. Opening `/help` as a student redirects to `/dashboard/help`,
 which keeps the student navigation and renders the same guides.
 
+English is the default. The English / Filipino selector switches all eight guides
+in place, preserving open topics. A first-party `help-language` cookie remembers
+the choice on this browser for a year across both routes. The instructions,
+examples, and image descriptions use the selected language. Keep actual button
+labels, statuses, screenshots and email subjects in English to match the app.
+
 Show “What do you need help with?” and eight collapsed, clearly labeled topics.
 Tapping a heading reveals the entire numbered guide underneath. Students scroll
 freely and tap the heading again to collapse. No navigation between steps, carousel, Next/Back
@@ -75,10 +81,10 @@ policies, processing times, payment guarantees or support contacts.
   Allow multiple open topics so opening another does not move earlier content.
   Use full-width heading targets at least 44px high, visible focus, clear
   expanded indicators and keyboard support. Keep a single readable column.
-- Store topic IDs, ordered steps, captions, alt text and example labels in local
-  English content separate from rendering. Use stable visual keys so a future
-  Filipino version can supply its own copy and assets. No translation switch,
-  CMS, search, new database tables or changes to student workflows in this release.
+- Store English and Filipino content in `guides.en.ts` and `guides.fil.ts`.
+  Both use the same topic IDs, step order and visual keys. `guide-data.ts`
+  holds the shared screenshot dimensions and types. No CMS, search, new
+  database tables or changes to student workflows in this release.
 - Pair each visual action with one short instruction and one image or example.
   Capture the real UI at phone width with fictional test data in a controlled
   environment. If needed, supply fixtures to the actual UI locally. No real
@@ -95,7 +101,8 @@ policies, processing times, payment guarantees or support contacts.
 
 ## Acceptance
 
-Verify entry points signed out and as a student. On a 320px-wide phone, a
+Verify entry points signed out and as a student. Switch languages with topics
+open, then reload to check the saved language. On a 320px-wide phone, a
 typical phone and desktop, check all topics for legibility, overflow, focus,
 expand/collapse and correct step order. Compare each guide with the actual
 flow and check that examples contain only fictional data. A student should be

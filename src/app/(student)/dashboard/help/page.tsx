@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
-import { HelpContent } from '@/app/help/help-content';
+import { HelpGuides } from '@/app/help/help-guides';
 
 export const metadata: Metadata = { title: 'Help' };
 
 export default function DashboardHelpPage() {
-  return <HelpContent />;
+  return <HelpGuides />;
 }

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { PublicHeader } from '@/components/public-header';
 import { resolveAuthDestination } from '@/lib/auth-guards';
 
-import { HelpContent } from './help-content';
+import { HelpGuides } from './help-guides';
 
 export const metadata: Metadata = { title: 'Help' };
 
@@ -17,7 +17,7 @@ export default async function HelpPage() {
     <>
       <PublicHeader />
       <main id="main-content" className="px-4 py-8 sm:px-6 sm:py-14">
-        <HelpContent />
+        <HelpGuides />
       </main>
     </>
   );

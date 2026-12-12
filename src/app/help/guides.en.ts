@@ -1,46 +1,11 @@
-export type Visual =
-  | { kind: 'capture'; key: string; alt: string; width: number; height: number }
-  | {
-      kind: 'example';
-      key: string;
-      format: 'inbox' | 'email' | 'code' | 'notification';
-      label: string;
-      heading: string;
-      body: string;
-      highlight: string;
-    };
-
-export interface Step {
-  instruction: string;
-  visual?: Visual;
-  note?: string;
-}
-
-export interface Guide {
-  id: string;
-  title: string;
-  steps: readonly Step[];
-}
-
-const capture = (key: string, height: number, alt: string): Visual => ({
-  kind: 'capture',
-  key,
-  width: 780,
-  height,
-  alt,
-});
+import { capture, type Guide } from './guide-data';
 
 const trackRequests = capture(
   'transactions',
-  286,
   'The “Track requests” button is next to “New Request” on the dashboard.',
 );
-const profile = capture(
-  'profile',
-  336,
-  'The “Complete Profile” button is under “Student profile”.',
-);
-const forgot = capture('forgot', 216, 'The “Forgot your password?” link is next to “Password”.');
+const profile = capture('profile', 'The “Complete Profile” button is under “Student profile”.');
+const forgot = capture('forgot', 'The “Forgot your password?” link is next to “Password”.');
 
 export const guides: readonly Guide[] = [
   {
@@ -50,23 +15,23 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'If you’re new, tap “Sign Up” on the sign-in page.',
         note: 'Already have an account? Go to step 4.',
-        visual: capture('signup', 232, 'The “Sign Up” link is at the bottom of the sign-in form.'),
+        visual: capture('signup', 'The “Sign Up” link is at the bottom of the sign-in form.'),
       },
       {
         instruction:
           'Enter your name and email address, then choose a password. Tap “Create an account”.',
-        visual: capture('create', 660, 'The “Create an account” button is below the three fields.'),
+        visual: capture('create', 'The “Create an account” button is below the three fields.'),
       },
       {
         instruction:
           'Check your inbox. Enter the six-digit code from the email and tap “Verify code”.',
         note: 'For a sample email, open “Find my email code (OTP)” below.',
-        visual: capture('verify', 330, 'Six boxes appear above the “Verify code” button.'),
+        visual: capture('verify', 'Six boxes appear above the “Verify code” button.'),
       },
       {
         instruction:
           'If you still need to sign in, enter your email address and password. Tap “Login”.',
-        visual: capture('login', 508, 'The “Login” button is below the password field.'),
+        visual: capture('login', 'The “Login” button is below the password field.'),
       },
       {
         instruction: 'If you see “Complete Profile” on your dashboard, tap it.',
@@ -114,7 +79,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Return to the website. Enter your code under “Email Code” and tap “Verify code”.',
-        visual: capture('verify', 330, 'The “Email Code” field has one box for each digit.'),
+        visual: capture('verify', 'The “Email Code” field has one box for each digit.'),
         note: 'If your code expires, request a new one. For a new account, tap “Resend Verification Email” when it becomes available. To sign in, return to the sign-in page, choose “Email Code”, and tap “Send code”. Use the most recent code.',
       },
     ],
@@ -125,26 +90,25 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction: 'On your dashboard, tap “New Request”.',
-        visual: capture('new', 286, 'On a phone, “New Request” appears below “Edit profile”.'),
+        visual: capture('new', 'On a phone, “New Request” appears below “Edit profile”.'),
         note: 'If you see “Complete Profile” instead, tap it and save your details first.',
       },
       {
         instruction:
           'Tap each document you need. A check mark appears next to each document you select.',
-        visual: capture('document', 480, 'A check mark appears beside Transcript of Records.'),
+        visual: capture('document', 'A check mark appears beside Transcript of Records.'),
         note: 'You can select up to 10 documents per request. Each selection adds one copy. If a document is already in an active request, check “Transactions”.',
       },
       {
         instruction:
           'Review the documents and total under “Order Summary”. Tap “Submit Request” once.',
-        visual: capture('submit', 464, 'The “Submit Request” button shows the total amount due.'),
+        visual: capture('submit', 'The “Submit Request” button shows the total amount due.'),
       },
       {
         instruction:
           'Save the reference number under “Request details”. If you see “Continue to payment”, tap it.',
         visual: capture(
           'details',
-          518,
           'The reference number and total appear above “Continue to payment”.',
         ),
         note: 'If you’re unsure whether the registrar received your request, check “Transactions” before submitting it again.',
@@ -158,14 +122,13 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'Check the amount due and tap your preferred payment method.',
         note: 'Choose from the available options: GCash, Maya, QR Ph, or “Cash at pickup”. To pay later, open “Transactions” and tap “Pay now” if it’s available.',
-        visual: capture('method', 904, 'GCash is selected as the payment method.'),
+        visual: capture('method', 'GCash is selected as the payment method.'),
       },
       {
         instruction:
           'To pay online, tap “Continue to GCash”, “Continue to Maya”, or “Show QR code”. Follow the checkout instructions.',
         visual: capture(
           'checkout',
-          394,
           '“Continue to GCash” and “Refresh status” appear below the payment methods.',
         ),
         note: 'To pay in cash, tap “Pay in cash at pickup”. Pay the cashier when you collect your documents. Your payment stays pending until a staff member confirms it.',
@@ -173,11 +136,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'After paying online, return to the website. Look for “Payment confirmed” on the payment screen or “Paid” in “Transactions”.',
-        visual: capture(
-          'paid',
-          380,
-          '“Payment confirmed” appears above “Continue to appointment”.',
-        ),
+        visual: capture('paid', '“Payment confirmed” appears above “Continue to appointment”.'),
         note: 'If your payment is still marked “Pending”, tap “Refresh status” if available. If you were charged, check with the registrar before paying again.',
       },
     ],
@@ -195,7 +154,6 @@ export const guides: readonly Guide[] = [
         instruction: 'Find your request using the reference number or document name.',
         visual: capture(
           'status',
-          436,
           '“Ready for pickup” appears next to the document name. “Paid” appears under “Payment”.',
         ),
         note: 'Your request and payment have separate statuses. “Paid” does not mean your document is ready.',
@@ -216,7 +174,7 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction: 'Tap the bell at the top right of your dashboard.',
-        visual: capture('bell', 138, 'The bell is beside the account button.'),
+        visual: capture('bell', 'The bell is beside the account button.'),
       },
       {
         instruction: 'Read the latest update for your document.',
@@ -254,29 +212,28 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Open “Transactions” and look under “Pickup”. If you see “Scheduled”, skip to step 5.',
-        visual: capture('scheduled', 256, '“Scheduled” appears after the pickup date and session.'),
+        visual: capture('scheduled', '“Scheduled” appears after the pickup date and session.'),
         note: 'If you see “Cancelled”, your previous appointment is no longer valid.',
       },
       {
         instruction: 'To book an appointment, tap “Schedule pickup” when it becomes available.',
-        visual: capture('schedule', 438, '“Schedule pickup” appears below “Ready to schedule”.'),
+        visual: capture('schedule', '“Schedule pickup” appears below “Ready to schedule”.'),
         note: 'You can also book an appointment after choosing to pay in cash or after your online payment is confirmed.',
       },
       {
         instruction: 'Tap an available date on the calendar.',
-        visual: capture('calendar', 668, 'The calendar highlights the selected pickup date.'),
+        visual: capture('calendar', 'The calendar highlights the selected pickup date.'),
         note: 'Dates shown in gray are unavailable. If no dates are available, check again later.',
       },
       {
         instruction: 'Choose AM or PM. Check the date and session, then tap “Confirm appointment”.',
-        visual: capture('confirm', 600, 'The date and session appear above “Confirm appointment”.'),
+        visual: capture('confirm', 'The date and session appear above “Confirm appointment”.'),
       },
       {
         instruction:
           'Check your appointment details. Once your request says “Ready for pickup”, visit the registrar during your scheduled session.',
         visual: capture(
           'booked',
-          424,
           '“Appointment booked” shows the reference number, date, and session.',
         ),
         note: 'If you chose to pay in cash, pay the cashier at pickup. If your documents aren’t ready by your appointment date, contact the registrar.',

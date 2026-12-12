@@ -1,0 +1,278 @@
+import { capture, type Guide } from './guide-data';
+
+const trackRequests = capture(
+  'transactions',
+  'Katabi ng “New Request” ang “Track requests” sa dashboard.',
+);
+const profile = capture('profile', 'Nasa ilalim ng “Student profile” ang “Complete Profile”.');
+const forgot = capture('forgot', 'Katabi ng “Password” ang link na “Forgot your password?”');
+
+export const guides: readonly Guide[] = [
+  {
+    id: 'sign-in',
+    title: 'Gumawa ng account o mag-sign in',
+    steps: [
+      {
+        instruction: 'Kung wala ka pang account, pindutin ang “Sign Up” sa pahina ng pag-sign in.',
+        note: 'May account ka na? Dumiretso sa hakbang 4.',
+        visual: capture('signup', 'Nasa ibaba ng form ang link na “Sign Up”.'),
+      },
+      {
+        instruction:
+          'Ilagay ang pangalan at email address mo. Gumawa ng password at pindutin ang “Create an account”.',
+        visual: capture('create', 'Nasa ibaba ng tatlong kahon ang “Create an account”.'),
+      },
+      {
+        instruction:
+          'Tingnan ang inbox mo. Ilagay sa website ang anim na numero mula sa email at pindutin ang “Verify code”.',
+        note: 'Para makita ang halimbawang email, buksan ang “Hanapin ang code sa email (OTP)” sa ibaba.',
+        visual: capture('verify', 'May anim na kahon sa itaas ng “Verify code”.'),
+      },
+      {
+        instruction:
+          'Kung kailangan mo pang mag-sign in, ilagay ang email address at password mo. Pindutin ang “Login”.',
+        visual: capture('login', 'Nasa ibaba ng kahon para sa password ang “Login”.'),
+      },
+      {
+        instruction: 'Kung may “Complete Profile” sa dashboard mo, pindutin ito.',
+        note: 'Ilagay ang mga hinihinging detalye at pindutin ang “Continue” sa bawat pahina. Sa huling pahina, pindutin ang “Save profile”.',
+        visual: profile,
+      },
+      {
+        instruction:
+          'Kung nakalimutan mo ang password mo, pindutin ang “Forgot your password?” sa pahina ng pag-sign in.',
+        visual: forgot,
+      },
+    ],
+  },
+  {
+    id: 'otp',
+    title: 'Hanapin ang code sa email (OTP)',
+    steps: [
+      {
+        instruction:
+          'Iwang bukas ang website. Buksan ang email app mo at hanapin ang pinakabagong email mula sa OneClick Credentials.',
+        note: 'Ang OTP ay password na isang beses lang magagamit. Kung kakagawa mo lang ng account, hanapin ang “Verify Your Email Address”. Kung gagamit ka ng code para mag-sign in, hanapin ang “Your Sign-In Code”.',
+        visual: {
+          kind: 'example',
+          key: 'inbox',
+          format: 'inbox',
+          label: 'Halimbawa',
+          heading: 'OneClick Credentials',
+          body: 'Inbox',
+          highlight: 'Verify Your Email Address',
+        },
+      },
+      {
+        instruction:
+          'Hanapin sa email mo ang code na binubuo ng anim na numero. Halimbawa lang ang code sa ibaba.',
+        note: 'Huwag ibigay kahit kanino ang code mo. Kung magpapalit ka ng nakalimutang password, gamitin ang link sa email na “Reset your password”.',
+        visual: {
+          kind: 'example',
+          key: 'verification',
+          format: 'code',
+          label: 'Halimbawa',
+          heading: 'Verify Your Email Address',
+          body: 'Verification code',
+          highlight: '482916',
+        },
+      },
+      {
+        instruction:
+          'Bumalik sa website. Ilagay ang code sa “Email Code” at pindutin ang “Verify code”.',
+        visual: capture('verify', 'Maglagay ng tig-isang numero sa bawat kahon ng “Email Code”.'),
+        note: 'Kung nag-expire na ang code, humingi ng bago. Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Para mag-sign in, bumalik sa pahina ng pag-sign in, piliin ang “Email Code”, at pindutin ang “Send code”. Gamitin ang pinakabagong code.',
+      },
+    ],
+  },
+  {
+    id: 'request',
+    title: 'Humiling ng dokumento',
+    steps: [
+      {
+        instruction: 'Sa dashboard mo, pindutin ang “New Request”.',
+        visual: capture('new', 'Sa cellphone, nasa ibaba ng “Edit profile” ang “New Request”.'),
+        note: 'Kung “Complete Profile” ang nakikita mo, pindutin ito at i-save muna ang mga detalye mo.',
+      },
+      {
+        instruction:
+          'Pindutin ang bawat dokumentong kailangan mo. May lalabas na tsek sa tabi ng bawat napili mo.',
+        visual: capture('document', 'May tsek sa tabi ng Transcript of Records.'),
+        note: 'Puwede kang pumili ng hanggang 10 dokumento sa isang kahilingan. Tig-isang kopya ang makukuha mo sa bawat napili. Kung naihiling mo na ang isang dokumento, tingnan ang “Transactions”.',
+      },
+      {
+        instruction:
+          'Suriin ang mga dokumento at kabuuang bayarin sa “Order Summary”. Isang beses lang pindutin ang “Submit Request”.',
+        visual: capture('submit', 'Makikita sa “Submit Request” ang kabuuang babayaran.'),
+      },
+      {
+        instruction:
+          'Itala ang reference number sa “Request details”. Kung may “Continue to payment”, pindutin ito.',
+        visual: capture(
+          'details',
+          'Nasa itaas ng “Continue to payment” ang reference number at kabuuang bayarin.',
+        ),
+        note: 'Kung hindi ka sigurado kung natanggap na ang kahilingan mo, tingnan muna ang “Transactions” bago muling magpadala.',
+      },
+    ],
+  },
+  {
+    id: 'payment',
+    title: 'Magbayad para sa dokumento',
+    steps: [
+      {
+        instruction: 'Tingnan ang halagang babayaran at piliin kung paano ka magbabayad.',
+        visual: capture('method', 'GCash ang napiling paraan ng pagbabayad.'),
+        note: 'Pumili sa mga nakalistang opsyon: GCash, Maya, QR Ph, o “Cash at pickup”. Kung mamaya ka pa magbabayad, buksan ang “Transactions” at pindutin ang “Pay now” kung mayroon.',
+      },
+      {
+        instruction:
+          'Para magbayad online, pindutin ang “Continue to GCash”, “Continue to Maya”, o “Show QR code”. Sundin ang mga tagubilin sa pagbabayad.',
+        visual: capture(
+          'checkout',
+          'Nasa ibaba ng mga paraan ng pagbabayad ang “Continue to GCash” at “Refresh status”.',
+        ),
+        note: 'Kung cash ang gagamitin mo, pindutin ang “Pay in cash at pickup”. Magbayad sa cashier kapag kukunin mo na ang mga dokumento. Mananatiling “Pending” ang bayad hanggang makumpirma ito ng kawani.',
+      },
+      {
+        instruction:
+          'Pagkatapos magbayad online, bumalik sa website. Hanapin ang “Payment confirmed” sa pahina ng pagbabayad o “Paid” sa “Transactions”.',
+        visual: capture('paid', 'Nasa itaas ng “Continue to appointment” ang “Payment confirmed”.'),
+        note: 'Kung “Pending” pa rin, pindutin ang “Refresh status” kung mayroon. Kung nabawasan na ang pera sa account mo, magtanong muna sa registrar bago muling magbayad.',
+      },
+    ],
+  },
+  {
+    id: 'tracking',
+    title: 'Tingnan ang status ng kahilingan ko',
+    steps: [
+      {
+        instruction:
+          'Sa dashboard mo, pindutin ang “Track requests” para buksan ang “Transactions”.',
+        visual: trackRequests,
+        note: 'Kung computer ang gamit mo, piliin ang “Transactions” sa menu sa gilid.',
+      },
+      {
+        instruction:
+          'Hanapin ang kahilingan mo gamit ang reference number o pangalan ng dokumento.',
+        visual: capture(
+          'status',
+          'Katabi ng pangalan ng dokumento ang “Ready for pickup”. Nasa ilalim ng “Payment” ang “Paid”.',
+        ),
+        note: 'Magkaiba ang status ng kahilingan at ng bayad. Kahit “Paid” na, hindi ibig sabihin na puwede nang kunin ang dokumento.',
+      },
+      {
+        instruction: 'Basahin ang status sa tabi ng pangalan ng dokumento.',
+        note: '“Submitted” ang makikita kapag natanggap na ang kahilingan mo. Ang “Processing” ay nangangahulugang inaasikaso na ito ng registrar. Kapag “Ready for pickup” na, tingnan ang iskedyul ng pagkuha. Kapag “Completed” na, tapos na ang proseso.',
+      },
+      {
+        instruction: 'Kung “Rejected” ang status, basahin muna ang dahilan bago muling humiling.',
+        note: 'Kapag “Cancelled”, hindi na aktibo ang kahilingan. Kapag “Refunded”, naibalik na ang bayad. Magtanong sa registrar kung hindi malinaw ang dahilan o ang susunod na gagawin.',
+      },
+    ],
+  },
+  {
+    id: 'notifications',
+    title: 'Tingnan ang mga abiso at email',
+    steps: [
+      {
+        instruction: 'Pindutin ang kampanilya sa kanang itaas ng dashboard.',
+        visual: capture('bell', 'Katabi ng icon ng account ang kampanilya.'),
+      },
+      {
+        instruction: 'Basahin ang pinakabagong abiso tungkol sa dokumento mo.',
+        visual: {
+          kind: 'example',
+          key: 'ready-alert',
+          format: 'notification',
+          label: 'Halimbawa',
+          heading: 'Ready for Pickup',
+          body: 'Puwede mo nang kunin ang Transcript of Records mo.',
+          highlight: 'Ready for Pickup',
+        },
+        note: 'Kung inaasikaso pa ng registrar ang kahilingan mo, hintayin ang susunod na abiso. Kung puwede nang kunin ang dokumento, tingnan ang iskedyul mo.',
+      },
+      {
+        instruction:
+          'Hanapin ang email tungkol sa dokumentong iyon. Kung may nakasaad na petsa at oras ng pagkuha, itala ang mga ito.',
+        visual: {
+          kind: 'example',
+          key: 'ready-email',
+          format: 'email',
+          label: 'Halimbawa',
+          heading: 'Your Transcript of Records is ready for pickup',
+          body: 'Magtakda ng iskedyul para makuha ang mga dokumento mo.',
+          highlight: 'Book pickup appointment',
+        },
+        note: 'Kung pinapipili ka ng iskedyul sa email, tingnan muna sa “Transactions” kung may nakatakda ka nang appointment.',
+      },
+    ],
+  },
+  {
+    id: 'pickup',
+    title: 'Magtakda ng iskedyul at kunin ang mga dokumento',
+    steps: [
+      {
+        instruction:
+          'Buksan ang “Transactions” at tingnan ang “Pickup”. Kung “Scheduled” ang nakalagay, dumiretso sa hakbang 5.',
+        visual: capture('scheduled', 'Kasunod ng petsa at oras ng pagkuha ang “Scheduled”.'),
+        note: 'Kung “Cancelled” ang nakalagay, hindi na tuloy ang dati mong appointment.',
+      },
+      {
+        instruction:
+          'Para magtakda ng appointment, pindutin ang “Schedule pickup” kapag puwede na.',
+        visual: capture('schedule', 'Nasa ibaba ng “Ready to schedule” ang “Schedule pickup”.'),
+        note: 'Puwede ka ring magtakda ng iskedyul pagkatapos mong piliin ang “Cash at pickup” o kapag nakumpirma na ang bayad mo online.',
+      },
+      {
+        instruction: 'Pumili ng petsa sa kalendaryo.',
+        visual: capture('calendar', 'Nakamarka sa kalendaryo ang napiling petsa ng pagkuha.'),
+        note: 'Hindi mapipili ang mga petsang kulay abo. Kung wala pang mapili, tingnan ulit sa ibang oras.',
+      },
+      {
+        instruction:
+          'Piliin ang AM (umaga) o PM (hapon). Suriin ang petsa at oras, saka pindutin ang “Confirm appointment”.',
+        visual: capture(
+          'confirm',
+          'Nasa itaas ng “Confirm appointment” ang napiling petsa at oras.',
+        ),
+      },
+      {
+        instruction:
+          'Tingnan ang mga detalye ng appointment mo. Kapag “Ready for pickup” na ang status, pumunta sa tanggapan ng registrar sa itinakdang petsa at oras.',
+        visual: capture(
+          'booked',
+          'Makikita sa “Appointment booked” ang reference number, petsa, at oras.',
+        ),
+        note: 'Kung cash ang pinili mo, magbayad sa cashier kapag kukunin mo na ang mga dokumento. Kung araw na ng appointment mo at hindi pa handa ang mga dokumento, makipag-ugnayan sa registrar.',
+      },
+    ],
+  },
+  {
+    id: 'troubleshooting',
+    title: 'Mga solusyon sa karaniwang problema',
+    steps: [
+      {
+        instruction:
+          'Wala kang natanggap na email? Tingnan ang Spam o Junk folder at tiyaking tama ang email address na inilagay mo.',
+        note: 'Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Para mag-sign in, piliin ulit ang “Email Code” at pindutin ang “Send code”. Gamitin lang ang pinakabagong code.',
+      },
+      {
+        instruction:
+          'Nakalimutan mo ang password mo? Pindutin ang “Forgot your password?” sa pahina ng pag-sign in at ilagay ang email address mo. Buksan ang link sa email na “Reset your password”.',
+        visual: forgot,
+      },
+      {
+        instruction:
+          'Hindi makapagsimula ng kahilingan? Pindutin ang “Complete Profile” sa dashboard at i-save ang mga detalye mo.',
+        visual: profile,
+      },
+      {
+        instruction:
+          'Hindi mo makita ang kahilingan o bayad mo? Pindutin ang “Track requests” sa dashboard at tingnan ang reference number at status ng bayad.',
+        visual: trackRequests,
+        note: 'Kung may hindi pa rin malinaw, ibigay ang reference number sa registrar at ipaliwanag ang nangyari. Huwag ibigay ang password o verification code mo.',
+      },
+    ],
+  },
+];

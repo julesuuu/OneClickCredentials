@@ -1,7 +1,7 @@
 import { Bell, Mail } from 'lucide-react';
 import Image from 'next/image';
 
-import type { Visual } from './guides.en';
+import type { Visual } from './guide-data';
 
 export function GuideVisual({ visual }: { visual: Visual }): React.JSX.Element {
   if (visual.kind === 'capture') {
