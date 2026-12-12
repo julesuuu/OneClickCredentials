@@ -11,7 +11,7 @@ see [`request-lifecycle.md`](request-lifecycle.md).
 flowchart TD
     subgraph Student["Student"]
         entry(["Visit OneClickCredentials<br/>sign in or create account<br/>Better Auth: password, email OTP, 2FA, passkey"])
-        newreq["Select 1 to 10 active document types<br/>types with an active request are blocked in the form"]
+        newreq["Select active document types<br/>types with an active request are blocked in the form"]
         paychoice{"How does the student pay?"}
         cash["Choose Cash at pickup<br/>channel becomes CASH, status stays Pending<br/>a Failed payment resets to Pending"]
         online["Choose GCash, Maya, or QR Ph<br/>within channel limit: PHP 100,000 / 100,000 / 50,000<br/>start Xendit checkout"]
@@ -23,7 +23,7 @@ flowchart TD
         staffexit["Staff go to their own area<br/>admin to /admin, superadmin to /superadmin/accounts"]
         dProfile{"Student profile complete?"}
         onboarding["Onboarding<br/>1 Personal, 2 Student details, 3 Review<br/>submit sets isProfileComplete, then to dashboard"]
-        dValid{"Selection valid?<br/>at least 1, at most 10, all active,<br/>no overlapping active request"}
+        dValid{"Selection valid?<br/>at least 1, all active,<br/>no overlapping active request"}
         submit["Submit with submitToken<br/>double-submit returns the same request<br/>creates Request Pending + Payment Pending<br/>reference OCC-YYYY-####"]
         verify["Verify and mark Paid<br/>webhook callback token checked, amount must<br/>equal payment amount in PHP exactly<br/>return-page check is the fallback"]
         failed["Payment Failed<br/>reason: checkout session expired<br/>student can retry"]
@@ -155,8 +155,8 @@ flowchart TD
   `submitOnboardingAction` sets `isProfileComplete`
 - `src/app/(student)/dashboard/requests/new/NewRequestForm.tsx` — blocked
   document types; `src/app/(student)/dashboard/requests/actions.ts` —
-  `createDocumentRequest` (102), `MAX_DOCUMENTS = 10` (23), submitToken
-  double-submit handling (283–295), overlapping-request guard
+  `createDocumentRequest` (100), submitToken
+  double-submit handling (281–293), overlapping-request guard
 - `src/app/(student)/dashboard/requests/[id]/PaymentStep.tsx` — GCash / Maya /
   QR Ph / Cash choices and channel limits in the UI;
   `src/app/(student)/dashboard/requests/flow-actions.ts` —

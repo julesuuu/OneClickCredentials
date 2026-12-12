@@ -20,8 +20,6 @@ import { canCancelPayment } from "@/lib/payment-rules";
 import { cancelSession } from "@/lib/xendit";
 import { revalidatePath } from "next/cache";
 
-const MAX_DOCUMENTS = 10;
-
 function p2002Target(error: Prisma.PrismaClientKnownRequestError): string {
   const target = error.meta?.target;
   if (Array.isArray(target)) return target.join(",");
@@ -124,10 +122,6 @@ export async function createDocumentRequest(formData: FormData) {
 
   if (documentTypeIds.length === 0) {
     throw new Error("Select at least one document");
-  }
-
-  if (documentTypeIds.length > MAX_DOCUMENTS) {
-    throw new Error(`A request can include up to ${MAX_DOCUMENTS} documents`);
   }
 
   const documentTypes = await prisma.documentType.findMany({

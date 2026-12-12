@@ -97,7 +97,7 @@ export const guides: readonly Guide[] = [
         instruction:
           'Tap each document you need. A check mark appears next to each document you select.',
         visual: capture('document', 'A check mark appears beside Transcript of Records.'),
-        note: 'You can select up to 10 documents per request. Each selection adds one copy. If a document is already in an active request, check “Transactions”.',
+        note: 'Each selection adds one copy. If a document is already in an active request, check “Transactions”.',
       },
       {
         instruction:
