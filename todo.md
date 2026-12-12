@@ -36,7 +36,7 @@
 
 - [x] Three-step onboarding: personal details → school details → review
 - [x] Profile page with editable details and profile photo upload
-- [x] Multi-document request (up to 10 documents) with reference numbers
+- [x] Multi-document request with reference numbers
 - [x] Duplicate-submit guard via `submitToken`
 - [x] Request flow: details → payment → pickup
 - [x] Payment options: cash at pickup, or online via Xendit hosted checkout

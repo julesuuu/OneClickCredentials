@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -27,8 +26,6 @@ interface NewRequestFormProps {
   blockedDocumentTypeIds: string[];
 }
 
-const MAX_DOCUMENTS = 10;
-
 export function NewRequestForm({
   documentTypes,
   blockedDocumentTypeIds,
@@ -47,10 +44,6 @@ export function NewRequestForm({
   const toggle = (id: string) => {
     if (blockedDocumentTypeIds.includes(id)) {
       toast.error("This document already has an active request.");
-      return;
-    }
-    if (!selectedIds.includes(id) && selectedIds.length >= MAX_DOCUMENTS) {
-      toast.error(`You can select up to ${MAX_DOCUMENTS} documents`);
       return;
     }
     setSelectedIds((current) =>
@@ -140,10 +133,6 @@ export function NewRequestForm({
         <Card>
           <CardHeader className="border-b border-border/70 pb-4">
             <CardTitle>Select Documents</CardTitle>
-            <CardDescription>
-              Each selection adds one copy. You can request up to{" "}
-              {MAX_DOCUMENTS} documents per submission.
-            </CardDescription>
           </CardHeader>
           <CardContent className="pt-2">
             <div className="grid gap-3 sm:grid-cols-2">

@@ -293,16 +293,6 @@ describe("createDocumentRequest", () => {
     expect(findManyMock).not.toHaveBeenCalled();
   });
 
-  it("rejects more than ten documents without querying document types", async () => {
-    const elevenIds = Array.from({ length: 11 }, (_, index) => `doc_${index}`);
-
-    await expect(
-      createDocumentRequest(makeFormData(elevenIds)),
-    ).rejects.toThrow("A request can include up to 10 documents");
-    expect(findManyMock).not.toHaveBeenCalled();
-    expect(transactionMock).not.toHaveBeenCalled();
-  });
-
   it("rejects a document that is missing or inactive", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
 

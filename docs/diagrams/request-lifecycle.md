@@ -10,7 +10,7 @@ Student onboarding, auth, and notification delivery are out of scope.
 stateDiagram-v2
     direction TB
 
-    [*] --> Pending : student submits<br/>1–10 documents<br/>ref OCC-YYYY-####
+    [*] --> Pending : student submits<br/>one or more documents<br/>ref OCC-YYYY-####
 
     Pending --> Processing : Admin processes the request
     Processing --> Ready : Admin marks ready for pickup
@@ -102,7 +102,7 @@ stateDiagram-v2
 
 | Action | Actor | Server guard |
 | --- | --- | --- |
-| Submit request (status `Pending`, cash payment `Pending`) | Student with complete profile | ≤ 10 documents; no overlapping active request for the same document type; duplicate-submit guard via `submitToken` |
+| Submit request (status `Pending`, cash payment `Pending`) | Student with complete profile | At least one document; no overlapping active request for the same document type; duplicate-submit guard via `submitToken` |
 | `Pending → Processing → Ready` | Admin | None beyond `requireAdmin()`; the order is enforced by the admin UI's single next-step button |
 | `Ready → Completed` | Admin | `payment.status === "Paid"` |
 | Reject to `Rejected` | Admin | Reason required; `payment.status` not `Paid`/`Refunded` |
