@@ -293,10 +293,10 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           Create account
         </Button>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+        <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full">
             <Search
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
@@ -326,7 +326,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             )}
           </div>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor="filter-role">Role</Label>
           <Select
             value={roleFilter}
@@ -337,7 +337,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             <SelectTrigger
               id="filter-role"
               aria-label="Filter by role"
-              className="min-h-11 w-full sm:h-8 sm:w-32"
+              className="min-h-11 w-full sm:h-8"
             >
               <SelectValue />
             </SelectTrigger>
@@ -350,7 +350,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor="filter-profile">Student profile</Label>
           <Select
             value={profileFilter}
@@ -370,7 +370,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             <SelectTrigger
               id="filter-profile"
               aria-label="Filter by student profile"
-              className="min-h-11 w-full sm:h-8 sm:w-44"
+              className="min-h-11 w-full sm:h-8"
             >
               <SelectValue />
             </SelectTrigger>
@@ -383,7 +383,41 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Label htmlFor="filter-status">Account status</Label>
+          <Select
+            value={bannedFilter}
+            onValueChange={(value) =>
+              updateWorkspaceParams({ banned: value, page: "1" })
+            }
+          >
+            <SelectTrigger
+              id="filter-status"
+              aria-label="Filter by account status"
+              className="min-h-11 w-full sm:h-8"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="start">
+              {statusOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* Last/rightmost: a bare switch next to its label breaks the
+            label-above-control pattern of the other four filters. */}
+        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-1">
+          {/* Spacer matching the other filters' label row, so the switch
+              sits in line with their controls instead of floating below. */}
+          <span
+            aria-hidden="true"
+            className="invisible text-sm leading-none font-medium select-none"
+          >
+            Incomplete profiles only
+          </span>
           <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
             <Switch
               id="incomplete-profiles"
@@ -414,30 +448,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
               Unavailable with “No profile yet.”
             </p>
           )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="filter-status">Account status</Label>
-          <Select
-            value={bannedFilter}
-            onValueChange={(value) =>
-              updateWorkspaceParams({ banned: value, page: "1" })
-            }
-          >
-            <SelectTrigger
-              id="filter-status"
-              aria-label="Filter by account status"
-              className="min-h-11 w-full sm:h-8 sm:w-32"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              {statusOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
