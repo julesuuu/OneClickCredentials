@@ -1,41 +1,48 @@
 "use client";
 
+import { UserRound } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { UserButton } from "@daveyplate/better-auth-ui";
+import { Button } from "@/components/ui/button";
 
 export function PublicHeader() {
   return (
-    <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-background focus:text-primary-text"
-      >
-        Skip to main content
-      </a>
-      <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-        <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="OneClick Credentials home">
-            <Image
-              src="/icon.svg"
-              alt=""
-              width={28}
-              height={29}
-              loading="eager"
-              className="h-7 w-auto"
-              aria-hidden="true"
-            />
-            <span className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-              OneClick Credentials
-            </span>
-          </Link>
-          <nav className="flex items-center gap-2" aria-label="Main navigation">
-            <ThemeToggle />
-            <UserButton size="icon" />
-          </nav>
-        </div>
-      </header>
-    </>
+    <header className="sticky top-0 z-50 w-full shrink-0 border-b border-border/80 bg-background">
+      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-6">
+        <Link
+          href="/"
+          className="flex min-w-28 flex-1 items-center gap-1 sm:gap-2"
+          aria-label="OneClick Credentials home"
+        >
+          <Image
+            src="/icon.svg"
+            alt=""
+            width={28}
+            height={29}
+            loading="eager"
+            className="h-7 w-auto"
+            aria-hidden="true"
+          />
+          <span className="text-sm font-semibold leading-tight tracking-tight text-foreground min-[360px]:text-base sm:text-lg">
+            OneClick Credentials
+          </span>
+        </Link>
+        <nav className="ml-auto flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
+          <ThemeToggle />
+          <UserButton
+            size="icon"
+            trigger={
+              <Button variant="ghost" size="icon" aria-label="Account menu">
+                <span className="flex size-8 items-center justify-center rounded-full bg-muted">
+                  <UserRound aria-hidden className="size-4" />
+                </span>
+              </Button>
+            }
+          />
+        </nav>
+      </div>
+    </header>
   );
 }
