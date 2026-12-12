@@ -1,3 +1,23 @@
+export const HELP_GUIDE_IDS = [
+  'sign-in',
+  'otp',
+  'request',
+  'payment',
+  'tracking',
+  'notifications',
+  'pickup',
+  'troubleshooting',
+] as const;
+
+export type HelpGuideId = (typeof HELP_GUIDE_IDS)[number];
+
+export function isHelpGuideId(value: unknown): value is HelpGuideId {
+  return (
+    typeof value === 'string' &&
+    (HELP_GUIDE_IDS as readonly string[]).includes(value)
+  );
+}
+
 // Both languages illustrate the same English controls at 780px wide.
 const heights = {
   signup: 232,
@@ -50,7 +70,7 @@ export interface Step {
 }
 
 export interface Guide {
-  id: string;
+  id: HelpGuideId;
   title: string;
   steps: readonly Step[];
 }
