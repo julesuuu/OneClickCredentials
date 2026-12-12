@@ -76,7 +76,6 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
       pinnedNavigation={legalNavigation}
       brandHref="/dashboard"
       activeMatch="prefix"
-      menuItemClassName="data-[active=true]:bg-primary/10 data-[active=true]:text-primary-text data-[active=true]:font-medium"
       redirectToSignIn
     />
   );
