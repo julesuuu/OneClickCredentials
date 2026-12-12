@@ -17,7 +17,7 @@ const footerLinks = {
     { label: "How It Works", href: "#how-it-works" },
   ],
   support: [
-    { label: "Student Help", href: "/help" },
+    { label: "Help", href: "/help" },
     { label: "Contact Us", href: "mailto:support@oneclick.edu" },
     { label: "System Status", href: "/status" },
     { label: "Feedback", href: "/feedback" },
@@ -49,7 +49,7 @@ export function FooterSection() {
   };
 
   return (
-    <footer className="w-full border-t border-border/80 bg-muted/30 py-10 lg:py-14" role="contentinfo">
+    <footer className="w-full border-t border-border/80 bg-muted/30 pt-10 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pt-14" role="contentinfo">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-8 grid gap-8 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2 space-y-4">

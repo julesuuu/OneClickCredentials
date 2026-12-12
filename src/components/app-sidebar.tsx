@@ -39,8 +39,8 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
           icon: ShieldCheck,
         },
         {
-          title: "Student Help",
-          url: "/help",
+          title: "Help",
+          url: "/dashboard/help",
           icon: CircleHelp,
         },
       ],

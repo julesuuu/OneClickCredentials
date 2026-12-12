@@ -8,18 +8,20 @@ task, including when locked out, without learning a second navigation system.
 
 ## Agreed experience
 
-One public `/help` page, linked as “Student Help” from the landing page, sign-in
-screen and student sidebar (including mobile navigation). Use the same guides
-signed in or out. Use simple English now; Filipino translation comes later.
+The landing page alone has a floating “?” link and a footer link named “Help”.
+Both lead to `/help`. Public Help, authentication and legal pages share the
+landing page header. Signed-in students use “Help” in the dashboard sidebar
+or mobile drawer. Opening `/help` as a student redirects to `/dashboard/help`,
+which keeps the student navigation and renders the same guides.
 
 Show “What do you need help with?” and eight collapsed, clearly labeled topics.
 Tapping a heading reveals the entire numbered guide underneath. Students scroll
-freely and tap the heading again to collapse. No redirects, carousel, Next/Back
+freely and tap the heading again to collapse. No navigation between steps, carousel, Next/Back
 controls, required zoom or nested menus. Example expanded state:
 
 ```text
 ▸ Get started and sign in
-▾ Find my email verification code (OTP)
+▾ Find my email code (OTP)
   1. Open the email titled “Verify Your Email Address”.
      [Example inbox with that message outlined]
   2. Find the verification code.
@@ -38,12 +40,12 @@ In this order, cover:
 2. Find my email verification code (OTP) — explain one-time passwords, distinguish
    verification, sign-in and reset messages where supported, and show where to
    enter a code and how to handle missing or expired codes.
-3. Request a document — start a request, select documents, fill required details,
+3. Request a document — use New Request on the dashboard, select documents,
    review, submit and recognize confirmation.
 4. Pay for a request — explain available methods, online checkout vs. cash on
    pickup, and how to check payment status. Stop at external payment handoff,
    then show the return to the app.
-5. Track my request — find the request, explain visible statuses and what to
+5. Track my request — use Track requests on mobile or Transactions on desktop, explain visible statuses and what to
    do next, including rejection and completion.
 6. Check notifications and emails — find the bell, read an update and recognize
    a matching example email. Explain which updates require action.

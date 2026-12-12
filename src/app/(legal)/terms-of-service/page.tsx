@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 export default function TermsPage() {
   return (
     <div className="min-h-screen w-full bg-background overflow-x-hidden">
-      <main className="container mx-auto px-4 py-12 max-w-4xl">
+      <article className="container mx-auto px-4 py-12 max-w-4xl">
         <div className="mb-12">
           <div className="flex items-center gap-3 mb-4">
             <Scale className="h-10 w-10 text-primary-text" />
@@ -387,7 +387,7 @@ export default function TermsPage() {
             </Button>
           </div>
         </div>
-      </main>
+      </article>
     </div>
   );
 }

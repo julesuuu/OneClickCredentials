@@ -1,5 +1,11 @@
 # Student Help Center Implementation Plan
 
+> **Implementation record:** This is the original plan. Later decisions in the
+> [current design](../specs/2026-12-12-student-help-center-design.md) supersede its
+> entry points and naming. The landing page links to `/help`; signed-in students
+> use `/dashboard/help` from the sidebar. Both routes share `help-content.tsx`.
+> Authentication and legal pages use `PublicHeader` without a floating button.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Give students a public, illustrated, phone-friendly guide to eight common tasks.
