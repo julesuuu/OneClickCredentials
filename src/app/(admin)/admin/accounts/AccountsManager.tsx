@@ -17,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -120,9 +119,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
     requestedBanned === "banned" || requestedBanned === "active"
       ? requestedBanned
       : "all";
-  // "No profile yet" accounts have no profile to be incomplete (F5).
-  const incomplete =
-    params.get("incomplete") === "1" && profileFilter !== "none";
   const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -216,7 +212,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
     role: roleFilter,
     profile: profileFilter,
     banned: bannedFilter,
-    profileIncomplete: incomplete,
     sort,
     page,
     pageSize,
@@ -237,8 +232,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
     searchTerm ||
     roleFilter !== "all" ||
     profileFilter !== "all" ||
-    bannedFilter !== "all" ||
-    incomplete,
+    bannedFilter !== "all",
   );
   const toggleSort = (field: "name" | "joined") => {
     const next =
@@ -262,7 +256,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
       role: null,
       profile: null,
       banned: null,
-      incomplete: null,
       page: "1",
     });
   };
@@ -293,7 +286,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           Create account
         </Button>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
           <div className="relative w-full">
@@ -360,7 +353,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                   ? {
                       profile: value,
                       type: null,
-                      incomplete: null,
                       page: "1",
                     }
                   : { profile: value, type: null, page: "1" },
@@ -406,48 +398,6 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
               ))}
             </SelectContent>
           </Select>
-        </div>
-        {/* Last/rightmost: a bare switch next to its label breaks the
-            label-above-control pattern of the other four filters. */}
-        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-1">
-          {/* Spacer matching the other filters' label row, so the switch
-              sits in line with their controls instead of floating below. */}
-          <span
-            aria-hidden="true"
-            className="invisible text-sm leading-none font-medium select-none"
-          >
-            Incomplete profiles only
-          </span>
-          <div className="flex min-h-11 items-center gap-2 sm:min-h-8">
-            <Switch
-              id="incomplete-profiles"
-              checked={incomplete}
-              disabled={profileFilter === "none"}
-              aria-describedby={
-                profileFilter === "none"
-                  ? "incomplete-profiles-help"
-                  : undefined
-              }
-              className="border-border data-checked:bg-foreground data-unchecked:bg-border"
-              onCheckedChange={(checked) =>
-                updateWorkspaceParams({
-                  incomplete: checked ? "1" : null,
-                  page: "1",
-                })
-              }
-            />
-            <Label htmlFor="incomplete-profiles">
-              Incomplete profiles only
-            </Label>
-          </div>
-          {profileFilter === "none" && (
-            <p
-              id="incomplete-profiles-help"
-              className="text-xs text-muted-foreground"
-            >
-              Unavailable with “No profile yet.”
-            </p>
-          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
