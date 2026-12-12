@@ -17,6 +17,7 @@ export default async function AuthPage({
   params: Promise<{ path: string }>;
 }) {
   const { path } = await params;
+  const showsLegalAndHelp = !["callback", "sign-out"].includes(path);
 
   return (
     <div className="flex min-h-dvh flex-col bg-muted/30">
@@ -33,7 +34,7 @@ export default async function AuthPage({
           }}
         />
 
-        {!["callback", "sign-out"].includes(path) && (
+        {showsLegalAndHelp && (
           <p className="max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
             By continuing, you agree to our{" "}
             <Link
@@ -54,7 +55,7 @@ export default async function AuthPage({
         )}
       </main>
 
-      {!["callback", "sign-out"].includes(path) && (
+      {showsLegalAndHelp && (
         <HelpButton guide={helpGuideForAuthPath(path)} />
       )}
     </div>

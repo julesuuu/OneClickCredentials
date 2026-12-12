@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isHelpGuideId } from '@/app/help/guide-data';
+import { HELP_GUIDE_IDS, isHelpGuideId } from '@/app/help/guide-data';
 
 import { helpGuideForAuthPath } from './help-links';
 
@@ -33,7 +33,9 @@ describe('helpGuideForAuthPath', () => {
 
 describe('isHelpGuideId', () => {
   it('accepts the eight ids and rejects everything else', () => {
-    expect(isHelpGuideId('otp')).toBe(true);
+    for (const id of HELP_GUIDE_IDS) {
+      expect(isHelpGuideId(id)).toBe(true);
+    }
     expect(isHelpGuideId('xyz')).toBe(false);
     expect(isHelpGuideId('')).toBe(false);
     expect(isHelpGuideId(undefined)).toBe(false);
