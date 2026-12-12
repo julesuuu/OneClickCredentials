@@ -148,10 +148,10 @@ export function HowItWorksSection() {
             return (
               <li
                 key={item.step}
-                className="group flex flex-col items-center text-center p-6 rounded-xl border border-border/60 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-lg"
+                className="group flex flex-col items-center text-center p-6 rounded-xl border border-border/60 bg-card transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-lg"
                 role="listitem"
               >
-                <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary-text transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary-text group-hover:bg-primary group-hover:text-primary-foreground">
                   <Icon className="size-6" aria-hidden="true" />
                 </div>
                 <span className="mb-2 block font-mono text-xs font-semibold tabular-nums text-primary-text">
