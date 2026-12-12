@@ -45,11 +45,15 @@ const policiesNavigation: WorkspaceNavGroup[] = [
   {
     title: "Policies",
     items: [
-      { title: "Privacy Policy", url: "/privacy-policy", icon: Lock },
-      { title: "Terms of Service", url: "/terms-of-service", icon: Scale },
+      { title: "Privacy Policy", url: "/admin/privacy-policy", icon: Lock },
+      {
+        title: "Terms of Service",
+        url: "/admin/terms-of-service",
+        icon: Scale,
+      },
       {
         title: "Data Protection",
-        url: "/data-protection",
+        url: "/admin/data-protection",
         icon: ShieldCheck,
       },
     ],
