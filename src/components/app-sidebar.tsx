@@ -23,7 +23,9 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
           title: "New Request",
           url: "/dashboard/requests/new",
           icon: ClipboardList,
-          hidden: !canRequest,
+          disabled: !canRequest,
+          disabledDescription:
+            "Complete your profile before requesting documents.",
         },
         {
           title: "Transactions",

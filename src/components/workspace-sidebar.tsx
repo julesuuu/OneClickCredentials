@@ -29,6 +29,8 @@ export interface WorkspaceNavItem {
   url: string;
   icon: LucideIcon;
   hidden?: boolean;
+  disabled?: boolean;
+  disabledDescription?: string;
 }
 
 export interface WorkspaceNavGroup {
@@ -72,17 +74,29 @@ export function WorkspaceSidebar({
               const Icon = item.icon;
               return (
                 <SidebarMenuItem key={item.title} className="pb-1">
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActive}
-                    tooltip={item.title}
-                    className={`min-h-11 sm:h-8 ${menuItemClassName ?? ""}`}
-                  >
-                    <Link href={item.url} onClick={() => setOpenMobile(false)}>
+                  {item.disabled ? (
+                    <SidebarMenuButton
+                      disabled
+                      isActive={isActive}
+                      aria-description={item.disabledDescription}
+                      className={`min-h-11 sm:h-8 ${menuItemClassName ?? ""}`}
+                    >
                       <Icon className="h-4 w-4" />
                       <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
+                    </SidebarMenuButton>
+                  ) : (
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={item.title}
+                      className={`min-h-11 sm:h-8 ${menuItemClassName ?? ""}`}
+                    >
+                      <Link href={item.url} onClick={() => setOpenMobile(false)}>
+                        <Icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  )}
                 </SidebarMenuItem>
               );
             })}
