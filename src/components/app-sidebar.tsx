@@ -53,17 +53,17 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
       items: [
         {
           title: "Privacy Policy",
-          url: "/privacy-policy",
+          url: "/dashboard/privacy-policy",
           icon: Lock,
         },
         {
           title: "Terms of Service",
-          url: "/terms-of-service",
+          url: "/dashboard/terms-of-service",
           icon: Scale,
         },
         {
           title: "Data Protection",
-          url: "/data-protection",
+          url: "/dashboard/data-protection",
           icon: ShieldCheck,
         },
       ],

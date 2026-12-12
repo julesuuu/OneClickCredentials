@@ -31,6 +31,9 @@ const routeLabels: Record<string, string> = {
   settings: "Settings",
   security: "Security",
   help: "Help",
+  "privacy-policy": "Privacy Policy",
+  "terms-of-service": "Terms of Service",
+  "data-protection": "Data Protection",
   verification: "Verification",
 };
 
