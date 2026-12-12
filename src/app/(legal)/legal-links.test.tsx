@@ -47,8 +47,20 @@ describe("legal page links", () => {
 
         for (const path of crossLinks) {
           expect(html).toContain(`href="${basePath}${path}"`);
+          for (const wrongBasePath of ["", "/dashboard", "/admin"]) {
+            if (wrongBasePath !== basePath) {
+              expect(html).not.toContain(
+                `href="${wrongBasePath}${path}"`,
+              );
+            }
+          }
         }
         expect(html).toContain(`href="${backHref}">${backLabel}`);
+        expect(html).toContain(
+          basePath
+            ? 'class="py-4"'
+            : 'class="min-h-screen bg-background px-4 py-12"',
+        );
       });
     }
   }

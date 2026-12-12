@@ -3,8 +3,12 @@ import { resolveAuthDestination } from "@/lib/auth-guards";
 import { PrivacyPolicy } from "./privacy-policy";
 
 export default async function PrivacyPage() {
-  if ((await resolveAuthDestination()) === "/dashboard") {
+  const destination = await resolveAuthDestination();
+  if (destination === "/dashboard") {
     redirect("/dashboard/privacy-policy");
+  }
+  if (destination === "/admin") {
+    redirect("/admin/privacy-policy");
   }
   return <PrivacyPolicy />;
 }

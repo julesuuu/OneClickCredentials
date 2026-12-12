@@ -3,7 +3,11 @@ import { Shield, Lock, Eye, Database, Mail, Phone, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export function DataProtection({ basePath = "" }: { basePath?: string }) {
+export function DataProtection({
+  basePath = "",
+}: {
+  basePath?: "" | "/dashboard" | "/admin";
+}) {
   const embedded = basePath !== "";
   const backLabel =
     basePath === "/admin"

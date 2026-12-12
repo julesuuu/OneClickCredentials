@@ -13,7 +13,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export function PrivacyPolicy({ basePath = "" }: { basePath?: string }) {
+export function PrivacyPolicy({
+  basePath = "",
+}: {
+  basePath?: "" | "/dashboard" | "/admin";
+}) {
   const embedded = basePath !== "";
   const backLabel =
     basePath === "/admin"

@@ -3,7 +3,11 @@ import { Scale, AlertTriangle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export function TermsOfService({ basePath = "" }: { basePath?: string }) {
+export function TermsOfService({
+  basePath = "",
+}: {
+  basePath?: "" | "/dashboard" | "/admin";
+}) {
   const embedded = basePath !== "";
   const backLabel =
     basePath === "/admin"
