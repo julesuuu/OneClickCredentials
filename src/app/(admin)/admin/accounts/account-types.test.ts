@@ -235,13 +235,6 @@ describe("buildAccountWhere", () => {
     expect(JSON.stringify(where)).toContain("fullName");
     expect(JSON.stringify(where)).toContain("Maria Clara");
   });
-  it("ignores profileIncomplete for regular accounts (F5 combo)", () => {
-    const where = buildAccountWhere({
-      type: "regular",
-      profileIncomplete: true,
-    });
-    expect(JSON.stringify(where)).not.toContain("isProfileComplete");
-  });
   it("student type requires a profile and an ordinary role only", () => {
     const where = buildAccountWhere({ type: "student" });
     const json = JSON.stringify(where);
@@ -281,7 +274,6 @@ describe("buildAccountWhere", () => {
     const regularNoProfile = buildAccountWhere({
       role: "regular",
       profile: "none",
-      profileIncomplete: true,
     });
     expect(JSON.stringify(regularNoProfile)).toContain("is");
     expect(JSON.stringify(regularNoProfile)).not.toContain("isProfileComplete");

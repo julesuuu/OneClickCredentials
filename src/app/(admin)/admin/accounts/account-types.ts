@@ -75,7 +75,6 @@ export interface AccountListQuery {
   /** Independent student-profile dimension (new F2). */
   profile?: "all" | "has" | "none";
   banned?: "all" | "banned" | "active";
-  profileIncomplete?: boolean;
   sort?: "newest" | "oldest" | "nameAsc" | "nameDesc";
   page?: number;
   pageSize?: number;
@@ -291,16 +290,6 @@ export function buildAccountWhere(
   } else if (query.banned === "active") {
     conditions.push({
       OR: [{ banned: false }, { banned: null }, { banExpires: { lte: now } }],
-    });
-  }
-
-  // No-profile accounts can never have an incomplete profile (F5):
-  // ignore the contradictory flag instead of returning a permanently empty list.
-  const noProfileDimension =
-    query.profile === "none" || (!query.profile && query.type === "regular");
-  if (query.profileIncomplete && !noProfileDimension) {
-    conditions.push({
-      studentProfile: { is: { isProfileComplete: false } },
     });
   }
 
