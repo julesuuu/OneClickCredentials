@@ -1,7 +1,9 @@
 import { AuthView } from "@daveyplate/better-auth-ui";
 import { authViewPaths } from "@daveyplate/better-auth-ui/server";
 import Link from "next/link";
+import { HelpButton } from "@/components/help-button";
 import { PublicHeader } from "@/components/public-header";
+import { helpGuideForAuthPath } from "@/lib/help-links";
 
 export const dynamicParams = false;
 
@@ -19,7 +21,7 @@ export default async function AuthPage({
   return (
     <div className="flex min-h-dvh flex-col bg-muted/30">
       <PublicHeader />
-      <main id="main-content" className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-5 px-4 py-6 sm:py-12">
+      <main id="main-content" className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-5 px-4 pt-6 pb-20 sm:pt-12 sm:pb-20">
         <AuthView
           socialLayout="grid"
           redirectTo="/dashboard"
@@ -51,6 +53,10 @@ export default async function AuthPage({
           </p>
         )}
       </main>
+
+      {!["callback", "sign-out"].includes(path) && (
+        <HelpButton guide={helpGuideForAuthPath(path)} />
+      )}
     </div>
   );
 }
