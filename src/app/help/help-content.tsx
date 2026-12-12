@@ -11,7 +11,7 @@ import {
   LifeBuoy,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   Accordion,
@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 
+import type { HelpGuideId } from './guide-data';
 import { GuideVisual } from './guide-visual';
 import { guides as english } from './guides.en';
 import { guides as filipino } from './guides.fil';
@@ -45,7 +46,7 @@ const languages = {
   },
 };
 
-const icons: Record<string, LucideIcon> = {
+const icons: Record<HelpGuideId, LucideIcon> = {
   'sign-in': LogIn,
   otp: KeyRound,
   request: FilePlus2,
@@ -56,9 +57,26 @@ const icons: Record<string, LucideIcon> = {
   troubleshooting: LifeBuoy,
 };
 
-export function HelpContent({ initialLanguage }: { initialLanguage: HelpLanguage }) {
+export function HelpContent({
+  initialLanguage,
+  initialGuide,
+}: {
+  initialLanguage: HelpLanguage;
+  initialGuide?: HelpGuideId;
+}) {
   const [language, setLanguage] = useState(initialLanguage);
+  const [openGuides, setOpenGuides] = useState<string[]>(
+    initialGuide ? [initialGuide] : [],
+  );
   const copy = languages[language];
+
+  useEffect(() => {
+    if (initialGuide) {
+      document
+        .getElementById(initialGuide)
+        ?.scrollIntoView({ block: 'start' });
+    }
+  }, [initialGuide]);
 
   function selectLanguage(next: HelpLanguage) {
     setLanguage(next);
@@ -92,11 +110,21 @@ export function HelpContent({ initialLanguage }: { initialLanguage: HelpLanguage
           ))}
         </div>
       </div>
-      <Accordion type="multiple" className="mt-5 border-y">
+      <Accordion
+        type="multiple"
+        value={openGuides}
+        onValueChange={setOpenGuides}
+        className="mt-5 border-y"
+      >
         {copy.guides.map(({ id, title, steps }) => {
           const Icon = icons[id];
           return (
-            <AccordionItem key={id} value={id} className="scroll-mt-20">
+            <AccordionItem
+              key={id}
+              id={id}
+              value={id}
+              className="scroll-mt-20"
+            >
               <AccordionTrigger className="min-h-14 items-center gap-3 py-4 text-base font-semibold data-[state=open]:text-primary-text">
                 <Icon aria-hidden className="size-5 shrink-0 text-primary-text" />
                 <span className="flex-1">{title}</span>
