@@ -52,7 +52,7 @@ export function WorkspaceSidebar({
   pinnedNavigation,
   brandHref,
   activeMatch = "exact",
-  menuItemClassName,
+  menuItemClassName = "data-[active=true]:bg-primary/10 data-[active=true]:text-primary-text data-[active=true]:font-medium",
   redirectToSignIn = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
@@ -79,7 +79,7 @@ export function WorkspaceSidebar({
                       disabled
                       isActive={isActive}
                       aria-description={item.disabledDescription}
-                      className={`min-h-11 sm:h-8 ${menuItemClassName ?? ""}`}
+                      className={`min-h-11 sm:h-8 ${menuItemClassName}`}
                     >
                       <Icon className="h-4 w-4" />
                       <span>{item.title}</span>
@@ -89,7 +89,7 @@ export function WorkspaceSidebar({
                       asChild
                       isActive={isActive}
                       tooltip={item.title}
-                      className={`min-h-11 sm:h-8 ${menuItemClassName ?? ""}`}
+                      className={`min-h-11 sm:h-8 ${menuItemClassName}`}
                     >
                       <Link href={item.url} onClick={() => setOpenMobile(false)}>
                         <Icon className="h-4 w-4" />

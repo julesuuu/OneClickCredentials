@@ -13,10 +13,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export function PrivacyPolicy({ dashboard = false }) {
-  const base = dashboard ? "/dashboard" : "";
+export function PrivacyPolicy({
+  basePath = "",
+}: {
+  basePath?: "" | "/dashboard" | "/admin";
+}) {
+  const embedded = basePath !== "";
+  const backLabel =
+    basePath === "/admin"
+      ? "Back to Admin Dashboard"
+      : embedded
+        ? "Back to Dashboard"
+        : "Back to Home";
   return (
-    <div className={dashboard ? "py-4" : "min-h-screen bg-background px-4 py-12"}>
+    <div className={embedded ? "py-4" : "min-h-screen bg-background px-4 py-12"}>
       <article className="mx-auto max-w-4xl wrap-anywhere">
         <div className="mb-12">
           <div className="flex items-center gap-3 mb-4">
@@ -510,13 +520,13 @@ export function PrivacyPolicy({ dashboard = false }) {
         <div className="mt-12 pt-8 border-t">
           <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center">
             <Button variant="outline" asChild>
-              <Link href={`${base}/data-protection`}>Data Protection Policy</Link>
+              <Link href={`${basePath}/data-protection`}>Data Protection Policy</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href={`${base}/terms-of-service`}>Terms of Service</Link>
+              <Link href={`${basePath}/terms-of-service`}>Terms of Service</Link>
             </Button>
             <Button asChild>
-              <Link href={base || "/"}>{dashboard ? "Back to Dashboard" : "Back to Home"}</Link>
+              <Link href={basePath || "/"}>{backLabel}</Link>
             </Button>
           </div>
         </div>
