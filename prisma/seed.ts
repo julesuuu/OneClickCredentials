@@ -1,16 +1,10 @@
 import { hashPassword } from "better-auth/crypto";
 import dotenv from "dotenv";
 import prisma from "../src/lib/prisma";
-import {
-  parseDateOnly,
-  todayKeyInManila,
-} from "../src/lib/appointment-rules";
-import { formatRequestReference } from "../src/lib/request-reference";
 
 dotenv.config({ path: ".env.local" });
 
 const DEMO_PASSWORD = "password123";
-const DEMO_YEAR = new Date().getFullYear();
 
 const sampleStudents = [
   {
@@ -105,168 +99,42 @@ const demoAdmin = {
 
 const documentTypes = [
   {
-    name: "Transcript of Records",
-    description: "Official academic transcript for the student's completed terms.",
+    name: "Transcript of Records (TOR)",
+    description: "Official academic record",
     price: 500,
     isActive: true,
   },
   {
-    name: "Good Moral",
-    description: "Certificate of good moral character issued by the registrar.",
+    name: "Certificate of Grades",
+    description: "Grade summary",
     price: 150,
     isActive: true,
   },
   {
     name: "Certificate of Enrollment",
-    description: "Proof that the student is currently enrolled for the term.",
-    price: 100,
-    isActive: true,
-  },
-  {
-    name: "Diploma",
-    description: "Official diploma for graduates.",
+    description: "Current enrollment proof",
     price: 200,
     isActive: true,
   },
   {
-    name: "Authentication of Documents",
-    description: "Registrar authentication for a document copy.",
-    price: 120,
+    name: "Diploma",
+    description: "Graduation certificate",
+    price: 300,
     isActive: true,
   },
   {
-    name: "Transfer Credential",
-    description: "Credential for students transferring to another school.",
-    price: 150,
-    isActive: false,
+    name: "Certificate of Good Moral Character",
+    description: "Character certification",
+    price: 100,
+    isActive: true,
+  },
+  {
+    name: "Honorable Dismissal",
+    description: "Transfer credential",
+    price: 250,
+    isActive: true,
   },
 ];
-
-type DemoPaymentSpec = {
-  status: "Pending" | "Paid" | "Failed" | "Cancelled";
-  method: "Cash" | "Online";
-  channel?: string;
-  provider?: string;
-  paymentMethodType?: string;
-  failureReason?: string;
-  paidOffsetDays?: number;
-};
-
-type DemoAppointmentSpec = {
-  offsetDays: number;
-  timeSlot: "AM" | "PM";
-  status: "Scheduled" | "Completed" | "No-show";
-  notes?: string;
-};
-
-type DemoRequestSpec = {
-  key: string;
-  status: "Pending" | "Processing" | "Ready" | "Completed" | "Rejected";
-  documents: string[];
-  payment: DemoPaymentSpec;
-  appointment?: DemoAppointmentSpec;
-  declineReason?: string;
-  daysAgo: number;
-};
-
-const demoRequests: DemoRequestSpec[] = [
-  {
-    key: "pending",
-    status: "Pending",
-    documents: ["Transcript of Records"],
-    payment: { status: "Pending", method: "Cash" },
-    daysAgo: 0,
-  },
-  {
-    key: "processing",
-    status: "Processing",
-    documents: ["Certificate of Enrollment"],
-    payment: {
-      status: "Failed",
-      method: "Online",
-      channel: "CARD",
-      provider: "xendit",
-      paymentMethodType: "CARD",
-      failureReason: "Card declined by the issuer.",
-    },
-    daysAgo: 2,
-  },
-  {
-    key: "ready",
-    status: "Ready",
-    documents: ["Diploma", "Good Moral"],
-    payment: {
-      status: "Paid",
-      method: "Online",
-      channel: "GCASH",
-      provider: "xendit",
-      paymentMethodType: "GCASH",
-      paidOffsetDays: 0,
-    },
-    appointment: {
-      offsetDays: 0,
-      timeSlot: "AM",
-      status: "Scheduled",
-      notes: "Pick up at the registrar's office.",
-    },
-    daysAgo: 4,
-  },
-  {
-    key: "no-show",
-    status: "Ready",
-    documents: ["Authentication of Documents"],
-    payment: {
-      status: "Paid",
-      method: "Cash",
-      paidOffsetDays: -1,
-    },
-    appointment: {
-      offsetDays: -1,
-      timeSlot: "PM",
-      status: "No-show",
-      notes: "Student did not arrive during the pickup window.",
-    },
-    daysAgo: 6,
-  },
-  {
-    key: "completed",
-    status: "Completed",
-    documents: ["Transcript of Records"],
-    payment: {
-      status: "Paid",
-      method: "Cash",
-      paidOffsetDays: -4,
-    },
-    appointment: {
-      offsetDays: -4,
-      timeSlot: "AM",
-      status: "Completed",
-      notes: "Documents released to the student.",
-    },
-    daysAgo: 12,
-  },
-  {
-    key: "rejected",
-    status: "Rejected",
-    documents: ["Certificate of Enrollment"],
-    payment: { status: "Cancelled", method: "Cash" },
-    declineReason:
-      "The student number did not match the registrar's records. Please update your profile and submit a new request.",
-    daysAgo: 8,
-  },
-];
-
-function dateKeyPlus(days: number): Date {
-  const date = parseDateOnly(todayKeyInManila());
-  date.setUTCDate(date.getUTCDate() + days);
-  return date;
-}
-
-function daysAgo(days: number, hour = 9): Date {
-  const date = dateKeyPlus(-days);
-  date.setUTCHours(hour, 0, 0, 0);
-  return date;
-}
 
 async function upsertCredentialUser(input: {
   name: string;
@@ -310,257 +178,25 @@ async function upsertCredentialUser(input: {
   return user;
 }
 
-async function upsertDocumentTypes() {
-  const byName = new Map<string, { id: string; price: number }>();
-
+async function upsertDocumentTypes(): Promise<void> {
   for (const type of documentTypes) {
     const existing = await prisma.documentType.findFirst({
       where: { name: type.name },
-      select: { id: true, price: true },
+      select: { id: true },
     });
 
-    const row = existing
-      ? await prisma.documentType.update({
-          where: { id: existing.id },
-          data: {
-            description: type.description,
-            isActive: type.isActive,
-          },
-          select: { id: true, price: true },
-        })
-      : await prisma.documentType.create({
-          data: type,
-          select: { id: true, price: true },
-        });
-
-    byName.set(type.name, row);
-  }
-
-  return byName;
-}
-
-async function seedOpenDates() {
-  const openOffsets = [0, 1, 2, 3, 5, 7, 10];
-  const closedOffsets = [4];
-
-  for (const offset of openOffsets) {
-    const date = dateKeyPlus(offset);
-    await prisma.appointmentDate.upsert({
-      where: { date },
-      update: { isOpen: true },
-      create: { date, isOpen: true },
-    });
-  }
-
-  for (const offset of closedOffsets) {
-    const date = dateKeyPlus(offset);
-    await prisma.appointmentDate.upsert({
-      where: { date },
-      update: { isOpen: false },
-      create: { date, isOpen: false },
-    });
-  }
-}
-
-async function clearDemoRequests(demoUserId: string) {
-  const existing = await prisma.documentRequest.findMany({
-    where: { userId: demoUserId },
-    select: { id: true },
-  });
-  const ids = existing.map((request) => request.id);
-
-  if (ids.length === 0) return;
-
-  await prisma.documentRequest.updateMany({
-    where: { id: { in: ids } },
-    data: { paymentId: null, appointmentId: null },
-  });
-  await prisma.payment.deleteMany({
-    where: { documentRequestId: { in: ids } },
-  });
-  await prisma.appointment.deleteMany({
-    where: { documentRequestId: { in: ids } },
-  });
-  await prisma.documentRequest.deleteMany({ where: { id: { in: ids } } });
-}
-
-async function nextRequestSequence(): Promise<number> {
-  const latest = await prisma.documentRequest.findFirst({
-    where: { referenceNumber: { startsWith: `OCC-${DEMO_YEAR}-` } },
-    orderBy: { referenceNumber: "desc" },
-    select: { referenceNumber: true },
-  });
-
-  if (!latest) return 1;
-
-  const sequence = Number(latest.referenceNumber.split("-").pop());
-  return Number.isFinite(sequence) ? sequence + 1 : 1;
-}
-
-async function seedDemoRequest(
-  specification: DemoRequestSpec,
-  sequence: number,
-  demoUserId: string,
-  adminUserId: string,
-  adminName: string,
-  documentTypeByName: Map<string, { id: string; price: number }>,
-) {
-  const items = specification.documents.map((name) => {
-    const documentType = documentTypeByName.get(name);
-
-    if (!documentType) {
-      throw new Error(`Unknown document type in demo seed: ${name}`);
+    if (existing) {
+      await prisma.documentType.update({
+        where: { id: existing.id },
+        data: {
+          description: type.description,
+          isActive: type.isActive,
+        },
+      });
+    } else {
+      await prisma.documentType.create({ data: type });
     }
-
-    return {
-      documentTypeId: documentType.id,
-      unitPrice: documentType.price,
-    };
-  });
-
-  const totalPrice = items.reduce((sum, item) => sum + item.unitPrice, 0);
-  const createdAt = daysAgo(specification.daysAgo);
-  const updatedAt = new Date(createdAt);
-  updatedAt.setUTCHours(updatedAt.getUTCHours() + 3);
-
-  const request = await prisma.documentRequest.create({
-    data: {
-      userId: demoUserId,
-      referenceNumber: formatRequestReference(DEMO_YEAR, sequence),
-      totalPrice,
-      status: specification.status,
-      declineReason: specification.declineReason ?? null,
-      items: { create: items },
-      createdAt,
-      updatedAt,
-    },
-  });
-
-  const paidAt =
-    specification.payment.paidOffsetDays !== undefined
-      ? dateKeyPlus(specification.payment.paidOffsetDays)
-      : null;
-
-  const payment = await prisma.payment.create({
-    data: {
-      documentRequestId: request.id,
-      referenceNumber: `PAY-${DEMO_YEAR}-${String(sequence).padStart(4, "0")}`,
-      amount: totalPrice,
-      status: specification.payment.status,
-      method: specification.payment.method,
-      provider: specification.payment.provider ?? null,
-      channel: specification.payment.channel ?? null,
-      paymentMethodType: specification.payment.paymentMethodType ?? null,
-      paidAt: specification.payment.status === "Paid" ? paidAt ?? updatedAt : null,
-      failureReason: specification.payment.failureReason ?? null,
-      createdAt,
-      updatedAt,
-    },
-  });
-
-  await prisma.documentRequest.update({
-    where: { id: request.id },
-    data: { paymentId: payment.id },
-  });
-
-  await prisma.paymentEvent.create({
-    data: {
-      paymentId: payment.id,
-      type: "CREATED",
-      fromStatus: null,
-      toStatus: "Pending",
-      amount: totalPrice,
-      actorType: "Student",
-      actorUserId: demoUserId,
-      actorName: demoStudent.name,
-      source: "request_created",
-      message: "Payment created with document request.",
-      createdAt,
-    },
-  });
-
-  if (specification.payment.status === "Paid") {
-    await prisma.paymentEvent.create({
-      data: {
-        paymentId: payment.id,
-        type: "PAID",
-        fromStatus: "Pending",
-        toStatus: "Paid",
-        amount: totalPrice,
-        actorType:
-          specification.payment.method === "Online" ? "Xendit" : "Admin",
-        actorUserId:
-          specification.payment.method === "Online" ? null : adminUserId,
-        actorName:
-          specification.payment.method === "Online" ? "Xendit" : adminName,
-        source:
-          specification.payment.method === "Online" ? "webhook" : "admin",
-        message:
-          specification.payment.method === "Online"
-            ? "Payment confirmed by the payment gateway."
-            : "Cash payment marked as paid by the registrar.",
-        createdAt: paidAt ?? updatedAt,
-      },
-    });
   }
-
-  if (specification.payment.status === "Failed") {
-    await prisma.paymentEvent.create({
-      data: {
-        paymentId: payment.id,
-        type: "FAILED",
-        fromStatus: "Pending",
-        toStatus: "Failed",
-        amount: totalPrice,
-        actorType: "Xendit",
-        actorUserId: null,
-        actorName: "Xendit",
-        source: "webhook",
-        message:
-          specification.payment.failureReason ?? "Payment failed at the gateway.",
-        createdAt: updatedAt,
-      },
-    });
-  }
-
-  if (specification.payment.status === "Cancelled") {
-    await prisma.paymentEvent.create({
-      data: {
-        paymentId: payment.id,
-        type: "CANCELLED",
-        fromStatus: "Pending",
-        toStatus: "Cancelled",
-        amount: totalPrice,
-        actorType: "Admin",
-        actorUserId: adminUserId,
-        actorName: adminName,
-        source: "admin",
-        message: "Payment cancelled because the request was rejected.",
-        createdAt: updatedAt,
-      },
-    });
-  }
-
-  if (specification.appointment) {
-    const appointment = await prisma.appointment.create({
-      data: {
-        documentRequestId: request.id,
-        date: dateKeyPlus(specification.appointment.offsetDays),
-        timeSlot: specification.appointment.timeSlot,
-        status: specification.appointment.status,
-        notes: specification.appointment.notes ?? null,
-        createdAt,
-        updatedAt,
-      },
-    });
-
-    await prisma.documentRequest.update({
-      where: { id: request.id },
-      data: { appointmentId: appointment.id },
-    });
-  }
-
-  return { request, payment };
 }
 
 async function main() {
@@ -568,7 +204,7 @@ async function main() {
 
   const passwordHash = await hashPassword(DEMO_PASSWORD);
 
-  const admin = await upsertCredentialUser({
+  await upsertCredentialUser({
     ...demoAdmin,
     role: "admin",
     passwordHash,
@@ -660,110 +296,14 @@ async function main() {
     console.log(`✅ Created/updated: ${student.name}`);
   }
 
-  const documentTypeByName = await upsertDocumentTypes();
-  await seedOpenDates();
-
-  const demoProfile = await prisma.studentProfile.findUniqueOrThrow({
-    where: { userId: demoStudentUser.id },
-    select: { id: true },
-  });
-
-  await clearDemoRequests(demoStudentUser.id);
-  await prisma.notification.deleteMany({
-    where: { studentProfileId: demoProfile.id },
-  });
-
-  let sequence = await nextRequestSequence();
-  const seeded = new Map<
-    string,
-    Awaited<ReturnType<typeof seedDemoRequest>>
-  >();
-
-  for (const specification of demoRequests) {
-    const result = await seedDemoRequest(
-      specification,
-      sequence,
-      demoStudentUser.id,
-      admin.id,
-      admin.name,
-      documentTypeByName,
-    );
-    seeded.set(specification.key, result);
-    sequence += 1;
-  }
-
-  await prisma.requestReferenceCounter.upsert({
-    where: { year: DEMO_YEAR },
-    update: { lastNumber: sequence - 1 },
-    create: { year: DEMO_YEAR, lastNumber: sequence - 1 },
-  });
-
-  const ready = seeded.get("ready");
-  const processing = seeded.get("processing");
-  const completed = seeded.get("completed");
-
-  const notifications = [
-    {
-      title: "Ready for pickup",
-      message:
-        "Your Diploma and Good Moral are ready. Your pickup is scheduled today at AM.",
-      type: "READY",
-      relatedEntityType: "document_request",
-      relatedEntityId: ready?.request.id,
-      isRead: false,
-      createdAt: daysAgo(0, 8),
-    },
-    {
-      title: "Payment received",
-      message:
-        "Your GCash payment has been confirmed. You can now book your pickup.",
-      type: "PAYMENT_PAID",
-      relatedEntityType: "payment",
-      relatedEntityId: ready?.payment.id,
-      isRead: false,
-      createdAt: daysAgo(0, 7),
-    },
-    {
-      title: "Request is being processed",
-      message:
-        "The registrar is processing your Certificate of Enrollment request.",
-      type: "PROCESSING",
-      relatedEntityType: "document_request",
-      relatedEntityId: processing?.request.id,
-      isRead: true,
-      createdAt: daysAgo(2, 10),
-    },
-    {
-      title: "Request completed",
-      message:
-        "Your Transcript of Records request is complete. Thank you for using OneClickCredentials.",
-      type: "COMPLETED",
-      relatedEntityType: "document_request",
-      relatedEntityId: completed?.request.id,
-      isRead: true,
-      createdAt: daysAgo(4, 15),
-    },
-  ].filter((notification) => notification.relatedEntityId);
-
-  await prisma.notification.createMany({
-    data: notifications.map((notification) => ({
-      studentProfileId: demoProfile.id,
-      title: notification.title,
-      message: notification.message,
-      type: notification.type,
-      relatedEntityType: notification.relatedEntityType,
-      relatedEntityId: notification.relatedEntityId,
-      isRead: notification.isRead,
-      createdAt: notification.createdAt,
-    })),
-  });
+  await upsertDocumentTypes();
 
   console.log("🎉 Seed completed!");
   console.log("");
   console.log("Demo accounts:");
   console.log(`  Admin    ${demoAdmin.email} / ${DEMO_PASSWORD}`);
   console.log(`  Student  ${demoStudent.email} / ${DEMO_PASSWORD}`);
-  console.log(`  Requests ${demoRequests.length} demo requests seeded`);
+  console.log(`  Document types ${documentTypes.length} seeded`);
 }
 
 main()
