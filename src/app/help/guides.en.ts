@@ -52,7 +52,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Leave the website open. Switch to your email app and find the latest email from OneClick Credentials.',
-        note: 'An OTP is a one-time password. If you just created an account, look for “Verify Your Email Address”. If you’re signing in with a code, look for “Your Sign-In Code”.',
+        note: 'An OTP is a one-time password. If you just created an account, look for “Verify Your Email Address”.',
         visual: {
           kind: 'example',
           key: 'inbox',
@@ -80,7 +80,7 @@ export const guides: readonly Guide[] = [
         instruction:
           'Return to the website. Enter your code under “Email Code” and tap “Verify code”.',
         visual: capture('verify', 'The “Email Code” field has one box for each digit.'),
-        note: 'If your code expires, request a new one. For a new account, tap “Resend Verification Email” when it becomes available. To sign in, return to the sign-in page, choose “Email Code”, and tap “Send code”. Use the most recent code.',
+        note: 'If your code expires, request a new one. For a new account, tap “Resend Verification Email” when it becomes available. Use the most recent code.',
       },
     ],
   },
@@ -247,7 +247,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Can’t find the email? Check your Spam or Junk folder and make sure you entered the correct email address.',
-        note: 'For a new account, tap “Resend Verification Email” when available. To sign in, choose “Email Code” again and tap “Send code”. Use only the latest code.',
+        note: 'For a new account, tap “Resend Verification Email” when available. Use only the latest code.',
       },
       {
         instruction:
