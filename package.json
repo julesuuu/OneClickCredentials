@@ -15,7 +15,6 @@
     "bootstrap:superadmin": "dotenv -e .env.local -- tsx scripts/bootstrap-superadmin.ts"
   },
   "dependencies": {
-    "@better-auth/passkey": "^1.5.6",
     "@daveyplate/better-auth-ui": "^3.4.0",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.6.0",
