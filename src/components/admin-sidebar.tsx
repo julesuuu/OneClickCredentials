@@ -6,6 +6,7 @@ import {
   FileText,
   Calendar,
   CalendarCog,
+  KeyRound,
   Lock,
   Scale,
   ShieldCheck,
@@ -27,6 +28,7 @@ const mainNavigation: WorkspaceNavGroup[] = [
     title: "Setup",
     items: [
       { title: "Accounts", url: "/admin/accounts", icon: Users },
+      { title: "Security", url: "/admin/security", icon: KeyRound },
       {
         title: "Document types",
         url: "/admin/document-types",
