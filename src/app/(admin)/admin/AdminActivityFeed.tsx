@@ -51,11 +51,11 @@ const statusVariant: Record<
 
 export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
   return (
-    <Card>
+    <Card className="gap-0 pt-3 ring-foreground/[0.06]">
       <CardHeader>
         <CardTitle>Recent activity</CardTitle>
       </CardHeader>
-      <CardContent className="pt-0">
+      <CardContent className="pt-2">
         {items.length === 0 ? (
           <div className="py-8 text-center">
             <Inbox className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />

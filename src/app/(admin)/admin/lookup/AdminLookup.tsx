@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,40 +38,58 @@ export function AdminLookup() {
   return (
     <section className="space-y-3">
       <form
-        className="flex flex-col gap-3 sm:flex-row sm:items-center"
+        className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           setQuery(text.trim());
         }}
       >
-        <Input
-          className="w-full sm:max-w-lg sm:flex-1"
-          aria-label="Find student or request"
-          placeholder="Find student or request by name, number, email or reference"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setQuery("");
-          }}
-        />
-        <Button
-          type="submit"
-          disabled={!text.trim()}
-          className="w-full shrink-0 sm:w-auto"
-        >
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            className={text ? "border-input/60 pr-9 pl-9" : "border-input/60 pl-9"}
+            aria-label="Find student or request"
+            placeholder="Find student or request by name, number, email or reference"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setQuery("");
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && text) {
+                setText("");
+                setQuery("");
+              }
+            }}
+          />
+          {text && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              onClick={() => {
+                setText("");
+                setQuery("");
+              }}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <Button type="submit" disabled={!text.trim()} className="shrink-0">
           Find
         </Button>
-        <Link
-          className="shrink-0 self-start text-sm whitespace-nowrap underline sm:self-center"
-          href="/admin/accounts"
-        >
-          Accounts
-        </Link>
       </form>
       {query && (
         <div aria-live="polite" className="rounded-md border p-3 text-sm">
           {results.isError ? (
-            <button onClick={() => results.refetch()}>
+            <button
+              className="rounded-sm underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              onClick={() => results.refetch()}
+            >
               Search failed · Retry
             </button>
           ) : results.isLoading ? (
@@ -82,7 +101,7 @@ export function AdminLookup() {
               {results.data.map((r) => (
                 <li key={`${r.kind}-${r.id}`}>
                   <Link
-                    className="block py-2 hover:underline"
+                    className="block rounded-sm py-2 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     href={
                       r.kind === "student"
                         ? `/admin/accounts?account=${r.userId}`
