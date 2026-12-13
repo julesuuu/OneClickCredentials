@@ -8,12 +8,6 @@ const footerLinks = {
     { label: "Documents", href: "#documents" },
     { label: "How It Works", href: "#how-it-works" },
   ],
-  support: [
-    { label: "Help", href: "/help" },
-    { label: "Contact Us", href: "mailto:support@oneclick.edu" },
-    { label: "System Status", href: "/status" },
-    { label: "Feedback", href: "/feedback" },
-  ],
   legal: [
     { label: "Privacy Policy", href: "/privacy-policy" },
     { label: "Terms of Service", href: "/terms-of-service" },
@@ -32,8 +26,8 @@ export function FooterSection() {
       role="contentinfo"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid gap-5 lg:grid-cols-[1.1fr_1.9fr] lg:gap-12">
-          <div className="flex flex-col gap-3.5">
+        <div className="grid grid-cols-2 gap-x-7 gap-y-8 lg:grid-cols-[1.35fr_1fr_1fr] lg:gap-x-12">
+          <div className="col-span-2 flex flex-col gap-3.5 lg:col-span-1">
             <Link
               href="/"
               className={`flex w-fit items-center gap-2.5 ${linkFocus}`}
@@ -51,11 +45,17 @@ export function FooterSection() {
                 OneClick Credentials
               </span>
             </Link>
-            <p className="max-w-[22rem] text-sm leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Online registrar credential requests, transparent payments, and
               scheduled campus pickup. Built for students, by students.
             </p>
             <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <Link
+                href="/help"
+                className={`w-fit text-foreground/75 transition-colors hover:text-primary-text ${linkFocus}`}
+              >
+                Help Center
+              </Link>
               <a
                 href="mailto:support@oneclick.edu"
                 className={`w-fit font-medium text-foreground transition-colors hover:text-primary-text ${linkFocus}`}
@@ -68,76 +68,56 @@ export function FooterSection() {
               >
                 +1 (234) 567-890
               </a>
-              <p className="mt-1 border-t border-border pt-2.5 font-mono text-xs leading-[1.7] text-muted-foreground tabular-nums">
-                Mon–Fri: 8:00 AM – 5:00 PM
-                <br />
-                Sat: 9:00 AM – 12:00 PM
-                <br />
-                Sun: Closed
+              <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground tabular-nums">
+                <span className="whitespace-nowrap">
+                  Mon–Fri: 8:00 AM – 5:00 PM ·
+                </span>{" "}
+                <span className="whitespace-nowrap">
+                  Sat: 9:00 AM – 12:00 PM ·
+                </span>{" "}
+                <span className="whitespace-nowrap">Sun: Closed</span>
               </p>
             </div>
           </div>
 
-          <div>
-            <div className="grid grid-cols-2 gap-7 lg:grid-cols-3">
-              <nav aria-label="Product links">
-                <h4 className="mb-3 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-                  Product
-                </h4>
-                <ul className="flex flex-col gap-2 text-sm">
-                  {footerLinks.product.map((link) => (
-                    <li key={link.label}>
-                      <Link
-                        href={link.href}
-                        className={`text-foreground/75 transition-colors hover:text-primary-text ${linkFocus}`}
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+          <nav aria-label="Product links">
+            <h4 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
+              Product
+            </h4>
+            <ul className="flex flex-col gap-3 text-sm leading-6">
+              {footerLinks.product.map((link) => (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    className={`text-foreground/75 transition-colors hover:text-primary-text ${linkFocus}`}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-              <nav aria-label="Support links">
-                <h4 className="mb-3 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-                  Support
-                </h4>
-                <ul className="flex flex-col gap-2 text-sm">
-                  {footerLinks.support.map((link) => (
-                    <li key={link.label}>
-                      <a
-                        href={link.href}
-                        className={`text-foreground/75 transition-colors hover:text-primary-text ${linkFocus}`}
-                      >
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-
-              <nav aria-label="Legal links">
-                <h4 className="mb-3 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-                  Legal
-                </h4>
-                <ul className="flex flex-col gap-2 text-sm">
-                  {footerLinks.legal.map((link) => (
-                    <li key={link.label}>
-                      <Link
-                        href={link.href}
-                        className={`text-foreground/75 transition-colors hover:text-primary-text ${linkFocus}`}
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </div>
-          </div>
+          <nav aria-label="Legal links">
+            <h4 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
+              Legal
+            </h4>
+            <ul className="flex flex-col gap-3 text-sm leading-6">
+              {footerLinks.legal.map((link) => (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    className={`text-foreground/75 transition-colors hover:text-primary-text ${linkFocus}`}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
-        <div className="mt-6 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-center text-xs text-foreground/60 sm:text-left">
             &copy; {new Date().getFullYear()} OneClick Credentials. All rights
             reserved.
