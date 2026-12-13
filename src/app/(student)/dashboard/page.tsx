@@ -73,7 +73,7 @@ export default async function DashboardPage() {
               <Link href="/dashboard/profile">Edit profile</Link>
             </Button>
             <Button asChild variant="outline" className="min-h-11 md:hidden">
-              <Link href="/dashboard/transactions">Track requests</Link>
+              <Link href="/dashboard/transactions">Track Requests</Link>
             </Button>
           </div>
         </CardContent>
