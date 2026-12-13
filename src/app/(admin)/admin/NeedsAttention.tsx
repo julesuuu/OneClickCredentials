@@ -30,11 +30,11 @@ const toneClasses: Record<AttentionTone, string> = {
 
 export function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
-    <Card>
+    <Card className="gap-0 pt-3 ring-foreground/[0.06]">
       <CardHeader>
         <CardTitle>Needs attention</CardTitle>
       </CardHeader>
-      <CardContent className="pt-0">
+      <CardContent className="pt-2">
         {items.length === 0 ? (
           <div className="flex items-center gap-3 py-4">
             <span className="shrink-0 rounded-full bg-muted p-2.5">

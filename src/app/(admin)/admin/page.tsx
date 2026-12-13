@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { AdminLookup } from "./lookup/AdminLookup";
 import { upcomingToday } from "./today-pickups";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatDateOnly, todayKeyInManila } from "@/lib/appointment-rules";
 import { AdminActivityFeed } from "./AdminActivityFeed";
 import { getAdminDashboardData } from "./actions";
@@ -75,10 +75,10 @@ export default async function AdminDashboardPage() {
   const statusEntries = Object.entries(data.statusBreakdown);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground mt-1">
+    <div className="space-y-4">
+      <h1 className="sr-only">Dashboard</h1>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase lg:pt-1.5">
           {formatDateOnly(todayKeyInManila(), {
             weekday: "long",
             month: "long",
@@ -86,27 +86,30 @@ export default async function AdminDashboardPage() {
             year: "numeric",
           })}
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 lg:grid-cols-4">
-          {officeStats.map((stat) => (
-            <div key={stat.label}>
-              <p className="text-3xl font-semibold tracking-tight tabular-nums">
-                {stat.value}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {stat.label}
-                {stat.note ? ` · ${stat.note}` : null}
-              </p>
-            </div>
-          ))}
+        <div className="w-full lg:max-w-md">
+          <AdminLookup />
         </div>
       </div>
-
-      <AdminLookup />
-      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border/55 py-4 lg:grid-cols-4">
+        {officeStats.map((stat) => (
+          <div key={stat.label}>
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              {stat.value}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {stat.label}
+              {stat.note ? ` · ${stat.note}` : null}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <NeedsAttention items={attentionItems} />
-        <Card>
-          <CardContent className="space-y-4 p-6">
+        <Card className="gap-0 pt-3 ring-foreground/[0.06]">
+          <CardHeader>
             <h2 className="text-lg font-semibold">Today’s pickups</h2>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-2">
             {upcoming.length ? (
               <ol className="divide-y">
                 {upcoming.slice(0, 5).map((b) => (
@@ -162,8 +165,8 @@ export default async function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
-      <details className="border-t pt-4">
-        <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <details className="border-t border-border/55 pt-4">
+        <summary className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           Status breakdown and recent activity
         </summary>
         <p className="mt-4 mb-3 text-sm font-medium">Requests by status</p>
