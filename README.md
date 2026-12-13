@@ -1,38 +1,171 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+<img src="src/app/favicon.svg" alt="OneClickCredentials logo" height="64" />
 
-First, run the development server:
+# OneClickCredentials
+
+Request school documents online — pay, book a pickup, and track everything under one reference number, no registrar queue required.
+
+[Overview](#overview) • [Features](#features) • [Tech stack](#tech-stack) • [Getting started](#getting-started) • [Scripts](#scripts) • [Environment variables](#environment-variables) • [Project structure](#project-structure) • [Deployment](#deployment) • [Documentation](#documentation)
+
+</div>
+
+## Overview
+
+OneClickCredentials lets a student request official school documents (e.g. Transcript of Records, Diploma, Certificate of Enrollment, Good Moral certificate) in **a single multi-document request**, pay for it online or in cash at pickup, book a pickup slot on a date the registrar has opened, and follow the whole request — submission, processing, readiness, payment, pickup, completion or rejection — by its reference number (`OCC-YYYY-####`).
+
+The core idea: **one request, one journey**. Documents, payment, and pickup belong to a single trackable unit, and the student is notified at every transition instead of repeatedly visiting the registrar's office just to ask for a status update. Registrar staff work the same queue from an admin dashboard — processing requests, confirming payments, and opening/closing pickup dates.
+
+> [!NOTE]
+> This project originated as a capstone defense/demo build. Seed data (accounts, document types, prices) is illustrative demo data for rehearsal — it is not any real school's records or fee schedule.
+
+## Features
+
+**For students**
+
+- Account sign-up/sign-in (email + password, Google sign-in, email OTP, two-factor authentication)
+- Three-step onboarding: personal details → school details → review
+- Multi-document requests with reference numbers and a duplicate-submit guard
+- Payment choice: online via **Xendit** hosted checkout (GCash, Maya/other e-wallets, cards, QR Ph) or **cash at pickup**
+- Pickup booking on registrar-opened dates (AM/PM slots, same-day up to a 90-day window), with reschedule and cancel
+- Transactions tracker, in-app notification bell (polling, mark read), and transactional email at booking and status changes
+
+**For registrar staff (admins)**
+
+- Dashboard inbox: stat cards, activity feed, "needs attention" queue, requests-by-status breakdown
+- Process, complete, or reject requests row by row (rejections carry a reason; completion requires payment `Paid`)
+- Manage document types and prices (activate/deactivate)
+- Review payments: mark cash payments paid, mark refunds (completed manually in Xendit) — every transition leaves an audit event
+- Manage appointments and open/close pickup dates
+- Account management, including a separate superadmin area
+
+## Tech stack
+
+| Layer | Technology |
+|-------|------------|
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19 |
+| Language | TypeScript (strict mode) |
+| Styling / UI | Tailwind CSS 4, shadcn/ui (Radix UI), Lucide icons |
+| Database | PostgreSQL via [Prisma 7](https://www.prisma.io) (runtime through Prisma Accelerate) |
+| Auth | [Better Auth](https://www.better-auth.com) — email/password, Google/Facebook OAuth, OTP, 2FA, admin plugin |
+| Payments | Xendit hosted checkout + webhooks (cash at pickup also supported) |
+| Email | Resend + React Email templates |
+| Uploads | UploadThing (profile images, max 4 MB) |
+| Testing | Vitest (offline unit tests, no database required) |
+
+## Getting started
+
+### Prerequisites
+
+- **Node.js ≥ 20.9.0** (22 LTS or 24 LTS recommended — required by Next.js 16)
+- **npm** (bundled with Node; this repo uses `package-lock.json`)
+- **PostgreSQL 15+**, or a hosted database (e.g. Neon) reachable via `DATABASE_URL`
+- **Git**
+
+> [!TIP]
+> Machine specs for each role are in [docs/system-requirements.md](docs/system-requirements.md) — minimum vs. recommended hardware for end-users, developers, and servers.
+
+### Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/julesuuu/OneClickCredentials.git
+cd OneClickCredentials
+npm install                 # installs deps and runs `prisma generate`
+cp .env.example .env.local  # then fill in your values (see below)
+npx prisma db push          # create the schema in your database
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Optionally load demo data (idempotent — safe to re-run):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run seed
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> [!IMPORTANT]
+> Testing Xendit checkout locally requires HTTPS return/webhook URLs. Either deploy to a staging URL, or tunnel your dev server (e.g. `cloudflared tunnel --url http://localhost:3000`) and set `NEXT_PUBLIC_BASE_URL` to the HTTPS origin. Plain `localhost` works fine when you are not testing checkout.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start the development server on port 3000 |
+| `npm run build` | Production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the Vitest unit test suite |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run seed` | Seed demo accounts, profiles, and document types |
+| `npm run bootstrap:superadmin` | Create/promote the first superadmin account |
+| `npm run email:preview` | Preview React Email templates locally |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Copy `.env.example` to `.env.local`. You only need the **required** group to run the app locally; the rest unlock specific features.
 
-## Deploy on Vercel
+| Variable(s) | Required | Purpose |
+|-------------|----------|---------|
+| `DATABASE_URL` (and `DIRECT_URL` for migrations) | Yes | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Yes | Auth secret and app origin |
+| `NEXT_PUBLIC_BASE_URL` | Yes | Public app URL (HTTPS origin when testing Xendit) |
+| `RESEND_API_KEY`, `EMAIL_*` | For email flows | Transactional email via Resend |
+| `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | For online payments | Xendit checkout and webhooks |
+| `UPLOADTHING_TOKEN` | For photo uploads | Profile-image uploads |
+| `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No | Optional social sign-in |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+├── app/
+│   ├── (student)/        # Student dashboard and request flow
+│   ├── (admin)/          # Registrar/admin area
+│   ├── (superadmin)/     # Superadmin account management
+│   ├── (legal)/          # Privacy policy, terms, data protection
+│   ├── auth/             # Authentication pages
+│   ├── account/          # Account settings
+│   └── api/              # API routes (auth, UploadThing, Xendit webhooks)
+├── components/
+│   ├── landing/          # Public landing page sections
+│   ├── dashboard/        # Student dashboard UI
+│   ├── emails/           # React Email templates
+│   ├── notifications/    # Notification bell and lists
+│   ├── appointments/     # Pickup booking UI
+│   ├── upload/           # UploadThing helpers
+│   ├── providers/        # Theme and auth providers
+│   └── ui/               # shadcn/ui primitives
+├── hooks/                # Custom React hooks
+├── lib/                  # Auth, payments, email, notifications, domain rules (+ tests)
+└── generated/prisma/     # Generated Prisma client
 
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/julesuuu/OneClickCredentials?utm_source=oss&utm_medium=github&utm_campaign=julesuuu%2FOneClickCredentials&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews)
+prisma/
+├── schema.prisma         # Database schema
+├── migrations/           # Migration history
+└── seed.ts               # Demo seed data
+```
+
+## How a request flows
+
+`Pending → Processing → Ready → Completed` (or `Rejected`, with a reason) · payment tracked separately as unpaid/paid per request — a request can only complete once its payment is `Paid`. Pickup can only be booked on dates an admin has opened, and booking a pickup does not imply the documents are ready yet. See [docs/diagrams/request-lifecycle.md](docs/diagrams/request-lifecycle.md) and [docs/diagrams/payment-flow.md](docs/diagrams/payment-flow.md) for the full diagrams.
+
+## Deployment
+
+The recommended production topology is fully managed — no physical server to maintain:
+
+- **App hosting:** Vercel (Next.js, with Analytics + Speed Insights)
+- **Database:** managed PostgreSQL (e.g. Neon) via Prisma Accelerate
+- **Payments:** Xendit · **Email:** Resend · **Uploads:** UploadThing
+
+Set all secrets as environment variables on the host (never commit them), use an HTTPS origin in `NEXT_PUBLIC_BASE_URL`, and point a custom domain at the deployment. Full minimum/recommended sizing for managed and self-hosted (VPS) options is in [docs/system-requirements.md](docs/system-requirements.md#3-production--server-deployment).
+
+## Documentation
+
+| Document | Contents |
+|----------|----------|
+| [docs/system-requirements.md](docs/system-requirements.md) | Minimum/recommended requirements: end-users, developers, server |
+| [docs/diagrams/](docs/diagrams/) | ERD, data-flow, request-lifecycle and payment-flow diagrams |
+| [docs/email-notifications.md](docs/email-notifications.md) | Email templates and notification behavior |
+| [docs/screenshots/](docs/screenshots/) | Student and admin UI screenshots |
+| [PRODUCT.md](PRODUCT.md) | Product definition: users, journeys, principles, constraints |
+| [DESIGN.md](DESIGN.md) | Design system and visual rules |
+| [AGENTS.md](AGENTS.md) | Development guidelines for working in this codebase |
