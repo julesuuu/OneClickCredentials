@@ -27,6 +27,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -54,6 +64,20 @@ const PRICE_FORMATTER = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 2,
 });
 
+// Focus Cancel instead of the destructive action when the delete
+// confirmation opens, so an accidental Enter/Space cannot delete.
+function focusCancelOnOpen(event: {
+  preventDefault: () => void;
+  target: unknown;
+}) {
+  event.preventDefault();
+  const target = event.target as HTMLElement | null;
+  target
+    ?.closest('[data-slot="alert-dialog-content"]')
+    ?.querySelector<HTMLButtonElement>('[data-slot="alert-dialog-cancel"]')
+    ?.focus();
+}
+
 interface DocumentTypesManagerProps {
   documentTypes: DocumentType[];
 }
@@ -62,6 +86,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = React.useState(false);
   const [editingType, setEditingType] = React.useState<DocumentType | null>(null);
+  const [deletingType, setDeletingType] = React.useState<DocumentType | null>(null);
   const [formData, setFormData] = React.useState({
     name: "",
     description: "",
@@ -116,6 +141,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
     mutationFn: deleteDocumentType,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["documentTypes"] });
+      setDeletingType(null);
       toast.success("Document type deleted");
     },
     onError: (error: Error) => {
@@ -161,12 +187,6 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
       updateMutation.mutate(form);
     } else {
       createMutation.mutate(form);
-    }
-  };
-
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this document type?")) {
-      deleteMutation.mutate(id);
     }
   };
 
@@ -338,7 +358,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                         size="sm"
                         className="min-h-11 min-w-11"
                         aria-label={`Delete ${type.name}`}
-                        onClick={() => handleDelete(type.id)}
+                        onClick={() => setDeletingType(type)}
                         disabled={deleteMutation.isPending}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -410,7 +430,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                             size="sm"
                             className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
                             aria-label={`Delete ${type.name}`}
-                            onClick={() => handleDelete(type.id)}
+                            onClick={() => setDeletingType(type)}
                             disabled={deleteMutation.isPending}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -483,6 +503,45 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={!!deletingType}
+        onOpenChange={(open) => {
+          if (!open && deleteMutation.isPending) return;
+          if (!open) setDeletingType(null);
+        }}
+      >
+        <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this document type?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{deletingType?.name}&rdquo; will be permanently deleted
+              and will no longer be available for new requests. This cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                if (deletingType) {
+                  deleteMutation.mutate(deletingType.id);
+                }
+              }}
+            >
+              {deleteMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {deleteMutation.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
