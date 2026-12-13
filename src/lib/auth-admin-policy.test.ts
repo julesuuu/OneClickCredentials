@@ -38,8 +38,6 @@ vi.stubEnv("BETTER_AUTH_SECRET", "offline-test-secret-with-at-least-32-character
 vi.stubEnv("RESEND_API_KEY", "offline-test-key");
 vi.stubEnv("GOOGLE_CLIENT_ID", "offline");
 vi.stubEnv("GOOGLE_CLIENT_SECRET", "offline");
-vi.stubEnv("GITHUB_CLIENT_ID", "offline");
-vi.stubEnv("GITHUB_CLIENT_SECRET", "offline");
 const { auth } = await import("./auth");
 const { enforceAdminEndpointPolicy } = await import("./auth-admin-policy");
 

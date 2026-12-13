@@ -8,7 +8,6 @@ import { Resend } from "resend";
 import ForgotPasswordEmail from "@/components/emails/password-reset";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
-import { passkey } from "@better-auth/passkey";
 import { ac, roles } from "@/lib/auth-access-control";
 import { enforceAdminEndpointPolicy, preventSuperadminDeletion } from "@/lib/auth-admin-policy";
 
@@ -33,10 +32,6 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    },
-    github: {
-      clientId: process.env.GITHUB_CLIENT_ID as string,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
     },
   },
   emailVerification: {
@@ -136,14 +131,6 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    passkey({
-      rpID:
-        process.env.NODE_ENV === "production"
-          ? "oneclickapp.online"
-          : "localhost",
-      rpName: "OneClickCredentials",
-      origin: process.env.NEXT_PUBLIC_BASE_URL,
-    }),
     nextCookies(),
     admin({ ac, roles, adminRoles: ["admin", "superadmin"] }),
     emailOTP({

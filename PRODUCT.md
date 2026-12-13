@@ -38,7 +38,7 @@ One consolidated request, tracked end to end. A neighbouring registrar tool can 
 
 **Confirmed capabilities (shipped and verified in `todo.md`, audited 2026-12-08):**
 
-- Next.js 16 (App Router), TypeScript strict mode, Tailwind CSS, shadcn/ui; PostgreSQL via Prisma; Better Auth with email/password, email OTP, two-factor, passkeys, and the admin plugin.
+- Next.js 16 (App Router), TypeScript strict mode, Tailwind CSS, shadcn/ui; PostgreSQL via Prisma; Better Auth with email/password, Google sign-in, email-verification OTP, two-factor, and the admin plugin.
 - Student profile with editable details and profile photo upload; multi-document requests with reference numbers and a duplicate-submit guard.
 - Payments: Xendit hosted checkout with webhook signature verification and amount validation, a return-page status fallback, cash collection with admin "mark paid", manual refunds (admin marks refunded and completes the refund in Xendit — no gateway refund call), and a `PaymentEvent` audit trail on every transition.
 - Pickup booking only on dates an admin has opened; reschedule and cancel supported.

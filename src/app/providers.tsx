@@ -24,14 +24,12 @@ export function Providers({ children }: { children: ReactNode }) {
         }}
         redirectTo="/dashboard"
         social={{
-          providers: ["google", "github"],
+          providers: ["google"],
         }}
-        emailOTP
         emailVerification={{
           otp: true,
         }}
         twoFactor={["otp", "totp"]}
-        passkey
         Link={Link}
         deleteUser={{
           verification: true,

@@ -52,7 +52,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Iwang bukas ang website. Buksan ang email app mo at hanapin ang pinakabagong email mula sa OneClick Credentials.',
-        note: 'Ang OTP ay password na isang beses lang magagamit. Kung kakagawa mo lang ng account, hanapin ang “Verify Your Email Address”. Kung gagamit ka ng code para mag-sign in, hanapin ang “Your Sign-In Code”.',
+        note: 'Ang OTP ay password na isang beses lang magagamit. Kung kakagawa mo lang ng account, hanapin ang “Verify Your Email Address”.',
         visual: {
           kind: 'example',
           key: 'inbox',
@@ -81,7 +81,7 @@ export const guides: readonly Guide[] = [
         instruction:
           'Bumalik sa website. Ilagay ang code sa “Email Code” at pindutin ang “Verify code”.',
         visual: capture('verify', 'Maglagay ng tig-isang numero sa bawat kahon ng “Email Code”.'),
-        note: 'Kung nag-expire na ang code, humingi ng bago. Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Para mag-sign in, bumalik sa pahina ng pag-sign in, piliin ang “Email Code”, at pindutin ang “Send code”. Gamitin ang pinakabagong code.',
+        note: 'Kung nag-expire na ang code, humingi ng bago. Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Gamitin ang pinakabagong code.',
       },
     ],
   },
@@ -255,7 +255,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Wala kang natanggap na email? Tingnan ang Spam o Junk folder at tiyaking tama ang email address na inilagay mo.',
-        note: 'Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Para mag-sign in, piliin ulit ang “Email Code” at pindutin ang “Send code”. Gamitin lang ang pinakabagong code.',
+        note: 'Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Gamitin lang ang pinakabagong code.',
       },
       {
         instruction:
