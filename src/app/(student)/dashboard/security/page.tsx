@@ -4,7 +4,7 @@ import {
   TwoFactorCard,
 } from "@daveyplate/better-auth-ui";
 import { auth } from "@/lib/auth";
-import { SetPasswordCard } from "./SetPasswordCard";
+import { SetPasswordCard } from "@/components/security/set-password-card";
 
 export default async function SecurityPage() {
   const requestHeaders = await headers();

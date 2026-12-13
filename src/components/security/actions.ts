@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { requireStudent } from "@/lib/auth-guards";
+import { requireFreshSession } from "@/lib/auth-guards";
 
 export type SetPasswordResult =
   | { success: true }
@@ -27,7 +27,9 @@ export async function setPassword(
 
   const requestHeaders = await headers();
   try {
-    await requireStudent();
+    // Any authenticated role (student or admin) may set their own password;
+    // requireFreshSession still rejects unauthenticated, deleted, and banned users.
+    await requireFreshSession();
   } catch {
     return { success: false, error: "Unauthorized" };
   }
