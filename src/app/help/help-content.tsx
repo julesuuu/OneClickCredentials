@@ -1,17 +1,6 @@
 'use client';
 
-import {
-  Bell,
-  CalendarCheck,
-  CreditCard,
-  FilePlus2,
-  KeyRound,
-  ListChecks,
-  LogIn,
-  LifeBuoy,
-  type LucideIcon,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import {
   Accordion,
@@ -32,29 +21,14 @@ const languages = {
     label: 'English',
     selector: 'Help language',
     heading: 'What do you need help with?',
-    hint: 'Tap a topic to see the steps and pictures.',
-    step: 'Step',
     guides: english,
   },
   fil: {
     label: 'Filipino',
     selector: 'Wika ng gabay',
     heading: 'Paano ka namin matutulungan?',
-    hint: 'Pumili ng paksa para makita ang mga hakbang at larawan.',
-    step: 'Hakbang',
     guides: filipino,
   },
-};
-
-const icons: Record<HelpGuideId, LucideIcon> = {
-  'sign-in': LogIn,
-  otp: KeyRound,
-  request: FilePlus2,
-  payment: CreditCard,
-  tracking: ListChecks,
-  notifications: Bell,
-  pickup: CalendarCheck,
-  troubleshooting: LifeBuoy,
 };
 
 export function HelpContent({
@@ -85,28 +59,33 @@ export function HelpContent({
 
   return (
     <div lang={language} className="mx-auto max-w-2xl [overflow-wrap:anywhere]">
-      <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-        {copy.heading}
-      </h1>
-      <div className="mt-3 flex flex-wrap-reverse items-center justify-between gap-3">
-        <p className="text-muted-foreground">{copy.hint}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 gap-x-5">
+        <h1 className="text-balance text-[clamp(1.5rem,3.5vw,2rem)] leading-[1.2] font-semibold tracking-[-0.025em]">
+          {copy.heading}
+        </h1>
         <div
           role="group"
           aria-label={copy.selector}
-          className="inline-flex rounded-xl bg-muted p-1"
+          className="inline-flex items-center gap-0.5"
         >
-          {(['en', 'fil'] as const).map((code) => (
-            <Button
-              key={code}
-              type="button"
-              variant="ghost"
-              lang={code}
-              aria-pressed={language === code}
-              onClick={() => selectLanguage(code)}
-              className="min-h-11 flex-1 px-4 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm sm:min-h-9"
-            >
-              {languages[code].label}
-            </Button>
+          {(['en', 'fil'] as const).map((code, index) => (
+            <Fragment key={code}>
+              {index > 0 && (
+                <span aria-hidden="true" className="text-muted-foreground">
+                  ·
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                lang={code}
+                aria-pressed={language === code}
+                onClick={() => selectLanguage(code)}
+                className="min-h-11 px-2.5 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline aria-pressed:underline-offset-4 sm:min-h-9"
+              >
+                {languages[code].label}
+              </Button>
+            </Fragment>
           ))}
         </div>
       </div>
@@ -114,43 +93,44 @@ export function HelpContent({
         type="multiple"
         value={openGuides}
         onValueChange={setOpenGuides}
-        className="mt-5 border-y"
+        className="mt-5"
       >
-        {copy.guides.map(({ id, title, steps }) => {
-          const Icon = icons[id];
-          return (
-            <AccordionItem
-              key={id}
-              id={id}
-              value={id}
-              className="scroll-mt-20"
-            >
-              <AccordionTrigger className="min-h-14 items-center gap-3 py-4 text-base font-semibold data-[state=open]:text-primary-text">
-                <Icon aria-hidden className="size-5 shrink-0 text-primary-text" />
-                <span className="flex-1">{title}</span>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ol role="list" className="space-y-6 pb-3 pt-2 text-base">
-                  {steps.map(({ instruction, visual, note }, index) => (
-                    <li key={instruction} className="space-y-3 sm:pl-8">
-                      <p className="flex items-start gap-2 font-medium sm:-ml-8">
-                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">
-                          <span>
-                            <span className="sr-only">{copy.step} </span>
-                            {index + 1}
-                          </span>
-                        </span>
-                        {instruction}
+        {copy.guides.map(({ id, title, steps }) => (
+          <AccordionItem
+            key={id}
+            id={id}
+            value={id}
+            className="scroll-mt-20 border-t last:border-b"
+          >
+            <AccordionTrigger className="min-h-12 items-center gap-3 py-3 text-base font-semibold hover:text-primary-text hover:no-underline data-[state=open]:text-primary-text">
+              <span className="flex-1">{title}</span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <ol role="list" className="flex flex-col gap-3.5 pt-0.5 pb-3 text-base">
+                {steps.map(({ instruction, visual, note }, index) => (
+                  <li key={instruction}>
+                    <p className="font-medium">
+                      <span className="mr-2 font-mono text-sm text-muted-foreground tabular-nums">
+                        {index + 1}.
+                      </span>
+                      {instruction}
+                    </p>
+                    {note && (
+                      <p className="mt-1.5 leading-[1.55] text-muted-foreground">
+                        {note}
                       </p>
-                      {note && <p className="text-muted-foreground">{note}</p>}
-                      {visual && <GuideVisual visual={visual} />}
-                    </li>
-                  ))}
-                </ol>
-              </AccordionContent>
-            </AccordionItem>
-          );
-        })}
+                    )}
+                    {visual && (
+                      <div className="mt-3">
+                        <GuideVisual visual={visual} />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
       </Accordion>
     </div>
   );
