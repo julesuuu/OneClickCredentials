@@ -1,18 +1,9 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-
 export function DataProtection({
   basePath = "",
 }: {
   basePath?: "" | "/dashboard" | "/admin";
 }) {
   const embedded = basePath !== "";
-  const backLabel =
-    basePath === "/admin"
-      ? "Back to Admin Dashboard"
-      : embedded
-        ? "Back to Dashboard"
-        : "Back to Home";
   return (
     <div className={embedded ? "py-4" : "min-h-screen bg-background px-4 py-12"}>
       <article className="mx-auto max-w-2xl leading-relaxed text-foreground/80 wrap-anywhere">
@@ -425,20 +416,6 @@ export function DataProtection({
               </p>
             </div>
           </section>
-        </div>
-
-        <div className="mt-12 pt-8 border-t">
-          <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center">
-            <Button variant="outline" asChild>
-              <Link href={`${basePath}/privacy-policy`}>Privacy Policy</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href={`${basePath}/terms-of-service`}>Terms of Service</Link>
-            </Button>
-            <Button asChild>
-              <Link href={basePath || "/"}>{backLabel}</Link>
-            </Button>
-          </div>
         </div>
       </article>
     </div>

@@ -3,6 +3,7 @@
 import {
   LayoutDashboard,
   ClipboardList,
+  Cookie,
   FileText,
   Calendar,
   CalendarCog,
@@ -55,6 +56,11 @@ const policiesNavigation: WorkspaceNavGroup[] = [
         title: "Data Protection",
         url: "/admin/data-protection",
         icon: ShieldCheck,
+      },
+      {
+        title: "Cookie Policy",
+        url: "/admin/cookies",
+        icon: Cookie,
       },
     ],
   },

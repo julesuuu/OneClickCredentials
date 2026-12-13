@@ -3,6 +3,7 @@
 import {
   CircleHelp,
   ClipboardList,
+  Cookie,
   CreditCard,
   Lock,
   Scale,
@@ -65,6 +66,11 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
           title: "Data Protection",
           url: "/dashboard/data-protection",
           icon: ShieldCheck,
+        },
+        {
+          title: "Cookie Policy",
+          url: "/dashboard/cookies",
+          icon: Cookie,
         },
       ],
     },

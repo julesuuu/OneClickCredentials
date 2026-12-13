@@ -1,67 +1,61 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { CookiePolicy } from "./cookies/cookies";
 import { DataProtection } from "./data-protection/data-protection";
 import { PrivacyPolicy } from "./privacy-policy/privacy-policy";
 import { TermsOfService } from "./terms-of-service/terms-of-service";
 
 const components = [
-  {
-    name: "PrivacyPolicy",
-    Component: PrivacyPolicy,
-    crossLinks: ["/data-protection", "/terms-of-service"],
-  },
-  {
-    name: "TermsOfService",
-    Component: TermsOfService,
-    crossLinks: ["/privacy-policy", "/data-protection"],
-  },
-  {
-    name: "DataProtection",
-    Component: DataProtection,
-    crossLinks: ["/privacy-policy", "/terms-of-service"],
-  },
+  { name: "PrivacyPolicy", Component: PrivacyPolicy },
+  { name: "TermsOfService", Component: TermsOfService },
+  { name: "DataProtection", Component: DataProtection },
+  { name: "CookiePolicy", Component: CookiePolicy },
 ] as const;
 
 const variants = [
-  { basePath: "", backHref: "/", backLabel: "Back to Home" },
-  {
-    basePath: "/dashboard",
-    backHref: "/dashboard",
-    backLabel: "Back to Dashboard",
-  },
-  {
-    basePath: "/admin",
-    backHref: "/admin",
-    backLabel: "Back to Admin Dashboard",
-  },
+  { basePath: "" },
+  { basePath: "/dashboard" },
+  { basePath: "/admin" },
 ] as const;
 
-describe("legal page links", () => {
-  for (const { name, Component, crossLinks } of components) {
-    for (const { basePath, backHref, backLabel } of variants) {
-      it(`${name} with basePath "${basePath}" links inside its own shell`, () => {
-        const html = renderToStaticMarkup(
-          <Component basePath={basePath} />,
-        );
+const legalPaths = [
+  "/privacy-policy",
+  "/terms-of-service",
+  "/data-protection",
+  "/cookies",
+] as const;
 
-        for (const path of crossLinks) {
-          expect(html).toContain(`href="${basePath}${path}"`);
-          for (const wrongBasePath of ["", "/dashboard", "/admin"]) {
-            if (wrongBasePath !== basePath) {
-              expect(html).not.toContain(
-                `href="${wrongBasePath}${path}"`,
-              );
-            }
-          }
-        }
-        expect(html).toContain(`href="${backHref}">${backLabel}`);
+describe("legal pages", () => {
+  for (const { name, Component } of components) {
+    for (const { basePath } of variants) {
+      it(`${name} with basePath "${basePath}" renders inside its own shell without bottom buttons`, () => {
+        const html = renderToStaticMarkup(<Component basePath={basePath} />);
+
         expect(html).toContain(
           basePath
             ? 'class="py-4"'
             : 'class="min-h-screen bg-background px-4 py-12"',
         );
+
+        for (const path of legalPaths) {
+          for (const prefix of ["", "/dashboard", "/admin"]) {
+            expect(html).not.toContain(`href="${prefix}${path}"`);
+          }
+        }
+        expect(html).not.toContain("Back to Home");
+        expect(html).not.toContain("Back to Dashboard");
+        expect(html).not.toContain("Back to Admin Dashboard");
       });
     }
   }
+
+  it("CookiePolicy lists the cookies set by the platform", () => {
+    const html = renderToStaticMarkup(<CookiePolicy />);
+
+    expect(html).toContain("better-auth.session_token");
+    expect(html).toContain("better-auth.session_data");
+    expect(html).toContain("sidebar_state");
+    expect(html).toContain("help-language");
+  });
 });
