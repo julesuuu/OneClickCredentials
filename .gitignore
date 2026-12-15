@@ -70,3 +70,13 @@ skills-lock.json
 # graphify
 graphify-out/
 
+# research — canonical sources live outside this repo in
+# ../oneClick-wiki/raw/sources/; copies under sources/papers/ are
+# local-only working copies (public repo — publisher PDFs must not be
+# committed). papers/README.md is the only tracked file in that folder.
+docs/research/sources/papers/*.pdf
+docs/research/sources/papers/*.md
+!docs/research/sources/papers/README.md
+# generated manuscript build output (rebuild from manuscript.md)
+docs/research/paper/exports/*.pdf
+
