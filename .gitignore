@@ -70,6 +70,11 @@ skills-lock.json
 # graphify
 graphify-out/
 
+#impeccable
+.impeccable/
+.impeccable-live.json
+.impeccable-live/
+
 # research — canonical sources live outside this repo in
 # ../oneClick-wiki/raw/sources/; copies under sources/papers/ are
 # local-only working copies (public repo — publisher PDFs must not be
