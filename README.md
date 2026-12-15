@@ -41,17 +41,17 @@ The core idea: **one request, one journey**. Documents, payment, and pickup belo
 
 ## Tech stack
 
-| Layer | Technology |
-|-------|------------|
-| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19 |
-| Language | TypeScript (strict mode) |
-| Styling / UI | Tailwind CSS 4, shadcn/ui (Radix UI), Lucide icons |
-| Database | PostgreSQL via [Prisma 7](https://www.prisma.io) (runtime through Prisma Accelerate) |
-| Auth | [Better Auth](https://www.better-auth.com) — email/password, Google/Facebook OAuth, OTP, 2FA, admin plugin |
-| Payments | Xendit hosted checkout + webhooks (cash at pickup also supported) |
-| Email | Resend + React Email templates |
-| Uploads | UploadThing (profile images, max 4 MB) |
-| Testing | Vitest (offline unit tests, no database required) |
+| Layer        | Technology                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Framework    | [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19                                        |
+| Language     | TypeScript (strict mode)                                                                                   |
+| Styling / UI | Tailwind CSS 4, shadcn/ui (Radix UI), Lucide icons                                                         |
+| Database     | PostgreSQL via [Prisma 7](https://www.prisma.io) (runtime through Prisma Accelerate)                       |
+| Auth         | [Better Auth](https://www.better-auth.com) — email/password, Google/Facebook OAuth, OTP, 2FA, admin plugin |
+| Payments     | Xendit hosted checkout + webhooks (cash at pickup also supported)                                          |
+| Email        | Resend + React Email templates                                                                             |
+| Uploads      | UploadThing (profile images, max 4 MB)                                                                     |
+| Testing      | Vitest (offline unit tests, no database required)                                                          |
 
 ## Getting started
 
@@ -87,31 +87,31 @@ npm run seed
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start the development server on port 3000 |
-| `npm run build` | Production build |
-| `npm run start` | Start the production server |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run the Vitest unit test suite |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run seed` | Seed demo accounts, profiles, and document types |
-| `npm run bootstrap:superadmin` | Create/promote the first superadmin account |
-| `npm run email:preview` | Preview React Email templates locally |
+| Command                        | Description                                      |
+| ------------------------------ | ------------------------------------------------ |
+| `npm run dev`                  | Start the development server on port 3000        |
+| `npm run build`                | Production build                                 |
+| `npm run start`                | Start the production server                      |
+| `npm run lint`                 | Run ESLint                                       |
+| `npm test`                     | Run the Vitest unit test suite                   |
+| `npm run test:watch`           | Run tests in watch mode                          |
+| `npm run seed`                 | Seed demo accounts, profiles, and document types |
+| `npm run bootstrap:superadmin` | Create/promote the first superadmin account      |
+| `npm run email:preview`        | Preview React Email templates locally            |
 
 ## Environment variables
 
 Copy `.env.example` to `.env.local`. You only need the **required** group to run the app locally; the rest unlock specific features.
 
-| Variable(s) | Required | Purpose |
-|-------------|----------|---------|
-| `DATABASE_URL` (and `DIRECT_URL` for migrations) | Yes | PostgreSQL connection string |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Yes | Auth secret and app origin |
-| `NEXT_PUBLIC_BASE_URL` | Yes | Public app URL (HTTPS origin when testing Xendit) |
-| `RESEND_API_KEY`, `EMAIL_*` | For email flows | Transactional email via Resend |
-| `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | For online payments | Xendit checkout and webhooks |
-| `UPLOADTHING_TOKEN` | For photo uploads | Profile-image uploads |
-| `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No | Optional social sign-in |
+| Variable(s)                                            | Required            | Purpose                                           |
+| ------------------------------------------------------ | ------------------- | ------------------------------------------------- |
+| `DATABASE_URL` (and `DIRECT_URL` for migrations)       | Yes                 | PostgreSQL connection string                      |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                | Yes                 | Auth secret and app origin                        |
+| `NEXT_PUBLIC_BASE_URL`                                 | Yes                 | Public app URL (HTTPS origin when testing Xendit) |
+| `RESEND_API_KEY`, `EMAIL_*`                            | For email flows     | Transactional email via Resend                    |
+| `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`            | For online payments | Xendit checkout and webhooks                      |
+| `UPLOADTHING_TOKEN`                                    | For photo uploads   | Profile-image uploads                             |
+| `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No                  | Optional social sign-in                           |
 
 ## Project structure
 
@@ -160,12 +160,16 @@ Set all secrets as environment variables on the host (never commit them), use an
 
 ## Documentation
 
-| Document | Contents |
-|----------|----------|
+| Document                                                   | Contents                                                        |
+| ---------------------------------------------------------- | --------------------------------------------------------------- |
 | [docs/system-requirements.md](docs/system-requirements.md) | Minimum/recommended requirements: end-users, developers, server |
-| [docs/diagrams/](docs/diagrams/) | ERD, data-flow, request-lifecycle and payment-flow diagrams |
-| [docs/email-notifications.md](docs/email-notifications.md) | Email templates and notification behavior |
-| [docs/screenshots/](docs/screenshots/) | Student and admin UI screenshots |
-| [PRODUCT.md](PRODUCT.md) | Product definition: users, journeys, principles, constraints |
-| [DESIGN.md](DESIGN.md) | Design system and visual rules |
-| [AGENTS.md](AGENTS.md) | Development guidelines for working in this codebase |
+| [docs/diagrams/](docs/diagrams/)                           | ERD, data-flow, request-lifecycle and payment-flow diagrams     |
+| [docs/email-notifications.md](docs/email-notifications.md) | Email templates and notification behavior                       |
+| [docs/screenshots/](docs/screenshots/)                     | Student and admin UI screenshots                                |
+| [PRODUCT.md](PRODUCT.md)                                   | Product definition: users, journeys, principles, constraints    |
+| [DESIGN.md](DESIGN.md)                                     | Design system and visual rules                                  |
+| [AGENTS.md](AGENTS.md)                                     | Development guidelines for working in this codebase             |
+
+[![Architecture diagram of julesuuu/oneclickcredentials](https://gitdiagram.com/julesuuu/oneclickcredentials/diagram.png)](https://gitdiagram.com/julesuuu/oneclickcredentials?utm_source=readme&utm_medium=picture)
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/julesuuu/oneclickcredentials?utm_source=readme&utm_medium=badge)
