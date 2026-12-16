@@ -56,12 +56,17 @@ export async function submitOnboardingAction(formData: unknown) {
       const meta = error.meta as { target?: string[] };
       const target = meta?.target;
       if (target?.includes("lrn")) {
-        return { success: false, error: "This LRN is already registered." };
+        return {
+          success: false,
+          error: "This LRN is already registered.",
+          field: "lrn",
+        };
       }
       if (target?.includes("studentNumber")) {
         return {
           success: false,
           error: "This student number is already registered.",
+          field: "studentNumber",
         };
       }
       if (target?.includes("userId")) {

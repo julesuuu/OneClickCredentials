@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,11 +10,14 @@ import { getSession } from "@/lib/xendit";
 import { validatePaymentAmount } from "@/lib/payment-rules";
 import { buildExternalEventId } from "@/lib/payment-events";
 import { summarizeDocuments } from "@/lib/request-documents";
+import { RefreshPaymentStatus } from "./RefreshPaymentStatus";
 import {
   confirmPaymentFailed,
   confirmPaymentPaid,
   recordAmountMismatch,
 } from "@/lib/payments";
+
+export const metadata: Metadata = { title: "Payment status" };
 
 type ViewState =
   | "paid"
@@ -294,17 +298,7 @@ export default async function PaymentSuccessPage({
 
           <div className="flex flex-col gap-2">
             {viewState === "confirming" && (
-              <Button
-                asChild
-                variant="outline"
-                className="min-h-11 sm:min-h-10"
-              >
-                <Link
-                  href={`/dashboard/payments/success?paymentId=${payment.id}`}
-                >
-                  Refresh
-                </Link>
-              </Button>
+              <RefreshPaymentStatus />
             )}
             {viewState === "paid" ? (
               <>

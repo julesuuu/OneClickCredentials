@@ -55,7 +55,7 @@ export function AccountShell({
             type="button"
             variant="ghost"
             onClick={handleBack}
-            className="-ml-2 shrink-0"
+            className="-ml-2 min-h-11 shrink-0 sm:min-h-8"
           >
             <ArrowLeft aria-hidden="true" />
             Back
@@ -80,7 +80,6 @@ export function AccountShell({
                     )}
                   >
                     {roleHomeLabel(roleHome)}
-                    <span className="sr-only">{roleHomeLabel(roleHome)}</span>
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>

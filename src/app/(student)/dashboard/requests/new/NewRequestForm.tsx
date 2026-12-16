@@ -33,6 +33,7 @@ export function NewRequestForm({
   const router = useRouter();
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [submitStatus, setSubmitStatus] = React.useState("");
   const submittingRef = React.useRef(false);
   const submitTokenRef = React.useRef<string | null>(null);
 
@@ -58,12 +59,15 @@ export function NewRequestForm({
     if (submittingRef.current) return;
 
     if (selectedIds.length === 0) {
-      toast.error("Select at least one document");
+      const message = "Select at least one document.";
+      setSubmitStatus(message);
+      toast.error(message);
       return;
     }
 
     submittingRef.current = true;
     setIsSubmitting(true);
+    setSubmitStatus("Submitting your request.");
 
     try {
       if (!submitTokenRef.current) {
@@ -82,9 +86,10 @@ export function NewRequestForm({
         router.push(`/dashboard/requests/${result.requestId}`);
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to create request",
-      );
+      const message =
+        error instanceof Error ? error.message : "Failed to create request";
+      setSubmitStatus(`${message}.`);
+      toast.error(message);
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -99,9 +104,9 @@ export function NewRequestForm({
             <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-muted">
               <FileText className="size-5 text-muted-foreground" />
             </div>
-            <h3 className="text-base font-semibold">
+            <h1 className="text-base font-semibold">
               No Document Types Available
-            </h3>
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               There are no active document types available at this time.
             </p>
@@ -130,12 +135,19 @@ export function NewRequestForm({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
+        <p className="sr-only" role="status" aria-live="polite">
+          {selectedDocs.length === 0
+            ? "No documents selected."
+            : `${selectedDocs.length} ${selectedDocs.length === 1 ? "document" : "documents"} selected. Total due ₱${total.toLocaleString()}.`}
+        </p>
         <Card>
           <CardHeader className="border-b border-border/70 pb-4">
-            <CardTitle as="h2">Select Documents</CardTitle>
+            <CardTitle as="h2" id="document-selection-heading">Select Documents</CardTitle>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <fieldset aria-labelledby="document-selection-heading">
+              <legend className="sr-only">Documents to include in this request</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
               {documentTypes.map((doc) => {
                 const isSelected = selectedIds.includes(doc.id);
                 const isBlocked = blockedDocumentTypeIds.includes(doc.id);
@@ -144,6 +156,7 @@ export function NewRequestForm({
                     key={doc.id}
                     type="button"
                     aria-pressed={isSelected}
+                    aria-describedby={isBlocked ? `blocked-${doc.id}` : undefined}
                     disabled={isBlocked}
                     onClick={() => toggle(doc.id)}
                     className={`group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
@@ -170,7 +183,7 @@ export function NewRequestForm({
                         </span>
                       </div>
                       {isBlocked && (
-                        <p className="mt-1.5 text-xs font-medium text-muted-foreground">
+                        <p id={`blocked-${doc.id}`} className="mt-1.5 text-xs font-medium text-muted-foreground">
                           Already active in another request
                         </p>
                       )}
@@ -186,7 +199,8 @@ export function NewRequestForm({
                   </button>
                 );
               })}
-            </div>
+              </div>
+            </fieldset>
           </CardContent>
         </Card>
 
@@ -226,6 +240,15 @@ export function NewRequestForm({
           </Card>
         )}
 
+        {submitStatus && (
+          <p
+            role={submitStatus.endsWith(".") ? "status" : "alert"}
+            aria-live={submitStatus.endsWith(".") ? "polite" : "assertive"}
+            className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm text-foreground"
+          >
+            {submitStatus}
+          </p>
+        )}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
           <Button
             type="button"
@@ -245,8 +268,6 @@ export function NewRequestForm({
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Submitting...
               </>
-            ) : selectedDocs.length > 0 ? (
-              `Submit Request · ₱${total.toLocaleString()}`
             ) : (
               "Submit Request"
             )}

@@ -1,9 +1,24 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getRequestFlow } from "./flow-data";
 import { RequestFlow } from "./RequestFlow";
 import type { FlowStep } from "./flow-types";
 
 const STEPS: FlowStep[] = ["details", "payment", "appointment"];
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const flow = await getRequestFlow(id);
+  return {
+    title: flow
+      ? `Request ${flow.request.referenceNumber}`
+      : "Request details",
+  };
+}
 
 export default async function RequestFlowPage({
   params,

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import {
   isAuthError,
   requireStudent,
@@ -6,6 +7,8 @@ import {
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { OnboardingForm } from "./OnboardingForm";
+
+export const metadata: Metadata = { title: "Student profile setup" };
 
 export default async function OnboardingPage() {
   let session;

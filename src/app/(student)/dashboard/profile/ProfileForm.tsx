@@ -8,7 +8,7 @@ import { useForm } from "@tanstack/react-form";
 import { PersonalContactFields } from "../onboarding/_components/OnboardingStep1";
 import { StudentFields } from "../onboarding/_components/OnboardingStep2";
 import { civilStatuses } from "../onboarding/types";
-import type { getProfile } from "./actions";
+import type { ProfileData } from "./actions";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -18,11 +18,12 @@ import { useUploadThing } from "@/utils/uploadthing";
 import { Camera, LoaderCircle } from "lucide-react";
 
 interface ProfileFormProps {
-  initialData: NonNullable<Awaited<ReturnType<typeof getProfile>>>;
+  initialData: ProfileData;
 }
 
 export function ProfileForm({ initialData }: ProfileFormProps) {
   const router = useRouter();
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const form = useForm({
     defaultValues: {
       firstName: initialData.firstName ?? "",
@@ -48,12 +49,20 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         initialData.studentNumber === "N/A" ? "" : initialData.studentNumber,
     },
     onSubmit: async ({ value }) => {
+      setFieldErrors({});
       try {
         const result = await updateProfile(value);
         if (!result.success) {
+          if ("fieldErrors" in result && result.fieldErrors) {
+            setFieldErrors(result.fieldErrors);
+            const firstInvalidField = Object.keys(result.fieldErrors)[0];
+            document.getElementById(firstInvalidField)?.focus();
+            return;
+          }
           toast.error(result.error ?? "Failed to update profile");
           return;
         }
+        setFieldErrors({});
         toast.success("Profile updated successfully");
         router.push("/dashboard");
       } catch {
@@ -163,6 +172,32 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           </div>
         </CardContent>
         <CardContent className="flex flex-col gap-7 pt-2 pb-4 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:border-border/70 [&_legend]:pb-2 [&_legend]:text-xs [&_legend]:font-semibold [&_legend]:tracking-wider [&_legend]:uppercase [&_legend]:text-muted-foreground [&_input:read-only]:bg-muted/50 [&_input:read-only]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10">
+          {Object.keys(fieldErrors).length > 0 && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+            >
+              <p className="font-medium text-destructive">
+                Review these profile fields:
+              </p>
+              <ul className="mt-2 list-inside list-disc space-y-1">
+                {Object.entries(fieldErrors).map(([field, messages]) => (
+                  <li key={field}>
+                    <a
+                      href={`#${field}`}
+                      className="underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                    >
+                      {field
+                        .replace(/([A-Z])/g, " $1")
+                        .replace(/^./, (char) => char.toUpperCase())}
+                      :{" "}
+                      {messages.join(", ")}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {!initialData.firstName && (
             <p className="text-sm text-muted-foreground">
               Your earlier record lists your name as {initialData.fullName}.

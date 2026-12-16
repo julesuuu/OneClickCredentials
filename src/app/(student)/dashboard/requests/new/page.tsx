@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
   isAuthError,
@@ -7,6 +8,8 @@ import {
 import prisma from "@/lib/prisma";
 import { NewRequestForm } from "./NewRequestForm";
 import { getBlockedDocumentTypeIds } from "../actions";
+
+export const metadata: Metadata = { title: "New Request" };
 
 export default async function NewRequestPage() {
   let session;

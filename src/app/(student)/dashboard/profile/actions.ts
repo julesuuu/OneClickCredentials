@@ -9,17 +9,17 @@ const profileUpdateSchema = studentFormSchema.omit({
   studentNumber: true,
 });
 
-export async function getProfile() {
-  let session;
-  try {
-    session = await requireStudent();
-  } catch {
-    return null;
-  }
+export type ProfileData = NonNullable<Awaited<ReturnType<typeof fetchProfile>>>;
 
+export type ProfileResult =
+  | { status: "ok"; data: ProfileData }
+  | { status: "unauthorized" }
+  | { status: "incomplete" };
+
+async function fetchProfile(userId: string, email: string, name: string) {
   const [profile, user] = await Promise.all([
     prisma.studentProfile.findUnique({
-      where: { userId: session.user.id },
+      where: { userId },
       select: {
         fullName: true,
         firstName: true,
@@ -42,7 +42,7 @@ export async function getProfile() {
       },
     }),
     prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: userId },
       select: { name: true, image: true },
     }),
   ]);
@@ -52,10 +52,27 @@ export async function getProfile() {
   return {
     ...profile,
     birthDate: profile.birthDate.toISOString().split("T")[0],
-    email: profile.contactEmail ?? session.user.email,
-    name: user?.name ?? session.user.name,
+    email: profile.contactEmail ?? email,
+    name: user?.name ?? name,
     image: user?.image ?? null,
   };
+}
+
+export async function getProfile(): Promise<ProfileResult> {
+  let session;
+  try {
+    session = await requireStudent();
+  } catch {
+    return { status: "unauthorized" };
+  }
+
+  const data = await fetchProfile(
+    session.user.id,
+    session.user.email,
+    session.user.name,
+  );
+  if (!data) return { status: "incomplete" };
+  return { status: "ok", data };
 }
 
 export async function updateProfile(formData: unknown) {
@@ -70,9 +87,18 @@ export async function updateProfile(formData: unknown) {
 
     const validated = profileUpdateSchema.safeParse(formData);
     if (!validated.success) {
+      const fieldErrors = validated.error.issues.reduce<
+        Record<string, string[]>
+      >((errors, issue) => {
+        const field = String(issue.path[0] ?? "profile");
+        errors[field] ??= [];
+        errors[field].push(issue.message);
+        return errors;
+      }, {});
       return {
         success: false,
         error: validated.error.issues.map((i) => i.message).join(", "),
+        fieldErrors,
       };
     }
 

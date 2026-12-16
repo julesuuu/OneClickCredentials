@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import type { Metadata } from "next";
 import {
   AlertCircle,
   Calendar,
@@ -37,6 +38,8 @@ import {
 import { canStartCheckout } from "@/lib/payment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { CancelControl, ManagePickup } from "./TrackerActions";
+
+export const metadata: Metadata = { title: "Transactions" };
 
 const stages = [
   { status: "Pending", label: "Submitted" },
@@ -235,7 +238,12 @@ export default async function TransactionsPage({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1">
                       <h2 className="wrap-anywhere text-base font-semibold leading-snug">
-                        {documents}
+                        <Link
+                          href={detail}
+                          className="rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+                        >
+                          {documents}
+                        </Link>
                       </h2>
                       <p className="text-xs text-muted-foreground">
                         <span className="font-mono tabular-nums">
