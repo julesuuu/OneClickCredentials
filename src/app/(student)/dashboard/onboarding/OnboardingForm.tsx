@@ -12,7 +12,11 @@ import { cn } from "@/lib/utils";
 
 const steps = ["Personal", "Student", "Review"];
 
-function useOnboardingForm(email: string) {
+function useOnboardingForm(
+  email: string,
+  onServerError: (message: string) => void,
+  onServerErrorField: (field: string) => void,
+) {
   const router = useRouter();
 
   return useForm({
@@ -36,10 +40,16 @@ function useOnboardingForm(email: string) {
     onSubmit: async ({ value }) => {
       const result = await submitOnboardingAction(value);
       if (result.success) {
+        onServerError("");
         toast.success("Your student profile is ready.");
         router.push("/dashboard");
       } else {
-        toast.error(result.error || "Failed to submit onboarding.");
+        const message = result.error || "Failed to submit onboarding.";
+        onServerError(message);
+        if ("field" in result && result.field) {
+          onServerErrorField(result.field);
+        }
+        toast.error(message);
       }
     },
   });
@@ -49,9 +59,21 @@ export type OnboardingFormApi = ReturnType<typeof useOnboardingForm>;
 
 export function OnboardingForm({ email }: { email: string }) {
   const [currentStep, setCurrentStep] = React.useState(1);
+  const [serverError, setServerError] = React.useState("");
+  const [serverErrorField, setServerErrorField] = React.useState("");
   const heading = React.useRef<HTMLHeadingElement>(null);
-  const form = useOnboardingForm(email);
+  const form = useOnboardingForm(email, setServerError, (field) => {
+    setCurrentStep(2);
+    setServerErrorField(field);
+  });
+  React.useEffect(() => {
+    if (!serverErrorField) return;
+    document.getElementById(serverErrorField)?.focus();
+    setServerErrorField("");
+  }, [currentStep, serverErrorField]);
   const goToStep = (step: number) => {
+    setServerError("");
+    setServerErrorField("");
     setCurrentStep(step);
     heading.current?.focus();
   };
@@ -96,6 +118,14 @@ export function OnboardingForm({ email }: { email: string }) {
           })}
         </ol>
       </header>
+      {serverError && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          {serverError}
+        </p>
+      )}
       {currentStep === 1 && <OnboardingStep1 form={form} onNext={nextStep} />}
       {currentStep === 2 && (
         <OnboardingStep2 form={form} onNext={nextStep} onBack={prevStep} />
