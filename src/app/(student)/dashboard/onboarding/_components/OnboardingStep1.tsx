@@ -54,7 +54,7 @@ export function OnboardingStep1({ form, onNext }: Props) {
     >
       <Card>
         <CardHeader className="border-b border-border/70 pb-4">
-          <CardTitle>Personal and contact details</CardTitle>
+          <CardTitle as="h2">Personal and contact details</CardTitle>
           <CardDescription>
             Enter your name as it appears on your school record. All fields are
             required unless marked optional.

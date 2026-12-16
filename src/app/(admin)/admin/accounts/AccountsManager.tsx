@@ -312,7 +312,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                 aria-label="Clear search"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={clearSearch}
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <X className="size-4" aria-hidden />
               </button>
@@ -419,7 +419,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
         )}
       </div>
       {isError ? (
-        <div className="space-y-3 rounded-md border p-6 text-center">
+        <div className="space-y-3 rounded-md border bg-card p-6 text-center">
           <p className="font-medium">Could not load accounts.</p>
           <p className="text-sm text-muted-foreground">
             Check your connection, then try again.
@@ -433,7 +433,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
           </Button>
         </div>
       ) : (
-        <div className="rounded-md border" aria-busy={isLoading}>
+        <div className="rounded-md border bg-card" aria-busy={isLoading}>
           <Table>
             <TableHeader>
               <TableRow>
@@ -465,7 +465,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                       {"sort" in column && column.sort ? (
                         <button
                           type="button"
-                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                           onClick={() =>
                             toggleSort(
                               column.sort === "name" ? "name" : "joined",
@@ -606,7 +606,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                           type="button"
                           data-account-link
                           aria-label={`View account for ${displayName} (${account.email})`}
-                          className="flex min-h-11 flex-col items-start justify-center rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                          className="flex min-h-11 flex-col items-start justify-center rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                           onClick={(event) => {
                             opener.current = event.currentTarget;
                             rowIndex.current = index;

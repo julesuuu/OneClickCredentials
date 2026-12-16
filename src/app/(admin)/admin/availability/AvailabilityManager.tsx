@@ -48,6 +48,7 @@ function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
       aria-label={`${baseLabel}, ${stateLabel}${pending ? ", saving" : ""}`}
       aria-pressed={isOpen}
       aria-disabled={pending || undefined}
+      className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:text-primary-foreground"
     />
   );
 }
@@ -193,7 +194,7 @@ export function AvailabilityManager() {
               pending: (day) => pendingDates.has(format(day, "yyyy-MM-dd")),
             }}
             modifiersClassNames={{
-              open: "bg-primary/15 font-semibold text-foreground dark:bg-primary/20 dark:text-primary-text",
+              open: "bg-primary font-semibold text-primary-foreground",
               closed: "text-muted-foreground line-through",
               beyond: "text-muted-foreground",
               pending: "opacity-50",
@@ -202,7 +203,7 @@ export function AvailabilityManager() {
 
           <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
-              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-primary/15 dark:bg-primary/25" />{" "}
+              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-primary" />{" "}
               Open
             </span>
             <span className="flex items-center gap-2">

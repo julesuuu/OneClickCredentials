@@ -12,7 +12,7 @@ interface StatusFilterProps {
 export function StatusFilter({ options, value, onChange }: StatusFilterProps) {
   return (
     <div
-      className="flex max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1"
+      className="flex max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1 ring-1 ring-border"
       role="group"
       aria-label="Filter by status"
     >
@@ -22,9 +22,9 @@ export function StatusFilter({ options, value, onChange }: StatusFilterProps) {
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+          className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring ${
             value === option.value
-              ? "bg-background text-foreground shadow-sm"
+              ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

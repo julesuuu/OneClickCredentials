@@ -216,7 +216,7 @@ export default function RequestsManager() {
       ) : list.isLoading ? (
         <p role="status">Loading queue…</p>
       ) : (
-        <div className="rounded-md border">
+        <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -241,7 +241,7 @@ export default function RequestsManager() {
                       {isDate ? (
                         <button
                           type="button"
-                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                           onClick={() =>
                             updateWorkspaceParams({
                               sort: sort === "oldest" ? null : "oldest",

@@ -11,7 +11,7 @@ export default function AdminAppointmentsLoading() {
         <Skeleton className="h-10 w-96" />
         <Skeleton className="h-10 w-72" />
       </div>
-      <div className="border rounded-lg">
+      <div className="border bg-card rounded-lg">
         <div className="p-4 space-y-3">
           <Skeleton className="h-6 w-full" />
           {Array.from({ length: 6 }).map((_, i) => (

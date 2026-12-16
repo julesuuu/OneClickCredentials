@@ -15,8 +15,29 @@ colors:
   muted-foreground: "oklch(0.52 0 0)"
   secondary: "oklch(0.967 0.001 286.375)"
   destructive: "oklch(0.58 0.22 27)"
-  border: "oklch(0.922 0 0)"
-  ring: "oklch(0.708 0 0)"
+  destructive-text: "oklch(0.52 0.21 27)"
+  destructive-text-dark: "oklch(0.75 0.18 22)"
+  tone-warning-bg: "#fef3c7"
+  tone-warning-bg-dark: "#451a03"
+  tone-warning-text: "#92400e"
+  tone-warning-text-dark: "#fcd34d"
+  tone-info-bg: "#dbeafe"
+  tone-info-bg-dark: "#172554"
+  tone-info-text: "#1d4ed8"
+  tone-info-text-dark: "#93c5fd"
+  tone-success-bg: "#d1fae5"
+  tone-success-bg-dark: "#022c22"
+  tone-success-text: "#047857"
+  tone-success-text-dark: "#6ee7b7"
+  status-pending: "#d97706"
+  status-processing: "#2563eb"
+  status-ready: "#10b981"
+  status-completed: "#047857"
+  status-rejected: "#dc2626"
+  status-cancelled: "#b91c1c"
+  border: "oklch(0.87 0 0)"
+  input: "oklch(0.81 0 0)"
+  ring: "oklch(0.55 0 0)"
   chart-1: "oklch(0.837 0.128 66.29)"
   chart-2: "oklch(0.705 0.213 47.604)"
   chart-3: "oklch(0.646 0.222 41.116)"
@@ -141,7 +162,7 @@ A paper-and-ink neutral ground with one warm orange signal. There is no secondar
 - **Focus Ring**: The neutral ring shown around focused controls, paired with the control's border.
 
 ### Functional Status
-- **Ready Emerald**, **Processing Sky**, **Pending Amber**: Each request stage gets a tinted pill — translucent fill, matching border, dark-enough text in both themes. Rejected and Cancelled share the destructive tint. Status tints are literal Tailwind palette utilities with hand-paired dark variants rather than theme tokens — a documented exception; promote them to tokens only if the status set grows.
+- **Ready Emerald**, **Processing Sky**, **Pending Amber**: Each request stage gets a tinted pill — translucent fill, matching border, dark-enough text in both themes. Rejected and Cancelled share the destructive tint. Attention tones (warning/info/success chips) are theme tokens (`--tone-warning-*`, `--tone-info-*`, `--tone-success-*` bg/text pairs, each with a dark variant). Request-status badge tints remain literal Tailwind palette utilities with hand-paired dark variants — a documented exception; promote them to tokens only if the status set grows. The admin dashboard's status bars fill from shared `--status-*` tokens (each with a dark variant) in the same hues, and both role areas render status through the same tinted-pill signature. Text on the destructive tint uses the dedicated `--destructive-text` token so tinted badges clear AA contrast in both themes; the fill token alone does not.
 
 **Email Exception.** Transactional emails use their own documented hex palette in `email-layout.tsx` (email clients require inline styles). It is the one deliberate exception to the token system — keep its brand value in sync with Registrar Orange when either changes.
 
@@ -170,7 +191,7 @@ A paper-and-ink neutral ground with one warm orange signal. There is no secondar
 
 Marketing pages use a single centered column capped at 72rem with 16px side padding on phones rising to 24px on larger screens, stacked full-width sections separated by hairline bottom borders. Sections alternate between the paper ground and a barely-there muted wash, with vertical padding of 64px on phones and 80px on desktop; the hero gets extra air. Inside sections, content grids collapse to one column on phones and open to two or four columns at tablet and desktop widths.
 
-App surfaces switch to a sidebar-plus-main shell: a fixed navigation rail, a slim top bar with breadcrumbs and actions, and content in a fluid column of stacked cards and tables. Spacing follows a 4px base rhythm — 16px card padding and gaps in the app, 24px inside landing cards. The student flow is designed phone-first (single column, thumb-reach actions); the admin flow is designed desktop-first (dense tables, multi-column stat cards) and must merely hold together, not shine, on narrow screens.
+App surfaces switch to a sidebar-plus-main shell: a fixed navigation rail, a slim top bar with global search and actions, and content in a fluid column of stacked cards and tables. Spacing follows a 4px base rhythm — 16px card padding and gaps in the app, 24px inside landing cards. The student flow is designed phone-first (single column, thumb-reach actions); the admin flow is designed desktop-first (dense tables, multi-column stat cards) and must merely hold together, not shine, on narrow screens.
 
 ## Elevation & Depth
 
@@ -198,13 +219,13 @@ Compact and quiet, built to sit in dense registrar screens without shouting. Def
 Pill-shaped, 20px tall, extra-small medium text, used for counts and short states at a glance. The default chip is solid Registrar Orange; the outline variant is the base for status pills.
 
 ### Cards / Containers
-Stacked paper: paper fill, generous-but-tight 16px padding, the card radius, and a hairline ring instead of a shadow or border. Headers stack a medium title over a muted-ink description; footers sit on a muted wash behind a hairline top border. Landing cards grow to 24px padding and earn their resting borders and hover shadows (see Elevation).
+Stacked paper: paper fill, generous-but-tight 16px padding, the card radius, and a hairline ring instead of a shadow or border. Headers stack a medium title over a muted-ink description; footers sit on a muted wash behind a hairline top border. Landing cards grow to 24px padding and earn their resting borders and hover shadows (see Elevation). `CardTitle` renders a div by default; pass `as="h2"` or `as="h3"` when the title is a section heading so it enters the heading outline.
 
 ### Inputs / Fields
 32px tall at desktop widths (44px minimum at phone widths), transparent fill (paper in dark mode), hairline border, base radius, and 16px text on phones dropping to 14px on desktop so mobile never zooms. Placeholder text sits in Muted Ink. Focus gets the same 3px neutral ring as buttons; invalid fields switch border and ring to destructive red. Labels are body-size medium Geist above the field; helper and error text follows in smaller muted or destructive text.
 
 ### Navigation
-The public header is a sticky 64px bar: hairline bottom border, paper ground at 95% opacity with a light blur, wordmark left, theme toggle and account button right, and a skip-to-content link as the first focusable element. App navigation is a labeled sidebar (desktop) collapsing to a top bar with a menu trigger (phone), with breadcrumbs naming the current page. Active states use the muted fill, not the accent — the Signal Rule keeps orange out of persistent chrome.
+The public header is a sticky 64px bar: hairline bottom border, paper ground at 95% opacity with a light blur, wordmark left, theme toggle and account button right, and a skip-to-content link as the first focusable element. App navigation is a labeled sidebar (desktop) collapsing to a top bar with a menu trigger (phone); the top bar carries global search, theme toggle and account, and the sidebar's active item (aria-current) names the current page. Active states use the muted fill, not the accent — the Signal Rule keeps orange out of persistent chrome.
 
 ### Request Status Badge (signature)
 The pill that carries the Visible Queue metaphor: a translucent tinted fill with matching border and theme-aware dark text for each stage — emerald for Ready, sky for Processing, amber for Pending, destructive for Rejected/Cancelled, quiet muted for anything else. The stage name is always written out in the pill; color is reinforcement, never the only carrier.

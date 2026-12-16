@@ -59,7 +59,7 @@ export const OnboardingStep2 = ({
   return (
     <Card>
       <CardHeader className="border-b border-border/70 pb-4">
-        <CardTitle>Student details</CardTitle>
+        <CardTitle as="h2">Student details</CardTitle>
         <CardDescription>
           Select your year level and course. Add your school identifiers if
           available.

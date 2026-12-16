@@ -132,7 +132,7 @@ export function NewRequestForm({
       <form onSubmit={handleSubmit} className="space-y-5">
         <Card>
           <CardHeader className="border-b border-border/70 pb-4">
-            <CardTitle>Select Documents</CardTitle>
+            <CardTitle as="h2">Select Documents</CardTitle>
           </CardHeader>
           <CardContent className="pt-2">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -194,7 +194,7 @@ export function NewRequestForm({
           <Card className="border-primary/25">
             <CardHeader className="border-b border-border/70 pb-3">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-sm font-semibold">
+                <CardTitle as="h2" className="text-sm font-semibold">
                   Order Summary
                 </CardTitle>
                 <span className="font-mono text-xs tabular-nums text-muted-foreground">
