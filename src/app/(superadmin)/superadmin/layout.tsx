@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { SuperadminHeader } from "@/components/superadmin-header";
 import {
   isAuthError,
+  logAndRethrowAuthError,
   requireSuperadmin,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
@@ -15,8 +16,7 @@ export default async function Layout({
     await requireSuperadmin();
   } catch (error) {
     if (!isAuthError(error)) {
-      console.error("Superadmin layout guard failed", error);
-      throw error;
+      logAndRethrowAuthError("Superadmin layout guard failed", error);
     }
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }

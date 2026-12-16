@@ -292,6 +292,21 @@ describe("resolveAuthDestination", () => {
     await expect(resolveAuthDestination()).resolves.toBe("/auth/sign-in");
   });
 
+  it("lets Next.js switch to dynamic rendering without logging an auth error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const signal = Object.assign(new Error("Dynamic server usage"), {
+      digest: "DYNAMIC_SERVER_USAGE",
+    });
+    mocks.getSession.mockRejectedValue(signal);
+
+    try {
+      await expect(resolveAuthDestination()).rejects.toBe(signal);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("rethrows and logs non-auth infrastructure errors instead of signing in", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const boom = new Error("database is down");

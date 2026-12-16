@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import {
   isAuthError,
+  logAndRethrowAuthError,
   requireStudent,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
@@ -16,8 +17,7 @@ export default async function OnboardingPage() {
     session = await requireStudent();
   } catch (error) {
     if (!isAuthError(error)) {
-      console.error("Onboarding page guard failed", error);
-      throw error;
+      logAndRethrowAuthError("Onboarding page guard failed", error);
     }
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }

@@ -4,6 +4,7 @@ import { AdminSidebar } from "@/components/admin-sidebar";
 import { AdminHeader } from "@/components/admin-header";
 import {
   isAuthError,
+  logAndRethrowAuthError,
   requireAdmin,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
@@ -17,8 +18,7 @@ export default async function Layout({
     await requireAdmin();
   } catch (error) {
     if (!isAuthError(error)) {
-      console.error("Admin layout guard failed", error);
-      throw error;
+      logAndRethrowAuthError("Admin layout guard failed", error);
     }
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/card";
 import {
   isAuthError,
+  logAndRethrowAuthError,
   requireStudent,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
@@ -108,8 +109,7 @@ export default async function TransactionsPage({
     session = await requireStudent();
   } catch (error) {
     if (!isAuthError(error)) {
-      console.error("Transactions page guard failed", error);
-      throw error;
+      logAndRethrowAuthError("Transactions page guard failed", error);
     }
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
