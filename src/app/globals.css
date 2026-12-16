@@ -27,6 +27,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-text: var(--destructive-text);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -64,9 +65,22 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --destructive-text: oklch(0.52 0.21 27);
+  --tone-warning-bg: #fef3c7;
+  --tone-warning-text: #92400e;
+  --tone-info-bg: #dbeafe;
+  --tone-info-text: #1d4ed8;
+  --tone-success-bg: #d1fae5;
+  --tone-success-text: #047857;
+  --status-pending: #d97706;
+  --status-processing: #2563eb;
+  --status-ready: #10b981;
+  --status-completed: #047857;
+  --status-rejected: #dc2626;
+  --status-cancelled: #b91c1c;
+  --border: oklch(0.87 0 0);
+  --input: oklch(0.81 0 0);
+  --ring: oklch(0.55 0 0);
   --chart-1: oklch(0.837 0.128 66.29);
   --chart-2: oklch(0.705 0.213 47.604);
   --chart-3: oklch(0.646 0.222 41.116);
@@ -79,8 +93,8 @@
   --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-border: oklch(0.87 0 0);
+  --sidebar-ring: oklch(0.55 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
 }
@@ -102,8 +116,21 @@
   --accent: oklch(0.371 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --destructive-text: oklch(0.75 0.18 22);
+  --tone-warning-bg: #451a03;
+  --tone-warning-text: #fcd34d;
+  --tone-info-bg: #172554;
+  --tone-info-text: #93c5fd;
+  --tone-success-bg: #022c22;
+  --tone-success-text: #6ee7b7;
+  --status-pending: #f59e0b;
+  --status-processing: #60a5fa;
+  --status-ready: #6ee7b7;
+  --status-completed: #34d399;
+  --status-rejected: #f87171;
+  --status-cancelled: #f87171;
+  --border: oklch(1 0 0 / 16%);
+  --input: oklch(1 0 0 / 28%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.837 0.128 66.29);
   --chart-2: oklch(0.705 0.213 47.604);
@@ -116,7 +143,7 @@
   --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: oklch(1 0 0 / 16%);
   --sidebar-ring: oklch(0.556 0 0);
 }
 
@@ -145,14 +172,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
   }
-  .animate-pulse,
-  .animate-spin {
+  /* Freeze in place: the spinner glyph / skeleton block itself remains
+     visible as the pending cue, without the motion. */
+  .animate-spin,
+  .animate-pulse {
+    animation: none !important;
+  }
+  [data-slot="sheet-content"],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="popover-content"] {
+    transition: none !important;
     animation: none !important;
   }
 }

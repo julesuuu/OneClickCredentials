@@ -240,7 +240,7 @@ export default function AppointmentsManager() {
           }}
         />
       ) : (
-        <div className="border rounded-lg">
+        <div className="border bg-card rounded-lg">
           <Table>
             <TableHeader>
               <TableRow>
@@ -249,7 +249,7 @@ export default function AppointmentsManager() {
                 >
                   <button
                     type="button"
-                    className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                     onClick={() =>
                       updateWorkspaceParams({
                         sort: sort === "earliest" ? null : "earliest",
