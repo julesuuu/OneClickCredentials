@@ -18,6 +18,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(image);
   const [uploading, setUploading] = useState(false);
+  const [status, setStatus] = useState("");
   const { startUpload } = useUploadThing("profileImage");
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -25,6 +26,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
     if (!file) return;
 
     setUploading(true);
+    setStatus("Uploading profile picture.");
 
     try {
       const result = await startUpload([file]);
@@ -40,13 +42,15 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
       }
 
       setImageUrl(url);
+      setStatus("Profile picture updated.");
       router.refresh();
       toast.success("Profile picture updated");
     } catch (error) {
       console.error("Profile image upload failed", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to upload image",
-      );
+      const message =
+        error instanceof Error ? error.message : "Failed to upload image";
+      setStatus(`${message}.`);
+      toast.error(message);
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -54,7 +58,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
   }
 
   return (
-    <div className="relative shrink-0">
+    <div className="relative flex shrink-0 flex-col items-center gap-2">
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
@@ -66,11 +70,11 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         {imageUrl ? (
           <Image
             src={imageUrl}
-            alt={name}
+            alt=""
             width={64}
             height={64}
+            sizes="64px"
             className="size-16 rounded-full object-cover"
-            unoptimized
           />
         ) : (
           <span aria-hidden className="text-2xl font-bold uppercase">
@@ -90,6 +94,12 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
           )}
         </span>
       </button>
+      <span className="text-xs font-medium text-muted-foreground">
+        Change photo
+      </span>
+      <span className="sr-only" role="status" aria-live="polite">
+        {status}
+      </span>
       <input
         ref={fileInputRef}
         type="file"

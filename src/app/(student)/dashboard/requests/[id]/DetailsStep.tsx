@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import type { RequestFlowData } from "./flow-types";
 
 export function DetailsStep({
@@ -54,7 +55,13 @@ export function DetailsStep({
             <dt className="text-xs font-medium text-muted-foreground">
               Submitted
             </dt>
-            <dd className="mt-0.5 text-sm font-medium">{request.createdAt}</dd>
+            <dd className="mt-0.5 text-sm font-medium tabular-nums">
+              {formatDateOnly(request.createdAt, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </dd>
           </div>
         </dl>
         {onContinue && (

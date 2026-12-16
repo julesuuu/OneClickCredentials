@@ -34,10 +34,20 @@ export default async function Layout({
 
   return (
     <SidebarProvider defaultOpen={true}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-1 focus:ring-border focus:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+      >
+        Skip to dashboard content
+      </a>
       <AppSidebar canRequest={canRequest} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden has-[main>[data-request-flow]]:h-dvh">
         <DashboardHeader userId={session.user.id} />
-        <main id="main-content" className="flex-1 overflow-auto bg-muted/30 p-4 sm:p-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 overflow-auto bg-muted/30 p-4 outline-none sm:p-6"
+        >
           {children}
         </main>
       </div>

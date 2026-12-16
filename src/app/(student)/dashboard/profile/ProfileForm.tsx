@@ -8,7 +8,7 @@ import { useForm } from "@tanstack/react-form";
 import { PersonalContactFields } from "../onboarding/_components/OnboardingStep1";
 import { StudentFields } from "../onboarding/_components/OnboardingStep2";
 import { civilStatuses } from "../onboarding/types";
-import type { getProfile } from "./actions";
+import type { ProfileData } from "./actions";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ import { useUploadThing } from "@/utils/uploadthing";
 import { Camera, LoaderCircle } from "lucide-react";
 
 interface ProfileFormProps {
-  initialData: NonNullable<Awaited<ReturnType<typeof getProfile>>>;
+  initialData: ProfileData;
 }
 
 export function ProfileForm({ initialData }: ProfileFormProps) {

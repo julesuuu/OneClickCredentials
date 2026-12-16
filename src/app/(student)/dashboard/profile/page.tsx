@@ -3,11 +3,15 @@ import { getProfile } from "./actions";
 import { ProfileForm } from "./ProfileForm";
 
 export default async function ProfilePage() {
-  const data = await getProfile();
+  const result = await getProfile();
 
-  if (!data) {
+  if (result.status === "unauthorized") {
+    redirect("/auth/sign-in");
+  }
+  if (result.status === "incomplete") {
     redirect("/dashboard/onboarding");
   }
+  const data = result.data;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
