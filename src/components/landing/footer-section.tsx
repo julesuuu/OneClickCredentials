@@ -22,7 +22,7 @@ const linkFocus =
 export function FooterSection() {
   return (
     <footer
-      className="w-full border-t border-border/80 bg-muted/30 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pt-8"
+      className="w-full border-t border-border/80 bg-muted/30 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] wrap-anywhere lg:pt-8"
       role="contentinfo"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -69,21 +69,15 @@ export function FooterSection() {
                 +1 (234) 567-890
               </a>
               <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground tabular-nums">
-                <span className="whitespace-nowrap">
-                  Mon–Fri: 8:00 AM – 5:00 PM ·
-                </span>{" "}
-                <span className="whitespace-nowrap">
-                  Sat: 9:00 AM – 12:00 PM ·
-                </span>{" "}
-                <span className="whitespace-nowrap">Sun: Closed</span>
+                Mon–Fri: 8:00 AM – 5:00 PM · Sat: 9:00 AM – 12:00 PM · Sun: Closed
               </p>
             </div>
           </div>
 
           <nav aria-label="Product links">
-            <h4 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
+            <h2 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
               Product
-            </h4>
+            </h2>
             <ul className="flex flex-col gap-3 text-sm leading-6">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
@@ -99,9 +93,9 @@ export function FooterSection() {
           </nav>
 
           <nav aria-label="Legal links">
-            <h4 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
+            <h2 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
               Legal
-            </h4>
+            </h2>
             <ul className="flex flex-col gap-3 text-sm leading-6">
               {footerLinks.legal.map((link) => (
                 <li key={link.label}>
@@ -122,7 +116,7 @@ export function FooterSection() {
             &copy; {new Date().getFullYear()} OneClick Credentials. All rights
             reserved.
           </p>
-          <div className="flex items-center justify-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
             <Link
               href="/privacy-policy"
               className={`font-medium text-foreground/70 transition-colors hover:text-primary-text ${linkFocus}`}

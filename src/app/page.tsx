@@ -22,8 +22,7 @@ export default async function Landing() {
   return (
     <>
       <PublicHeader />
-      <HelpButton />
-      <main id="main-content" className="min-h-screen w-full bg-background overflow-x-hidden">
+      <main id="main-content" className="min-h-screen w-full bg-background wrap-anywhere">
         {/* Hero Section */}
         <HeroSection />
 
@@ -41,10 +40,9 @@ export default async function Landing() {
 
         {/* FAQ Section */}
         <FAQSection />
-
-        {/* Footer */}
-        <FooterSection />
+        <HelpButton />
       </main>
+      <FooterSection />
     </>
   );
 }

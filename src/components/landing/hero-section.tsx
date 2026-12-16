@@ -15,15 +15,15 @@ const previewStages = [
 
 function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
   return (
-    <div className="space-y-1.5">
-      <div className="relative">
+    <li aria-current={stage.current ? "step" : undefined} className="min-w-0 space-y-1.5">
+      <div aria-hidden="true" className="relative">
         <div
           className={cn(
-            "h-1 w-full rounded-full transition-colors duration-300",
+            "h-1 w-full rounded-full",
             stage.done
               ? "bg-primary"
               : stage.current
-              ? "bg-primary/60 animate-pulse"
+              ? "bg-primary/60"
               : "bg-border"
           )}
         />
@@ -36,7 +36,7 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
       <div className="flex items-center gap-1 text-xs leading-tight mt-1.5">
         <span
           className={cn(
-            "truncate transition-colors duration-200",
+            "wrap-anywhere",
             stage.current
               ? "font-semibold text-primary-text"
               : stage.done
@@ -45,17 +45,18 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
           )}
         >
           {stage.label}
+          {stage.done && <span className="sr-only"> (done)</span>}
         </span>
       </div>
-    </div>
+    </li>
   );
 }
 
 function TrackerPreview() {
   return (
     <div aria-label="Sample request tracker preview" className="w-full">
-      <Card className="gap-0 overflow-hidden py-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
-        <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-4 py-2.5">
+      <Card className="@container gap-0 overflow-hidden py-0 shadow-lg motion-safe:transition-shadow motion-safe:duration-300 hover:shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border/70 bg-muted/40 px-4 py-2.5">
           <span className="font-mono text-xs font-medium tracking-wider uppercase text-muted-foreground">
             Sample Tracker View
           </span>
@@ -64,7 +65,7 @@ function TrackerPreview() {
           </span>
         </div>
         <CardHeader className="gap-2 py-4">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p className="text-base font-semibold leading-snug text-foreground">
                 Transcript of Records (TOR)
@@ -75,11 +76,11 @@ function TrackerPreview() {
             </div>
             <RequestStatusBadge status="Ready" label="Ready for pickup" />
           </div>
-          <div className="grid grid-cols-4 gap-2 pt-2" role="list" aria-label="Request progress stages">
+          <ol className="grid grid-cols-2 gap-x-2 gap-y-3 pt-2 @xs:grid-cols-4" role="list" aria-label="Request progress stages">
             {previewStages.map((stage) => (
               <ProgressStep key={stage.label} stage={stage} />
             ))}
-          </div>
+          </ol>
         </CardHeader>
         <CardContent className="pb-4">
           <div className="grid gap-3 rounded-lg border border-border/70 bg-muted/35 p-3 sm:grid-cols-2">
@@ -120,7 +121,7 @@ export function HeroSection() {
   return (
     <section className="relative w-full border-b border-border/70 bg-background py-16 md:py-24">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid items-start gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
           <div className="space-y-8">
             <div className="space-y-4" style={{ animationDelay: "0ms" }}>
               <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
@@ -136,12 +137,12 @@ export function HeroSection() {
               window.
             </p>
             <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center" style={{ animationDelay: "200ms" }}>
-              <Button asChild size="lg" className="min-h-11 font-medium group relative overflow-hidden">
+              <Button asChild size="lg" className="group relative h-auto min-h-11 py-2 font-medium whitespace-normal">
                 <Link href="/dashboard">
                   Get Started
                   <ArrowRight
                     data-icon="inline-end"
-                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                    className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
                   />
                 </Link>
               </Button>
@@ -149,7 +150,7 @@ export function HeroSection() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="min-h-11 font-medium"
+                className="h-auto min-h-11 py-2 font-medium whitespace-normal"
               >
                 <Link href="/auth/sign-in">Log In</Link>
               </Button>
