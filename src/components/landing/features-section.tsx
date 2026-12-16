@@ -36,7 +36,7 @@ function FeatureCard({ feature, index }: { feature: typeof features[0]; index: n
   return (
     <div
       className={cn(
-        "group flex flex-col gap-4 p-6 rounded-xl border border-border/60 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5",
+        "group flex h-full flex-col gap-4 p-6 rounded-xl border border-border/60 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5",
         "focus-within:ring-2 focus-within:ring-primary/20 focus-within:ring-offset-2"
       )}
       style={{ animationDelay: `${index * 100}ms` }}
@@ -81,7 +81,7 @@ export function FeaturesSection() {
           aria-label="Key capabilities"
         >
           {features.map((feature, index) => (
-            <div key={feature.code} role="listitem">
+            <div key={feature.code} role="listitem" className="h-full">
               <FeatureCard feature={feature} index={index} />
             </div>
           ))}
