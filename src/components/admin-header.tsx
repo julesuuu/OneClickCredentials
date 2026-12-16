@@ -1,6 +1,8 @@
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { UserButton } from "@daveyplate/better-auth-ui";
+import { UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AdminSearch } from "@/components/admin-search";
 
@@ -13,7 +15,14 @@ export function AdminHeader() {
         <AdminSearch />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <ThemeToggle />
-          <UserButton size="icon" />
+          <UserButton
+            size="icon"
+            trigger={
+              <Button variant="ghost" size="icon" aria-label="Account menu">
+                <UserRound className="size-5" aria-hidden="true" />
+              </Button>
+            }
+          />
         </div>
       </div>
     </header>

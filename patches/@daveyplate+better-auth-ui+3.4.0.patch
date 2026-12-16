@@ -10,6 +10,24 @@ index 4a3f015..cb1d3c3 100644
            onClick: () => setIsVisible(!isVisible),
            children: isVisible ? /* @__PURE__ */ _jsxruntime.jsx.call(void 0, _lucidereact.EyeIcon, {}) : /* @__PURE__ */ _jsxruntime.jsx.call(void 0, _lucidereact.EyeOffIcon, {})
          }
+@@ -14336,3 +14337,4 @@ function UserButton({
+   }, [sessionData, multiSession]);
++  const restoreFocusOnClose = _react.useRef.call(void 0, false);
+   const warningLogged = _react.useRef.call(void 0, false);
+   _react.useEffect.call(void 0, () => {
+@@ -14408,5 +14410,11 @@ function UserButton({
+         alignOffset,
+         side,
+         sideOffset,
+-        onCloseAutoFocus: (e) => e.preventDefault(),
++        onEscapeKeyDown: () => {
++          restoreFocusOnClose.current = true;
++        },
++        onCloseAutoFocus: (e) => {
++          if (!restoreFocusOnClose.current) e.preventDefault();
++          restoreFocusOnClose.current = false;
++        },
+         children: [
 diff --git a/node_modules/@daveyplate/better-auth-ui/dist/index.js b/node_modules/@daveyplate/better-auth-ui/dist/index.js
 index 135cbff..b88c0fa 100644
 --- a/node_modules/@daveyplate/better-auth-ui/dist/index.js
@@ -22,3 +40,22 @@ index 135cbff..b88c0fa 100644
            onClick: () => setIsVisible(!isVisible),
            children: isVisible ? /* @__PURE__ */ jsx53(EyeIcon, {}) : /* @__PURE__ */ jsx53(EyeOffIcon, {})
          }
+@@ -14336,3 +14337,4 @@ function UserButton({
+   }, [sessionData, multiSession]);
++  const restoreFocusOnClose = useRef12(false);
+   const warningLogged = useRef12(false);
+   useEffect21(() => {
+@@ -14408,6 +14410,12 @@ function UserButton({
+         alignOffset,
+         side,
+         sideOffset,
+-        onCloseAutoFocus: (e) => e.preventDefault(),
++        onEscapeKeyDown: () => {
++          restoreFocusOnClose.current = true;
++        },
++        onCloseAutoFocus: (e) => {
++          if (!restoreFocusOnClose.current) e.preventDefault();
++          restoreFocusOnClose.current = false;
++        },
+         children: [
+           /* @__PURE__ */ jsx110("div", { className: cn("p-2", (_f = classNames == null ? void 0 : classNames.content) == null ? void 0 : _f.menuItem), children: user && !user.isAnonymous || isPending ? /* @__PURE__ */ jsx110(
