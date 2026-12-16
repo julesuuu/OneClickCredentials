@@ -87,9 +87,18 @@ export async function updateProfile(formData: unknown) {
 
     const validated = profileUpdateSchema.safeParse(formData);
     if (!validated.success) {
+      const fieldErrors = validated.error.issues.reduce<
+        Record<string, string[]>
+      >((errors, issue) => {
+        const field = String(issue.path[0] ?? "profile");
+        errors[field] ??= [];
+        errors[field].push(issue.message);
+        return errors;
+      }, {});
       return {
         success: false,
         error: validated.error.issues.map((i) => i.message).join(", "),
+        fieldErrors,
       };
     }
 

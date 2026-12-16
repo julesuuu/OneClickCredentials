@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import type { Metadata } from "next";
 import {
   AlertCircle,
   Calendar,
@@ -37,6 +38,8 @@ import {
 import { canStartCheckout } from "@/lib/payment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { CancelControl, ManagePickup } from "./TrackerActions";
+
+export const metadata: Metadata = { title: "Transactions" };
 
 const stages = [
   { status: "Pending", label: "Submitted" },

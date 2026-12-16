@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { getProfile } from "./actions";
 import { ProfileForm } from "./ProfileForm";
+
+export const metadata: Metadata = { title: "Edit profile" };
 
 export default async function ProfilePage() {
   const result = await getProfile();
