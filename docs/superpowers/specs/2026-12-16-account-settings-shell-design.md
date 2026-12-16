@@ -21,12 +21,13 @@ keeping the library's settings cards and form behaviour untouched.
   `← Back`, a breadcrumb (section home › current section), and the theme
   toggle. Touch targets stay at least 44px on mobile, matching the
   existing headers (`size-11 sm:size-8` pattern).
-- **Back destination:** the previous screen (`router.back()`). When there
-  is no previous in-app screen (direct arrival, bookmark, new tab), fall
-  back to the user's role home via the existing `getRoleHome` mapping
-  (`user → /dashboard`, `admin → /admin`, `superadmin → /superadmin/accounts`),
-  resolved with the same authoritative fresh-role pattern the auth guards
-  use, so impersonated sessions land correctly.
+- **Back destination (revised):** always the user's role home via the
+  existing `getRoleHome` mapping (`user → /dashboard`, `admin → /admin`,
+  `superadmin → /superadmin/accounts`), regardless of how they arrived
+  at the account page. Resolved with the same authoritative fresh-role
+  pattern the auth guards use, so impersonated sessions land correctly.
+  This supersedes the original previous-screen/history-fallback design:
+  exiting to a predictable home beats depending on history state.
 - **Our own section navigation** replacing the library's sidebar/drawer:
   a segmented Account | Security control on mobile, a left nav list on
   desktop, both linking to `/account/settings` and `/account/security`
@@ -68,8 +69,9 @@ Back placement variants considered: left (chosen, after mockup review —
 matches browser/phone back convention, decluttered on mobile by dropping
 the breadcrumb) vs. right in the profile-button spot (rejected — mixes
 the primary exit action into the utility/avatar cluster every other
-header keeps on the right). A home-link-only bar was also rejected
-because it always discards the user's place.
+header keeps on the right). History-based Back (previous screen with a
+home fallback) was the original choice and was superseded by the
+always-go-home revision above.
 
 ## How it is built
 
@@ -84,11 +86,9 @@ because it always discards the user's place.
 - `src/app/account/[path]/page.tsx` renders `AccountView` with
   `hideNav` and keeps its container/main landmark (exactly one `main`
   on the page; the shell uses plain layout elements around it).
-- Back is a small client component: `router.back()` when an in-app
-  previous entry exists, otherwise `router.push(roleHome)`. The exact
-  history heuristic is a builder decision, constrained by: never strand
-  the user, never navigate off-app on a direct arrival, and behave
-  sensibly after a refresh.
+- Back pushes the `roleHome` prop the layout resolved server-side. No
+  history inspection: the destination is the same on every arrival path
+  (avatar menu, direct URL, refresh) and for every account sub-page.
 - The generated teams/api-keys/organizations routes are not enabled in
   the provider and show no nav item in the library either; the shell
   must not break them, and their bar title falls back to the route
@@ -100,5 +100,5 @@ because it always discards the user's place.
   extractable) get unit tests in the style of `role-routing.test.ts`.
 - ESLint on touched files; manual check of `/account/settings` and
   `/account/security` at mobile and desktop widths, arriving both from
-  the avatar menu (Back returns there) and by direct URL (Back lands on
-  the role home).
+  the avatar menu and by direct URL (Back lands on the role home either
+  way, for each role).

@@ -14,9 +14,7 @@ export default async function AccountPage({
 }) {
   const { path } = await params;
 
-  return (
-    <main className="container p-4 md:p-6">
-      <AccountView path={path} />
-    </main>
-  );
+  // hideNav: the account shell provides the header bar and
+  // Account/Security navigation; the library keeps the cards.
+  return <AccountView path={path} hideNav />;
 }
