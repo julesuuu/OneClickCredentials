@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { DialogLayout } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -67,7 +68,13 @@ const columns = [
   { label: "Joined", sort: "joined", className: "w-[43%] px-1 sm:w-auto sm:px-2" },
 ] as const;
 
-export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
+export default function AccountsManager({
+  viewer,
+  createDialogLayout,
+}: {
+  viewer: AccountActor;
+  createDialogLayout?: DialogLayout;
+}) {
   const client = useQueryClient();
   const params = useSearchParams();
   const isSuperadminViewer = viewer.role === "superadmin";
@@ -710,6 +717,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
         </div>
       )}
       <CreateAccountDialog
+        layout={createDialogLayout}
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCloseAutoFocus={(event) => {

@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  type DialogLayout,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,14 +60,17 @@ export function CreateAccountDialog({
   onOpenChange,
   onCloseAutoFocus,
   viewer,
+  layout = "default",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCloseAutoFocus: (event: Event) => void;
   viewer: AccountActor;
+  layout?: DialogLayout;
 }) {
   const client = useQueryClient();
   const isSuperadminViewer = viewer.role === "superadmin";
+  const isWideForm = layout === "wide-form";
   const [role, setRole] = useState<CreatableRole>("user");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -175,10 +179,12 @@ export function CreateAccountDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className={cn(
-          "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",
-          isSuperadminViewer && "md:w-[calc(100%-2rem)] md:max-w-3xl md:scroll-pb-20",
-        )}
+        layout={layout}
+        className={
+          isWideForm
+            ? undefined
+            : "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
+        }
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader className="pr-12">
@@ -218,14 +224,14 @@ export function CreateAccountDialog({
           <div
             className={cn(
               "grid gap-4",
-              isSuperadminViewer && "md:grid-cols-2 md:gap-6",
+              isWideForm && "md:grid-cols-2 md:gap-6",
             )}
           >
             <div className="min-w-0 space-y-4">
               <div className="space-y-2">
                 <Label
                   htmlFor="create-account-name"
-                  className={isSuperadminViewer ? "md:min-h-8" : undefined}
+                  className={isWideForm ? "md:min-h-8" : undefined}
                 >
                   Account display name
                 </Label>
@@ -317,7 +323,7 @@ export function CreateAccountDialog({
             <div
               className={cn(
                 "min-w-0 space-y-2",
-                isSuperadminViewer && "md:border-l md:pl-6",
+                isWideForm && "md:border-l md:pl-6",
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -329,7 +335,7 @@ export function CreateAccountDialog({
                   variant="ghost"
                   className={cn(
                     "min-h-11 sm:h-8",
-                    isSuperadminViewer && "md:min-h-8",
+                    isWideForm && "md:min-h-8",
                   )}
                   disabled={isPending}
                   aria-pressed={showPassword}
@@ -422,13 +428,7 @@ export function CreateAccountDialog({
               Creating account… please wait.
             </p>
           )}
-          <DialogFooter
-            className={
-              isSuperadminViewer
-                ? "md:sticky md:-bottom-4 md:z-10 md:bg-popover"
-                : undefined
-            }
-          >
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

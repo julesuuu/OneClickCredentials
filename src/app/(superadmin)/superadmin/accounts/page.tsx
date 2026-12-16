@@ -43,7 +43,7 @@ export default async function SuperadminAccountsPage({ searchParams }: PageProps
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <AccountsManager viewer={viewer} />
+      <AccountsManager viewer={viewer} createDialogLayout="wide-form" />
     </HydrationBoundary>
   );
 }
