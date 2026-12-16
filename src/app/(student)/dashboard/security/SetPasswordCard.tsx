@@ -57,7 +57,7 @@ export function SetPasswordCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg md:text-xl">Set password</CardTitle>
+        <CardTitle as="h2" className="text-lg md:text-xl">Set password</CardTitle>
         <CardDescription>
           Add a password so you can sign in with email and enable two-factor
           authentication.

@@ -61,7 +61,7 @@ export function OnboardingStep3({ form, onEdit }: Props) {
   return (
     <Card>
       <CardHeader className="border-b border-border/70 pb-4">
-        <CardTitle>Review your profile</CardTitle>
+        <CardTitle as="h2">Review your profile</CardTitle>
         <CardDescription>
           Check your details before saving your student profile.
         </CardDescription>

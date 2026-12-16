@@ -36,7 +36,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
         <CardHeader className="border-b border-border/70 pb-3">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
             <div className="min-w-0 space-y-1">
-              <CardTitle className="text-base font-semibold">
+              <CardTitle as="h1" className="text-base font-semibold">
                 Request progress
               </CardTitle>
               <p className="line-clamp-2 wrap-anywhere text-sm text-foreground/90">

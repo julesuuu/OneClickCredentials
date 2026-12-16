@@ -78,7 +78,7 @@ export function PaymentStep({
             <span className="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="size-4" />
             </span>
-            <CardTitle>Payment confirmed</CardTitle>
+            <CardTitle as="h2">Payment confirmed</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="space-y-5 pt-2">
@@ -132,7 +132,7 @@ export function PaymentStep({
     <Card>
       <CardHeader className="border-b border-border/70 pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <CardTitle>How would you like to pay?</CardTitle>
+          <CardTitle as="h2">How would you like to pay?</CardTitle>
           <p className="text-sm text-muted-foreground">
             Amount due:{" "}
             <span className="font-mono font-semibold tabular-nums text-foreground">

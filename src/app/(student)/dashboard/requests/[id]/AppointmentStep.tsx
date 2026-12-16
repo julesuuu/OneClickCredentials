@@ -54,7 +54,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
             <span className="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="size-4" />
             </span>
-            <CardTitle>Appointment booked</CardTitle>
+            <CardTitle as="h2">Appointment booked</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="space-y-5 pt-2">
@@ -158,7 +158,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   return (
     <Card>
       <CardHeader className="border-b border-border/70 pb-4">
-        <CardTitle>Choose a pickup date</CardTitle>
+        <CardTitle as="h2">Choose a pickup date</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5 pt-2">
         {appointment?.status === "No-show" && (

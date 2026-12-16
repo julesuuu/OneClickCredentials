@@ -218,7 +218,7 @@ export default async function PaymentSuccessPage({
               <XCircle className="size-6" />
             </div>
           )}
-          <CardTitle className="text-lg font-semibold">
+          <CardTitle as="h1" className="text-lg font-semibold">
             {viewState === "paid" && "Payment confirmed"}
             {viewState === "confirming" && "We're confirming your payment"}
             {viewState === "failed" && "Payment failed"}
