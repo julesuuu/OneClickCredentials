@@ -1,11 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, type LucideIcon } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export type AttentionTone = "warning" | "info" | "success";
@@ -20,19 +15,25 @@ export interface AttentionItem {
   tone: AttentionTone;
 }
 
+// The --tone-* custom properties switch under .dark, so no per-theme
+// duplicate classes are needed.
 const toneClasses: Record<AttentionTone, string> = {
-  warning:
-    "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  info: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-  success:
-    "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  warning: "bg-[var(--tone-warning-bg)] text-[var(--tone-warning-text)]",
+  info: "bg-[var(--tone-info-bg)] text-[var(--tone-info-text)]",
+  success: "bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]",
+};
+
+const toneTextClasses: Record<AttentionTone, string> = {
+  warning: "text-[var(--tone-warning-text)]",
+  info: "text-[var(--tone-info-text)]",
+  success: "text-[var(--tone-success-text)]",
 };
 
 export function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
-    <Card className="gap-0 pt-3 ring-foreground/[0.06]">
+    <Card className="gap-0 pt-3">
       <CardHeader>
-        <CardTitle>Needs attention</CardTitle>
+        <CardTitle as="h2">Needs attention</CardTitle>
       </CardHeader>
       <CardContent className="pt-2">
         {items.length === 0 ? (
@@ -51,7 +52,7 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-border/70">
+          <div className="divide-y divide-border">
             {items.map((item) => {
               const Icon = item.icon;
 
@@ -59,7 +60,7 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
                 <Link
                   key={item.key}
                   href={item.href}
-                  className="-mx-2 flex min-h-11 items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="-mx-2 flex min-h-11 items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span
                     className={cn(
@@ -75,7 +76,12 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
                       {item.description}
                     </p>
                   </div>
-                  <span className="shrink-0 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+                  <span
+                    className={cn(
+                      "shrink-0 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl",
+                      toneTextClasses[item.tone],
+                    )}
+                  >
                     {item.count}
                   </span>
                   <ArrowRight

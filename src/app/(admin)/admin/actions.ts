@@ -7,6 +7,7 @@ import {
   todayKeyInManila,
 } from "@/lib/appointment-rules";
 import { buildAdminActivity } from "./activity";
+import { upcomingTimeSlots } from "./today-pickups";
 
 export async function getAdminDashboardData() {
   await requireAdmin();
@@ -17,13 +18,11 @@ export async function getAdminDashboardData() {
   const startOfToday = earliestBookableDate();
   const startOfTomorrow = new Date(startOfToday);
   startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
+  const upcomingSlots = upcomingTimeSlots(new Date());
 
   const [
     totalStudents,
     newStudentsThisMonth,
-    activeRequests,
-    pendingRequests,
-    readyForPickup,
     todaysAppointments,
     pickups,
     pendingPayments,
@@ -40,15 +39,6 @@ export async function getAdminDashboardData() {
     prisma.studentProfile.count({
       where: { createdAt: { gte: firstOfMonth } },
     }),
-    prisma.documentRequest.count({
-      where: { status: { in: ["Pending", "Processing"] } },
-    }),
-    prisma.documentRequest.count({
-      where: { status: "Pending" },
-    }),
-    prisma.documentRequest.count({
-      where: { status: "Ready" },
-    }),
     prisma.appointment.count({
       where: {
         status: "Scheduled",
@@ -59,8 +49,10 @@ export async function getAdminDashboardData() {
       where: {
         status: "Scheduled",
         date: { gte: startOfToday, lt: startOfTomorrow },
+        timeSlot: { in: upcomingSlots },
       },
       orderBy: [{ date: "asc" }, { timeSlot: "asc" }],
+      take: 5,
       select: {
         id: true,
         status: true,
@@ -175,6 +167,14 @@ export async function getAdminDashboardData() {
     requestsByStatus.map((s) => [s.status, s._count]),
   );
 
+  const pendingRequests = statusBreakdown.Pending ?? 0;
+  const readyForPickup = statusBreakdown.Ready ?? 0;
+  const activeRequests =
+    pendingRequests + (statusBreakdown.Processing ?? 0);
+
+  // Per-source take: 10 above is deliberate: buildAdminActivity merges four
+  // sources into a global top 10 by timestamp, so trimming per-source limits
+  // could drop legitimately newest items. Revisit only with a DB-level union.
   const recentActivity = buildAdminActivity({
     requests: recentRequests,
     payments: recentPayments,
