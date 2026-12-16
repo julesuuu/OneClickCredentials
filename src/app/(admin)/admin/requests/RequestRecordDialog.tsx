@@ -85,8 +85,8 @@ export function RequestRecordDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-3rem)] w-[min(72rem,calc(100vw-3rem))] max-w-6xl flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
-        <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
+      <DialogContent layout="wide-form" className="wrap-anywhere">
+        <DialogHeader className="border-b pb-4 pr-10">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="text-lg">
               {request
@@ -99,21 +99,21 @@ export function RequestRecordDialog({
         </DialogHeader>
 
         {detail.isError ? (
-          <div className="flex-1 space-y-3 p-6">
+          <div className="space-y-3">
             <p className="font-medium">Could not load this request.</p>
             <Button variant="outline" onClick={() => detail.refetch()}>
               Retry
             </Button>
           </div>
         ) : detail.isLoading ? (
-          <div className="flex-1 space-y-3 p-6">
+          <div className="space-y-3">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-4 w-56" />
             <Skeleton className="h-16 w-full" />
           </div>
         ) : !request ? (
-          <div className="flex-1 space-y-3 p-6">
+          <div className="space-y-3">
             <p className="font-medium">Request not found.</p>
             <p className="text-sm text-muted-foreground">
               It may have been removed. Close this window and refresh the queue.
@@ -121,11 +121,11 @@ export function RequestRecordDialog({
           </div>
         ) : (
           <>
-            <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-              <div className="min-h-0 overflow-y-auto px-6 py-5">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div>
                 <RequestRecord request={request} schedule={schedule} />
               </div>
-              <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-6 py-5 md:border-l md:border-t-0">
+              <div className="border-t pt-4 md:border-l md:border-t-0 md:pt-0 md:pl-6">
                 {request.payment ? (
                   <PaymentDetails
                     payment={request.payment}
@@ -148,7 +148,7 @@ export function RequestRecordDialog({
               </div>
             </div>
             {requestNextAction(request.status) && (
-              <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none px-6 py-3 sm:justify-end">
+              <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                 <RequestRecordActions
                   request={request}
                   isPending={mutation.isPending}
