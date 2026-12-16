@@ -24,6 +24,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -801,23 +802,6 @@ export function AccountActions({
             This cannot be undone.
           </p>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button
-            variant="destructive"
-            disabled={!guards.canDelete || isPending}
-            aria-describedby={
-              guards.deleteDisabledReason ? "delete-reason" : undefined
-            }
-            onClick={() => setDeleteOpen(true)}
-          >
-            {actionLabel("delete", "Delete account")}
-          </Button>
-          {guards.deleteDisabledReason && (
-            <p id="delete-reason" className="text-sm text-muted-foreground">
-              {guards.deleteDisabledReason}
-            </p>
-          )}
-        </div>
         <Dialog
           open={deleteOpen}
           onOpenChange={(open) => {
@@ -826,8 +810,26 @@ export function AccountActions({
             if (!open) setDeleteEmail("");
           }}
         >
-          <DialogContent>
-            <DialogHeader>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <DialogTrigger asChild>
+              <Button
+                variant="destructive"
+                disabled={!guards.canDelete || isPending}
+                aria-describedby={
+                  guards.deleteDisabledReason ? "delete-reason" : undefined
+                }
+              >
+                {actionLabel("delete", "Delete account")}
+              </Button>
+            </DialogTrigger>
+            {guards.deleteDisabledReason && (
+              <p id="delete-reason" className="text-sm text-muted-foreground">
+                {guards.deleteDisabledReason}
+              </p>
+            )}
+          </div>
+          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain wrap-anywhere">
+            <DialogHeader className="pr-12">
               <DialogTitle>Delete account</DialogTitle>
               <DialogDescription>
                 This cannot be undone and the account cannot be restored.

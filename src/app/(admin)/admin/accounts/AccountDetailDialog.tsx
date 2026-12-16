@@ -64,7 +64,7 @@ export function AccountDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,calc(100vw-3rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100vw-2rem))] max-w-4xl gap-0 overflow-y-auto overscroll-contain p-0 wrap-anywhere sm:max-w-4xl md:flex md:max-h-[calc(100dvh-3rem)] md:flex-col md:overflow-hidden">
         <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="text-lg">
@@ -105,8 +105,8 @@ export function AccountDetailDialog({
             </Button>
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
+          <div className="min-w-0 md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="space-y-6 px-4 py-5 md:min-h-0 md:overflow-y-auto md:px-6">
               <section>
                 <h3 className="text-sm font-medium text-muted-foreground">
                   Account
@@ -247,7 +247,7 @@ export function AccountDetailDialog({
               </section>
             </div>
 
-            <div className="min-h-0 space-y-6 overflow-y-auto border-t bg-muted/20 px-6 py-5 md:border-l md:border-t-0">
+            <div className="space-y-6 border-t bg-muted/20 px-4 py-5 max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal md:min-h-0 md:overflow-y-auto md:border-l md:border-t-0 md:px-6">
               {account.isBanned && (
                 <section>
                   <h3 className="font-semibold">Status</h3>

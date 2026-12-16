@@ -24,7 +24,7 @@ export default async function Layout({
   return (
     <div className="flex min-h-dvh w-full flex-col">
       <SuperadminHeader />
-      <main className="flex-1 overflow-auto p-6">{children}</main>
+      <main className="flex-1 p-4 sm:p-6">{children}</main>
     </div>
   );
 }

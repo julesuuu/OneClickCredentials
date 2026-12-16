@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  type DialogLayout,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +25,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { accountQueryKeys } from "@/lib/account-query-keys";
 import type { AccountActor } from "@/lib/account-permissions";
+import { cn } from "@/lib/utils";
 import { updateWorkspaceParams } from "../workspace-links";
 
 const unwrap = <T,>(res: {
@@ -56,20 +58,26 @@ function generateTemporaryPassword(length = 16): string {
 export function CreateAccountDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   viewer,
+  layout = "default",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus: (event: Event) => void;
   viewer: AccountActor;
+  layout?: DialogLayout;
 }) {
   const client = useQueryClient();
   const isSuperadminViewer = viewer.role === "superadmin";
+  const isWideForm = layout === "wide-form";
   const [role, setRole] = useState<CreatableRole>("user");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
     email?: string;
@@ -148,6 +156,12 @@ export function CreateAccountDialog({
   });
   const isPending = mutation.isPending;
 
+  useEffect(() => {
+    if (open && !isPending && (fieldErrors.name || fieldErrors.email || fieldErrors.password)) {
+      formRef.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+    }
+  }, [open, isPending, fieldErrors]);
+
   const handleOpenChange = (next: boolean) => {
     if (isPending) return;
     if (!next && isDirty) {
@@ -164,10 +178,18 @@ export function CreateAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[calc(100dvh-3rem)] flex-col">
-        <DialogHeader>
+      <DialogContent
+        layout={layout}
+        className={
+          isWideForm
+            ? undefined
+            : "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
+        }
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogHeader className="pr-12">
           <DialogTitle>Create account</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="max-w-prose">
             {isSuperadminViewer
               ? role === "admin"
                 ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
@@ -176,6 +198,7 @@ export function CreateAccountDialog({
           </DialogDescription>
         </DialogHeader>
         <form
+          ref={formRef}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -196,74 +219,124 @@ export function CreateAccountDialog({
               role,
             });
           }}
-          className="flex min-h-0 flex-col gap-4"
+          className="flex min-w-0 flex-col gap-4"
         >
-          <div className="-m-1 min-h-0 space-y-4 overflow-y-auto p-1">
-            <div className="space-y-2">
-              <Label htmlFor="create-account-name">Account display name</Label>
-              <Input
-                id="create-account-name"
-                autoComplete="off"
-                required
-                aria-invalid={fieldErrors.name ? true : undefined}
-                aria-describedby={
-                  fieldErrors.name ? "create-account-name-error" : undefined
-                }
-                value={name}
-                disabled={isPending}
-                onChange={(event) => setName(event.target.value)}
-              />
-              {fieldErrors.name && (
-                <p
-                  id="create-account-name-error"
-                  className="text-sm text-destructive"
+          <div
+            className={cn(
+              "grid gap-4",
+              isWideForm && "md:grid-cols-2 md:gap-6",
+            )}
+          >
+            <div className="min-w-0 space-y-4">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="create-account-name"
+                  className={isWideForm ? "md:min-h-8" : undefined}
                 >
-                  {fieldErrors.name}
+                  Account display name
+                </Label>
+                <Input
+                  id="create-account-name"
+                  autoComplete="off"
+                  required
+                  aria-invalid={fieldErrors.name ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.name ? "create-account-name-error" : undefined
+                  }
+                  value={name}
+                  disabled={isPending}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                {fieldErrors.name && (
+                  <p
+                    id="create-account-name-error"
+                    className="text-sm text-destructive"
+                  >
+                    {fieldErrors.name}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="create-account-email">Email</Label>
+                <Input
+                  id="create-account-email"
+                  type="email"
+                  autoComplete="off"
+                  required
+                  aria-invalid={fieldErrors.email ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.email
+                      ? "create-account-email-help create-account-email-error"
+                      : "create-account-email-help"
+                  }
+                  value={email}
+                  disabled={isPending}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <p
+                  id="create-account-email-help"
+                  className="text-sm text-muted-foreground"
+                >
+                  We’ll mark this email verified — double-check it belongs to
+                  this person.
                 </p>
+                {fieldErrors.email && (
+                  <p
+                    id="create-account-email-error"
+                    className="text-sm text-destructive"
+                  >
+                    {fieldErrors.email}
+                  </p>
+                )}
+              </div>
+              {isSuperadminViewer && (
+                <div className="space-y-2">
+                  <Label htmlFor="create-account-role">Account role</Label>
+                  <Select
+                    value={role}
+                    disabled={isPending}
+                    onValueChange={(value) => setRole(value as CreatableRole)}
+                  >
+                    <SelectTrigger
+                      id="create-account-role"
+                      aria-label="Account role"
+                      aria-describedby="create-account-role-help"
+                      className="min-h-11 w-full sm:h-8"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper" align="start">
+                      <SelectItem value="user">Regular user</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p
+                    id="create-account-role-help"
+                    className="text-sm text-muted-foreground"
+                  >
+                    Admins get full registrar access. Superadmin accounts are
+                    provisioned separately and cannot be created here.
+                  </p>
+                </div>
               )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="create-account-email">Email</Label>
-              <Input
-                id="create-account-email"
-                type="email"
-                autoComplete="off"
-                required
-                aria-invalid={fieldErrors.email ? true : undefined}
-                aria-describedby={
-                  fieldErrors.email
-                    ? "create-account-email-help create-account-email-error"
-                    : "create-account-email-help"
-                }
-                value={email}
-                disabled={isPending}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-              <p
-                id="create-account-email-help"
-                className="text-sm text-muted-foreground"
-              >
-                We’ll mark this email verified — double-check it belongs to this
-                person.
-              </p>
-              {fieldErrors.email && (
-                <p
-                  id="create-account-email-error"
-                  className="text-sm text-destructive"
-                >
-                  {fieldErrors.email}
-                </p>
+            <div
+              className={cn(
+                "min-w-0 space-y-2",
+                isWideForm && "md:border-l md:pl-6",
               )}
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="create-account-password">
                   Temporary password
                 </Label>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-h-11 sm:h-8"
+                  className={cn(
+                    "min-h-11 sm:h-8",
+                    isWideForm && "md:min-h-8",
+                  )}
                   disabled={isPending}
                   aria-pressed={showPassword}
                   aria-controls="create-account-password"
@@ -308,7 +381,7 @@ export function CreateAccountDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 sm:h-8"
+                  className="h-auto min-h-11 max-w-full whitespace-normal sm:min-h-8"
                   disabled={isPending}
                   onClick={() => {
                     if (
@@ -328,7 +401,7 @@ export function CreateAccountDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 sm:h-8"
+                  className="h-auto min-h-11 max-w-full whitespace-normal sm:min-h-8"
                   disabled={isPending || !password}
                   onClick={async () => {
                     try {
@@ -344,47 +417,17 @@ export function CreateAccountDialog({
                 </Button>
               </div>
             </div>
-            {isSuperadminViewer && (
-              <div className="space-y-2">
-                <Label htmlFor="create-account-role">Account role</Label>
-                <Select
-                  value={role}
-                  disabled={isPending}
-                  onValueChange={(value) => setRole(value as CreatableRole)}
-                >
-                  <SelectTrigger
-                    id="create-account-role"
-                    aria-label="Account role"
-                    aria-describedby="create-account-role-help"
-                    className="min-h-11 w-full sm:h-8"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper" align="start">
-                    <SelectItem value="user">Regular user</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p
-                  id="create-account-role-help"
-                  className="text-sm text-muted-foreground"
-                >
-                  Admins get full registrar access. Superadmin accounts are
-                  provisioned separately and cannot be created here.
-                </p>
-              </div>
-            )}
-            {fieldErrors.form && (
-              <p role="alert" className="text-sm text-destructive">
-                {fieldErrors.form}
-              </p>
-            )}
-            {isPending && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Creating account… please wait.
-              </p>
-            )}
           </div>
+          {fieldErrors.form && (
+            <p role="alert" className="text-sm text-destructive">
+              {fieldErrors.form}
+            </p>
+          )}
+          {isPending && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Creating account… please wait.
+            </p>
+          )}
           <DialogFooter>
             <Button
               type="button"

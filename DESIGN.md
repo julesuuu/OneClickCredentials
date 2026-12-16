@@ -221,6 +221,9 @@ Pill-shaped, 20px tall, extra-small medium text, used for counts and short state
 ### Cards / Containers
 Stacked paper: paper fill, generous-but-tight 16px padding, the card radius, and a hairline ring instead of a shadow or border. Headers stack a medium title over a muted-ink description; footers sit on a muted wash behind a hairline top border. Landing cards grow to 24px padding and earn their resting borders and hover shadows (see Elevation). `CardTitle` renders a div by default; pass `as="h2"` or `as="h3"` when the title is a section heading so it enters the heading outline.
 
+### Wide Form Dialog
+Use `DialogContent layout="wide-form"` from `src/components/ui/dialog.tsx` for a task form with two natural groups, such as account details and temporary password. Stack the field groups on narrow screens; use two columns from `md` when the form benefits from them. Put `DialogFooter` last inside the form to keep its actions visible while scrolling at `md` and up. Use a `DialogTitle`, a concise `DialogDescription`, and one primary submit action. Compact dialogs use the default layout.
+
 ### Inputs / Fields
 32px tall at desktop widths (44px minimum at phone widths), transparent fill (paper in dark mode), hairline border, base radius, and 16px text on phones dropping to 14px on desktop so mobile never zooms. Placeholder text sits in Muted Ink. Focus gets the same 3px neutral ring as buttons; invalid fields switch border and ring to destructive red. Labels are body-size medium Geist above the field; helper and error text follows in smaller muted or destructive text.
 
