@@ -1,5 +1,5 @@
 import { AuthView } from "@daveyplate/better-auth-ui";
-import { authViewPaths } from "@daveyplate/better-auth-ui/server";
+import { authLocalization, authViewPaths } from "@daveyplate/better-auth-ui/server";
 import Link from "next/link";
 import { HelpButton } from "@/components/help-button";
 import { PublicHeader } from "@/components/public-header";
@@ -18,6 +18,12 @@ export default async function AuthPage({
 }) {
   const { path } = await params;
   const showsLegalAndHelp = !["callback", "sign-out"].includes(path);
+  const credentialView =
+    path === authViewPaths.SIGN_IN
+      ? "SIGN_IN"
+      : path === authViewPaths.SIGN_UP
+        ? "SIGN_UP"
+        : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-muted/30">
@@ -27,10 +33,26 @@ export default async function AuthPage({
           socialLayout="vertical"
           redirectTo="/dashboard"
           path={path}
+          cardHeader={
+            credentialView && (
+              <>
+                <h1 className="text-2xl leading-none font-semibold tracking-tight">
+                  {authLocalization[credentialView]}
+                </h1>
+                <p className="text-xs text-muted-foreground md:text-sm">
+                  {authLocalization[`${credentialView}_DESCRIPTION`]}
+                </p>
+              </>
+            )
+          }
           classNames={{
             base: "w-full max-w-none",
+            content: "grid-cols-1 wrap-anywhere",
             title: "text-2xl font-semibold tracking-tight",
-            form: { input: "min-h-11 text-base", button: "min-h-11" },
+            form: {
+              input: "min-h-11 border-auth-input text-base",
+              button: "h-auto min-h-11 py-2 whitespace-normal",
+            },
           }}
         />
 
@@ -53,11 +75,8 @@ export default async function AuthPage({
             .
           </p>
         )}
+        {showsLegalAndHelp && <HelpButton guide={helpGuideForAuthPath(path)} />}
       </main>
-
-      {showsLegalAndHelp && (
-        <HelpButton guide={helpGuideForAuthPath(path)} />
-      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   Accordion,
@@ -66,26 +66,20 @@ export function HelpContent({
         <div
           role="group"
           aria-label={copy.selector}
-          className="inline-flex items-center gap-0.5"
+          className="flex max-w-full flex-wrap items-center gap-1"
         >
-          {(['en', 'fil'] as const).map((code, index) => (
-            <Fragment key={code}>
-              {index > 0 && (
-                <span aria-hidden="true" className="text-muted-foreground">
-                  ·
-                </span>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                lang={code}
-                aria-pressed={language === code}
-                onClick={() => selectLanguage(code)}
-                className="min-h-11 px-2.5 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline aria-pressed:underline-offset-4 sm:min-h-9"
-              >
-                {languages[code].label}
-              </Button>
-            </Fragment>
+          {(['en', 'fil'] as const).map((code) => (
+            <Button
+              key={code}
+              type="button"
+              variant="ghost"
+              lang={code}
+              aria-pressed={language === code}
+              onClick={() => selectLanguage(code)}
+              className="min-h-11 px-2 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline aria-pressed:underline-offset-4 sm:min-h-9"
+            >
+              {languages[code].label}
+            </Button>
           ))}
         </div>
       </div>
@@ -102,7 +96,7 @@ export function HelpContent({
             value={id}
             className="scroll-mt-20 border-t last:border-b"
           >
-            <AccordionTrigger className="min-h-12 items-center gap-3 py-3 text-base font-semibold hover:text-primary-text hover:no-underline data-[state=open]:text-primary-text">
+            <AccordionTrigger headingLevel={2} className="min-h-12 items-center gap-3 py-3 text-base font-semibold hover:text-primary-text hover:no-underline data-[state=open]:text-primary-text">
               <span className="flex-1">{title}</span>
             </AccordionTrigger>
             <AccordionContent>

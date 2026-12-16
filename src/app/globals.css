@@ -25,6 +25,7 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  --color-auth-input: var(--auth-input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-destructive-text: var(--destructive-text);
@@ -80,6 +81,7 @@
   --status-cancelled: #b91c1c;
   --border: oklch(0.87 0 0);
   --input: oklch(0.81 0 0);
+  --auth-input: oklch(0.63 0 0);
   --ring: oklch(0.55 0 0);
   --chart-1: oklch(0.837 0.128 66.29);
   --chart-2: oklch(0.705 0.213 47.604);
