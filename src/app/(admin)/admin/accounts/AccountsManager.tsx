@@ -33,7 +33,7 @@ import { AccountDetailDialog } from "./AccountDetailDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
 import { listAccounts } from "./actions";
 import { deriveAccountRoleLabel } from "./account-types";
-import type { AccountListQuery } from "./account-types";
+import { pageSizeOptions, readAccountListQuery } from "./account-list-query";
 
 const adminRoleOptions = [
   { value: "all", label: "All roles" },
@@ -59,19 +59,13 @@ const statusOptions = [
   { value: "banned", label: "Banned" },
 ] as const;
 
-const pageSizeOptions = [25, 50, 100] as const;
-
 const columns = [
   { label: "Person", sort: "name" },
-  { label: "Role" },
-  { label: "Profile", hideMobile: true },
-  { label: "Status" },
-  { label: "Joined", sort: "joined" },
+  { label: "Role", className: "hidden sm:table-cell" },
+  { label: "Profile", className: "hidden md:table-cell" },
+  { label: "Status", className: "hidden sm:table-cell" },
+  { label: "Joined", sort: "joined", className: "w-[43%] px-1 sm:w-auto sm:px-2" },
 ] as const;
-
-type RoleFilter = NonNullable<AccountListQuery["role"]>;
-type ProfileFilter = NonNullable<AccountListQuery["profile"]>;
-type BannedFilter = NonNullable<AccountListQuery["banned"]>;
 
 export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
   const client = useQueryClient();
@@ -80,64 +74,20 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
   const roleOptions = isSuperadminViewer
     ? superadminRoleOptions
     : adminRoleOptions;
-  const searchTerm = params.get("q") ?? "";
-  const requestedType = params.get("type");
-  // Role and profile are independent filters (new F2). Old `type` links
-  // map onto both dimensions so shared/bookmarked URLs keep working.
-  const requestedRole = params.get("role");
-  const parsedRoleFilter: RoleFilter =
-    requestedRole === "admin" ||
-    requestedRole === "superadmin" ||
-    requestedRole === "regular"
-      ? requestedRole
-      : requestedType === "admin"
-        ? "admin"
-        : requestedType === "superadmin"
-          ? "superadmin"
-          : requestedType === "student" || requestedType === "regular"
-            ? "regular"
-            : "all";
-  // Admins have no staff role filters: a crafted staff filter deep link is
-  // presented as "all" (their visible regular users) rather than an empty
-  // staff-filtered list. The server still scopes results independently.
-  const roleFilter: RoleFilter =
-    !isSuperadminViewer &&
-    (parsedRoleFilter === "admin" || parsedRoleFilter === "superadmin")
-      ? "all"
-      : parsedRoleFilter;
-  const requestedProfile = params.get("profile");
-  const profileFilter: ProfileFilter =
-    requestedProfile === "has" || requestedProfile === "none"
-      ? requestedProfile
-      : requestedType === "student"
-        ? "has"
-        : requestedType === "regular"
-          ? "none"
-          : "all";
-  const requestedBanned = params.get("banned");
-  const bannedFilter: BannedFilter =
-    requestedBanned === "banned" || requestedBanned === "active"
-      ? requestedBanned
-      : "all";
-  const requestedPage = Number.parseInt(params.get("page") ?? "1", 10);
-  const page =
-    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const requestedPageSize = Number.parseInt(params.get("pageSize") ?? "25", 10);
-  const pageSize = pageSizeOptions.includes(
-    requestedPageSize as (typeof pageSizeOptions)[number],
-  )
-    ? requestedPageSize
-    : 25;
-  const requestedSort = params.get("sort");
-  const sort: NonNullable<AccountListQuery["sort"]> =
-    requestedSort === "oldest" ||
-    requestedSort === "nameAsc" ||
-    requestedSort === "nameDesc"
-      ? requestedSort
-      : "newest";
+  const accountsQuery = readAccountListQuery(params, isSuperadminViewer);
+  const {
+    search: searchTerm = "",
+    role: roleFilter,
+    profile: profileFilter,
+    banned: bannedFilter,
+    sort,
+    page,
+    pageSize,
+  } = accountsQuery;
   const accountId = params.get("account");
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const createOpener = useRef<HTMLButtonElement | null>(null);
   const rowIndex = useRef(0);
   const previousAccountId = useRef<string | null>(null);
   const previousViewer = useRef<AccountActor | null>(null);
@@ -207,19 +157,11 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
     searchRef.current?.focus();
   };
 
-  const accountsQuery: AccountListQuery = {
-    search: searchTerm || undefined,
-    role: roleFilter,
-    profile: profileFilter,
-    banned: bannedFilter,
-    sort,
-    page,
-    pageSize,
-  };
-
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: accountQueryKeys.list(viewer, accountsQuery),
     queryFn: () => listAccounts(accountsQuery),
+    // The Superadmin route already fetched this list for the current URL.
+    staleTime: isSuperadminViewer ? 30_000 : 0,
   });
 
   const accounts = data?.accounts ?? [];
@@ -258,6 +200,11 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
       banned: null,
       page: "1",
     });
+    searchRef.current?.focus();
+  };
+  const openCreate = (event: React.MouseEvent<HTMLButtonElement>) => {
+    createOpener.current = event.currentTarget;
+    setCreateOpen(true);
   };
 
   return (
@@ -280,7 +227,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
         <Button
           variant="default"
           className="min-h-11 sm:h-8"
-          onClick={() => setCreateOpen(true)}
+          onClick={openCreate}
         >
           <Plus className="size-4" aria-hidden />
           Create account
@@ -434,7 +381,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
         </div>
       ) : (
         <div className="rounded-md border bg-card" aria-busy={isLoading}>
-          <Table>
+          <Table className="table-fixed sm:table-auto">
             <TableHeader>
               <TableRow>
                 {columns.map((column) => {
@@ -457,27 +404,27 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                       key={column.label}
                       aria-sort={ariaSort}
                       className={
-                        "hideMobile" in column && column.hideMobile
-                          ? "hidden md:table-cell"
+                        "className" in column
+                          ? column.className
                           : undefined
                       }
                     >
                       {"sort" in column && column.sort ? (
                         <button
                           type="button"
-                          className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
+                          className="inline-flex min-h-11 max-w-full flex-wrap items-center gap-1 rounded-sm font-medium whitespace-normal hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8 sm:flex-nowrap"
                           onClick={() =>
                             toggleSort(
                               column.sort === "name" ? "name" : "joined",
                             )
                           }
                         >
-                          {column.label}
+                          <span className="min-w-0 wrap-anywhere">{column.label}</span>
                           {ariaSort === "ascending" && (
-                            <ChevronUp className="size-3.5" aria-hidden />
+                            <ChevronUp className="size-3.5 shrink-0" aria-hidden />
                           )}
                           {ariaSort === "descending" && (
-                            <ChevronDown className="size-3.5" aria-hidden />
+                            <ChevronDown className="size-3.5 shrink-0" aria-hidden />
                           )}
                         </button>
                       ) : (
@@ -496,8 +443,8 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                       <TableCell
                         key={column.label}
                         className={
-                          "hideMobile" in column && column.hideMobile
-                            ? "hidden md:table-cell"
+                          "className" in column
+                            ? column.className
                             : undefined
                         }
                       >
@@ -516,8 +463,8 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="py-8 text-center"
-                  >
+                    className="py-8 text-center whitespace-normal"
+                      >
                     {hasActiveFilters ? (
                       <div className="space-y-3">
                         <p className="font-medium">
@@ -543,7 +490,7 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                         <Button
                           variant="outline"
                           className="min-h-11 sm:h-8"
-                          onClick={() => setCreateOpen(true)}
+                          onClick={openCreate}
                         >
                           Create the first account
                         </Button>
@@ -580,6 +527,25 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                   ]
                     .filter(Boolean)
                     .join(" · ");
+                  const roleBadge = (
+                    <Badge
+                      variant={normalizedRole === "superadmin" ? "secondary" : "outline"}
+                      className="max-w-full whitespace-normal"
+                    >
+                      {deriveAccountRoleLabel(account.role)}
+                    </Badge>
+                  );
+                  const statusBadge = account.isBanned ? (
+                    <Badge variant="destructive">Banned</Badge>
+                  ) : (
+                    <Badge variant="secondary">
+                      <span
+                        className="mr-1.5 inline-flex size-1.5 rounded-full bg-emerald-500"
+                        aria-hidden
+                      />
+                      Active
+                    </Badge>
+                  );
                   return (
                     <TableRow
                       key={account.id}
@@ -601,12 +567,12 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                           ?.click();
                       }}
                     >
-                      <TableCell>
+                      <TableCell className="whitespace-normal sm:whitespace-nowrap">
                         <button
                           type="button"
                           data-account-link
                           aria-label={`View account for ${displayName} (${account.email})`}
-                          className="flex min-h-11 flex-col items-start justify-center rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
+                          className="flex min-h-11 max-w-full flex-col items-start justify-center rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                           onClick={(event) => {
                             opener.current = event.currentTarget;
                             rowIndex.current = index;
@@ -617,29 +583,25 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                           }}
                         >
                           <span
-                            className="block max-w-36 truncate font-medium sm:max-w-56"
+                            className="block max-w-full truncate font-medium sm:max-w-56"
                             title={displayName}
                           >
                             {displayName}
                           </span>
                           <span
-                            className="block max-w-36 truncate text-xs text-muted-foreground sm:max-w-56"
+                            className="block max-w-full truncate text-xs text-muted-foreground sm:max-w-56"
                             title={secondaryLine}
                           >
                             {secondaryLine}
                           </span>
                         </button>
+                        <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                          {roleBadge}
+                          {statusBadge}
+                        </div>
                       </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            normalizedRole === "superadmin"
-                              ? "secondary"
-                              : "outline"
-                          }
-                        >
-                          {deriveAccountRoleLabel(account.role)}
-                        </Badge>
+                      <TableCell className="hidden sm:table-cell">
+                        {roleBadge}
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         {account.studentProfile ? (
@@ -669,27 +631,15 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
                           "—"
                         )}
                       </TableCell>
-                      <TableCell>
-                        {account.isBanned ? (
-                          <>
-                            <Badge variant="destructive">Banned</Badge>
-                            {banDetail && (
-                              <div className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
-                                {banDetail}
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <Badge variant="secondary">
-                            <span
-                              className="mr-1.5 inline-flex size-1.5 rounded-full bg-emerald-500"
-                              aria-hidden
-                            />
-                            Active
-                          </Badge>
+                      <TableCell className="hidden sm:table-cell">
+                        {statusBadge}
+                        {account.isBanned && banDetail && (
+                          <div className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
+                            {banDetail}
+                          </div>
                         )}
                       </TableCell>
-                      <TableCell className="font-mono text-xs tabular-nums md:text-sm">
+                      <TableCell className="px-1 font-mono text-xs break-words whitespace-normal tabular-nums sm:px-2 sm:whitespace-nowrap md:text-sm">
                         {format(new Date(account.createdAt), "MMM d, yyyy")}
                       </TableCell>
                     </TableRow>
@@ -762,6 +712,13 @@ export default function AccountsManager({ viewer }: { viewer: AccountActor }) {
       <CreateAccountDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const target = createOpener.current?.isConnected
+            ? createOpener.current
+            : heading.current;
+          target?.focus();
+        }}
         viewer={viewer}
       />
       {accountId && (

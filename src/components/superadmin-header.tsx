@@ -5,12 +5,12 @@ import { UserButton } from "@daveyplate/better-auth-ui";
 
 export function SuperadminHeader() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="flex h-14 items-center justify-between px-4">
+    <header className="z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 sm:sticky sm:top-0">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-2 px-4">
         <span className="text-sm font-semibold">Superadmin</span>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <UserButton size="icon" />
+          <UserButton size="icon" className="size-11 sm:size-8" aria-label="Account menu" />
         </div>
       </div>
     </header>
