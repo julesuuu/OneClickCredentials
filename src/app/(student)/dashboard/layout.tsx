@@ -4,6 +4,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import {
   isAuthError,
+  logAndRethrowAuthError,
   requireStudent,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
@@ -19,8 +20,7 @@ export default async function Layout({
     session = await requireStudent();
   } catch (error) {
     if (!isAuthError(error)) {
-      console.error("Student layout guard failed", error);
-      throw error;
+      logAndRethrowAuthError("Student layout guard failed", error);
     }
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }

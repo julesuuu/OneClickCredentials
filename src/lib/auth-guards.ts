@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { normalizeRole } from "@/lib/account-permissions";
@@ -28,6 +29,12 @@ export function isAuthError(
   error: unknown,
 ): error is UnauthorizedError | ForbiddenError {
   return error instanceof UnauthorizedError || error instanceof ForbiddenError;
+}
+
+export function logAndRethrowAuthError(message: string, error: unknown): never {
+  unstable_rethrow(error);
+  console.error(message, error);
+  throw error;
 }
 
 // For application guards only. Provider hooks must not call back into getSession.
@@ -90,8 +97,7 @@ export async function resolveAuthDestination(): Promise<string | null> {
   } catch (error) {
     if (error instanceof UnauthorizedError) return null;
     if (error instanceof ForbiddenError) return "/auth/sign-in";
-    console.error("Failed to resolve auth redirect destination", error);
-    throw error;
+    logAndRethrowAuthError("Failed to resolve auth redirect destination", error);
   }
 }
 
