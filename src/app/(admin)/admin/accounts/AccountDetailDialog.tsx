@@ -64,8 +64,8 @@ export function AccountDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100vw-2rem))] max-w-4xl gap-0 overflow-y-auto overscroll-contain p-0 wrap-anywhere sm:max-w-4xl md:flex md:max-h-[calc(100dvh-3rem)] md:flex-col md:overflow-hidden">
-        <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
+      <DialogContent layout="wide-form" className="wrap-anywhere">
+        <DialogHeader className="border-b pb-4 pr-10">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="text-lg">
               {account ? displayName : "Account details"}
@@ -81,21 +81,21 @@ export function AccountDetailDialog({
         </DialogHeader>
 
         {detail.isError ? (
-          <div className="flex-1 space-y-3 p-6">
+          <div className="space-y-3">
             <p className="font-medium">Could not load this account.</p>
             <Button variant="outline" onClick={() => detail.refetch()}>
               Retry
             </Button>
           </div>
         ) : detail.isLoading ? (
-          <div className="flex-1 space-y-3 p-6">
+          <div className="space-y-3">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-4 w-56" />
             <Skeleton className="h-16 w-full" />
           </div>
         ) : !account ? (
-          <div className="flex-1 space-y-3 p-6">
+          <div className="space-y-3">
             <p className="font-medium">Account not found.</p>
             <p className="text-sm text-muted-foreground">
               It may have been removed. Close this window and refresh the list.
@@ -105,8 +105,8 @@ export function AccountDetailDialog({
             </Button>
           </div>
         ) : (
-          <div className="min-w-0 md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <div className="space-y-6 px-4 py-5 md:min-h-0 md:overflow-y-auto md:px-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-6">
               <section>
                 <h3 className="text-sm font-medium text-muted-foreground">
                   Account
@@ -247,7 +247,7 @@ export function AccountDetailDialog({
               </section>
             </div>
 
-            <div className="space-y-6 border-t bg-muted/20 px-4 py-5 max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal md:min-h-0 md:overflow-y-auto md:border-l md:border-t-0 md:px-6">
+            <div className="space-y-6 border-t pt-4 max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal md:border-l md:border-t-0 md:pt-0 md:pl-6">
               {account.isBanned && (
                 <section>
                   <h3 className="font-semibold">Status</h3>

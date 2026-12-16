@@ -125,8 +125,8 @@ export function AppointmentDetailDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[calc(100dvh-3rem)] w-[min(56rem,calc(100vw-3rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-          <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
+        <DialogContent layout="wide-form" className="wrap-anywhere">
+          <DialogHeader className="border-b pb-4 pr-10">
             <div className="flex flex-wrap items-center gap-2">
               <DialogTitle className="text-lg">
                 Pickup appointment · {format(date, "MMM d, yyyy")}
@@ -139,8 +139,8 @@ export function AppointmentDetailDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-6">
               <section>
                 <h3 className="text-sm font-medium text-muted-foreground">
                   Student
@@ -179,7 +179,7 @@ export function AppointmentDetailDialog({
               )}
             </div>
 
-            <div className="min-h-0 space-y-6 overflow-y-auto border-t bg-muted/20 px-6 py-5 md:border-l md:border-t-0">
+            <div className="space-y-6 border-t pt-4 md:border-l md:border-t-0 md:pt-0 md:pl-6">
               <section>
                 <h3 className="font-semibold">Appointment</h3>
                 <dl className="mt-2 space-y-3 text-sm">
@@ -234,7 +234,7 @@ export function AppointmentDetailDialog({
             </div>
           </div>
 
-          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none px-6 py-3 sm:justify-end">
+          <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
             {isScheduled ? (
               <div className="flex w-full flex-col gap-3">
                 {schedulingHint && (
