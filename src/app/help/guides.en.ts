@@ -13,9 +13,12 @@ export const guides: readonly Guide[] = [
     title: 'Get started and sign in',
     steps: [
       {
-        instruction: 'If you’re new, tap “Sign Up” on the sign-in page.',
+        instruction: 'If you’re new, tap “Sign Up” at the top of the sign-in card.',
         note: 'Already have an account? Go to step 4.',
-        visual: capture('signup', 'The “Sign Up” link is at the bottom of the sign-in form.'),
+        visual: capture(
+          'signup',
+          'The “Sign Up” tab is at the top of the sign-in card, beside “Sign In”.',
+        ),
       },
       {
         instruction:

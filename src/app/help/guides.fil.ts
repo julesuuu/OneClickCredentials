@@ -13,9 +13,12 @@ export const guides: readonly Guide[] = [
     title: 'Gumawa ng account o mag-sign in',
     steps: [
       {
-        instruction: 'Kung wala ka pang account, pindutin ang “Sign Up” sa pahina ng pag-sign in.',
+        instruction: 'Kung wala ka pang account, pindutin ang “Sign Up” sa itaas ng sign-in card.',
         note: 'May account ka na? Dumiretso sa hakbang 4.',
-        visual: capture('signup', 'Nasa ibaba ng form ang link na “Sign Up”.'),
+        visual: capture(
+          'signup',
+          'Nasa itaas ng sign-in card ang “Sign Up” tab, katabi ng “Sign In”.',
+        ),
       },
       {
         instruction:
