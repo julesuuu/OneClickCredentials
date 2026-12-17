@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { formatDateOnly, todayKeyInManila } from "@/lib/appointment-rules";
 import { AdminActivityFeed } from "./AdminActivityFeed";
+import { AdminLookup } from "./lookup/AdminLookup";
 import { getAdminDashboardData } from "./actions";
 import { NeedsAttention, type AttentionItem } from "./NeedsAttention";
 import { summarizeDocuments } from "@/lib/request-documents";
@@ -124,6 +125,7 @@ export default async function AdminDashboardPage() {
           document types available
         </p>
       </div>
+      <AdminLookup />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="order-1 lg:col-start-1 lg:row-start-1">
           <NeedsAttention items={attentionItems} />

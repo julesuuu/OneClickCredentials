@@ -47,7 +47,7 @@ export function LookupRequestsTab({
 
   return (
     <div className="space-y-4">
-      <ul className="divide-y">
+      <ul className="max-h-60 divide-y overflow-y-auto">
         {requests.map((request) => (
           <li key={request.id}>
             <button

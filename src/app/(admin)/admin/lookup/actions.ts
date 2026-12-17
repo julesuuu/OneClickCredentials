@@ -47,7 +47,7 @@ export async function searchAdminWorkspace(
         id: true,
         referenceNumber: true,
         status: true,
-        user: { select: { id: true } },
+        userId: true,
       },
       take: 10,
       orderBy: { createdAt: "desc" },
@@ -77,7 +77,6 @@ export async function searchAdminWorkspace(
         status: true,
         documentRequest: {
           select: {
-            referenceNumber: true,
             user: {
               select: {
                 id: true,
@@ -106,7 +105,7 @@ export async function searchAdminWorkspace(
       id: r.id,
       label: r.referenceNumber,
       description: r.status,
-      userId: r.user.id,
+      userId: r.userId,
     })),
     ...appointments.map((a) => ({
       kind: "appointment" as const,
@@ -134,7 +133,6 @@ export async function getLookupRequestsForUser(
     where: { userId },
     select: { id: true, referenceNumber: true, status: true, createdAt: true },
     orderBy: { createdAt: "desc" },
-    take: 25,
   });
   return requests.map((r) => ({
     id: r.id,

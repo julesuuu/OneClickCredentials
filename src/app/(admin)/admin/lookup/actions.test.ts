@@ -89,7 +89,7 @@ it("returns request hits with the owning userId for the lookup card", async () =
       id: "r1",
       referenceNumber: "REQ-1",
       status: "Pending",
-      user: { id: "u1" },
+      userId: "u1",
     } as never,
   ]);
   vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
@@ -205,7 +205,6 @@ it("returns a user's lookup requests and appointments scoped by userId", async (
     expect.objectContaining({
       where: { userId: "u1" },
       orderBy: { createdAt: "desc" },
-      take: 25,
     }),
   );
 

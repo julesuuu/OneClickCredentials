@@ -48,7 +48,7 @@ export function LookupAppointmentsTab({
 
   return (
     <div className="space-y-4">
-      <ul className="divide-y">
+      <ul className="max-h-60 divide-y overflow-y-auto">
         {appointments.map((appointment) => (
           <li key={appointment.id}>
             <button
@@ -72,6 +72,9 @@ export function LookupAppointmentsTab({
         ))}
       </ul>
       {selected && <AppointmentSummary appointment={selected} />}
+      {selectedAppointmentId && !selected && (
+        <p className="text-sm text-muted-foreground">Appointment not found.</p>
+      )}
     </div>
   );
 }

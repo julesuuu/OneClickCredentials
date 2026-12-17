@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AccountActor } from "@/lib/account-permissions";
 import { AccountSummary } from "../accounts/AccountSummary";
-import type { AccountDetail } from "../accounts/account-types";
+import { deriveAccountType, type AccountDetail } from "../accounts/account-types";
 
 export function LookupAccountTab({
   account,
@@ -15,7 +15,7 @@ export function LookupAccountTab({
   onRetry,
 }: {
   account: AccountDetail | null | undefined;
-  viewer: AccountActor | null;
+  viewer: AccountActor;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -49,10 +49,11 @@ export function LookupAccountTab({
 
   return (
     <div className="space-y-6">
-      <AccountSummary
-        account={account}
-        viewer={viewer ?? { id: "unknown", role: "admin" }}
-      />
+      <p className="text-sm text-muted-foreground">
+        {account.email} · {deriveAccountType(account.role, Boolean(account.studentProfile))}
+        {account.isBanned && " · Banned"}
+      </p>
+      <AccountSummary account={account} viewer={viewer} />
       {account.isBanned && (
         <section className="border-t pt-4">
           <h3 className="font-semibold">Status</h3>

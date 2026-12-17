@@ -16,3 +16,13 @@ export interface LookupRequestItem {
   status: string;
   createdAt: string;
 }
+
+export interface LookupSelection extends AdminLookupResult {
+  initialTab: LookupTab;
+}
+
+export const lookupTabsByKind = {
+  student: "account",
+  request: "requests",
+  appointment: "appointments",
+} satisfies Record<AdminLookupKind, LookupTab>;
