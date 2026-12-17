@@ -42,7 +42,7 @@ export function LookupRequestsTab({
     );
   }
   if (!requests || requests.length === 0) {
-    return <p className="text-sm text-muted-foreground">No requests yet.</p>;
+    return children ?? <p className="text-sm text-muted-foreground">No requests yet.</p>;
   }
 
   return (

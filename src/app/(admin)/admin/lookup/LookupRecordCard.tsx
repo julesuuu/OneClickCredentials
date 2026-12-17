@@ -79,7 +79,11 @@ export function LookupRecordCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b p-4">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">
+          <h2
+            tabIndex={-1}
+            ref={focusRecordHeading}
+            className="text-base font-semibold"
+          >
             {displayName}
             {studentNumber && (
               <span className="font-mono text-sm font-normal text-muted-foreground">
@@ -110,7 +114,7 @@ export function LookupRecordCard({
         role="tabpanel"
         aria-labelledby={`lookup-tab-${tab}`}
         tabIndex={0}
-        className="p-4"
+        className="p-4 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:items-center max-md:[&_summary]:content-center max-md:[&_summary]:min-h-11"
       >
         {tab === "account" && (
           <LookupAccountTab
@@ -156,4 +160,8 @@ export function LookupRecordCard({
       </div>
     </section>
   );
+}
+
+function focusRecordHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus();
 }

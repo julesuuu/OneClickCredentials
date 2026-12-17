@@ -59,6 +59,7 @@ export async function searchAdminWorkspace(
             OR: [
               { referenceNumber: match },
               { user: { email: match } },
+              { user: { name: match, studentProfile: { is: null } } },
               {
                 user: {
                   studentProfile: {

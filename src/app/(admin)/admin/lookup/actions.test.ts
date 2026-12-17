@@ -168,6 +168,24 @@ it("returns appointment hits with fallback student labels and owning userId", as
   expect(where).toContain("referenceNumber");
   expect(where).toContain("fullName");
   expect(where).toContain("studentNumber");
+  expect(prisma.appointment.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        documentRequest: {
+          is: {
+            OR: expect.arrayContaining([
+              {
+                user: {
+                  name: { contains: "Juan", mode: "insensitive" },
+                  studentProfile: { is: null },
+                },
+              },
+            ]),
+          },
+        },
+      },
+    }),
+  );
 });
 
 it("trims and caps the search term at 160 characters", async () => {

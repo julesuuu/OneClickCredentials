@@ -45,6 +45,7 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
   const [selection, setSelection] = useState<LookupSelection | null>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const restoreResultFocus = useRef<string | null>(null);
   const query = text.trim().slice(0, 160);
 
   useEffect(() => {
@@ -61,6 +62,7 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
   const searching = debouncedQuery !== query || results.isPending;
 
   function changeText(value: string) {
+    restoreResultFocus.current = null;
     setText(value);
     setSelection(null);
   }
@@ -111,6 +113,7 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
             selection={selection}
             viewer={viewer}
             onClose={() => {
+              restoreResultFocus.current = `${selection.kind}-${selection.id}`;
               setSelection(null);
               inputRef.current?.focus();
             }}
@@ -141,6 +144,12 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
             <li key={`${result.kind}-${result.id}`}>
               <button
                 type="button"
+                ref={(button) => {
+                  if (button && restoreResultFocus.current === `${result.kind}-${result.id}`) {
+                    restoreResultFocus.current = null;
+                    button.focus();
+                  }
+                }}
                 onClick={() =>
                   setSelection({ ...result, initialTab: lookupTabsByKind[result.kind] })
                 }

@@ -41,7 +41,11 @@ export function LookupAppointmentsTab({
     );
   }
   if (!appointments || appointments.length === 0) {
-    return <p className="text-sm text-muted-foreground">No appointments yet.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {selectedAppointmentId ? "Appointment not found." : "No appointments yet."}
+      </p>
+    );
   }
 
   const selected = appointments.find((a) => a.id === selectedAppointmentId);

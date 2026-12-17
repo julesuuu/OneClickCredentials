@@ -96,4 +96,34 @@ describe("lookup tab panels", () => {
     );
     expect(html).toContain("No appointments yet.");
   });
+
+  it("preserves the missing-record states for a selected hit with no remaining records", () => {
+    const request = renderToStaticMarkup(
+      <LookupRequestsTab
+        requests={[]}
+        isLoading={false}
+        isError={false}
+        onRetry={vi.fn()}
+        selectedRequestId="removed-request"
+        onSelectRequest={vi.fn()}
+      >
+        <p>Request not found.</p>
+      </LookupRequestsTab>,
+    );
+    expect(request).toContain("Request not found.");
+    expect(request).not.toContain("No requests yet.");
+
+    const appointment = renderToStaticMarkup(
+      <LookupAppointmentsTab
+        appointments={[]}
+        isLoading={false}
+        isError={false}
+        onRetry={vi.fn()}
+        selectedAppointmentId="removed-appointment"
+        onSelectAppointment={vi.fn()}
+      />,
+    );
+    expect(appointment).toContain("Appointment not found.");
+    expect(appointment).not.toContain("No appointments yet.");
+  });
 });
