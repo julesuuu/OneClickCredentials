@@ -30,6 +30,13 @@ export function AuthModeCard({
   const pathnameMode = authModeFromPath(usePathname());
   const [mode, setMode] = useState<AuthMode>(pathnameMode ?? initialMode);
   const [direction, setDirection] = useState<"forward" | "back" | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+
+  const applyMode = (next: AuthMode, nextDirection: "forward" | "back") => {
+    setDirection(nextDirection);
+    setMode(next);
+    setAnnouncement(`Switched to ${AUTH_MODE_COPY[next].label}`);
+  };
 
   const selectMode = (next: AuthMode, event: MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainLeftClick(event)) return;
@@ -41,16 +48,14 @@ export function AuthModeCard({
       "",
       authModeHref(next, window.location.search, window.location.hash),
     );
-    setDirection(next === "sign-up" ? "forward" : "back");
-    setMode(next);
+    applyMode(next, next === "sign-up" ? "forward" : "back");
   };
 
   useEffect(() => {
     const onPopState = () => {
       const next = authModeFromPath(window.location.pathname);
       if (!next || next === mode) return;
-      setDirection(next === "sign-up" ? "forward" : "back");
-      setMode(next);
+      applyMode(next, next === "sign-up" ? "forward" : "back");
     };
 
     window.addEventListener("popstate", onPopState);
@@ -64,6 +69,9 @@ export function AuthModeCard({
       className="auth-mode-card w-full"
       data-direction={direction ?? undefined}
     >
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <AuthView
         socialLayout="vertical"
         redirectTo={redirectTo}
@@ -77,6 +85,9 @@ export function AuthModeCard({
               </h1>
               <p className="text-xs text-muted-foreground md:text-sm">
                 {descriptions[mode]}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                All fields are required.
               </p>
             </div>
           </div>

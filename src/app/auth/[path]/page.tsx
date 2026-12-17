@@ -20,6 +20,8 @@ const authViewClassNames: AuthViewClassNames = {
   form: {
     input: "min-h-11 border-auth-input text-base",
     button: "h-auto min-h-11 py-2 whitespace-normal",
+    forgotPasswordLink:
+      "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   },
 };
 
@@ -59,14 +61,14 @@ export default async function AuthPage({
           <p className="max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
             By continuing, you agree to our{" "}
             <Link
-              className="text-foreground underline underline-offset-2"
+              className="rounded-sm text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               href="/terms-of-service"
             >
               Terms of Service
             </Link>{" "}
             and{" "}
             <Link
-              className="text-foreground underline underline-offset-2"
+              className="rounded-sm text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               href="/privacy-policy"
             >
               Privacy Policy

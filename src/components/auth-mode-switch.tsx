@@ -59,7 +59,7 @@ export function AuthModeSwitch({ mode, onSelect }: AuthModeSwitchProps) {
             data-auth-tab
             onClick={(event) => onSelect(item, event)}
             className={cn(
-              "relative z-10 flex h-full items-center justify-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-foreground outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none",
+              "relative z-10 flex h-full items-center justify-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-foreground outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
               active ? "opacity-100" : "opacity-[0.65]",
             )}
           >

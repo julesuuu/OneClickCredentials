@@ -68,6 +68,9 @@ describe("AuthModeCard", () => {
     expect(html).not.toContain("Welcome back");
     expect(html).toContain('data-footer-class="hidden"');
     expect(html).toContain("translate-x-full");
+    expect(html).toContain("All fields are required.");
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
   });
 
   it("matches the server-provided mode on a direct load", () => {

@@ -13,7 +13,7 @@ export function PublicHeader() {
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-6">
         <Link
           href="/"
-          className="flex min-w-28 flex-1 items-center gap-1 sm:gap-2"
+          className="flex min-w-28 flex-1 items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2"
           aria-label="OneClick Credentials home"
         >
           <Image
@@ -30,11 +30,16 @@ export function PublicHeader() {
           </span>
         </Link>
         <nav className="ml-auto flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
-          <ThemeToggle />
+          <ThemeToggle className="sm:size-11" />
           <UserButton
             size="icon"
             trigger={
-              <Button variant="ghost" size="icon" aria-label="Account menu">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="sm:size-11"
+                aria-label="Account menu"
+              >
                 <span className="flex size-8 items-center justify-center rounded-full bg-muted">
                   <UserRound aria-hidden className="size-4" />
                 </span>
