@@ -21,9 +21,9 @@ type Payment = NonNullable<
 >;
 interface PaymentDetailsProps {
   payment: Payment;
-  onMarkPaid: (id: string) => void;
-  onRefund: (id: string) => void;
-  isPending: boolean;
+  onMarkPaid?: (id: string) => void;
+  onRefund?: (id: string) => void;
+  isPending?: boolean;
 }
 const eventLabels: Record<string, string> = {
   CREATED: "Payment created",
@@ -155,39 +155,41 @@ export function PaymentDetails({
         </details>
       </div>
 
-      <div className="flex justify-end gap-2 border-t pt-4">
-        {canMarkPaid && (
-          <Button onClick={() => onMarkPaid(payment.id)} disabled={isPending}>
-            Mark as Paid
-          </Button>
-        )}
+      {((onMarkPaid && canMarkPaid) || (onRefund && canRefund)) && (
+        <div className="flex justify-end gap-2 border-t pt-4">
+          {onMarkPaid && canMarkPaid && (
+            <Button onClick={() => onMarkPaid(payment.id)} disabled={isPending}>
+              Mark as Paid
+            </Button>
+          )}
 
-        {canRefund && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" disabled={isPending}>
-                Mark as Refunded
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Mark this payment refunded?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Refund the transaction in the Xendit dashboard for GCash or
-                  Maya, or by bank transfer for QR Ph, then record it here. This
-                  does not move money by itself.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => onRefund(payment.id)}>
-                  Record refund
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-      </div>
+          {onRefund && canRefund && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" disabled={isPending}>
+                  Mark as Refunded
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Mark this payment refunded?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Refund the transaction in the Xendit dashboard for GCash or
+                    Maya, or by bank transfer for QR Ph, then record it here. This
+                    does not move money by itself.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => onRefund(payment.id)}>
+                    Record refund
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      )}
     </section>
   );
 }
