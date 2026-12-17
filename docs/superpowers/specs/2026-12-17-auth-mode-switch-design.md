@@ -139,8 +139,9 @@ Help guides still say the Sign Up link is at the bottom of the sign-in form:
 
 - `/auth/sign-in` and `/auth/sign-up`: switch appears at top of card, active
   side matches URL, no old footer link remains; other auth views unchanged.
-- Keyboard: Tab reaches both links, Enter/Space switches, focus ring visible,
-  `aria-current` correct; Space on a link behaves as expected (link, not tab).
+- Keyboard: Tab reaches both links, Enter switches, focus ring visible,
+  `aria-current` correct; links activate on Enter (not Space), as expected
+  for anchor elements.
 - Motion: thumb slides both directions; rapid clicking does not leave the
   thumb between sides; reduced-motion mode switches instantly.
 - Refresh, direct URL, Back/Forward, new-tab click, and preserved query string.
