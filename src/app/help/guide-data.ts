@@ -20,7 +20,7 @@ export function isHelpGuideId(value: unknown): value is HelpGuideId {
 
 // Both languages illustrate the same English controls at 780px wide.
 const heights = {
-  signup: 232,
+  signup: 340,
   create: 660,
   verify: 330,
   login: 508,
