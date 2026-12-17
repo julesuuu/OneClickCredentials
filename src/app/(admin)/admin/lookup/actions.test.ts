@@ -1,13 +1,18 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireAdmin } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { searchAdminWorkspace } from "./actions";
+import {
+  getLookupAppointmentsForUser,
+  getLookupRequestsForUser,
+  searchAdminWorkspace,
+} from "./actions";
 
 vi.mock("@/lib/auth-guards", () => ({ requireAdmin: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   default: {
     studentProfile: { findMany: vi.fn() },
     documentRequest: { findMany: vi.fn() },
+    appointment: { findMany: vi.fn() },
   },
 }));
 
@@ -27,11 +32,13 @@ it("does not query records for a blank or unauthorized search", async () => {
   await expect(searchAdminWorkspace("Alex")).rejects.toThrow("Forbidden");
   expect(prisma.studentProfile.findMany).not.toHaveBeenCalled();
   expect(prisma.documentRequest.findMany).not.toHaveBeenCalled();
+  expect(prisma.appointment.findMany).not.toHaveBeenCalled();
 });
 
 it("scopes student results to ordinary users while preserving request search", async () => {
   vi.mocked(prisma.studentProfile.findMany).mockResolvedValueOnce([]);
   vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
 
   await searchAdminWorkspace("Alex");
 
@@ -68,8 +75,151 @@ it("distinguishes same-name students even when neither has requests", async () =
     ]),
   );
   vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
   expect(await searchAdminWorkspace(" Alex ")).toEqual([
     { kind: "student", id: "a", label: "Alex", description: "10", userId: "user_a" },
     { kind: "student", id: "b", label: "Alex", description: "20", userId: "user_b" },
   ]);
+});
+
+it("returns request hits with the owning userId for the lookup card", async () => {
+  vi.mocked(prisma.studentProfile.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce([
+    {
+      id: "r1",
+      referenceNumber: "REQ-1",
+      status: "Pending",
+      user: { id: "u1" },
+    } as never,
+  ]);
+  vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
+  expect(await searchAdminWorkspace("REQ-1")).toEqual([
+    {
+      kind: "request",
+      id: "r1",
+      label: "REQ-1",
+      description: "Pending",
+      userId: "u1",
+    },
+  ]);
+});
+
+it("returns appointment hits with fallback student labels and owning userId", async () => {
+  const date = new Date("2026-12-18T00:00:00Z");
+  vi.mocked(prisma.studentProfile.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([
+    {
+      id: "a1",
+      date,
+      timeSlot: "AM",
+      status: "Scheduled",
+      documentRequest: {
+        referenceNumber: "REQ-1",
+        user: {
+          id: "u1",
+          name: "Juan",
+          email: "j@x.com",
+          studentProfile: { fullName: "Juan Dela Cruz" },
+        },
+      },
+    },
+    {
+      id: "a2",
+      date,
+      timeSlot: "PM",
+      status: "Scheduled",
+      documentRequest: {
+        referenceNumber: "REQ-2",
+        user: {
+          id: "u2",
+          name: "Maria",
+          email: "m@x.com",
+          studentProfile: null,
+        },
+      },
+    },
+    {
+      id: "a3",
+      date,
+      timeSlot: "AM",
+      status: "Cancelled",
+      documentRequest: {
+        referenceNumber: "REQ-3",
+        user: {
+          id: "u3",
+          name: null,
+          email: "x@x.com",
+          studentProfile: null,
+        },
+      },
+    },
+  ] as never);
+  const results = await searchAdminWorkspace("Juan");
+  expect(results.map((r) => [r.kind, r.label, r.userId])).toEqual([
+    ["appointment", "Juan Dela Cruz", "u1"],
+    ["appointment", "Maria", "u2"],
+    ["appointment", "x@x.com", "u3"],
+  ]);
+  expect(results[0]?.description).toBe("Dec 18, 2026 · AM · Scheduled");
+  const where = JSON.stringify(
+    vi.mocked(prisma.appointment.findMany).mock.calls[0]?.[0]?.where,
+  );
+  expect(where).toContain("referenceNumber");
+  expect(where).toContain("fullName");
+  expect(where).toContain("studentNumber");
+});
+
+it("trims and caps the search term at 160 characters", async () => {
+  vi.mocked(prisma.studentProfile.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce([]);
+  vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
+  await searchAdminWorkspace(`  ${"a".repeat(200)}  `);
+  expect(prisma.documentRequest.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        referenceNumber: { contains: "a".repeat(160), mode: "insensitive" },
+      },
+    }),
+  );
+});
+
+it("returns a user's lookup requests and appointments scoped by userId", async () => {
+  vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce([
+    {
+      id: "r1",
+      referenceNumber: "REQ-1",
+      status: "Pending",
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    },
+  ] as never);
+  expect(await getLookupRequestsForUser("u1")).toEqual([
+    {
+      id: "r1",
+      referenceNumber: "REQ-1",
+      status: "Pending",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    },
+  ]);
+  expect(prisma.documentRequest.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: { userId: "u1" },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+    }),
+  );
+
+  vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
+  expect(await getLookupAppointmentsForUser("u1")).toEqual([]);
+  expect(prisma.appointment.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: { documentRequest: { is: { userId: "u1" } } },
+      orderBy: [{ date: "desc" }, { timeSlot: "asc" }],
+    }),
+  );
+
+  await getLookupRequestsForUser("  ");
+  await getLookupAppointmentsForUser("");
+  expect(prisma.documentRequest.findMany).toHaveBeenCalledTimes(1);
+  expect(prisma.appointment.findMany).toHaveBeenCalledTimes(1);
 });
