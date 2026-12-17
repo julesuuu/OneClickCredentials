@@ -18,9 +18,9 @@ const documents: Document[] = [
 function DocumentCard({ document }: { document: Document }) {
   return (
     <li>
-      <button
-        type="button"
-        className="group w-full cursor-pointer py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      <Link
+        href="/auth/sign-in"
+        className="group w-full flex min-h-11 cursor-pointer flex-col gap-0.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         aria-label={`View details for ${document.name}`}
       >
         <span className="block text-[0.9375rem] leading-snug font-medium text-foreground underline-offset-4 group-hover:text-primary-text group-hover:underline">
@@ -30,7 +30,7 @@ function DocumentCard({ document }: { document: Document }) {
           {document.category} ·{" "}
           <span className="font-mono text-xs tabular-nums">{document.code}</span>
         </span>
-      </button>
+      </Link>
     </li>
   );
 }
@@ -38,6 +38,7 @@ function DocumentCard({ document }: { document: Document }) {
 export function DocumentsSection() {
   return (
     <section
+      id="documents"
       className="w-full border-b border-border/70 bg-background pt-14 pb-16 md:pt-[72px] md:pb-20"
       aria-labelledby="documents-heading"
     >

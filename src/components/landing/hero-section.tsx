@@ -28,8 +28,8 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
           )}
         />
         {stage.done && (
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-            <Check className="size-3 shrink-0 text-primary-text" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary p-0.5 text-primary-foreground">
+            <Check className="size-2.5 shrink-0" />
           </div>
         )}
       </div>
@@ -55,7 +55,7 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
 function TrackerPreview() {
   return (
     <div aria-label="Sample request tracker preview" className="w-full">
-      <Card className="@container gap-0 overflow-hidden py-0 shadow-lg motion-safe:transition-shadow motion-safe:duration-300 hover:shadow-xl">
+      <Card className="@container gap-0 overflow-hidden py-0 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border/70 bg-muted/40 px-4 py-2.5">
           <span className="font-mono text-xs font-medium tracking-wider uppercase text-muted-foreground">
             Sample Tracker View
@@ -123,7 +123,7 @@ export function HeroSection() {
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
           <div className="space-y-8">
-            <div className="space-y-4" style={{ animationDelay: "0ms" }}>
+            <div className="space-y-4">
               <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
                 OneClick Credentials
               </p>
@@ -131,12 +131,12 @@ export function HeroSection() {
                 Request school credentials without the registrar line.
               </h1>
             </div>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg" style={{ animationDelay: "100ms" }}>
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               Submit academic document requests online, pay via Xendit or cash
               at pickup, track every processing stage, and reserve your pickup
               window.
             </p>
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center" style={{ animationDelay: "200ms" }}>
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="group relative h-auto min-h-11 py-2 font-medium whitespace-normal">
                 <Link href="/dashboard">
                   Get Started

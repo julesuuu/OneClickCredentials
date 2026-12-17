@@ -32,14 +32,12 @@ const features = [
   },
 ];
 
-function FeatureCard({ feature, index }: { feature: typeof features[0]; index: number }) {
+function FeatureCard({ feature }: { feature: typeof features[0] }) {
   return (
     <div
       className={cn(
-        "group flex h-full flex-col gap-4 p-6 rounded-xl border border-border/60 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5",
-        "focus-within:ring-2 focus-within:ring-primary/20 focus-within:ring-offset-2"
+        "flex h-full flex-col gap-4 p-6 rounded-xl border border-border/60 bg-card"
       )}
-      style={{ animationDelay: `${index * 100}ms` }}
     >
       <div className="flex items-center justify-between">
         <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
@@ -49,7 +47,7 @@ function FeatureCard({ feature, index }: { feature: typeof features[0]; index: n
           {feature.code}
         </span>
       </div>
-      <h3 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary-text transition-colors">
+      <h3 className="text-base font-semibold tracking-tight text-foreground">
         {feature.title}
       </h3>
       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -61,7 +59,7 @@ function FeatureCard({ feature, index }: { feature: typeof features[0]; index: n
 
 export function FeaturesSection() {
   return (
-    <section className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20" aria-labelledby="features-heading">
+    <section id="features" className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20" aria-labelledby="features-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 max-w-2xl space-y-2">
           <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">
@@ -80,9 +78,9 @@ export function FeaturesSection() {
           role="list"
           aria-label="Key capabilities"
         >
-          {features.map((feature, index) => (
+          {features.map((feature) => (
             <div key={feature.code} role="listitem" className="h-full">
-              <FeatureCard feature={feature} index={index} />
+              <FeatureCard feature={feature} />
             </div>
           ))}
         </div>

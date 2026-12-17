@@ -62,12 +62,6 @@ export function FooterSection() {
               >
                 support@oneclick.edu
               </a>
-              <a
-                href="tel:+1234567890"
-                className={`w-fit font-mono text-xs tabular-nums transition-colors hover:text-primary-text ${linkFocus}`}
-              >
-                +1 (234) 567-890
-              </a>
               <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground tabular-nums">
                 Mon–Fri: 8:00 AM – 5:00 PM · Sat: 9:00 AM – 12:00 PM · Sun: Closed
               </p>
@@ -112,7 +106,7 @@ export function FooterSection() {
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-center text-xs text-foreground/60 sm:text-left">
+          <p className="text-center text-xs text-muted-foreground sm:text-left">
             &copy; {new Date().getFullYear()} OneClick Credentials. All rights
             reserved.
           </p>
