@@ -42,7 +42,7 @@ export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="-mx-2 flex items-center justify-between gap-3 px-2 py-2.5 transition-colors hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                  className="-mx-2 flex items-center justify-between gap-3 px-2 py-2.5 transition-colors even:bg-foreground/4 hover:bg-foreground/8 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
