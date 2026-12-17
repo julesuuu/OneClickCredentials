@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-17-admin-dashboard-lookup-card-design.md`
 
+**Implementation notes:** The lookup uses React Query's current query key as the
+source of truth for results and local state for the selection; no separate
+results reducer is needed. Requests are scoped by user without a list cap so a
+reference search can open an older request. The dashboard limits the list's
+visible height instead.
+
 ## Global Constraints
 
 - Header has no find field or search icon; per-page searches and record dialogs on Requests, Accounts, and Appointments are unchanged.
