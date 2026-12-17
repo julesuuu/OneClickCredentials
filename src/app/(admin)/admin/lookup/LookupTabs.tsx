@@ -19,7 +19,7 @@ export function LookupTabs({
     <div
       role="tablist"
       aria-label="Lookup record sections"
-      className="flex gap-1 overflow-x-auto border-b"
+      className="flex flex-wrap gap-x-1 border-b"
       onKeyDown={(event) => {
         const index = tabs.findIndex((item) => item.id === tab);
         const next = {
@@ -46,7 +46,7 @@ export function LookupTabs({
             aria-controls="lookup-panel"
             tabIndex={active ? 0 : -1}
             onClick={() => onTabChange(item.id)}
-            className={`min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none ${
+            className={`min-h-11 min-w-11 max-w-full border-b-2 px-1.5 text-sm font-medium wrap-anywhere transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none sm:px-3 ${
               active
                 ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"

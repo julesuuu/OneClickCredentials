@@ -7,9 +7,19 @@ import { normalizeRole } from "@/lib/account-permissions";
 import { formatDateOnly, startOfUtcDay } from "@/lib/appointment-rules";
 import type { AppointmentWithRelations } from "@/app/(admin)/admin/appointments/actions";
 import type {
+  LookupAppointmentItem,
+  LookupPage,
   AdminLookupResult,
   LookupRequestItem,
 } from "./types";
+
+const HISTORY_PAGE_SIZE = 20;
+
+function historyPage<T extends { id: string }>(rows: T[]): LookupPage<T> {
+  const items = rows.slice(0, HISTORY_PAGE_SIZE);
+  const nextCursor = rows.length > HISTORY_PAGE_SIZE ? items.at(-1)?.id ?? null : null;
+  return { items, nextCursor };
+}
 
 export async function searchAdminWorkspace(
   query: string,
@@ -127,29 +137,56 @@ export async function searchAdminWorkspace(
 
 export async function getLookupRequestsForUser(
   userId: string,
-): Promise<LookupRequestItem[]> {
+  cursor?: string,
+): Promise<LookupPage<LookupRequestItem>> {
   await requireAdmin();
-  if (!userId.trim()) return [];
+  if (!userId.trim()) return { items: [], nextCursor: null };
   const requests = await prisma.documentRequest.findMany({
     where: { userId },
     select: { id: true, referenceNumber: true, status: true, createdAt: true },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: HISTORY_PAGE_SIZE + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
   });
-  return requests.map((r) => ({
-    id: r.id,
-    referenceNumber: r.referenceNumber,
-    status: r.status,
-    createdAt: r.createdAt.toISOString(),
-  }));
+  const page = historyPage(requests);
+  return {
+    ...page,
+    items: page.items.map((request) => ({
+      ...request,
+      createdAt: request.createdAt.toISOString(),
+    })),
+  };
 }
 
 export async function getLookupAppointmentsForUser(
   userId: string,
-): Promise<AppointmentWithRelations[]> {
+  cursor?: string,
+): Promise<LookupPage<LookupAppointmentItem>> {
   await requireAdmin();
-  if (!userId.trim()) return [];
-  return prisma.appointment.findMany({
+  if (!userId.trim()) return { items: [], nextCursor: null };
+  const appointments = await prisma.appointment.findMany({
     where: { documentRequest: { is: { userId } } },
+    select: {
+      id: true,
+      date: true,
+      timeSlot: true,
+      status: true,
+      documentRequest: { select: { referenceNumber: true } },
+    },
+    orderBy: [{ date: "desc" }, { timeSlot: "asc" }, { id: "desc" }],
+    take: HISTORY_PAGE_SIZE + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+  });
+  return historyPage(appointments);
+}
+
+export async function getLookupAppointment(
+  userId: string,
+  appointmentId: string,
+): Promise<AppointmentWithRelations | null> {
+  await requireAdmin();
+  return prisma.appointment.findFirst({
+    where: { id: appointmentId, documentRequest: { is: { userId } } },
     include: {
       documentRequest: {
         select: {
@@ -173,6 +210,5 @@ export async function getLookupAppointmentsForUser(
         },
       },
     },
-    orderBy: [{ date: "desc" }, { timeSlot: "asc" }],
   });
 }

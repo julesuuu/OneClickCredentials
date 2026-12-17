@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { requireAdmin } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import {
+  getLookupAppointment,
   getLookupAppointmentsForUser,
   getLookupRequestsForUser,
   searchAdminWorkspace,
@@ -12,7 +13,7 @@ vi.mock("@/lib/prisma", () => ({
   default: {
     studentProfile: { findMany: vi.fn() },
     documentRequest: { findMany: vi.fn() },
-    appointment: { findMany: vi.fn() },
+    appointment: { findMany: vi.fn(), findFirst: vi.fn() },
   },
 }));
 
@@ -211,27 +212,34 @@ it("returns a user's lookup requests and appointments scoped by userId", async (
       createdAt: new Date("2026-12-01T00:00:00Z"),
     },
   ] as never);
-  expect(await getLookupRequestsForUser("u1")).toEqual([
+  expect(await getLookupRequestsForUser("u1")).toEqual({ items: [
     {
       id: "r1",
       referenceNumber: "REQ-1",
       status: "Pending",
       createdAt: "2026-12-01T00:00:00.000Z",
     },
-  ]);
+  ], nextCursor: null });
   expect(prisma.documentRequest.findMany).toHaveBeenLastCalledWith(
     expect.objectContaining({
       where: { userId: "u1" },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 21,
     }),
   );
 
   vi.mocked(prisma.appointment.findMany).mockResolvedValueOnce([]);
-  expect(await getLookupAppointmentsForUser("u1")).toEqual([]);
+  expect(await getLookupAppointmentsForUser("u1", "a20")).toEqual({
+    items: [],
+    nextCursor: null,
+  });
   expect(prisma.appointment.findMany).toHaveBeenLastCalledWith(
     expect.objectContaining({
       where: { documentRequest: { is: { userId: "u1" } } },
-      orderBy: [{ date: "desc" }, { timeSlot: "asc" }],
+      orderBy: [{ date: "desc" }, { timeSlot: "asc" }, { id: "desc" }],
+      take: 21,
+      cursor: { id: "a20" },
+      skip: 1,
     }),
   );
 
@@ -239,4 +247,29 @@ it("returns a user's lookup requests and appointments scoped by userId", async (
   await getLookupAppointmentsForUser("");
   expect(prisma.documentRequest.findMany).toHaveBeenCalledTimes(1);
   expect(prisma.appointment.findMany).toHaveBeenCalledTimes(1);
+});
+
+it("returns a continuation cursor without including the lookahead row", async () => {
+  vi.mocked(prisma.documentRequest.findMany).mockResolvedValueOnce(
+    Array.from({ length: 21 }, (_, index) => ({
+      id: `r${index + 1}`,
+      referenceNumber: `REQ-${index + 1}`,
+      status: "Pending",
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    })) as never,
+  );
+  const page = await getLookupRequestsForUser("u1");
+  expect(page.items).toHaveLength(20);
+  expect(page.nextCursor).toBe("r20");
+});
+
+it("loads an appointment directly within its owner scope even if it is outside the current page", async () => {
+  vi.mocked(prisma.appointment.findFirst).mockResolvedValueOnce(null);
+  expect(await getLookupAppointment("u1", "old-appointment")).toBeNull();
+  expect(prisma.appointment.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { id: "old-appointment", documentRequest: { is: { userId: "u1" } } },
+    }),
+  );
+  expect(prisma.appointment.findMany).not.toHaveBeenCalled();
 });

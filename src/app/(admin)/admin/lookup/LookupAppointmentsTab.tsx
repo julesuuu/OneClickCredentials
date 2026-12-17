@@ -3,9 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateOnly, startOfUtcDay } from "@/lib/appointment-rules";
-import type { AppointmentWithRelations } from "../appointments/actions";
-import { AppointmentSummary } from "../appointments/AppointmentSummary";
+import type { ReactNode } from "react";
 import { StatusBadge } from "../status-badge";
+import type { LookupAppointmentItem } from "./types";
 
 export function LookupAppointmentsTab({
   appointments,
@@ -14,13 +14,17 @@ export function LookupAppointmentsTab({
   onRetry,
   selectedAppointmentId,
   onSelectAppointment,
+  pagination,
+  children,
 }: {
-  appointments: AppointmentWithRelations[] | undefined;
+  appointments: LookupAppointmentItem[] | undefined;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
   selectedAppointmentId: string | null;
   onSelectAppointment: (id: string) => void;
+  pagination?: ReactNode;
+  children?: ReactNode;
 }) {
   if (isError) {
     return (
@@ -41,14 +45,8 @@ export function LookupAppointmentsTab({
     );
   }
   if (!appointments || appointments.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {selectedAppointmentId ? "Appointment not found." : "No appointments yet."}
-      </p>
-    );
+    return children ?? <p className="text-sm text-muted-foreground">No appointments yet.</p>;
   }
-
-  const selected = appointments.find((a) => a.id === selectedAppointmentId);
 
   return (
     <div className="space-y-4">
@@ -75,10 +73,8 @@ export function LookupAppointmentsTab({
           </li>
         ))}
       </ul>
-      {selected && <AppointmentSummary appointment={selected} />}
-      {selectedAppointmentId && !selected && (
-        <p className="text-sm text-muted-foreground">Appointment not found.</p>
-      )}
+      {pagination}
+      {children}
     </div>
   );
 }

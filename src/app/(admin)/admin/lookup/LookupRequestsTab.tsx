@@ -13,6 +13,7 @@ export function LookupRequestsTab({
   onRetry,
   selectedRequestId,
   onSelectRequest,
+  pagination,
   children,
 }: {
   requests: LookupRequestItem[] | undefined;
@@ -22,6 +23,7 @@ export function LookupRequestsTab({
   selectedRequestId: string | null;
   onSelectRequest: (id: string) => void;
   children?: ReactNode;
+  pagination?: ReactNode;
 }) {
   if (isError) {
     return (
@@ -66,6 +68,7 @@ export function LookupRequestsTab({
           </li>
         ))}
       </ul>
+      {pagination}
       {children}
     </div>
   );

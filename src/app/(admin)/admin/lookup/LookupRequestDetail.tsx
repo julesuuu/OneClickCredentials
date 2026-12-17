@@ -58,12 +58,9 @@ export function LookupRequestDetail({
         <p className="font-mono text-sm font-medium">
           {request.referenceNumber}
         </p>
-        <Link
-          href={`/admin/requests?request=${request.id}`}
-          className="inline-flex min-h-11 items-center text-sm text-primary-text underline"
-        >
-          Open request
-        </Link>
+        <Button asChild className="md:min-h-8">
+          <Link href={`/admin/requests?request=${request.id}`}>Open request</Link>
+        </Button>
       </div>
       <RequestRecord request={request} />
       {request.payment ? (

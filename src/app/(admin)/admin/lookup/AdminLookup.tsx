@@ -10,7 +10,7 @@ import {
   normalizeRole,
   type AccountActor,
 } from "@/lib/account-permissions";
-import { LookupRecordCard } from "./LookupRecordCard";
+import { LookupRecordDialog } from "./LookupRecordDialog";
 import { searchAdminWorkspace } from "./actions";
 import { lookupTabsByKind, type LookupSelection } from "./types";
 
@@ -45,7 +45,7 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
   const [selection, setSelection] = useState<LookupSelection | null>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const restoreResultFocus = useRef<string | null>(null);
+  const openedFrom = useRef<HTMLButtonElement>(null);
   const query = text.trim().slice(0, 160);
 
   useEffect(() => {
@@ -62,7 +62,6 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
   const searching = debouncedQuery !== query || results.isPending;
 
   function changeText(value: string) {
-    restoreResultFocus.current = null;
     setText(value);
     setSelection(null);
   }
@@ -107,19 +106,13 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
         )}
       </div>
 
-      {selection ? (
-        <div className="mt-3">
-          <LookupRecordCard
-            selection={selection}
-            viewer={viewer}
-            onClose={() => {
-              restoreResultFocus.current = `${selection.kind}-${selection.id}`;
-              setSelection(null);
-              inputRef.current?.focus();
-            }}
-          />
-        </div>
-      ) : !query ? (
+      <p role="status" className="sr-only">
+        {query && !searching && results.isSuccess && results.data.length > 0
+          ? `${results.data.length} ${results.data.length === 1 ? "result" : "results"} found.`
+          : ""}
+      </p>
+
+      {!query ? (
         <p className="mt-3 px-1 text-sm text-muted-foreground">
           Search by student name, number, or email, request reference, or
           appointment.
@@ -144,15 +137,11 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
             <li key={`${result.kind}-${result.id}`}>
               <button
                 type="button"
-                ref={(button) => {
-                  if (button && restoreResultFocus.current === `${result.kind}-${result.id}`) {
-                    restoreResultFocus.current = null;
-                    button.focus();
-                  }
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  openedFrom.current = event.currentTarget;
+                  setSelection({ ...result, initialTab: lookupTabsByKind[result.kind] });
                 }}
-                onClick={() =>
-                  setSelection({ ...result, initialTab: lookupTabsByKind[result.kind] })
-                }
                 className="flex min-h-11 w-full flex-wrap items-center gap-1.5 px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
               >
                 <span className="text-muted-foreground">
@@ -166,6 +155,17 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
             </li>
           ))}
         </ul>
+      )}
+      {selection && (
+        <LookupRecordDialog
+          selection={selection}
+          viewer={viewer}
+          onClose={() => setSelection(null)}
+          restoreFocus={() => {
+            const result = openedFrom.current;
+            (result?.isConnected ? result : inputRef.current)?.focus();
+          }}
+        />
       )}
     </section>
   );

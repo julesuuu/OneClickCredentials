@@ -17,6 +17,19 @@ export interface LookupRequestItem {
   createdAt: string;
 }
 
+export interface LookupAppointmentItem {
+  id: string;
+  date: Date;
+  timeSlot: string;
+  status: string;
+  documentRequest: { referenceNumber: string };
+}
+
+export interface LookupPage<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
 export interface LookupSelection extends AdminLookupResult {
   initialTab: LookupTab;
 }

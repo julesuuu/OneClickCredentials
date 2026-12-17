@@ -121,7 +121,9 @@ describe("lookup tab panels", () => {
         onRetry={vi.fn()}
         selectedAppointmentId="removed-appointment"
         onSelectAppointment={vi.fn()}
-      />,
+      >
+        <p>Appointment not found.</p>
+      </LookupAppointmentsTab>,
     );
     expect(appointment).toContain("Appointment not found.");
     expect(appointment).not.toContain("No appointments yet.");

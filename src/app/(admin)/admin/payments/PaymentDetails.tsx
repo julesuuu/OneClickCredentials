@@ -106,7 +106,7 @@ export function PaymentDetails({
                     href={upload.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-blue-600 break-all hover:underline"
+                    className="text-sm text-primary-text break-all underline underline-offset-4"
                   >
                     {upload.name}
                   </a>
