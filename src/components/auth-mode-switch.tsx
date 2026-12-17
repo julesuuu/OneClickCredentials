@@ -31,7 +31,7 @@ export function AuthModeSwitch({ mode, onSelect }: AuthModeSwitchProps) {
   return (
     <nav
       aria-label="Sign in or sign up"
-      className="relative grid h-11 w-full grid-cols-2 rounded-xl border border-border bg-muted p-1"
+      className="relative grid h-11 w-full grid-cols-2 rounded-xl bg-muted ring-1 ring-border ring-inset"
     >
       <span
         aria-hidden="true"
