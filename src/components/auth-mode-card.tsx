@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthView, type AuthViewClassNames } from "@daveyplate/better-auth-ui";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 
 import { AuthModeSwitch } from "@/components/auth-mode-switch";
@@ -26,7 +27,8 @@ export function AuthModeCard({
   classNames,
   descriptions,
 }: AuthModeCardProps) {
-  const [mode, setMode] = useState(initialMode);
+  const pathnameMode = authModeFromPath(usePathname());
+  const [mode, setMode] = useState<AuthMode>(pathnameMode ?? initialMode);
   const [direction, setDirection] = useState<"forward" | "back" | null>(null);
 
   const selectMode = (next: AuthMode, event: MouseEvent<HTMLAnchorElement>) => {
