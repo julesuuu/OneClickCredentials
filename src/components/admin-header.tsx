@@ -1,16 +1,82 @@
 "use client";
 
+import { UserButton } from "@daveyplate/better-auth-ui";
+import { Home, UserRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { UserButton } from "@daveyplate/better-auth-ui";
-import { UserRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
+const SECTION_LABELS = new Map([
+  ["requests", "Requests"],
+  ["appointments", "Appointments"],
+  ["accounts", "Accounts"],
+  ["document-types", "Document types"],
+  ["availability", "Pickup dates"],
+  ["privacy-policy", "Privacy Policy"],
+  ["terms-of-service", "Terms of Service"],
+  ["data-protection", "Data Protection"],
+  ["cookies", "Cookie Policy"],
+]);
 
 export function AdminHeader() {
+  const pathname = usePathname();
+  const section = pathname?.split("/")[2] ?? "";
+  const currentLabel = SECTION_LABELS.get(section);
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="flex h-14 items-center gap-3 px-4">
-        <SidebarTrigger />
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <SidebarTrigger className="shrink-0" />
+          <Separator
+            orientation="vertical"
+            className="shrink-0 data-[orientation=vertical]:h-5"
+            aria-hidden="true"
+          />
+          <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap">
+              {currentLabel ? (
+                <>
+                  <BreadcrumbItem className="shrink-0">
+                    <BreadcrumbLink asChild>
+                      <Link
+                        href="/admin"
+                        aria-label="Dashboard"
+                        className="-m-2.5 inline-flex items-center rounded-md p-2.5 font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        <Home className="size-4 md:hidden" aria-hidden="true" />
+                        <span className="hidden md:inline">Dashboard</span>
+                      </Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="shrink-0" />
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="truncate font-medium">
+                      {currentLabel}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              ) : (
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="truncate font-medium">
+                    Dashboard
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              )}
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <UserButton

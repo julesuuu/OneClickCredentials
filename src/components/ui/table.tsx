@@ -33,7 +33,12 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn(
+        "[&_tr:last-child]:border-0",
+        "[&>:where(tr:nth-child(even):not([aria-hidden=true]))]:bg-foreground/4",
+        "[&>tr:not(:only-child):not([aria-hidden=true]):not([data-state=selected])]:hover:bg-foreground/8",
+        className
+      )}
       {...props}
     />
   )
