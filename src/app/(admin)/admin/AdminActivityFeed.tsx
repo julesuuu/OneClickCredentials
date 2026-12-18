@@ -21,9 +21,9 @@ export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
       <CardHeader>
         <CardTitle as="h2">Recent activity</CardTitle>
       </CardHeader>
-      <CardContent className="pt-2">
+      <CardContent className="px-0 pt-2">
         {items.length === 0 ? (
-          <div className="py-8 text-center">
+          <div className="px-4 py-8 text-center">
             <Inbox
               className="mx-auto mb-3 h-10 w-10 text-muted-foreground"
               aria-hidden="true"
@@ -42,7 +42,7 @@ export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="-mx-2 flex items-center justify-between gap-3 px-2 py-2.5 transition-colors even:bg-foreground/4 hover:bg-foreground/8 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors even:bg-foreground/4 hover:bg-foreground/8 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
