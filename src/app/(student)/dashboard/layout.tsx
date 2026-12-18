@@ -46,7 +46,7 @@ export default async function Layout({
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 overflow-auto bg-muted/30 p-4 outline-none sm:p-6"
+          className="flex-1 overflow-auto bg-background p-4 outline-none sm:p-6"
         >
           {children}
         </main>

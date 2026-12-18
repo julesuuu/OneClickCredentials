@@ -23,7 +23,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-muted/50 [&_tr]:border-b", className)}
+      className={cn("bg-foreground/8 [&_tr]:border-b", className)}
       {...props}
     />
   )
@@ -35,7 +35,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
       data-slot="table-body"
       className={cn(
         "[&_tr:last-child]:border-0",
-        "[&>:where(tr:nth-child(even):not([aria-hidden=true]))]:bg-foreground/4",
+        "[&>:where(tr:nth-child(even_of_:not([aria-hidden=true])))]:bg-foreground/4",
         "[&>tr:not(:only-child):not([aria-hidden=true]):not([data-state=selected])]:hover:bg-foreground/8",
         className
       )}
@@ -49,7 +49,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
+        "border-t bg-foreground/8 font-medium [&>tr]:last:border-b-0",
         className
       )}
       {...props}
@@ -62,7 +62,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b transition-colors hover:bg-foreground/8 data-[state=selected]:bg-foreground/12",
         className
       )}
       {...props}

@@ -8,10 +8,12 @@ colors:
   primary-text: "oklch(0.553 0.195 38.402)"
   primary-text-dark: "oklch(0.705 0.213 47.604)"
   primary-foreground: "oklch(0.98 0.016 73.684)"
-  background: "oklch(1 0 0)"
+  background: "oklch(0.985 0 0)"
+  background-dark: "oklch(0 0 0)"
   foreground: "oklch(0.145 0 0)"
   card: "oklch(1 0 0)"
-  muted: "oklch(0.97 0 0)"
+  card-dark: "oklch(0.145 0 0)"
+  muted: "oklch(0.961 0 0)"
   muted-foreground: "oklch(0.52 0 0)"
   secondary: "oklch(0.967 0.001 286.375)"
   destructive: "oklch(0.58 0.22 27)"
@@ -154,9 +156,9 @@ A paper-and-ink neutral ground with one warm orange signal. There is no secondar
 - **Registrar Orange**: The signal color. Primary buttons, links, the current progress stage, focus-adjacent accents, and chart steps. Dark mode uses its deepened sibling, **Registrar Orange Deep**, so the signal survives the inverted ground. Dark-mode orange *text and icons* use the lightened **Registrar Orange Text** step instead, because the deepened fill token does not meet contrast on a dark ground; the fill token stays for button backgrounds behind near-white text.
 
 ### Neutral
-- **Paper**: Page and card ground in light mode; inverts to near-black ink ground in dark mode.
+- **Paper**: Geist grounds borrowed from Vercel (fetched from vercel.com): page ground is background-200 (`#fafafa` light / `#000` dark), card and sidebar surfaces are background-100 (`#fff` light / `#0a0a0a` dark), quiet fills are gray-100 (`#f2f2f2` light / `#1a1a1a` dark). App shells paint the page ground (`bg-background`); the old full-field muted wash is what read as dirty white.
 - **Ink**: Primary text, mirroring Paper across themes.
-- **Muted Ground**: Section alternation, table headers, card footers, and quiet fills behind content.
+- **Muted Ground**: Section alternation, card footers, and quiet fills behind content. Table tones use the foreground-alpha scale below, not Muted Ground.
 - **Muted Ink**: Secondary text — descriptions, captions, empty states. Never for essential status.
 - **Hairline**: Borders and dividers at low opacity; the system's main separator.
 - **Focus Ring**: The neutral ring shown around focused controls, paired with the control's border.
@@ -220,6 +222,9 @@ Pill-shaped, 20px tall, extra-small medium text, used for counts and short state
 
 ### Cards / Containers
 Stacked paper: paper fill, generous-but-tight 16px padding, the card radius, and a hairline ring instead of a shadow or border. Headers stack a medium title over a muted-ink description; footers sit on a muted wash behind a hairline top border. Landing cards grow to 24px padding and earn their resting borders and hover shadows (see Elevation). `CardTitle` renders a div by default; pass `as="h2"` or `as="h3"` when the title is a section heading so it enters the heading outline.
+
+### Tables
+One foreground-alpha scale paints every table tone (`src/components/ui/table.tsx`), so steps adapt to card or page ground in both themes: header/footer and hover at 8% (Geist gray-alpha-200), zebra stripe on even rows at 4% (`nth-child(even of :not([aria-hidden=true]))`, so hidden skeleton rows don't consume parity), selected row at 12%. Mixing the `muted` token into this scale inverted the hierarchy — the stripe read darker than the header — so do not reintroduce muted-token fills here. `AdminActivityFeed` rows reuse the same 4%/8% steps.
 
 ### Wide Form Dialog
 Use `DialogContent layout="wide-form"` from `src/components/ui/dialog.tsx` for a task form with two natural groups, such as account details and temporary password. Stack the field groups on narrow screens; use two columns from `md` when the form benefits from them. Put `DialogFooter` last inside the form to keep its actions visible while scrolling at `md` and up. Use a `DialogTitle`, a concise `DialogDescription`, and one primary submit action. Compact dialogs use the default layout.

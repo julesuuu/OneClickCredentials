@@ -372,7 +372,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
           <Card className="hidden lg:block">
             <CardContent className="p-0">
               <Table className="table-fixed">
-                <TableHeader className="bg-muted/50">
+                <TableHeader>
                   <TableRow>
                     <TableHead className="w-[22%]">Name</TableHead>
                     <TableHead className="w-[34%]">Description</TableHead>

@@ -35,7 +35,7 @@ export default async function AuthPage({
   const credentialMode = authModeFromPath(path);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-muted/30">
+    <div className="flex min-h-dvh flex-col bg-background">
       <PublicHeader />
       <main id="main-content" className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-5 px-4 pt-6 pb-20 sm:pt-12 sm:pb-20">
         {credentialMode ? (
