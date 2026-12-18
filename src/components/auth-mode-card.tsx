@@ -77,13 +77,13 @@ export function AuthModeCard({
         redirectTo={redirectTo}
         view={copy.view}
         cardHeader={
-          <div className="grid w-full gap-4">
+          <div className="grid w-full gap-6">
             <AuthModeSwitch mode={mode} onSelect={selectMode} />
-            <div data-auth-heading className="grid gap-1.5">
-              <h1 className="text-2xl leading-none font-semibold tracking-tight">
+            <div data-auth-heading className="grid gap-2">
+              <h1 className="text-3xl leading-tight font-semibold tracking-tight">
                 {copy.heading}
               </h1>
-              <p className="text-xs text-muted-foreground md:text-sm">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 {descriptions[mode]}
               </p>
               <p className="text-xs text-muted-foreground">
