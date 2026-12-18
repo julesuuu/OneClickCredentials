@@ -62,7 +62,9 @@ describe("AdminActivitySection", () => {
           pipeStream.pipe(output);
         },
         onShellError: (error) => {
-          output.destroy(error);
+          output.destroy(
+            error instanceof Error ? error : new Error(String(error)),
+          );
         },
       },
     );
