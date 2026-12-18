@@ -94,9 +94,6 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
           )}
         </span>
       </button>
-      <span className="text-xs font-medium text-muted-foreground">
-        Change photo
-      </span>
       <span className="sr-only" role="status" aria-live="polite">
         {status}
       </span>
