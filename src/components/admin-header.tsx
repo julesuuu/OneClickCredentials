@@ -53,7 +53,7 @@ export function AdminHeader() {
                       <Link
                         href="/admin"
                         aria-label="Dashboard"
-                        className="-m-2.5 inline-flex items-center rounded-md p-2.5 font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="-m-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-2.5 font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:min-h-0 md:min-w-0 md:justify-start"
                       >
                         <Home className="size-4 md:hidden" aria-hidden="true" />
                         <span className="hidden md:inline">Dashboard</span>

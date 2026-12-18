@@ -56,10 +56,11 @@ export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
                         dateTime={timestamp.toISOString()}
                         title={format(timestamp, "PPpp")}
                       >
-                        {format(timestamp, "MMM d, h:mm a")}
+                        <span className="sm:hidden">
+                          {format(timestamp, "PPpp")}
+                        </span>
                         <span className="hidden sm:inline">
-                          {" "}
-                          ·{" "}
+                          {format(timestamp, "MMM d, h:mm a")} ·{" "}
                           {formatDistanceToNow(timestamp, {
                             addSuffix: true,
                           })}
