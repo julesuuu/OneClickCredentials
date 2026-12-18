@@ -29,6 +29,21 @@ const toneTextClasses: Record<AttentionTone, string> = {
   success: "text-[var(--tone-success-text)]",
 };
 
+const toneSurfaceStyles: Record<AttentionTone, React.CSSProperties> = {
+  warning: {
+    backgroundColor:
+      "color-mix(in oklab, var(--tone-warning-bg) 42%, var(--card))",
+  },
+  info: {
+    backgroundColor:
+      "color-mix(in oklab, var(--tone-info-bg) 42%, var(--card))",
+  },
+  success: {
+    backgroundColor:
+      "color-mix(in oklab, var(--tone-success-bg) 42%, var(--card))",
+  },
+};
+
 export function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
     <Card className="gap-0 pt-3">
@@ -38,9 +53,9 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
       <CardContent className="pt-2">
         {items.length === 0 ? (
           <div className="flex items-center gap-3 py-4">
-            <span className="shrink-0 rounded-full bg-muted p-2.5">
+            <span className="shrink-0 rounded-full bg-[var(--tone-success-bg)] p-2.5">
               <CheckCircle2
-                className="h-5 w-5 text-muted-foreground"
+                className="h-5 w-5 text-[var(--tone-success-text)]"
                 aria-hidden="true"
               />
             </span>
@@ -60,7 +75,8 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
                 <Link
                   key={item.key}
                   href={item.href}
-                  className="-mx-2 flex min-h-11 items-center gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                  style={toneSurfaceStyles[item.tone]}
+                  className="-mx-2 flex min-h-11 items-center gap-4 rounded-lg px-2 py-4 transition-[filter] hover:brightness-[0.97] focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span
                     className={cn(
@@ -72,7 +88,12 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-base font-semibold">{item.label}</p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
+                    <p
+                      className={cn(
+                        "mt-0.5 text-sm",
+                        toneTextClasses[item.tone],
+                      )}
+                    >
                       {item.description}
                     </p>
                   </div>

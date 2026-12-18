@@ -104,7 +104,6 @@ export function AdminLookup({ viewer }: { viewer: AccountActor }) {
   return (
     <section
       aria-label="Find a record"
-      className="rounded-lg border bg-card p-4 text-card-foreground"
     >
       <div className="relative">
         <Search
@@ -147,13 +146,10 @@ export function AdminLookup({ viewer }: { viewer: AccountActor }) {
           : ""}
       </p>
 
-      {!query ? (
-        <p className="mt-3 px-1 text-sm text-muted-foreground">
-          Search by student name, number, or email, request reference, or
-          appointment.
+      {!query ? null : searching ? (
+        <p role="status" className="mt-3 px-1 text-sm text-muted-foreground">
+          Searching…
         </p>
-      ) : searching ? (
-        <p role="status" className="mt-3 px-1 text-sm text-muted-foreground">Searching…</p>
       ) : results.isError ? (
         <button
           type="button"
@@ -181,7 +177,10 @@ export function AdminLookup({ viewer }: { viewer: AccountActor }) {
                 }}
                 onClick={(event) => {
                   openedFrom.current = event.currentTarget;
-                  setSelection({ ...result, initialTab: lookupTabsByKind[result.kind] });
+                  setSelection({
+                    ...result,
+                    initialTab: lookupTabsByKind[result.kind],
+                  });
                 }}
                 className="flex min-h-11 w-full flex-wrap items-center gap-1.5 px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
               >

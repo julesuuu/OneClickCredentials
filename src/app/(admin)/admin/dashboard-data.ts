@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
@@ -13,6 +13,7 @@ import {
 import { buildAdminActivity } from "./activity";
 import { upcomingTimeSlots } from "./today-pickups";
 
+/** Loads blocking dashboard metrics and starts activity for separate streaming. */
 export async function getAdminDashboardData() {
   const session = await requireAdmin();
   // Server-verified viewer for the lookup card, so the client never has to
@@ -25,6 +26,7 @@ export async function getAdminDashboardData() {
         : "admin",
     impersonatedBy: session.session.impersonatedBy ?? null,
   };
+  const recentActivity = getAdminDashboardActivity();
 
   const firstOfMonth = new Date(
     `${todayKeyInManila().slice(0, 7)}-01T00:00:00+08:00`,
@@ -43,10 +45,6 @@ export async function getAdminDashboardData() {
     activeDocumentTypes,
     inactiveDocumentTypes,
     requestsByStatus,
-    recentRequests,
-    recentPayments,
-    recentAppointments,
-    recentStudents,
   ] = await Promise.all([
     prisma.studentProfile.count(),
     prisma.studentProfile.count({
@@ -100,78 +98,6 @@ export async function getAdminDashboardData() {
       by: ["status"],
       _count: true,
     }),
-    prisma.documentRequest.findMany({
-      orderBy: { updatedAt: "desc" },
-      take: 10,
-      select: {
-        id: true,
-        status: true,
-        updatedAt: true,
-        referenceNumber: true,
-        items: { select: { documentType: { select: { name: true } } } },
-        user: {
-          select: {
-            name: true,
-            studentProfile: { select: { fullName: true } },
-          },
-        },
-      },
-    }),
-    prisma.payment.findMany({
-      orderBy: { updatedAt: "desc" },
-      take: 10,
-      select: {
-        id: true,
-        amount: true,
-        status: true,
-        updatedAt: true,
-        documentRequest: {
-          select: {
-            referenceNumber: true,
-            items: { select: { documentType: { select: { name: true } } } },
-            user: {
-              select: {
-                name: true,
-                studentProfile: { select: { fullName: true } },
-              },
-            },
-          },
-        },
-      },
-    }),
-    prisma.appointment.findMany({
-      orderBy: { updatedAt: "desc" },
-      take: 10,
-      select: {
-        id: true,
-        date: true,
-        timeSlot: true,
-        status: true,
-        updatedAt: true,
-        documentRequest: {
-          select: {
-            referenceNumber: true,
-            items: { select: { documentType: { select: { name: true } } } },
-            user: {
-              select: {
-                name: true,
-                studentProfile: { select: { fullName: true } },
-              },
-            },
-          },
-        },
-      },
-    }),
-    prisma.studentProfile.findMany({
-      orderBy: { updatedAt: "desc" },
-      take: 10,
-      select: {
-        id: true,
-        fullName: true,
-        isProfileComplete: true,
-        updatedAt: true,
-      },
-    }),
   ]);
 
   const statusBreakdown = Object.fromEntries(
@@ -182,16 +108,6 @@ export async function getAdminDashboardData() {
   const readyForPickup = statusBreakdown.Ready ?? 0;
   const activeRequests =
     pendingRequests + (statusBreakdown.Processing ?? 0);
-
-  // Per-source take: 10 above is deliberate: buildAdminActivity merges four
-  // sources into a global top 10 by timestamp, so trimming per-source limits
-  // could drop legitimately newest items. Revisit only with a DB-level union.
-  const recentActivity = buildAdminActivity({
-    requests: recentRequests,
-    payments: recentPayments,
-    appointments: recentAppointments,
-    students: recentStudents,
-  });
 
   return {
     totalStudents,
@@ -209,4 +125,90 @@ export async function getAdminDashboardData() {
     statusBreakdown,
     recentActivity,
   };
+}
+
+async function getAdminDashboardActivity() {
+  const [recentRequests, recentPayments, recentAppointments, recentStudents] =
+    await Promise.all([
+      prisma.documentRequest.findMany({
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          status: true,
+          updatedAt: true,
+          referenceNumber: true,
+          items: { select: { documentType: { select: { name: true } } } },
+          user: {
+            select: {
+              name: true,
+              studentProfile: { select: { fullName: true } },
+            },
+          },
+        },
+      }),
+      prisma.payment.findMany({
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          amount: true,
+          status: true,
+          updatedAt: true,
+          documentRequest: {
+            select: {
+              referenceNumber: true,
+              items: { select: { documentType: { select: { name: true } } } },
+              user: {
+                select: {
+                  name: true,
+                  studentProfile: { select: { fullName: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
+      prisma.appointment.findMany({
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          date: true,
+          timeSlot: true,
+          status: true,
+          updatedAt: true,
+          documentRequest: {
+            select: {
+              referenceNumber: true,
+              items: { select: { documentType: { select: { name: true } } } },
+              user: {
+                select: {
+                  name: true,
+                  studentProfile: { select: { fullName: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
+      prisma.studentProfile.findMany({
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          fullName: true,
+          isProfileComplete: true,
+          updatedAt: true,
+        },
+      }),
+    ]);
+
+  // Each source keeps its newest 10 rows so the global top 10 remains correct.
+  return buildAdminActivity({
+    requests: recentRequests,
+    payments: recentPayments,
+    appointments: recentAppointments,
+    students: recentStudents,
+  });
 }
