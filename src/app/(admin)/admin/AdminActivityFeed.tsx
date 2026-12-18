@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { format, formatDistanceToNow } from "date-fns";
 import { Inbox } from "lucide-react";
+import { Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type {
   AdminActivityItem,
   AdminActivityType,
@@ -76,5 +78,56 @@ export function AdminActivityFeed({ items }: { items: AdminActivityItem[] }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+export function AdminActivityFeedSkeleton() {
+  return (
+    <div>
+      <p role="status" className="sr-only">
+        Loading recent activity…
+      </p>
+      <Card className="gap-0 pt-3" aria-busy="true">
+        <CardHeader>
+          <CardTitle as="h2">Recent activity</CardTitle>
+        </CardHeader>
+        <CardContent className="px-0 pt-2">
+          <div aria-hidden="true" className="divide-y divide-border">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between gap-3 px-4 py-2.5"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-2/5" />
+                  <Skeleton className="h-3 w-3/5" />
+                </div>
+                <Skeleton className="h-5 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+async function AdminActivityContent({
+  activity,
+}: {
+  activity: Promise<AdminActivityItem[]>;
+}) {
+  return <AdminActivityFeed items={await activity} />;
+}
+
+export function AdminActivitySection({
+  activity,
+}: {
+  activity: Promise<AdminActivityItem[]>;
+}) {
+  return (
+    <Suspense fallback={<AdminActivityFeedSkeleton />}>
+      <AdminActivityContent activity={activity} />
+    </Suspense>
   );
 }

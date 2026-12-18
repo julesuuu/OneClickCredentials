@@ -13,10 +13,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatDateOnly, todayKeyInManila } from "@/lib/appointment-rules";
-import { AdminActivityFeed } from "./AdminActivityFeed";
+import { todayKeyInManila } from "@/lib/appointment-rules";
+import {
+  AdminActivitySection,
+} from "./AdminActivityFeed";
 import { AdminLookup } from "./lookup/AdminLookup";
-import { getAdminDashboardData } from "./actions";
+import { getAdminDashboardData } from "./dashboard-data";
 import { NeedsAttention, type AttentionItem } from "./NeedsAttention";
 import { summarizeDocuments } from "@/lib/request-documents";
 
@@ -101,32 +103,6 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Dashboard</h1>
-      <div className="space-y-1">
-        <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-          <time dateTime={todayKeyInManila()}>
-            {formatDateOnly(todayKeyInManila(), {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </time>
-        </p>
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
-            {data.activeRequests}
-          </span>{" "}
-          active requests ·{" "}
-          <span className="font-medium text-foreground tabular-nums">
-            {data.totalStudents}
-          </span>{" "}
-          students ({data.newStudentsThisMonth} new this month) ·{" "}
-          <span className="font-medium text-foreground tabular-nums">
-            {data.activeDocumentTypes}
-          </span>{" "}
-          document types available
-        </p>
-      </div>
       <AdminLookup viewer={data.viewer} />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="order-1 lg:col-start-1 lg:row-start-1">
@@ -195,7 +171,7 @@ export default async function AdminDashboardPage() {
             phones, two columns on lg) so screen-reader/keyboard sequence is
             never reordered by the grid. */}
         <div className="order-3 lg:col-start-1 lg:row-start-2">
-          <AdminActivityFeed items={data.recentActivity} />
+          <AdminActivitySection activity={data.recentActivity} />
         </div>
         <Card className="order-4 gap-0 pt-3 lg:col-start-2 lg:row-start-2">
           <CardHeader>
