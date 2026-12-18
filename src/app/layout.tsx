@@ -5,8 +5,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Geist, Geist_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Analytics } from "@vercel/analytics/next";
+import { Telemetry } from "@/components/providers/telemetry";
 import { ImpersonationBar } from "@/components/impersonation-bar";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -56,8 +55,7 @@ export default function RootLayout({
           </Providers>
           <Toaster />
         </ThemeProvider>
-        <SpeedInsights />
-        <Analytics />
+        <Telemetry />
       </body>
     </html>
   );
