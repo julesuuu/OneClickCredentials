@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDateOnly, manilaToday } from "@/lib/appointment-rules";
 import { formatRequestReference } from "@/lib/request-reference";
 import { ArrowRight, Calendar, Check, CreditCard } from "lucide-react";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
@@ -53,6 +54,10 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
 }
 
 function TrackerPreview() {
+  const submittedDate = manilaToday();
+  const pickupDate = new Date(submittedDate);
+  pickupDate.setUTCDate(pickupDate.getUTCDate() + 7);
+
   return (
     <div aria-label="Sample request tracker preview" className="w-full">
       <Card className="@container gap-0 overflow-hidden py-0 shadow-lg">
@@ -71,7 +76,8 @@ function TrackerPreview() {
                 Transcript of Records (TOR)
               </p>
               <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                {formatRequestReference(2026, 418)} · Submitted Dec 5, 2026
+                {formatRequestReference(submittedDate.getUTCFullYear(), 418)} ·
+                Submitted {formatDateOnly(submittedDate)}
               </p>
             </div>
             <RequestStatusBadge status="Ready" label="Ready for pickup" />
@@ -105,7 +111,9 @@ function TrackerPreview() {
               <div className="space-y-0.5">
                 <p className="text-xs font-medium text-muted-foreground">Pickup</p>
                 <p className="text-sm">
-                  <span className="font-medium tabular-nums">Dec 12, 2026</span>{" "}
+                  <span className="font-medium tabular-nums">
+                    {formatDateOnly(pickupDate)}
+                  </span>{" "}
                   <span className="text-xs text-muted-foreground">(AM) · Scheduled</span>
                 </p>
               </div>
