@@ -1,5 +1,5 @@
 import { Providers } from "./providers";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -19,6 +19,17 @@ export const metadata: Metadata = {
   title: "OneClick Credentials - Request School Documents Online",
   description:
     "Fast and secure way to request your academic credentials. Pay online or cash on pickup.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({
