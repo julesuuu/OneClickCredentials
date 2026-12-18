@@ -1,16 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
-import { accountQueryKeys } from "@/lib/account-query-keys";
+import { Loader2, Search, X } from "lucide-react";
 import {
-  normalizeRole,
-  type AccountActor,
-} from "@/lib/account-permissions";
-import { LookupRecordDialog } from "./LookupRecordDialog";
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { accountQueryKeys } from "@/lib/account-query-keys";
+import type { AccountActor } from "@/lib/account-permissions";
 import { searchAdminWorkspace } from "./actions";
 import { lookupTabsByKind, type LookupSelection } from "./types";
 
@@ -23,26 +27,57 @@ const kindLabels = {
   appointment: "Appointment",
 } as const;
 
-export function AdminLookup() {
-  const { data: sessionData, isPending } = authClient.useSession();
-  const sessionRole = sessionData?.user
-    ? normalizeRole(sessionData.user.role)
-    : null;
-  if (!sessionData?.user || sessionRole !== "admin") {
-    return isPending ? <p role="status">Loading lookup…</p> : null;
-  }
+// Loaded on first selection only: the dialog's tabs/details/actions should
+// not ship in the dashboard bundle for visitors who never open a record.
+const loadLookupRecordDialog = () =>
+  import("./LookupRecordDialog").then((mod) => ({
+    default: mod.LookupRecordDialog,
+  }));
 
-  return (
-    <LookupForViewer
-      key={sessionData.session.id}
-      viewer={{ id: sessionData.user.id, role: sessionRole }}
-    />
-  );
+function createLookupRecordDialog() {
+  return lazy(loadLookupRecordDialog);
 }
 
-function LookupForViewer({ viewer }: { viewer: AccountActor }) {
+const InitialLookupRecordDialog = createLookupRecordDialog();
+
+/** Contains dialog chunk-load/render failures to this card (with retry)
+ * instead of escalating to the whole-dashboard error boundary. */
+class LookupDialogBoundary extends Component<
+  { children: ReactNode; onRetry: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error(error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="mt-3 space-y-2 rounded-md border p-3">
+        <p className="text-sm">Couldn’t load the record details.</p>
+        <Button type="button" size="sm" onClick={this.props.onRetry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+}
+
+export function AdminLookup({ viewer }: { viewer: AccountActor }) {
   const [text, setText] = useState("");
   const [selection, setSelection] = useState<LookupSelection | null>(null);
+  const [dialogAttempt, setDialogAttempt] = useState(0);
+  // Replaced on retry (from the boundary's handler, not render) because a
+  // lazy component caches its load failure permanently.
+  const [LookupRecordDialog, setLookupRecordDialog] = useState(
+    () => InitialLookupRecordDialog,
+  );
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const openedFrom = useRef<HTMLButtonElement>(null);
@@ -138,6 +173,12 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
               <button
                 type="button"
                 aria-haspopup="dialog"
+                onFocus={() => {
+                  void loadLookupRecordDialog().catch(() => undefined);
+                }}
+                onMouseEnter={() => {
+                  void loadLookupRecordDialog().catch(() => undefined);
+                }}
                 onClick={(event) => {
                   openedFrom.current = event.currentTarget;
                   setSelection({ ...result, initialTab: lookupTabsByKind[result.kind] });
@@ -157,15 +198,41 @@ function LookupForViewer({ viewer }: { viewer: AccountActor }) {
         </ul>
       )}
       {selection && (
-        <LookupRecordDialog
-          selection={selection}
-          viewer={viewer}
-          onClose={() => setSelection(null)}
-          restoreFocus={() => {
-            const result = openedFrom.current;
-            (result?.isConnected ? result : inputRef.current)?.focus();
+        <LookupDialogBoundary
+          key={dialogAttempt}
+          onRetry={() => {
+            setLookupRecordDialog(createLookupRecordDialog());
+            setDialogAttempt((attempt) => attempt + 1);
           }}
-        />
+        >
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-busy="true"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-background/80"
+              >
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                  Loading record…
+                </span>
+              </div>
+            }
+          >
+            <LookupRecordDialog
+              selection={selection}
+              viewer={viewer}
+              onClose={() => setSelection(null)}
+              restoreFocus={() => {
+                const result = openedFrom.current;
+                (result?.isConnected ? result : inputRef.current)?.focus();
+              }}
+            />
+          </Suspense>
+        </LookupDialogBoundary>
       )}
     </section>
   );

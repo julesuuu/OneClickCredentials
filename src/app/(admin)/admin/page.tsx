@@ -22,7 +22,9 @@ import { summarizeDocuments } from "@/lib/request-documents";
 
 // Status pipeline in queue order. Bar fills mirror the canonical status hues
 // (DESIGN.md Functional Status); labels and counts in text carry the meaning,
-// bars only reinforce. Unknown statuses sort after the known stages.
+// bars only reinforce. Bar widths are strictly proportional to the largest
+// status count (no minimum-width floor) so proportions stay truthful.
+// Unknown statuses sort after the known stages.
 const statusStageOrder = [
   "Pending",
   "Processing",
@@ -125,7 +127,7 @@ export default async function AdminDashboardPage() {
           document types available
         </p>
       </div>
-      <AdminLookup />
+      <AdminLookup viewer={data.viewer} />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="order-1 lg:col-start-1 lg:row-start-1">
           <NeedsAttention items={attentionItems} />
@@ -189,10 +191,13 @@ export default async function AdminDashboardPage() {
             </Link>
           </CardContent>
         </Card>
-        <div className="order-4 lg:col-start-1 lg:row-start-2">
+        {/* DOM order matches visual order at every breakpoint (stacked on
+            phones, two columns on lg) so screen-reader/keyboard sequence is
+            never reordered by the grid. */}
+        <div className="order-3 lg:col-start-1 lg:row-start-2">
           <AdminActivityFeed items={data.recentActivity} />
         </div>
-        <Card className="order-3 gap-0 pt-3 lg:col-start-2 lg:row-start-2">
+        <Card className="order-4 gap-0 pt-3 lg:col-start-2 lg:row-start-2">
           <CardHeader>
             <CardTitle as="h2">Requests by status</CardTitle>
           </CardHeader>
@@ -211,7 +216,7 @@ export default async function AdminDashboardPage() {
                         style={{
                           width: `${
                             maxStatusCount > 0
-                              ? Math.max(4, (count / maxStatusCount) * 100)
+                              ? (count / maxStatusCount) * 100
                               : 0
                           }%`,
                           backgroundColor:

@@ -3,6 +3,10 @@
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import {
+  normalizeRole,
+  type AccountActor,
+} from "@/lib/account-permissions";
+import {
   earliestBookableDate,
   todayKeyInManila,
 } from "@/lib/appointment-rules";
@@ -10,7 +14,17 @@ import { buildAdminActivity } from "./activity";
 import { upcomingTimeSlots } from "./today-pickups";
 
 export async function getAdminDashboardData() {
-  await requireAdmin();
+  const session = await requireAdmin();
+  // Server-verified viewer for the lookup card, so the client never has to
+  // re-derive the session (which caused a loading flash + layout shift).
+  const viewer: AccountActor = {
+    id: session.user.id,
+    role:
+      normalizeRole(session.user.role) === "superadmin"
+        ? "superadmin"
+        : "admin",
+    impersonatedBy: session.session.impersonatedBy ?? null,
+  };
 
   const firstOfMonth = new Date(
     `${todayKeyInManila().slice(0, 7)}-01T00:00:00+08:00`,
@@ -25,8 +39,7 @@ export async function getAdminDashboardData() {
     newStudentsThisMonth,
     todaysAppointments,
     pickups,
-    pendingPayments,
-    pendingPaymentTotal,
+    pendingPaymentAggregate,
     activeDocumentTypes,
     inactiveDocumentTypes,
     requestsByStatus,
@@ -72,11 +85,9 @@ export async function getAdminDashboardData() {
         },
       },
     }),
-    prisma.payment.count({
-      where: { status: "Pending" },
-    }),
     prisma.payment.aggregate({
       where: { status: "Pending" },
+      _count: true,
       _sum: { amount: true },
     }),
     prisma.documentType.count({
@@ -190,8 +201,9 @@ export async function getAdminDashboardData() {
     readyForPickup,
     todaysAppointments,
     pickups,
-    pendingPayments,
-    pendingPaymentTotal: pendingPaymentTotal._sum.amount ?? 0,
+    pendingPayments: pendingPaymentAggregate._count,
+    pendingPaymentTotal: pendingPaymentAggregate._sum.amount ?? 0,
+    viewer,
     activeDocumentTypes,
     inactiveDocumentTypes,
     statusBreakdown,
