@@ -2,12 +2,10 @@
 
 import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { studentFormSchema } from "../onboarding/types";
-
-const profileUpdateSchema = studentFormSchema.omit({
-  lrn: true,
-  studentNumber: true,
-});
+import {
+  normalizedCitizenship,
+  profileUpdateSchema,
+} from "../onboarding/types";
 
 export type ProfileData = NonNullable<Awaited<ReturnType<typeof fetchProfile>>>;
 
@@ -102,15 +100,21 @@ export async function updateProfile(formData: unknown) {
       };
     }
 
+    const { otherCitizenship, ...profileValues } = validated.data;
+
     await prisma.studentProfile.update({
       where: { userId: session.user.id },
       data: {
-        ...validated.data,
-        nickname: validated.data.nickname || null,
+        ...profileValues,
+        citizenship: normalizedCitizenship(
+          profileValues.citizenship,
+          otherCitizenship,
+        ),
+        nickname: profileValues.nickname || null,
         fullName: [
-          validated.data.firstName,
-          validated.data.middleName,
-          validated.data.lastName,
+          profileValues.firstName,
+          profileValues.middleName,
+          profileValues.lastName,
         ].join(" "),
         birthDate: new Date(validated.data.birthDate),
       },
