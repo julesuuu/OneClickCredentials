@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { studentFormSchema } from "./types";
+import {
+  normalizedCitizenship,
+  studentFormSchema,
+} from "./types";
 
 const profile = {
   firstName: "Alex",
@@ -41,6 +44,32 @@ describe("onboarding without enrollment documents", () => {
       studentNumber: "AB-123",
       contactEmail: "Alex.Santos@example.com",
     });
+  });
+
+  it("accepts citizenship values selected from the standard options", () => {
+    expect(
+      studentFormSchema.safeParse({ ...profile, citizenship: "Filipino" })
+        .success,
+    ).toBe(true);
+  });
+
+  it("requires a custom citizenship when Other is selected", () => {
+    expect(
+      studentFormSchema.safeParse({ ...profile, citizenship: "OTHER" })
+        .success,
+    ).toBe(false);
+    expect(
+      studentFormSchema.safeParse({
+        ...profile,
+        citizenship: "OTHER",
+        otherCitizenship: "Canadian",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("normalizes the custom citizenship for storage", () => {
+    expect(normalizedCitizenship("OTHER", " Canadian ")).toBe("CANADIAN");
+    expect(normalizedCitizenship("FILIPINO")).toBe("FILIPINO");
   });
 
   it("accepts blank school identifiers and nickname", () => {

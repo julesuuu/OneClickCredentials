@@ -2,7 +2,7 @@
 
 import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { studentFormSchema } from "./types";
+import { normalizedCitizenship, studentFormSchema } from "./types";
 
 export async function submitOnboardingAction(formData: unknown) {
   let session;
@@ -22,10 +22,17 @@ export async function submitOnboardingAction(formData: unknown) {
       return { success: false, error: `Validation failed: ${errorMessages}` };
     }
 
-    const validatedData = validationResult.data;
+    const {
+      otherCitizenship,
+      ...validatedData
+    } = validationResult.data;
 
     const profile = {
       ...validatedData,
+      citizenship: normalizedCitizenship(
+        validatedData.citizenship,
+        otherCitizenship,
+      ),
       fullName: [
         validatedData.firstName,
         validatedData.middleName,

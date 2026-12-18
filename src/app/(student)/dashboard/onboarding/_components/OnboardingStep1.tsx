@@ -28,7 +28,13 @@ import {
 } from "@/components/ui/select";
 import type { OnboardingFormApi } from "../OnboardingForm";
 import { gender } from "../data";
-import { civilStatuses, step1Schema, type Step1Values } from "../types";
+import {
+  civilStatuses,
+  OTHER_CITIZENSHIP,
+  step1Schema,
+  type Step1Values,
+} from "../types";
+import { CitizenshipPicker } from "./citizenship-picker";
 
 interface Props {
   form: OnboardingFormApi;
@@ -168,7 +174,51 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
           {input("nickname", "Nickname (optional)", "text", "nickname")}
           {input("birthDate", "Date of birth", "date", "bday")}
           {select("gender", "Gender", gender)}
-          {input("citizenship", "Citizenship")}
+          <form.Field name="citizenship">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor="citizenship">Citizenship</FieldLabel>
+                <CitizenshipPicker
+                  id="citizenship"
+                  value={field.state.value}
+                  onValueChange={(value) => {
+                    field.handleChange(value);
+                    if (value !== OTHER_CITIZENSHIP) {
+                      form.setFieldValue("otherCitizenship", "");
+                    }
+                  }}
+                />
+              </Field>
+            )}
+          </form.Field>
+          <form.Subscribe
+            selector={(state) =>
+              state.values.citizenship === OTHER_CITIZENSHIP
+            }
+          >
+            {(showOtherCitizenship) =>
+              showOtherCitizenship && (
+                <form.Field name="otherCitizenship">
+                  {(field) => (
+                    <Field>
+                      <FieldLabel htmlFor="otherCitizenship">
+                        Specify citizenship
+                      </FieldLabel>
+                      <Input
+                        id="otherCitizenship"
+                        required
+                        autoComplete="country-name"
+                        value={field.state.value}
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                      />
+                    </Field>
+                  )}
+                </form.Field>
+              )
+            }
+          </form.Subscribe>
           {select(
             "civilStatus",
             "Civil status",

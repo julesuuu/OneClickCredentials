@@ -37,6 +37,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         ) ?? "",
       ),
       citizenship: initialData.citizenship ?? "",
+      otherCitizenship: "",
       address: initialData.address ?? "",
       contactEmail: initialData.email,
       birthDate: initialData.birthDate,

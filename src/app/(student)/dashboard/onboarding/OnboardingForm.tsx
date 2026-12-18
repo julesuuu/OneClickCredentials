@@ -26,6 +26,7 @@ function useOnboardingForm(
       lastName: "",
       nickname: "",
       citizenship: "",
+      otherCitizenship: "",
       civilStatus: "",
       address: "",
       contactEmail: email,
