@@ -49,12 +49,15 @@ export default async function DashboardPage() {
   const data = profileResult.data;
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-5 text-center sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 sm:text-left">
+      <Card className="py-2">
+        <CardContent className="flex flex-col items-center gap-4 py-2 text-center sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 sm:text-left">
           <ProfileAvatar image={data.image} name={data.fullName} />
 
           <div className="flex w-full min-w-0 flex-col items-center gap-1 sm:flex-1 sm:items-start">
             <h1 className="wrap-anywhere text-xl font-semibold tracking-tight text-foreground">{data.fullName}</h1>
+            <p className="wrap-anywhere text-sm text-muted-foreground">
+              {data.email}
+            </p>
             {data.studentNumber && data.studentNumber !== "N/A" && (
               <Badge variant="secondary" className="mt-1.5 font-mono text-xs tabular-nums">
                 Student no. {data.studentNumber}
@@ -73,16 +76,21 @@ export default async function DashboardPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="flex flex-col gap-7 pt-5 pb-5">
+      <Card className="@container py-2">
+        <CardContent className="flex flex-col gap-5 py-2">
           <ProfileSection
             title="Personal Information"
             icon={User}
-            columns={3}
             action={
-              <Button asChild variant="ghost" size="icon" className="size-11 shrink-0 sm:size-8">
-                <Link href="/dashboard/profile" aria-label="Edit profile" title="Edit profile">
-                  <Pencil aria-hidden="true" className="size-4" />
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="min-h-11 shrink-0 sm:min-h-8"
+              >
+                <Link href="/dashboard/profile">
+                  <Pencil aria-hidden="true" className="size-3.5" />
+                  Edit profile
                 </Link>
               </Button>
             }
@@ -90,7 +98,7 @@ export default async function DashboardPage() {
               { label: "First name", value: data.firstName },
               { label: "Middle name", value: data.middleName },
               { label: "Last name", value: data.lastName },
-              { label: "Nickname", value: data.nickname },
+              { label: "Nickname", value: data.nickname, optional: true },
               { label: "Date of birth", value: formatDateOnly(data.birthDate, { month: "long", day: "numeric", year: "numeric" }), mono: true },
               { label: "Gender", value: labelFor(gender, data.gender) },
               { label: "Citizenship", value: data.citizenship },
@@ -102,7 +110,14 @@ export default async function DashboardPage() {
             { label: "Mobile number", value: data.phoneNumber, mono: true },
           ]} />
           <ProfileSection title="Student details" icon={GraduationCap} rows={[
-            { label: "Learner Reference Number", value: data.lrn, mono: true },
+            { label: "Learner Reference Number", value: data.lrn, mono: true, optional: true },
+            ...(data.studentNumber && data.studentNumber !== "N/A"
+              ? [{
+                  label: "Student number",
+                  value: data.studentNumber,
+                  mono: true,
+                }]
+              : []),
             { label: "Year level", value: labelFor(yearLevel, data.yearLevel) },
             { label: "Course", value: labelFor(course, data.course) },
           ]} />

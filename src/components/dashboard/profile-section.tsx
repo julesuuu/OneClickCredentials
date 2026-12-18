@@ -6,6 +6,7 @@ interface InfoRow {
   label: string;
   value: string | null;
   fullWidth?: boolean;
+  optional?: boolean;
   /** Reference numbers, phone numbers, and dates: mono + tabular figures. */
   mono?: boolean;
 }
@@ -14,7 +15,6 @@ interface ProfileSectionProps {
   title: string;
   icon: LucideIcon;
   rows: InfoRow[];
-  columns?: 2 | 3;
   action?: ReactNode;
 }
 
@@ -22,7 +22,6 @@ export function ProfileSection({
   title,
   icon: Icon,
   rows,
-  columns = 2,
   action,
 }: ProfileSectionProps) {
   return (
@@ -34,13 +33,7 @@ export function ProfileSection({
         </h2>
         {action}
       </div>
-      <dl
-        className={
-          columns === 3
-            ? "grid gap-x-6 gap-y-4 sm:grid-cols-3"
-            : "grid gap-x-6 gap-y-4 sm:grid-cols-2"
-        }
-      >
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 @lg:grid-cols-2">
         {rows.map((row) => (
           <div
             key={row.label}
@@ -48,6 +41,9 @@ export function ProfileSection({
           >
             <dt className="text-xs font-medium text-muted-foreground">
               {row.label}
+              {row.optional && (
+                <span className="ml-1 font-normal"> (optional)</span>
+              )}
             </dt>
             <dd
               className={cn(

@@ -161,7 +161,16 @@ export function WorkspaceSidebar({
             </SidebarContent>
 
             <SidebarFooter>
-              <UserButton size={isCollapsed ? "icon" : "default"} />
+              <UserButton
+                size={isCollapsed ? "icon" : "default"}
+                classNames={{
+                  trigger: {
+                    user: {
+                      subtitle: "text-primary-foreground opacity-100",
+                    },
+                  },
+                }}
+              />
             </SidebarFooter>
           </Sidebar>
         </TooltipProvider>
