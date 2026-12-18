@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface InfoRow {
@@ -14,6 +15,7 @@ interface ProfileSectionProps {
   icon: LucideIcon;
   rows: InfoRow[];
   columns?: 2 | 3;
+  action?: ReactNode;
 }
 
 export function ProfileSection({
@@ -21,13 +23,17 @@ export function ProfileSection({
   icon: Icon,
   rows,
   columns = 2,
+  action,
 }: ProfileSectionProps) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 border-b border-border/70 pb-2 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
-        <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        {title}
-      </h2>
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+          <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          {title}
+        </h2>
+        {action}
+      </div>
       <dl
         className={
           columns === 3
