@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-50 w-full shrink-0 border-b border-border/80 bg-background">
+    <header className="sticky top-0 z-50 w-full shrink-0 border-b border-border/80 bg-background pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-6">
         <Link
           href="/"

@@ -52,7 +52,7 @@ export function DashboardHeader({ userId }: { userId: string }) {
       : null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="flex h-14 items-center justify-between px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="size-11 shrink-0 sm:size-8" aria-label="Toggle sidebar" />
