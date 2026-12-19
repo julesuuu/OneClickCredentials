@@ -1,21 +1,17 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guards";
 import {
   normalizeRole,
   type AccountActor,
 } from "@/lib/account-permissions";
-import {
-  earliestBookableDate,
-  todayKeyInManila,
-} from "@/lib/appointment-rules";
+import { requireAdminForRender, todaysSchedule } from "./admin-render";
 import { buildAdminActivity } from "./activity";
 import { upcomingTimeSlots } from "./today-pickups";
 
-/** Loads blocking dashboard metrics and starts activity for separate streaming. */
+/** Return the verified viewer immediately while the cards load. */
 export async function getAdminDashboardData() {
-  const session = await requireAdmin();
+  const session = await requireAdminForRender();
   // Server-verified viewer for the lookup card, so the client never has to
   // re-derive the session (which caused a loading flash + layout shift).
   const viewer: AccountActor = {
@@ -26,40 +22,24 @@ export async function getAdminDashboardData() {
         : "admin",
     impersonatedBy: session.session.impersonatedBy ?? null,
   };
-  const recentActivity = getAdminDashboardActivity();
+  return { viewer, metrics: getMetrics(), recentActivity: getAdminDashboardActivity() };
+}
 
-  const firstOfMonth = new Date(
-    `${todayKeyInManila().slice(0, 7)}-01T00:00:00+08:00`,
-  );
-  const startOfToday = earliestBookableDate();
-  const startOfTomorrow = new Date(startOfToday);
-  startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
+async function getMetrics() {
+  const schedule = todaysSchedule();
   const upcomingSlots = upcomingTimeSlots(new Date());
 
   const [
-    totalStudents,
-    newStudentsThisMonth,
     todaysAppointments,
     pickups,
     pendingPaymentAggregate,
-    activeDocumentTypes,
     inactiveDocumentTypes,
     requestsByStatus,
   ] = await Promise.all([
-    prisma.studentProfile.count(),
-    prisma.studentProfile.count({
-      where: { createdAt: { gte: firstOfMonth } },
-    }),
-    prisma.appointment.count({
+    schedule.count,
+    upcomingSlots.length === 0 ? [] : prisma.appointment.findMany({
       where: {
-        status: "Scheduled",
-        date: { gte: startOfToday, lt: startOfTomorrow },
-      },
-    }),
-    prisma.appointment.findMany({
-      where: {
-        status: "Scheduled",
-        date: { gte: startOfToday, lt: startOfTomorrow },
+        ...schedule.where,
         timeSlot: { in: upcomingSlots },
       },
       orderBy: [{ date: "asc" }, { timeSlot: "asc" }],
@@ -89,9 +69,6 @@ export async function getAdminDashboardData() {
       _sum: { amount: true },
     }),
     prisma.documentType.count({
-      where: { isActive: true },
-    }),
-    prisma.documentType.count({
       where: { isActive: false },
     }),
     prisma.documentRequest.groupBy({
@@ -106,24 +83,16 @@ export async function getAdminDashboardData() {
 
   const pendingRequests = statusBreakdown.Pending ?? 0;
   const readyForPickup = statusBreakdown.Ready ?? 0;
-  const activeRequests =
-    pendingRequests + (statusBreakdown.Processing ?? 0);
 
   return {
-    totalStudents,
-    newStudentsThisMonth,
-    activeRequests,
     pendingRequests,
     readyForPickup,
     todaysAppointments,
     pickups,
     pendingPayments: pendingPaymentAggregate._count,
     pendingPaymentTotal: pendingPaymentAggregate._sum.amount ?? 0,
-    viewer,
-    activeDocumentTypes,
     inactiveDocumentTypes,
     statusBreakdown,
-    recentActivity,
   };
 }
 
