@@ -56,7 +56,11 @@ export function DashboardHeader({ userId }: { userId: string }) {
       <div className="flex h-14 items-center justify-between px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="size-11 shrink-0 sm:size-8" aria-label="Toggle sidebar" />
-          <Separator orientation="vertical" className="h-5 shrink-0" aria-hidden="true" />
+          <Separator
+            orientation="vertical"
+            className="h-5 shrink-0 data-vertical:self-center"
+            aria-hidden="true"
+          />
           <Breadcrumb className="min-w-0" aria-label="Breadcrumb">
             <BreadcrumbList className="flex-nowrap text-sm">
               <BreadcrumbItem className="shrink-0">

@@ -65,7 +65,7 @@ export function AccountShell({
           </span>
           <Separator
             orientation="vertical"
-            className="hidden h-5 shrink-0 md:block"
+            className="hidden h-5 shrink-0 md:block data-vertical:self-center"
             aria-hidden="true"
           />
           <Breadcrumb className="hidden min-w-0 md:block" aria-label="Breadcrumb">

@@ -41,7 +41,7 @@ export function AdminHeader() {
           <SidebarTrigger className="shrink-0" />
           <Separator
             orientation="vertical"
-            className="shrink-0 data-[orientation=vertical]:h-5"
+            className="shrink-0 data-[orientation=vertical]:h-5 data-vertical:self-center"
             aria-hidden="true"
           />
           <Breadcrumb className="min-w-0">
