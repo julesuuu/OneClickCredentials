@@ -2,7 +2,7 @@ import { capture, type Guide } from './guide-data';
 
 const trackRequests = capture(
   'transactions',
-  'Katabi ng “New Request” ang “Track requests” sa dashboard.',
+  'Katabi ng “Request” ang “Transactions” sa dashboard.',
 );
 const profile = capture('profile', 'Nasa ilalim ng “Student profile” ang “Complete Profile”.');
 const forgot = capture('forgot', 'Katabi ng “Password” ang link na “Forgot your password?”');
@@ -93,8 +93,8 @@ export const guides: readonly Guide[] = [
     title: 'Humiling ng dokumento',
     steps: [
       {
-        instruction: 'Sa dashboard mo, pindutin ang “New Request”.',
-        visual: capture('new', 'Sa cellphone, nasa ibaba ng “Edit profile” ang “New Request”.'),
+        instruction: 'Sa dashboard mo, pindutin ang “Request”.',
+        visual: capture('new', 'Sa cellphone, nasa ibaba ng “Edit profile” ang “Request”.'),
         note: 'Kung “Complete Profile” ang nakikita mo, pindutin ito at i-save muna ang mga detalye mo.',
       },
       {
@@ -151,7 +151,7 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction:
-          'Sa dashboard mo, pindutin ang “Track requests” para buksan ang “Transactions”.',
+          'Sa dashboard mo, pindutin ang “Transactions”.',
         visual: trackRequests,
         note: 'Kung computer ang gamit mo, piliin ang “Transactions” sa menu sa gilid.',
       },
@@ -272,7 +272,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Hindi mo makita ang kahilingan o bayad mo? Pindutin ang “Track requests” sa dashboard at tingnan ang reference number at status ng bayad.',
+          'Hindi mo makita ang kahilingan o bayad mo? Pindutin ang “Transactions” sa dashboard at tingnan ang reference number at status ng bayad.',
         visual: trackRequests,
         note: 'Kung may hindi pa rin malinaw, ibigay ang reference number sa registrar at ipaliwanag ang nangyari. Huwag ibigay ang password o verification code mo.',
       },

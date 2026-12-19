@@ -23,7 +23,7 @@ const routeLabels: Record<string, string> = {
   requests: "Requests",
   transactions: "Transactions",
   profile: "Profile",
-  new: "New Request",
+  new: "Request",
   appointments: "Appointments",
   payments: "Payments",
   documents: "Documents",

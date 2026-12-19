@@ -9,6 +9,12 @@ import {
   resolveAuthDestination,
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import { isPaymentStepComplete } from "@/lib/appointment-rules";
+import {
+  canStartCheckout,
+  PAYABLE_PAYMENT_STATUSES,
+  UNPAYABLE_REQUEST_STATUSES,
+} from "@/lib/payment-rules";
 
 export default async function Layout({
   children,
@@ -32,6 +38,34 @@ export default async function Layout({
 
   const canRequest = profile?.isProfileComplete === true;
 
+  // Sidebar status signals reuse the Transactions page definitions verbatim:
+  // ready = status "Ready"; payment due = the page's `pay` predicate.
+  const [readyCount, paymentCandidates] = await Promise.all([
+    prisma.documentRequest.count({
+      where: { userId: session.user.id, status: "Ready" },
+    }),
+    prisma.documentRequest.findMany({
+      where: {
+        userId: session.user.id,
+        status: { notIn: [...UNPAYABLE_REQUEST_STATUSES] },
+        payment: { status: { in: [...PAYABLE_PAYMENT_STATUSES] } },
+      },
+      select: {
+        status: true,
+        payment: { select: { status: true, channel: true } },
+      },
+    }),
+  ]);
+  const paymentDueCount = paymentCandidates.filter(
+    (request) =>
+      request.payment &&
+      canStartCheckout(request.payment.status, request.status) &&
+      !isPaymentStepComplete({
+        paymentStatus: request.payment.status,
+        paymentChannel: request.payment.channel,
+      }),
+  ).length;
+
   return (
     <SidebarProvider defaultOpen={true}>
       <a
@@ -40,7 +74,11 @@ export default async function Layout({
       >
         Skip to dashboard content
       </a>
-      <AppSidebar canRequest={canRequest} />
+      <AppSidebar
+        canRequest={canRequest}
+        readyCount={readyCount}
+        paymentDueCount={paymentDueCount}
+      />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden has-[main>[data-request-flow]]:h-dvh">
         <DashboardHeader userId={session.user.id} />
         <main

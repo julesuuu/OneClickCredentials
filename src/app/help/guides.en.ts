@@ -2,7 +2,7 @@ import { capture, type Guide } from './guide-data';
 
 const trackRequests = capture(
   'transactions',
-  'The “Track requests” button is next to “New Request” on the dashboard.',
+  'The “Transactions” button is next to “Request” on the dashboard.',
 );
 const profile = capture('profile', 'The “Complete Profile” button is under “Student profile”.');
 const forgot = capture('forgot', 'The “Forgot your password?” link is next to “Password”.');
@@ -92,8 +92,8 @@ export const guides: readonly Guide[] = [
     title: 'Request a document',
     steps: [
       {
-        instruction: 'On your dashboard, tap “New Request”.',
-        visual: capture('new', 'On a phone, “New Request” appears below “Edit profile”.'),
+        instruction: 'On your dashboard, tap “Request”.',
+        visual: capture('new', 'On a phone, “Request” appears below “Edit profile”.'),
         note: 'If you see “Complete Profile” instead, tap it and save your details first.',
       },
       {
@@ -149,7 +149,7 @@ export const guides: readonly Guide[] = [
     title: 'Track my request',
     steps: [
       {
-        instruction: 'On your dashboard, tap “Track requests” to open “Transactions”.',
+        instruction: 'On your dashboard, tap “Transactions”.',
         visual: trackRequests,
         note: 'On a computer, select “Transactions” in the sidebar.',
       },
@@ -264,7 +264,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Can’t find a request or payment? Tap “Track requests” on your dashboard and check the reference number and payment status.',
+          'Can’t find a request or payment? Tap “Transactions” on your dashboard and check the reference number and payment status.',
         visual: trackRequests,
         note: 'If you’re still unsure, give the registrar your reference number and explain what happened. Never send your password or verification code.',
       },
