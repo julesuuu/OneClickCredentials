@@ -19,6 +19,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -205,12 +211,63 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
     );
   }
 
+  const renderActions = (type: DocumentType) => (
+    <div className="flex justify-end gap-1.5">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
+            aria-label={`Edit ${type.name}`}
+            onClick={() => openEdit(type)}
+          >
+            <Edit className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent sideOffset={6}>Edit document</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant={type.isActive ? "secondary" : "default"}
+            size="sm"
+            className="min-h-11 lg:min-h-8"
+            aria-label={`${type.isActive ? "Disable" : "Enable"} ${type.name}`}
+            onClick={() => toggleMutation.mutate({ id: type.id, isActive: !type.isActive })}
+            disabled={toggleMutation.isPending}
+          >
+            {type.isActive ? "Disable" : "Enable"}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent sideOffset={6}>
+          {type.isActive ? "Hide from new requests" : "Show in new requests"}
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
+            aria-label={`Delete ${type.name}`}
+            onClick={() => setDeletingType(type)}
+            disabled={deleteMutation.isPending}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent sideOffset={6}>Delete document</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+
   return (
     <div className="container mx-auto space-y-6 py-6 sm:py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Document types
+            Documents
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage available document types for requests
@@ -304,7 +361,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
           </CardContent>
         </Card>
       ) : (
-        <>
+        <TooltipProvider delayDuration={300}>
           <div className="space-y-3 lg:hidden">
             {documentTypes.map((type) => (
               <Card key={type.id}>
@@ -329,49 +386,14 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                     <span className="font-mono text-sm tabular-nums">
                       {PRICE_FORMATTER.format(type.price)}
                     </span>
-                    <div className="flex gap-1.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 min-w-11"
-                        aria-label={`Edit ${type.name}`}
-                        onClick={() => openEdit(type)}
-                      >
-                        <Edit className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant={type.isActive ? "secondary" : "default"}
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() =>
-                          toggleMutation.mutate({
-                            id: type.id,
-                            isActive: !type.isActive,
-                          })
-                        }
-                        disabled={toggleMutation.isPending}
-                      >
-                        {type.isActive ? "Disable" : "Enable"}
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="min-h-11 min-w-11"
-                        aria-label={`Delete ${type.name}`}
-                        onClick={() => setDeletingType(type)}
-                        disabled={deleteMutation.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </div>
+                    {renderActions(type)}
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
-          <Card className="hidden lg:block">
-            <CardContent className="p-0">
-              <Table className="table-fixed">
+          <div className="hidden overflow-hidden rounded-lg border bg-card lg:block">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[22%]">Name</TableHead>
@@ -401,49 +423,14 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1.5">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
-                            aria-label={`Edit ${type.name}`}
-                            onClick={() => openEdit(type)}
-                          >
-                            <Edit className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant={type.isActive ? "secondary" : "default"}
-                            size="sm"
-                            className="min-h-11 lg:min-h-8"
-                            onClick={() =>
-                              toggleMutation.mutate({
-                                id: type.id,
-                                isActive: !type.isActive,
-                              })
-                            }
-                            disabled={toggleMutation.isPending}
-                          >
-                            {type.isActive ? "Disable" : "Enable"}
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
-                            aria-label={`Delete ${type.name}`}
-                            onClick={() => setDeletingType(type)}
-                            disabled={deleteMutation.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        </div>
+                        {renderActions(type)}
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        </>
+          </div>
+        </TooltipProvider>
       )}
 
       <Dialog open={!!editingType} onOpenChange={(open) => !open && setEditingType(null)}>

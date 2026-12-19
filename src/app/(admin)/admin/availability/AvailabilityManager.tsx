@@ -133,9 +133,9 @@ export function AvailabilityManager() {
   return (
     <div className="space-y-6">
       <div className="mx-auto w-full max-w-md text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Pickup dates</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Availability</h1>
         <p className="text-muted-foreground mx-auto mt-1 max-w-md text-balance">
-          Click a date to open or close it. Only dates within the next{" "}
+          Select a date to open or close it for pickup. Only dates within the next{" "}
           <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> can
           be opened.
         </p>

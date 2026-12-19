@@ -56,7 +56,7 @@ describe("Sidebar legal navigation", () => {
     pathname.current = "/admin/data-protection";
     const html = renderToStaticMarkup(
       <SidebarProvider>
-        <AdminSidebar pendingRequestsCount={0} todaysAppointmentsCount={0} />
+        <AdminSidebar pendingRequestsCount={0} pendingPaymentsCount={0} todaysAppointmentsCount={0} />
       </SidebarProvider>,
     );
     pathname.current = "/dashboard";
@@ -67,7 +67,11 @@ describe("Sidebar legal navigation", () => {
     expect(html).toContain('href="/admin/terms-of-service"');
     expect(html).toContain('href="/admin/data-protection"');
     expect(html).toContain('href="/admin/cookies"');
-    expect(html.indexOf("Pickup dates")).toBeLessThan(html.indexOf("Legal"));
+    expect(html).toContain("Payments");
+    expect(html).not.toContain('data-sidebar="menu-badge"');
+    expect(html).toContain("Documents");
+    expect(html).toContain("Availability");
+    expect(html.indexOf("Availability")).toBeLessThan(html.indexOf("Legal"));
   });
 });
 
@@ -76,7 +80,7 @@ describe("Sidebar account footer", () => {
     const studentHtml = renderAppSidebar(0, 0);
     const adminHtml = renderToStaticMarkup(
       <SidebarProvider>
-        <AdminSidebar pendingRequestsCount={0} todaysAppointmentsCount={0} />
+        <AdminSidebar pendingRequestsCount={0} pendingPaymentsCount={0} todaysAppointmentsCount={0} />
       </SidebarProvider>,
     );
 
@@ -111,33 +115,40 @@ describe("Transactions sidebar status counts", () => {
     const studentHtml = renderAppSidebar(3, 0);
     const adminHtml = renderToStaticMarkup(
       <SidebarProvider>
-        <AdminSidebar pendingRequestsCount={6} todaysAppointmentsCount={2} />
+        <AdminSidebar pendingRequestsCount={6} pendingPaymentsCount={1} todaysAppointmentsCount={2} />
       </SidebarProvider>,
     );
 
-    expect(studentHtml).toContain("bg-orange-500 text-white");
-    expect(studentHtml).toContain("lucide-layout-dashboard h-4 w-4 shrink-0 text-orange-500");
-    expect(studentHtml).not.toContain("lucide-credit-card h-4 w-4 shrink-0 text-orange-500");
-    expect(adminHtml).toContain("bg-orange-500 text-white");
+    expect(studentHtml).toContain("bg-orange-100");
+    expect(studentHtml).toContain("data-active:bg-sidebar-primary/12");
+    expect(studentHtml).toContain('aria-current="page"');
+    expect(adminHtml).toContain("bg-orange-100");
+    expect(adminHtml).toContain("dark:bg-orange-950");
+    expect(adminHtml).toContain('aria-label="1 payment needs review"');
+    expect(adminHtml).not.toContain("bg-orange-500 text-white");
   });
 
   it("keeps admin counts as centered numeric-only badges", () => {
     pathname.current = "/admin/requests";
     const html = renderToStaticMarkup(
       <SidebarProvider>
-        <AdminSidebar pendingRequestsCount={6} todaysAppointmentsCount={2} />
+        <AdminSidebar pendingRequestsCount={6} pendingPaymentsCount={5} todaysAppointmentsCount={2} />
       </SidebarProvider>,
     );
     pathname.current = "/dashboard";
 
     expect(html).toContain(">6</div>");
+    expect(html).toContain(">5</div>");
+    expect(html).toContain('aria-label="5 payments need review"');
     expect(html).not.toContain(">6 pending</div>");
     expect(html).toContain(">2</div>");
     expect(html).not.toContain(">2 today</div>");
-    expect(html).toContain("absolute top-1/2 right-1");
+    expect(html).toContain("absolute top-1/2");
+    expect(html).toContain("right-2");
     expect(html).toContain("rounded-full");
-    expect(html).toContain("bg-orange-500 text-white");
-    expect(html).toContain("lucide-clipboard-list h-4 w-4 shrink-0 text-orange-500");
+    expect(html).toContain('aria-label="6 pending requests"');
+    expect(html).toContain('aria-label="2 appointments today"');
+    expect(html).toContain("data-active:[&amp;&gt;svg]:text-primary-text");
   });
 
   it("shows a numeric-only ready count and exposes its accessible meaning", () => {
@@ -150,8 +161,8 @@ describe("Transactions sidebar status counts", () => {
     expect(html).toContain(
       'role="img" aria-label="3 requests ready for pickup"',
     );
-    expect(html).toContain("text-orange-500");
-    expect(html).toContain("bg-orange-500 text-white");
+    expect(html).toContain("data-active:bg-sidebar-primary/12");
+    expect(html).toContain("bg-orange-100");
     expect(html).not.toContain("payments due");
   });
 

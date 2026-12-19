@@ -80,7 +80,7 @@ describe("buildAdminActivity", () => {
       title: "₱500",
       description: "Juan Dela Cruz • Transcript of Records",
       status: "Paid",
-      href: "/admin/payments",
+      href: "/admin/payments?view=history",
       timestamp: paymentDate,
     });
     expect(items.find((item) => item.type === "appointment")).toMatchObject({

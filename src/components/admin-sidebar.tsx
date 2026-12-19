@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarCog,
   ClipboardList,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Users,
@@ -13,11 +14,15 @@ import { WorkspaceSidebar } from "@/components/workspace-sidebar";
 
 interface AdminSidebarProps {
   pendingRequestsCount: number;
+  pendingPaymentsCount: number;
   todaysAppointmentsCount: number;
 }
 
+const countStyle = "right-2 -mt-0.5 min-w-6 px-1.5";
+
 export function AdminSidebar({
   pendingRequestsCount,
+  pendingPaymentsCount,
   todaysAppointmentsCount,
 }: AdminSidebarProps) {
   const navigation: WorkspaceNavGroup[] = [
@@ -29,17 +34,25 @@ export function AdminSidebar({
           title: "Requests",
           url: "/admin/requests",
           icon: ClipboardList,
-          iconClassName: "text-orange-500",
           badge: pendingRequestsCount,
-          badgeClassName: "bg-orange-500 text-white",
+          badgeAriaLabel: `${pendingRequestsCount} pending ${pendingRequestsCount === 1 ? "request" : "requests"}`,
+          badgeClassName: countStyle,
+        },
+        {
+          title: "Payments",
+          url: "/admin/payments",
+          icon: CreditCard,
+          badge: pendingPaymentsCount,
+          badgeAriaLabel: `${pendingPaymentsCount} ${pendingPaymentsCount === 1 ? "payment needs" : "payments need"} review`,
+          badgeClassName: countStyle,
         },
         {
           title: "Appointments",
           url: "/admin/appointments",
           icon: Calendar,
-          iconClassName: "text-orange-500",
           badge: todaysAppointmentsCount,
-          badgeClassName: "bg-orange-500 text-white",
+          badgeAriaLabel: `${todaysAppointmentsCount} ${todaysAppointmentsCount === 1 ? "appointment" : "appointments"} today`,
+          badgeClassName: countStyle,
         },
       ],
     },
@@ -48,12 +61,12 @@ export function AdminSidebar({
       items: [
         { title: "Accounts", url: "/admin/accounts", icon: Users },
         {
-          title: "Document types",
+          title: "Documents",
           url: "/admin/document-types",
           icon: FileText,
         },
         {
-          title: "Pickup dates",
+          title: "Availability",
           url: "/admin/availability",
           icon: CalendarCog,
         },

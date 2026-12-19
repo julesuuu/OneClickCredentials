@@ -102,7 +102,7 @@ export function buildAdminActivity({
       )}`,
       status: payment.status,
       timestamp: payment.updatedAt,
-      href: "/admin/payments",
+      href: "/admin/payments?view=history",
     })),
     ...appointments.map((appointment) => ({
       id: `appointment-${appointment.id}`,

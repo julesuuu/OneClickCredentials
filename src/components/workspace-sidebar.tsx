@@ -38,7 +38,6 @@ export interface WorkspaceNavItem {
   badge?: number;
   badgeLabel?: string;
   badgeAriaLabel?: string;
-  iconClassName?: string;
   badgeClassName?: string;
   subtext?: string;
 }
@@ -65,14 +64,16 @@ interface WorkspaceSidebarProps {
   redirectToSignIn?: boolean;
 }
 
+const selectedPage =
+  "data-active:bg-sidebar-primary/12 data-active:text-orange-800 dark:data-active:text-orange-300 data-active:font-semibold data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-primary/20 data-active:[&>svg]:text-primary-text";
+
 export function WorkspaceSidebar({
   navigation,
   navLabel,
   legalHrefPrefix,
   brandHref,
   activeMatch = "exact",
-  menuItemClassName =
-    "data-[active=true]:font-semibold data-[active=true]:ring-1 data-[active=true]:ring-inset data-[active=true]:ring-sidebar-border",
+  menuItemClassName = selectedPage,
   redirectToSignIn = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
@@ -113,7 +114,10 @@ export function WorkspaceSidebar({
                   ? pathname === item.url || pathname.startsWith(`${item.url}/`)
                   : pathname === item.url;
               const Icon = item.icon;
-              const itemTooltip = item.disabledDescription ?? item.title;
+              const itemTooltip = item.disabledDescription ??
+                (item.badge && item.badgeAriaLabel
+                  ? `${item.title} · ${item.badgeAriaLabel}`
+                  : item.title);
               const hintId = `${hintIdBase}-${item.title
                 .replace(/\s+/g, "-")
                 .toLowerCase()}`;
@@ -131,13 +135,7 @@ export function WorkspaceSidebar({
                         aria-describedby={hintId}
                         onClick={() => setOpenMobile(false)}
                       >
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            isActive
-                              ? (item.iconClassName ?? "text-orange-500")
-                              : ""
-                          }`}
-                        />
+                        <Icon className="h-4 w-4 shrink-0" />
                         <span className="flex min-w-0 flex-col leading-tight">
                           <span className="break-words md:truncate">
                             {item.title}
@@ -163,15 +161,10 @@ export function WorkspaceSidebar({
                       <Link
                         href={item.url}
                         aria-current={isActive ? "page" : undefined}
+                        aria-describedby={item.badge && item.badgeAriaLabel ? `${hintId}-count` : undefined}
                         onClick={() => setOpenMobile(false)}
                       >
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            isActive
-                              ? (item.iconClassName ?? "text-orange-500")
-                              : ""
-                          }`}
-                        />
+                        <Icon className="h-4 w-4 shrink-0" />
                         {item.subtext ? (
                           <span className="flex min-w-0 flex-1 flex-col leading-tight">
                             <span className="break-words md:truncate">
@@ -191,9 +184,10 @@ export function WorkspaceSidebar({
                   )}
                   {item.badge ? (
                     <SidebarMenuBadge
+                      id={`${hintId}-count`}
                       role={item.badgeAriaLabel ? "img" : undefined}
                       aria-label={item.badgeAriaLabel}
-                      className={`bg-sidebar-accent text-sidebar-accent-foreground ${item.badgeClassName ?? ""}`}
+                      className={`bg-orange-100 text-orange-800! dark:bg-orange-950 dark:text-orange-300! ${item.badgeClassName ?? ""}`}
                     >
                       {item.badge > 99 ? "99+" : item.badge}
                       {item.badgeLabel ? ` ${item.badgeLabel}` : null}
@@ -255,7 +249,7 @@ export function WorkspaceSidebar({
           </SidebarHeader>
           <SidebarContent aria-label={navLabel}>
             {navigation.map(renderNavigationGroup)}
-            <SidebarGroup className="pt-0">
+            <SidebarGroup className="mt-auto pt-0">
               <SidebarGroupContent>
                 <SidebarMenu>
                   <SidebarMenuItem>
@@ -291,6 +285,7 @@ export function WorkspaceSidebar({
                           <SidebarMenuSubItem key={path}>
                             <SidebarMenuSubButton
                               asChild
+                              className={selectedPage}
                               isActive={pathname === href}
                             >
                               <Link
@@ -313,7 +308,20 @@ export function WorkspaceSidebar({
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
-            <UserButton size={isMobile || open ? "default" : "icon"} />
+            <UserButton
+              size={isMobile || open ? "default" : "icon"}
+              classNames={{
+                trigger: {
+                  base: "min-w-0 bg-transparent text-sidebar-foreground shadow-none transition-colors hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent [&>svg]:text-muted-foreground",
+                  user: {
+                    base: "min-w-0",
+                    content: "min-w-0",
+                    title: "font-medium",
+                    subtitle: "text-muted-foreground opacity-100",
+                  },
+                },
+              }}
+            />
           </SidebarFooter>
         </Sidebar>
       </TooltipProvider>

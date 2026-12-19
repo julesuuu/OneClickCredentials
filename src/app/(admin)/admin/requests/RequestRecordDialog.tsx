@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,7 @@ import {
   adminMarkPaymentPaid,
   adminMarkPaymentRefunded,
 } from "../payments/actions";
-import { PaymentDetails } from "../payments/PaymentDetails";
+import { PaymentDetails, PaymentReceipts } from "../payments/PaymentDetails";
 import {
   getAdminRequestRecord,
   rejectRequest,
@@ -33,10 +33,14 @@ import {
 
 export function RequestRecordDialog({
   id,
+  paymentView,
+  linkedHref,
   schedule,
   onClose,
 }: {
   id: string;
+  paymentView: boolean;
+  linkedHref: string;
   schedule: string;
   onClose: () => void;
 }) {
@@ -72,11 +76,8 @@ export function RequestRecordDialog({
     },
   });
 
-  const description = request
-    ? `${request.user.studentProfile?.fullName ?? request.user.email} · ${
-        request.user.studentProfile?.studentNumber ?? "No student number"
-      } · Requested ${format(new Date(request.createdAt), "MMM d, yyyy")}`
-    : "Loading request details…";
+  const payment = request?.payment;
+  const label = paymentView ? "Payment" : "Request";
 
   return (
     <Dialog
@@ -85,22 +86,24 @@ export function RequestRecordDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent layout="wide-form" className="wrap-anywhere">
+      <DialogContent
+        layout="wide-form"
+        className="wrap-anywhere sm:max-w-lg md:max-w-lg"
+      >
         <DialogHeader className="border-b pb-4 pr-10">
           <div className="flex flex-wrap items-center gap-2">
-            <DialogTitle className="text-lg">
-              {request
-                ? `Request ${request.referenceNumber}`
-                : "Request record"}
-            </DialogTitle>
-            {request && <StatusBadge status={request.status} />}
+            <DialogTitle className="text-lg">{label} details</DialogTitle>
           </div>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogDescription>
+            {paymentView && request
+              ? `${request.user.studentProfile?.fullName ?? request.user.email} · ${request.user.studentProfile?.studentNumber ?? "No student number"}`
+              : (request?.referenceNumber ?? "Document request")}
+          </DialogDescription>
         </DialogHeader>
 
         {detail.isError ? (
           <div className="space-y-3">
-            <p className="font-medium">Could not load this request.</p>
+            <p className="font-medium">Could not load this record.</p>
             <Button variant="outline" onClick={() => detail.refetch()}>
               Retry
             </Button>
@@ -121,14 +124,20 @@ export function RequestRecordDialog({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div>
-                <RequestRecord request={request} schedule={schedule} />
-              </div>
-              <div className="border-t pt-4 md:border-l md:border-t-0 md:pt-0 md:pl-6">
-                {request.payment ? (
+            {paymentView ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Request {request.referenceNumber}</span>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link replace scroll={false} href={linkedHref}>
+                      View request
+                    </Link>
+                  </Button>
+                </div>
+                {payment ? (
                   <PaymentDetails
-                    payment={request.payment}
+                    payment={payment}
+                    hideHeading
                     onMarkPaid={(key) =>
                       mutation.mutate(() => adminMarkPaymentPaid(key))
                     }
@@ -145,9 +154,39 @@ export function RequestRecordDialog({
                     </p>
                   </section>
                 )}
-              </div>
-            </div>
-            {requestNextAction(request.status) && (
+              </>
+            ) : (
+              <>
+                <RequestRecord request={request} schedule={schedule} />
+                <section className="space-y-2 border-t pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold">Payment</h3>
+                    {payment && (
+                      <Button variant="outline" size="sm" asChild>
+                        <Link replace scroll={false} href={linkedHref}>
+                          View payment
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                  {payment ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={payment.status} />
+                        {payment.method} · ₱
+                        {payment.amount.toLocaleString("en-PH")}
+                      </div>
+                      <PaymentReceipts payment={payment} />
+                    </>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      No payment recorded for this request.
+                    </p>
+                  )}
+                </section>
+              </>
+            )}
+            {!paymentView && requestNextAction(request.status) && (
               <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                 <RequestRecordActions
                   request={request}
