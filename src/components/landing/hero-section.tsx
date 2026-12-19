@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { formatDateOnly, manilaToday } from "@/lib/appointment-rules";
 import { formatRequestReference } from "@/lib/request-reference";
-import { ArrowRight, Calendar, Check, CreditCard } from "lucide-react";
-import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
+import { ArrowRight, Calendar, Check, CreditCard, Stamp } from "lucide-react";
+import { TrackerMotion } from "@/components/landing/tracker-motion";
+import styles from "@/components/landing/tracker.module.css";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -16,11 +17,14 @@ const previewStages = [
 
 function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
   return (
-    <li aria-current={stage.current ? "step" : undefined} className="min-w-0 space-y-1.5">
-      <div aria-hidden="true" className="relative">
+    <li
+      aria-current={stage.current ? "step" : undefined}
+      className={cn("min-w-0 space-y-2.5", (stage.done || stage.current) && styles.stage)}
+    >
+      <div aria-hidden="true" className="relative rounded-full bg-border">
         <div
           className={cn(
-            "h-1 w-full rounded-full",
+            styles.fill, "h-1 w-full rounded-full",
             stage.done
               ? "bg-primary"
               : stage.current
@@ -30,7 +34,7 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
         />
         {stage.done && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary p-0.5 text-primary-foreground">
-            <Check className="size-2.5 shrink-0" />
+            <Check className={cn(styles.check, "size-3 shrink-0")} strokeWidth={3} />
           </div>
         )}
       </div>
@@ -59,7 +63,7 @@ function TrackerPreview() {
   pickupDate.setUTCDate(pickupDate.getUTCDate() + 7);
 
   return (
-    <div aria-label="Sample request tracker preview" className="w-full">
+    <TrackerMotion>
       <Card className="@container gap-0 overflow-hidden py-0 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border/70 bg-muted/40 px-4 py-2.5">
           <span className="font-mono text-xs font-medium tracking-wider uppercase text-muted-foreground">
@@ -71,18 +75,28 @@ function TrackerPreview() {
         </div>
         <CardHeader className="gap-2 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 grow basis-56 space-y-1">
               <p className="text-base font-semibold leading-snug text-foreground">
                 Transcript of Records (TOR)
               </p>
               <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                {formatRequestReference(submittedDate.getUTCFullYear(), 418)} ·
-                Submitted {formatDateOnly(submittedDate)}
+                {formatRequestReference(submittedDate.getUTCFullYear(), 418)}
+                <span className="block">Submitted {formatDateOnly(submittedDate)}</span>
               </p>
             </div>
-            <RequestStatusBadge status="Ready" label="Ready for pickup" />
+            <span
+              data-stamp=""
+              className={cn(
+                styles.stamp,
+                "inline-flex items-center gap-1.5 rounded-sm border-[3px] border-double border-current",
+                "bg-primary/5 px-2 py-1 text-xs font-bold tracking-wide text-primary-text uppercase",
+              )}
+            >
+              <Stamp aria-hidden="true" className="size-4" />
+              Ready for pickup
+            </span>
           </div>
-          <ol className="grid grid-cols-2 gap-x-2 gap-y-3 pt-2 @xs:grid-cols-4" role="list" aria-label="Request progress stages">
+          <ol className="grid grid-cols-2 gap-x-2 gap-y-5 pt-4 @xs:grid-cols-4" role="list" aria-label="Request progress stages">
             {previewStages.map((stage) => (
               <ProgressStep key={stage.label} stage={stage} />
             ))}
@@ -121,7 +135,7 @@ function TrackerPreview() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </TrackerMotion>
   );
 }
 
