@@ -66,6 +66,7 @@ export function PaymentStep({
   const [selected, setSelected] = useState<Channel | null>(
     (payment?.channel as Channel | null) ?? null,
   );
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   if (!payment) return null;
@@ -118,9 +119,11 @@ export function PaymentStep({
           return;
         }
 
+        setIsRedirecting(true);
         const { checkoutUrl } = await startOnlinePayment(payment.id, selected);
         window.location.assign(checkoutUrl);
       } catch (error) {
+        setIsRedirecting(false);
         toast.error(
           error instanceof Error ? error.message : "Could not start checkout.",
         );
@@ -141,6 +144,14 @@ export function PaymentStep({
           </p>
         </div>
       </CardHeader>
+      {isRedirecting && (
+        <div className="space-y-3 text-center py-8">
+          <p className="text-sm text-muted-foreground">
+            Redirecting you to Xendit’s payment page…
+          </p>
+          <Loader2 className="mt-2 size-6 animate-spin mx-auto" />
+        </div>
+      )}
       <CardContent className="space-y-5 pt-2">
         {payment.status === "Failed" && payment.failureReason && (
           <Alert variant="destructive">
@@ -206,6 +217,11 @@ export function PaymentStep({
             disabled={!selected || isPending}
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isRedirecting && (
+              <span className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
+                Redirecting to Xendit…
+              </span>
+            )}
             {selected === "CASH"
               ? "Pay in cash at pickup"
               : selected === "QRPH"
