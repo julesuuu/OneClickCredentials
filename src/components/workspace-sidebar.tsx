@@ -122,13 +122,16 @@ export function WorkspaceSidebar({
                 .replace(/\s+/g, "-")
                 .toLowerCase()}`;
               return (
-                <SidebarMenuItem key={item.title} className="pb-1">
+                <SidebarMenuItem
+                  key={item.title}
+                  className="pb-1 group-data-[collapsible=icon]:my-1"
+                >
                   {item.disabled ? (
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
                       tooltip={itemTooltip}
-                      className={`h-auto min-h-11 py-1.5 whitespace-normal [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
+                      className={`h-auto min-h-11 group-data-[collapsible=icon]:min-h-0 py-1.5 whitespace-normal [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
                     >
                       <Link
                         href={item.disabledHref ?? item.url}
@@ -156,7 +159,7 @@ export function WorkspaceSidebar({
                       tooltip={itemTooltip}
                       className={`${
                         item.subtext ? "py-1.5" : ""
-                      } h-auto min-h-11 whitespace-normal [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:h-8 md:whitespace-nowrap md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
+                      } h-auto min-h-11 whitespace-normal group-data-[collapsible=icon]:min-h-0 [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:h-8 md:whitespace-nowrap md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
                     >
                       <Link
                         href={item.url}
