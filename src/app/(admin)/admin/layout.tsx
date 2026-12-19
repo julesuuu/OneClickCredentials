@@ -29,8 +29,9 @@ export default async function Layout({
   const startOfToday = earliestBookableDate();
   const startOfTomorrow = new Date(startOfToday);
   startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
-  const [pendingRequestsCount, todaysAppointmentsCount] = await Promise.all([
+  const [pendingRequestsCount, pendingPaymentsCount, todaysAppointmentsCount] = await Promise.all([
     prisma.documentRequest.count({ where: { status: "Pending" } }),
+    prisma.payment.count({ where: { status: "Pending" } }),
     prisma.appointment.count({
       where: {
         status: "Scheduled",
@@ -49,6 +50,7 @@ export default async function Layout({
       </a>
       <AdminSidebar
         pendingRequestsCount={pendingRequestsCount}
+        pendingPaymentsCount={pendingPaymentsCount}
         todaysAppointmentsCount={todaysAppointmentsCount}
       />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">

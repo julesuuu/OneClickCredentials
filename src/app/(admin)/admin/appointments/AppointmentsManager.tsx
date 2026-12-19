@@ -192,7 +192,7 @@ export default function AppointmentsManager() {
         <Button variant="outline" asChild>
           <Link href="/admin/availability">
             <CalendarCog className="h-4 w-4" />
-            Manage pickup dates
+            Manage availability
           </Link>
         </Button>
       </div>
@@ -240,7 +240,7 @@ export default function AppointmentsManager() {
           }}
         />
       ) : (
-        <div className="border bg-card rounded-lg">
+        <div className="overflow-hidden rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>

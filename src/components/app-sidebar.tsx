@@ -43,10 +43,8 @@ export function AppSidebar({
           title: "Transactions",
           url: "/dashboard/transactions",
           icon: CreditCard,
-          iconClassName: "text-orange-500",
           badge: readyCount,
           badgeAriaLabel: `${readyCount} requests ready for pickup`,
-          badgeClassName: "bg-orange-500 text-white",
           subtext:
             paymentDueCount > 0
               ? `${paymentDueCount} payments due`

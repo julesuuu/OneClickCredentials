@@ -1,8 +1,41 @@
-export function legacyPaymentHref(status?: string) {
-  if (status === "Pending") return "/admin/requests?view=review";
-  const params = new URLSearchParams({ view: "history" });
-  if (status) params.set("status", status);
-  return `/admin/requests?${params}`;
+export function legacyPaymentHref(
+  query: Record<string, string | string[] | undefined>,
+) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) params.set(key, first);
+  }
+  // A selected request belongs to a payment-to-request deep link, not to the
+  // retired combined payment view on the requests page.
+  if (params.has("request")) return null;
+  const view = params.get("view");
+  return view === "history" || view === "review"
+    ? `/admin/payments?${params}`
+    : null;
+}
+
+export function paymentViewFor(view: string | null, status: string | null) {
+  if (view === "history" || view === "review") return view;
+  return status && status !== "Pending" ? "history" : "review";
+}
+
+// Only carry query state. The return destination is always the sibling route.
+export function linkedRecordHref(
+  fromPayment: boolean,
+  id: string,
+  search: string,
+) {
+  const current = new URLSearchParams(search);
+  const origin = current.get("origin");
+  const target = new URLSearchParams(origin || "");
+  target.delete("origin");
+  target.set("request", id);
+  if (!origin) {
+    target.set("origin", current.toString());
+    if (!fromPayment) target.set("view", "history");
+  }
+  return `/admin/${fromPayment ? "requests" : "payments"}?${target}`;
 }
 
 /** Keep client-side filters and record selection bookmarkable without refetching the page. */

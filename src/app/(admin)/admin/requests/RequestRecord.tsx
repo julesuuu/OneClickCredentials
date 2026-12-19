@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { format } from "date-fns";
-import { formatDateOnly } from "@/lib/appointment-rules";
 import { StatusBadge } from "../status-badge";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import { scheduleHref } from "../workspace-links";
 import type { getAdminRequestRecord } from "./actions";
 
@@ -40,7 +39,12 @@ export function RequestRecord({
         <div>
           <dt className="text-sm text-muted-foreground">Requested</dt>
           <dd className="font-medium">
-            {format(new Date(request.createdAt), "MMM d, yyyy")}
+            {new Date(request.createdAt).toLocaleDateString("en-PH", {
+              timeZone: "Asia/Manila",
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}
           </dd>
         </div>
         <div>
@@ -82,9 +86,7 @@ export function RequestRecord({
 
       {currentStep >= 0 && (
         <section aria-label="Request progress">
-          <h3 className="font-semibold">
-            Request progress: <strong>{request.status}</strong>
-          </h3>
+          <h3 className="font-semibold">Request progress</h3>
           <ol className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
             {steps.map((step, index) => (
               <li

@@ -387,7 +387,7 @@ export default function AccountsManager({
           </Button>
         </div>
       ) : (
-        <div className="rounded-md border bg-card" aria-busy={isLoading}>
+        <div className="overflow-hidden rounded-md border bg-card" aria-busy={isLoading}>
           <Table className="table-fixed sm:table-auto">
             <TableHeader>
               <TableRow>
@@ -556,7 +556,7 @@ export default function AccountsManager({
                   return (
                     <TableRow
                       key={account.id}
-                      className="cursor-pointer transition-colors duration-150 hover:bg-muted/40"
+                      className="cursor-pointer duration-150"
                       onClick={(event) => {
                         const selection = window.getSelection();
                         if (

@@ -7,16 +7,9 @@ import {
   Package,
 } from "lucide-react";
 import { upcomingToday } from "./today-pickups";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { todayKeyInManila } from "@/lib/appointment-rules";
-import {
-  AdminActivitySection,
-} from "./AdminActivityFeed";
+import { AdminActivitySection } from "./AdminActivityFeed";
 import { AdminLookup } from "./lookup/AdminLookup";
 import { getAdminDashboardData } from "./dashboard-data";
 import { NeedsAttention, type AttentionItem } from "./NeedsAttention";
@@ -69,7 +62,7 @@ export default async function AdminDashboardPage() {
           ? `₱${data.pendingPaymentTotal.toLocaleString()} waiting for confirmation`
           : "Payments waiting for confirmation",
       count: data.pendingPayments,
-      href: "/admin/requests?view=review",
+      href: "/admin/payments?view=review",
       icon: CreditCard,
       tone: "warning",
     },
@@ -90,7 +83,9 @@ export default async function AdminDashboardPage() {
   const statusEntries: [string, number][] = [
     ...statusStageOrder
       .filter((status) => (data.statusBreakdown[status] ?? 0) > 0)
-      .map((status) => [status, data.statusBreakdown[status]] as [string, number]),
+      .map(
+        (status) => [status, data.statusBreakdown[status]] as [string, number],
+      ),
     ...Object.entries(data.statusBreakdown).filter(
       ([status, count]) => !knownStages.has(status) && count > 0,
     ),
@@ -196,8 +191,7 @@ export default async function AdminDashboardPage() {
                               : 0
                           }%`,
                           backgroundColor:
-                            statusBarFills[status] ??
-                            "var(--muted-foreground)",
+                            statusBarFills[status] ?? "var(--muted-foreground)",
                         }}
                       />
                     </span>
@@ -208,9 +202,7 @@ export default async function AdminDashboardPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                No requests yet.
-              </p>
+              <p className="text-sm text-muted-foreground">No requests yet.</p>
             )}
             {data.inactiveDocumentTypes > 0 ? (
               <p className="mt-3 text-xs text-muted-foreground">

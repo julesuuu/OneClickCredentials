@@ -19,10 +19,11 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const SECTION_LABELS = new Map([
   ["requests", "Requests"],
+  ["payments", "Payments"],
   ["appointments", "Appointments"],
   ["accounts", "Accounts"],
-  ["document-types", "Document types"],
-  ["availability", "Pickup dates"],
+  ["document-types", "Documents"],
+  ["availability", "Availability"],
   ["privacy-policy", "Privacy Policy"],
   ["terms-of-service", "Terms of Service"],
   ["data-protection", "Data Protection"],

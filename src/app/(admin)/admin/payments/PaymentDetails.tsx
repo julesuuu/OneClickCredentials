@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { StatusBadge } from "../status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +20,20 @@ type Payment = NonNullable<
 >;
 interface PaymentDetailsProps {
   payment: Payment;
+  hideHeading?: boolean;
   onMarkPaid?: (id: string) => void;
   onRefund?: (id: string) => void;
   isPending?: boolean;
 }
+const paymentDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "medium",
+  timeZone: "Asia/Manila",
+});
+const eventDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Manila",
+});
 const eventLabels: Record<string, string> = {
   CREATED: "Payment created",
   CHECKOUT_STARTED: "Checkout started",
@@ -35,8 +44,32 @@ const eventLabels: Record<string, string> = {
   AMOUNT_MISMATCH: "Amount mismatch",
 };
 
+export function PaymentReceipts({ payment }: { payment: Payment }) {
+  if (!payment.uploads.length)
+    return (
+      <p className="text-sm text-muted-foreground">No receipt uploaded.</p>
+    );
+  return (
+    <ul className="space-y-2">
+      {payment.uploads.map((upload) => (
+        <li key={upload.id}>
+          <a
+            href={upload.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-primary-text break-all underline underline-offset-4"
+          >
+            {upload.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PaymentDetails({
   payment,
+  hideHeading,
   onMarkPaid,
   onRefund,
   isPending,
@@ -47,7 +80,7 @@ export function PaymentDetails({
 
   return (
     <section aria-label="Payment details" className="space-y-4">
-      <h3 className="font-semibold">Payment details</h3>
+      {!hideHeading && <h3 className="font-semibold">Payment details</h3>}
       <div className="min-w-0 space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="min-w-0">
@@ -73,11 +106,11 @@ export function PaymentDetails({
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Created</p>
             <p className="font-medium">
-              {format(new Date(payment.createdAt), "MMM dd, yyyy")}
+              {paymentDate.format(new Date(payment.createdAt))}
             </p>
             {payment.paidAt && (
               <p className="text-sm text-muted-foreground">
-                Paid {format(new Date(payment.paidAt), "MMM dd, yyyy")}
+                Paid {paymentDate.format(new Date(payment.paidAt))}
               </p>
             )}
           </div>
@@ -94,26 +127,7 @@ export function PaymentDetails({
 
         <div>
           <p className="mb-2 text-sm text-muted-foreground">Proof</p>
-          {payment.uploads.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No receipt uploaded.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {payment.uploads.map((upload) => (
-                <li key={upload.id}>
-                  <a
-                    href={upload.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-primary-text break-all underline underline-offset-4"
-                  >
-                    {upload.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <PaymentReceipts payment={payment} />
         </div>
 
         <details className="group">
@@ -141,7 +155,7 @@ export function PaymentDetails({
                   </div>
                   <p className="text-xs text-muted-foreground break-words">
                     {event.actorName ?? event.actorType} •{" "}
-                    {format(new Date(event.createdAt), "MMM dd, yyyy • h:mm a")}
+                    {eventDate.format(new Date(event.createdAt))}
                   </p>
                   {event.message && (
                     <p className="mt-1 text-sm text-muted-foreground break-words">
@@ -172,11 +186,13 @@ export function PaymentDetails({
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Mark this payment refunded?</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    Mark this payment refunded?
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
                     Refund the transaction in the Xendit dashboard for GCash or
-                    Maya, or by bank transfer for QR Ph, then record it here. This
-                    does not move money by itself.
+                    Maya, or by bank transfer for QR Ph, then record it here.
+                    This does not move money by itself.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

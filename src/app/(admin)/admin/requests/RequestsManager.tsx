@@ -1,10 +1,26 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowDown,
+  ArrowUp,
+  ClipboardList,
+  CreditCard,
+  Search,
+} from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -16,15 +32,22 @@ import {
 import { summarizeDocuments } from "@/lib/request-documents";
 import { StatusBadge } from "../status-badge";
 import { StatusFilter } from "../status-filter";
-import { scheduleHref, updateWorkspaceParams } from "../workspace-links";
+import {
+  linkedRecordHref,
+  paymentViewFor,
+  scheduleHref,
+  updateWorkspaceParams,
+} from "../workspace-links";
 import { getAllRequests } from "./actions";
 import { RequestRecordDialog } from "./RequestRecordDialog";
 
-const views = {
-  all: "All requests",
-  review: "Payments to review",
-  history: "Payment history",
-};
+const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" });
+const displayDate = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 const paymentStatuses = ["Pending", "Paid", "Failed", "Refunded", "Cancelled"];
 const requestStatuses = [
   "Pending",
@@ -35,15 +58,18 @@ const requestStatuses = [
   "Cancelled",
 ];
 
-export default function RequestsManager() {
+export default function RequestsManager({
+  paymentView = false,
+}: {
+  paymentView?: boolean;
+}) {
   const params = useSearchParams();
   const router = useRouter();
-  const requestedView = params.get("view");
-  const view =
-    requestedView === "review" || requestedView === "history"
-      ? requestedView
-      : "all";
-  const paymentView = view !== "all";
+  const view = paymentView
+    ? paymentViewFor(params.get("view"), params.get("status"))
+    : "all";
+  const date = params.get("date") ?? "";
+  const method = view === "history" ? (params.get("method") ?? "") : "";
   const statuses = paymentView ? paymentStatuses : requestStatuses;
   const status = statuses.find((s) => s === params.get("status")) ?? "";
   const sort = params.get("sort") === "oldest" ? "oldest" : "newest";
@@ -74,6 +100,12 @@ export default function RequestsManager() {
   }, [id]);
 
   const close = () => {
+    if (id && params.get("origin")) {
+      router.replace(linkedRecordHref(paymentView, id, params.toString()), {
+        scroll: false,
+      });
+      return;
+    }
     const context = new URLSearchParams(schedule);
     // Opened from an account detail: return to that Accounts list/dialog.
     if (context.get("account")) {
@@ -103,7 +135,23 @@ export default function RequestsManager() {
     else updateWorkspaceParams({ request: null, schedule: null });
   };
 
-  const rows = (list.data ?? []).filter((r) => {
+  const data = list.data ?? [];
+  const pending = data.filter((r) => r.payment?.status === "Pending");
+  const methods =
+    view === "history"
+      ? [
+          ...new Set(
+            [method, ...data.map((r) => r.payment?.method ?? "")].filter(
+              Boolean,
+            ),
+          ),
+        ].sort()
+      : [];
+  const created = (r: (typeof data)[number]) =>
+    new Date(paymentView && r.payment ? r.payment.createdAt : r.createdAt);
+  const rows = data.filter((r) => {
+    if (date && dateKey.format(created(r)) !== date) return false;
+    if (method && method !== r.payment?.method) return false;
     if (
       view !== "review" &&
       status &&
@@ -112,6 +160,7 @@ export default function RequestsManager() {
       return false;
     return [
       r.referenceNumber,
+      r.payment?.referenceNumber,
       r.user.studentProfile?.fullName,
       r.user.studentProfile?.studentNumber,
       r.user.email,
@@ -120,24 +169,27 @@ export default function RequestsManager() {
     );
   });
   rows.sort((a, b) => {
-    const aTime = new Date(
-      paymentView && a.payment ? a.payment.createdAt : a.createdAt,
-    ).getTime();
-    const bTime = new Date(
-      paymentView && b.payment ? b.payment.createdAt : b.createdAt,
-    ).getTime();
+    const aTime = created(a).getTime();
+    const bTime = created(b).getTime();
     return sort === "oldest" ? aTime - bTime : bTime - aTime;
   });
 
   const columns = [
-    "Reference",
-    "Student",
-    "Documents",
-    "Amount",
-    ...(paymentView ? ["Method", "Receipts"] : []),
-    "Status",
     "Date",
+    "Student",
+    paymentView ? "Method" : "Documents",
+    paymentView ? "Amount" : "Payment",
+    "Status",
   ];
+  const filtered = search || date || method || (view !== "review" && status);
+  const clearFilters = () =>
+    updateWorkspaceParams({
+      q: null,
+      date: null,
+      status: null,
+      method: null,
+      view: paymentView ? view : null,
+    });
 
   const totals =
     view === "history" &&
@@ -152,38 +204,63 @@ export default function RequestsManager() {
     );
 
   return (
-    <div className="space-y-5">
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="text-3xl font-bold tracking-tight"
-      >
-        Requests
-      </h1>
-      <nav aria-label="Request views" className="flex gap-5 border-b">
-        {Object.entries(views).map(([key, label]) => (
-          <button
-            key={key}
-            aria-current={view === key ? "page" : undefined}
-            className={
-              view === key
-                ? "border-b-2 border-primary pb-3 font-semibold"
-                : "pb-3 text-muted-foreground"
-            }
-            onClick={() =>
-              updateWorkspaceParams({
-                view: key,
-                status: null,
-                q: null,
-                request: null,
-                schedule: null,
-              })
-            }
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-3xl font-bold tracking-tight"
           >
-            {label}
-          </button>
-        ))}
-      </nav>
+            {paymentView ? "Payments" : "Requests"}
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            {paymentView
+              ? "Review payments and verify receipts"
+              : "Manage student document requests and track their progress"}
+          </p>
+        </div>
+        <Button variant="outline" asChild>
+          <Link href={paymentView ? "/admin/requests" : "/admin/payments"}>
+            {paymentView ? <ClipboardList /> : <CreditCard />}
+            {paymentView ? "Requests" : "Payments"}
+          </Link>
+        </Button>
+      </div>
+      {paymentView && (
+        <nav aria-label="Payment views" className="flex gap-5 border-b">
+          {Object.entries({
+            review: "Needs review",
+            history: "Payment history",
+          }).map(([key, label]) => (
+            <button
+              key={key}
+              aria-current={view === key ? "page" : undefined}
+              className={
+                view === key
+                  ? "border-b-2 border-primary pb-3 font-semibold"
+                  : "pb-3 text-muted-foreground"
+              }
+              onClick={() =>
+                updateWorkspaceParams({
+                  view: key,
+                  method: null,
+                  status: null,
+                  request: null,
+                  schedule: null,
+                })
+              }
+            >
+              {label}
+              {key === "review" && list.data && (
+                <span className="ml-2 tabular-nums text-muted-foreground">
+                  {pending.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      )}
       {totals && (
         <p className="text-sm text-muted-foreground">
           All payments: ₱{totals.collected.toLocaleString()} collected · ₱
@@ -191,13 +268,16 @@ export default function RequestsManager() {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Input
-          aria-label="Search requests"
-          placeholder="Search by reference, student name or number"
-          className="max-w-md"
-          value={search}
-          onChange={(e) => updateWorkspaceParams({ q: e.target.value })}
-        />
+        <div className="relative w-full sm:max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label={paymentView ? "Search payments" : "Search requests"}
+            placeholder="Name, student no. or reference"
+            className="pl-9"
+            value={search}
+            onChange={(e) => updateWorkspaceParams({ q: e.target.value })}
+          />
+        </div>
         {view !== "review" && (
           <StatusFilter
             options={[
@@ -205,8 +285,52 @@ export default function RequestsManager() {
               ...statuses.map((s) => ({ value: s, label: s })),
             ]}
             value={status}
-            onChange={(value) => updateWorkspaceParams({ status: value })}
+            onChange={(value) =>
+              updateWorkspaceParams({
+                status: value,
+                view: paymentView ? view : null,
+              })
+            }
           />
+        )}
+        <div className="flex max-w-full flex-wrap items-center gap-3">
+          {view === "history" && (
+            <Select
+              value={method || "all"}
+              onValueChange={(value) =>
+                updateWorkspaceParams({
+                  method: value === "all" ? null : value,
+                })
+              }
+            >
+              <SelectTrigger
+                className="min-h-11 w-36 max-w-full"
+                aria-label="Payment method"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                <SelectItem value="all">All methods</SelectItem>
+                {methods.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Input
+            type="date"
+            className="w-40"
+            aria-label={paymentView ? "Payment date" : "Request date"}
+            value={date}
+            onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
+          />
+        </div>
+        {filtered && rows.length > 0 && (
+          <Button variant="ghost" onClick={clearFilters}>
+            Clear filters
+          </Button>
         )}
       </div>
       {list.isError ? (
@@ -214,12 +338,42 @@ export default function RequestsManager() {
           Could not load queue · Retry
         </Button>
       ) : list.isLoading ? (
-        <p role="status">Loading queue…</p>
+        <div
+          role="status"
+          aria-label="Loading records"
+          className="divide-y rounded-lg border bg-card"
+        >
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="p-4">
+              <Skeleton className="h-6 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : !rows.length ? (
+        <div
+          role="status"
+          className="space-y-2 rounded-lg border bg-card px-4 py-12 text-center"
+        >
+          <h2 className="font-semibold">
+            {filtered
+              ? "No matching records"
+              : view === "review"
+                ? "No payments waiting for review"
+                : paymentView
+                  ? "No payments yet"
+                  : "No requests yet"}
+          </h2>
+          {filtered && (
+            <Button variant="outline" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
       ) : (
-        <div className="rounded-md border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
+        <div className="overflow-hidden rounded-lg border bg-card">
+          <Table className="max-md:block">
+            <TableHeader className="max-md:block">
+              <TableRow className="max-md:block">
                 {columns.map((heading) => {
                   const isDate = heading === "Date";
                   return (
@@ -233,9 +387,9 @@ export default function RequestsManager() {
                           : undefined
                       }
                       className={
-                        heading === "Documents" || heading === "Date"
-                          ? "hidden md:table-cell"
-                          : undefined
+                        !isDate
+                          ? "max-md:sr-only"
+                          : "max-md:block max-md:h-auto"
                       }
                     >
                       {isDate ? (
@@ -249,10 +403,17 @@ export default function RequestsManager() {
                           }
                           aria-label={`Sort by date: ${sort} first`}
                         >
-                          Date
-                          <span aria-hidden>
-                            {sort === "oldest" ? "↑" : "↓"}
+                          <span className="max-md:hidden">Date</span>
+                          <span className="md:hidden">
+                            {sort === "oldest"
+                              ? "Oldest first"
+                              : "Newest first"}
                           </span>
+                          {sort === "oldest" ? (
+                            <ArrowUp className="size-4" />
+                          ) : (
+                            <ArrowDown className="size-4" />
+                          )}
                         </button>
                       ) : (
                         heading
@@ -262,11 +423,11 @@ export default function RequestsManager() {
                 })}
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-md:block">
               {rows.map((r, index) => (
                 <TableRow
                   key={r.id}
-                  className="cursor-pointer hover:bg-muted/40"
+                  className="cursor-pointer max-md:grid max-md:grid-cols-[1fr_auto] max-md:items-center max-md:p-2"
                   onClick={(event) => {
                     if ((event.target as HTMLElement).closest("button")) return;
                     event.currentTarget
@@ -276,9 +437,27 @@ export default function RequestsManager() {
                       ?.click();
                   }}
                 >
-                  <TableCell>
+                  <TableCell className="font-medium max-md:col-span-2 max-md:text-xs max-md:text-muted-foreground">
+                    {displayDate.format(created(r))}
+                  </TableCell>
+                  <TableCell className="min-w-0 whitespace-normal wrap-anywhere">
+                    <div className="font-medium">
+                      {r.user.studentProfile?.fullName ?? r.user.email}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {r.user.studentProfile?.studentNumber}
+                    </div>
+                  </TableCell>
+                  <TableCell className="min-w-0 whitespace-normal wrap-anywhere max-md:col-start-1 max-md:row-start-3">
+                    <div>
+                      {paymentView
+                        ? r.payment?.method
+                        : summarizeDocuments(
+                            r.items.map((i) => i.documentType.name),
+                          )}
+                    </div>
                     <button
-                      className="font-mono text-xs underline md:text-sm"
+                      className="text-left font-mono text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                       data-record-link
                       onClick={(event) => {
                         opener.current = event.currentTarget;
@@ -289,65 +468,40 @@ export default function RequestsManager() {
                         );
                       }}
                     >
-                      {r.referenceNumber}
+                      {paymentView
+                        ? r.payment?.referenceNumber || r.referenceNumber
+                        : r.referenceNumber}
                     </button>
-                  </TableCell>
-                  <TableCell className="max-w-28 text-xs whitespace-normal md:max-w-none md:text-sm md:whitespace-nowrap">
-                    {r.user.studentProfile?.fullName ?? r.user.email}
-                    <div className="text-xs text-muted-foreground">
-                      {r.user.studentProfile?.studentNumber}
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {summarizeDocuments(
-                      r.items.map((i) => i.documentType.name),
+                    {paymentView && !!r.payment?._count.uploads && (
+                      <div className="text-xs text-muted-foreground">
+                        {r.payment._count.uploads}{" "}
+                        {r.payment._count.uploads === 1
+                          ? "receipt"
+                          : "receipts"}
+                      </div>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs tabular-nums md:text-sm">
+                  <TableCell className="tabular-nums max-md:col-start-2 max-md:row-start-3 max-md:text-right">
                     ₱
-                    {(paymentView && r.payment
-                      ? r.payment.amount
-                      : r.totalPrice
-                    ).toLocaleString()}
+                    {(r.payment?.amount ?? r.totalPrice).toLocaleString(
+                      "en-PH",
+                      { minimumFractionDigits: 2 },
+                    )}
+                    {!paymentView && (
+                      <div className="text-xs text-muted-foreground">
+                        {r.payment?.status ?? "No payment"}
+                      </div>
+                    )}
                   </TableCell>
-                  {paymentView && (
-                    <>
-                      <TableCell>{r.payment?.method}</TableCell>
-                      <TableCell>{r.payment?._count.uploads || "—"}</TableCell>
-                    </>
-                  )}
-                  <TableCell>
+                  <TableCell className="max-md:col-start-2 max-md:row-start-2 max-md:text-right">
                     <StatusBadge
                       status={
                         (paymentView ? r.payment?.status : r.status) ?? "—"
                       }
                     />
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {new Date(
-                      paymentView && r.payment
-                        ? r.payment.createdAt
-                        : r.createdAt,
-                    ).toLocaleDateString("en-PH", {
-                      timeZone: "Asia/Manila",
-                    })}
-                  </TableCell>
                 </TableRow>
               ))}
-              {!rows.length && (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="py-8 text-center"
-                  >
-                    {search || status
-                      ? "No matching records."
-                      : view === "review"
-                        ? "No payments waiting for review."
-                        : "No records yet."}
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
         </div>
@@ -356,6 +510,8 @@ export default function RequestsManager() {
         <RequestRecordDialog
           key={id}
           id={id}
+          paymentView={paymentView}
+          linkedHref={linkedRecordHref(paymentView, id, params.toString())}
           schedule={schedule}
           onClose={close}
         />
