@@ -160,7 +160,7 @@ export default async function TransactionsPage({
         <Button asChild className="w-fit min-h-11 sm:min-h-9">
           <Link href="/dashboard/requests/new">
             <Plus className="size-4" />
-            New Request
+            Request
           </Link>
         </Button>
       </header>

@@ -1,76 +1,72 @@
 "use client";
 
 import {
-  LayoutDashboard,
-  ClipboardList,
-  Cookie,
-  FileText,
   Calendar,
   CalendarCog,
-  Lock,
-  Scale,
-  ShieldCheck,
+  ClipboardList,
+  FileText,
+  LayoutDashboard,
   Users,
 } from "lucide-react";
 import type { WorkspaceNavGroup } from "@/components/workspace-sidebar";
 import { WorkspaceSidebar } from "@/components/workspace-sidebar";
 
-const mainNavigation: WorkspaceNavGroup[] = [
-  {
-    title: "Workspace",
-    items: [
-      { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-      { title: "Requests", url: "/admin/requests", icon: ClipboardList },
-      { title: "Appointments", url: "/admin/appointments", icon: Calendar },
-    ],
-  },
-  {
-    title: "Setup",
-    items: [
-      { title: "Accounts", url: "/admin/accounts", icon: Users },
-      {
-        title: "Document types",
-        url: "/admin/document-types",
-        icon: FileText,
-      },
-      {
-        title: "Pickup dates",
-        url: "/admin/availability",
-        icon: CalendarCog,
-      },
-    ],
-  },
-];
+interface AdminSidebarProps {
+  pendingRequestsCount: number;
+  todaysAppointmentsCount: number;
+}
 
-const policiesNavigation: WorkspaceNavGroup[] = [
-  {
-    title: "Policies",
-    items: [
-      { title: "Privacy Policy", url: "/admin/privacy-policy", icon: Lock },
-      {
-        title: "Terms of Service",
-        url: "/admin/terms-of-service",
-        icon: Scale,
-      },
-      {
-        title: "Data Protection",
-        url: "/admin/data-protection",
-        icon: ShieldCheck,
-      },
-      {
-        title: "Cookie Policy",
-        url: "/admin/cookies",
-        icon: Cookie,
-      },
-    ],
-  },
-];
+export function AdminSidebar({
+  pendingRequestsCount,
+  todaysAppointmentsCount,
+}: AdminSidebarProps) {
+  const navigation: WorkspaceNavGroup[] = [
+    {
+      title: "Workspace",
+      items: [
+        { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
+        {
+          title: "Requests",
+          url: "/admin/requests",
+          icon: ClipboardList,
+          iconClassName: "text-orange-500",
+          badge: pendingRequestsCount,
+          badgeClassName: "bg-orange-500 text-white",
+        },
+        {
+          title: "Appointments",
+          url: "/admin/appointments",
+          icon: Calendar,
+          iconClassName: "text-orange-500",
+          badge: todaysAppointmentsCount,
+          badgeClassName: "bg-orange-500 text-white",
+        },
+      ],
+    },
+    {
+      title: "Setup",
+      items: [
+        { title: "Accounts", url: "/admin/accounts", icon: Users },
+        {
+          title: "Document types",
+          url: "/admin/document-types",
+          icon: FileText,
+        },
+        {
+          title: "Pickup dates",
+          url: "/admin/availability",
+          icon: CalendarCog,
+        },
+      ],
+    },
+  ];
 
-export function AdminSidebar() {
   return (
     <WorkspaceSidebar
-      navigation={mainNavigation}
-      pinnedNavigation={policiesNavigation}
+      navigation={navigation}
+      navLabel="Admin workspace"
+      legalHrefPrefix="/admin"
+      brandHref="/admin"
     />
   );
 }

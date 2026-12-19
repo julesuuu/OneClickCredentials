@@ -8,6 +8,8 @@ import {
   requireAdmin,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
+import prisma from "@/lib/prisma";
+import { earliestBookableDate } from "@/lib/appointment-rules";
 
 export default async function Layout({
   children,
@@ -23,6 +25,20 @@ export default async function Layout({
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
+  // Badge counts mirror dashboard-data.ts definitions exactly.
+  const startOfToday = earliestBookableDate();
+  const startOfTomorrow = new Date(startOfToday);
+  startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
+  const [pendingRequestsCount, todaysAppointmentsCount] = await Promise.all([
+    prisma.documentRequest.count({ where: { status: "Pending" } }),
+    prisma.appointment.count({
+      where: {
+        status: "Scheduled",
+        date: { gte: startOfToday, lt: startOfTomorrow },
+      },
+    }),
+  ]);
+
   return (
     <SidebarProvider defaultOpen={true}>
       <a
@@ -31,7 +47,10 @@ export default async function Layout({
       >
         Skip to dashboard content
       </a>
-      <AdminSidebar />
+      <AdminSidebar
+        pendingRequestsCount={pendingRequestsCount}
+        todaysAppointmentsCount={todaysAppointmentsCount}
+      />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <AdminHeader />
         <main

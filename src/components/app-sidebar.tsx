@@ -3,41 +3,64 @@
 import {
   CircleHelp,
   ClipboardList,
-  Cookie,
   CreditCard,
-  Lock,
-  Scale,
-  ShieldCheck,
+  KeyRound,
+  LayoutDashboard,
 } from "lucide-react";
 import type { WorkspaceNavGroup } from "@/components/workspace-sidebar";
 import { WorkspaceSidebar } from "@/components/workspace-sidebar";
 
 interface AppSidebarProps {
   canRequest: boolean;
+  readyCount: number;
+  paymentDueCount: number;
 }
 
-export function AppSidebar({ canRequest }: AppSidebarProps) {
-  const studentNavigation: WorkspaceNavGroup[] = [
+export function AppSidebar({
+  canRequest,
+  readyCount,
+  paymentDueCount,
+}: AppSidebarProps) {
+  const navigation: WorkspaceNavGroup[] = [
     {
-      title: "Menu",
+      title: "Workspace",
       items: [
         {
-          title: "New Request",
+          title: "Dashboard",
+          url: "/dashboard",
+          icon: LayoutDashboard,
+          match: "exact",
+        },
+        {
+          title: "Request",
           url: "/dashboard/requests/new",
           icon: ClipboardList,
           disabled: !canRequest,
-          disabledDescription:
-            "Complete your profile before requesting documents.",
+          disabledHref: "/dashboard",
+          disabledDescription: "Complete your profile first",
         },
         {
           title: "Transactions",
           url: "/dashboard/transactions",
           icon: CreditCard,
+          iconClassName: "text-orange-500",
+          badge: readyCount,
+          badgeAriaLabel: `${readyCount} requests ready for pickup`,
+          badgeClassName: "bg-orange-500 text-white",
+          subtext:
+            paymentDueCount > 0
+              ? `${paymentDueCount} payments due`
+              : undefined,
         },
+      ],
+    },
+    {
+      title: "Account",
+      items: [
         {
           title: "Security",
           url: "/dashboard/security",
-          icon: ShieldCheck,
+          icon: KeyRound,
         },
         {
           title: "Help",
@@ -48,38 +71,11 @@ export function AppSidebar({ canRequest }: AppSidebarProps) {
     },
   ];
 
-  const legalNavigation: WorkspaceNavGroup[] = [
-    {
-      title: "Legal",
-      items: [
-        {
-          title: "Privacy Policy",
-          url: "/dashboard/privacy-policy",
-          icon: Lock,
-        },
-        {
-          title: "Terms of Service",
-          url: "/dashboard/terms-of-service",
-          icon: Scale,
-        },
-        {
-          title: "Data Protection",
-          url: "/dashboard/data-protection",
-          icon: ShieldCheck,
-        },
-        {
-          title: "Cookie Policy",
-          url: "/dashboard/cookies",
-          icon: Cookie,
-        },
-      ],
-    },
-  ];
-
   return (
     <WorkspaceSidebar
-      navigation={studentNavigation}
-      pinnedNavigation={legalNavigation}
+      navigation={navigation}
+      navLabel="Student workspace"
+      legalHrefPrefix="/dashboard"
       brandHref="/dashboard"
       activeMatch="prefix"
       redirectToSignIn

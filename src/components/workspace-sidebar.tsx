@@ -1,8 +1,11 @@
 "use client";
 
+import { useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { RedirectToSignIn, UserButton } from "@daveyplate/better-auth-ui";
+import { ChevronRight, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
   Sidebar,
@@ -13,16 +16,15 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import {
-  RedirectToSignIn,
-  SignedIn,
-  UserButton,
-} from "@daveyplate/better-auth-ui";
 
 export interface WorkspaceNavItem {
   title: string;
@@ -30,7 +32,15 @@ export interface WorkspaceNavItem {
   icon: LucideIcon;
   hidden?: boolean;
   disabled?: boolean;
+  disabledHref?: string;
   disabledDescription?: string;
+  match?: "exact" | "prefix";
+  badge?: number;
+  badgeLabel?: string;
+  badgeAriaLabel?: string;
+  iconClassName?: string;
+  badgeClassName?: string;
+  subtext?: string;
 }
 
 export interface WorkspaceNavGroup {
@@ -38,9 +48,17 @@ export interface WorkspaceNavGroup {
   items: WorkspaceNavItem[];
 }
 
+const legalPages = [
+  ["Privacy Policy", "privacy-policy"],
+  ["Terms of Service", "terms-of-service"],
+  ["Data Protection", "data-protection"],
+  ["Cookie Policy", "cookies"],
+] as const;
+
 interface WorkspaceSidebarProps {
   navigation: WorkspaceNavGroup[];
-  pinnedNavigation?: WorkspaceNavGroup[];
+  navLabel: string;
+  legalHrefPrefix: "/dashboard" | "/admin";
   brandHref?: string;
   activeMatch?: "exact" | "prefix";
   menuItemClassName?: string;
@@ -49,65 +67,146 @@ interface WorkspaceSidebarProps {
 
 export function WorkspaceSidebar({
   navigation,
-  pinnedNavigation,
+  navLabel,
+  legalHrefPrefix,
   brandHref,
   activeMatch = "exact",
-  menuItemClassName = "data-[active=true]:font-medium",
+  menuItemClassName =
+    "data-[active=true]:font-semibold data-[active=true]:ring-1 data-[active=true]:ring-inset data-[active=true]:ring-sidebar-border",
   redirectToSignIn = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
-  const { state, setOpenMobile } = useSidebar();
-  const isCollapsed = state === "collapsed";
+  const { open, isMobile, setOpen, setOpenMobile } = useSidebar();
+  const hintIdBase = useId();
+  const isLegalRoute = legalPages.some(
+    ([, path]) => pathname === `${legalHrefPrefix}/${path}`,
+  );
+  const [legalMenuState, setLegalMenuState] = useState<{
+    pathname: string;
+    expanded: boolean;
+  } | null>(null);
+  const legalExpanded =
+    legalMenuState?.pathname === pathname
+      ? legalMenuState.expanded
+      : isLegalRoute;
+  const legalSubmenuId = `${hintIdBase}-legal-submenu`;
 
-  const renderNavigationGroup = (group: WorkspaceNavGroup) => (
-    <SidebarGroup key={group.title}>
-      <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+  const renderNavigationGroup = (group: WorkspaceNavGroup) => {
+    const groupLabelId = `${hintIdBase}-group-${group.title
+      .replace(/\s+/g, "-")
+      .toLowerCase()}`;
+    return (
+      <SidebarGroup
+        key={group.title}
+        role="group"
+        aria-labelledby={groupLabelId}
+      >
+        <SidebarGroupLabel id={groupLabelId}>{group.title}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {group.items
             .filter((item) => !item.hidden)
             .map((item) => {
+              const itemMatch = item.match ?? activeMatch;
               const isActive =
-                activeMatch === "prefix"
+                itemMatch === "prefix"
                   ? pathname === item.url || pathname.startsWith(`${item.url}/`)
                   : pathname === item.url;
               const Icon = item.icon;
+              const itemTooltip = item.disabledDescription ?? item.title;
+              const hintId = `${hintIdBase}-${item.title
+                .replace(/\s+/g, "-")
+                .toLowerCase()}`;
               return (
                 <SidebarMenuItem key={item.title} className="pb-1">
                   {item.disabled ? (
                     <SidebarMenuButton
-                      disabled
+                      asChild
                       isActive={isActive}
-                      aria-description={item.disabledDescription}
-                      className={`min-h-11 sm:h-8 ${menuItemClassName}`}
+                      tooltip={itemTooltip}
+                      className={`h-auto min-h-11 py-1.5 whitespace-normal [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
                     >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.title}</span>
+                      <Link
+                        href={item.disabledHref ?? item.url}
+                        aria-describedby={hintId}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            isActive
+                              ? (item.iconClassName ?? "text-orange-500")
+                              : ""
+                          }`}
+                        />
+                        <span className="flex min-w-0 flex-col leading-tight">
+                          <span className="break-words md:truncate">
+                            {item.title}
+                          </span>
+                          <span
+                            id={hintId}
+                            className="break-words text-xs font-normal text-muted-foreground md:truncate"
+                          >
+                            {item.disabledDescription}
+                          </span>
+                        </span>
+                      </Link>
                     </SidebarMenuButton>
                   ) : (
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
-                      tooltip={item.title}
-                      className={`min-h-11 sm:h-8 ${menuItemClassName}`}
+                      tooltip={itemTooltip}
+                      className={`${
+                        item.subtext ? "py-1.5" : ""
+                      } h-auto min-h-11 whitespace-normal [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:h-8 md:whitespace-nowrap md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
                     >
                       <Link
                         href={item.url}
                         aria-current={isActive ? "page" : undefined}
                         onClick={() => setOpenMobile(false)}
                       >
-                        <Icon className="h-4 w-4" />
-                        <span>{item.title}</span>
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            isActive
+                              ? (item.iconClassName ?? "text-orange-500")
+                              : ""
+                          }`}
+                        />
+                        {item.subtext ? (
+                          <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                            <span className="break-words md:truncate">
+                              {item.title}
+                            </span>
+                            <span className="break-words text-xs font-normal text-muted-foreground md:truncate">
+                              {item.subtext}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="min-w-0 whitespace-normal break-words md:truncate">
+                            {item.title}
+                          </span>
+                        )}
                       </Link>
                     </SidebarMenuButton>
                   )}
+                  {item.badge ? (
+                    <SidebarMenuBadge
+                      role={item.badgeAriaLabel ? "img" : undefined}
+                      aria-label={item.badgeAriaLabel}
+                      className={`bg-sidebar-accent text-sidebar-accent-foreground ${item.badgeClassName ?? ""}`}
+                    >
+                      {item.badge > 99 ? "99+" : item.badge}
+                      {item.badgeLabel ? ` ${item.badgeLabel}` : null}
+                    </SidebarMenuBadge>
+                  ) : null}
                 </SidebarMenuItem>
               );
             })}
         </SidebarMenu>
       </SidebarGroupContent>
-    </SidebarGroup>
-  );
+      </SidebarGroup>
+    );
+  };
 
   const brandContent = (
     <>
@@ -128,53 +227,96 @@ export function WorkspaceSidebar({
 
   return (
     <>
-      <SignedIn>
-        <TooltipProvider delayDuration={0}>
-          <Sidebar collapsible="icon" variant="floating">
-            <SidebarHeader>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  {brandHref ? (
-                    <SidebarMenuButton size="lg" asChild>
-                      <Link
-                        href={brandHref}
-                        onClick={() => setOpenMobile(false)}
-                      >
-                        {brandContent}
-                      </Link>
-                    </SidebarMenuButton>
-                  ) : (
-                    <SidebarMenuButton size="lg">
+      {/* Layouts already server-guard auth, so render the sidebar in the
+          first paint; gating on client session made it pop in and push
+          the page content over on slower devices. */}
+      <TooltipProvider delayDuration={0}>
+        <Sidebar collapsible="icon" variant="floating">
+           <SidebarHeader className="pr-14 md:pr-2">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                {brandHref ? (
+                  <SidebarMenuButton size="lg" asChild>
+                    <Link
+                      href={brandHref}
+                      aria-label="Dashboard"
+                      onClick={() => setOpenMobile(false)}
+                    >
                       {brandContent}
+                    </Link>
+                  </SidebarMenuButton>
+                ) : (
+                  <SidebarMenuButton size="lg">
+                    {brandContent}
+                  </SidebarMenuButton>
+                )}
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarHeader>
+          <SidebarContent aria-label={navLabel}>
+            {navigation.map(renderNavigationGroup)}
+            <SidebarGroup className="pt-0">
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      type="button"
+                      tooltip="Legal"
+                      className="h-11 md:h-8"
+                      aria-expanded={legalExpanded}
+                      aria-controls={legalSubmenuId}
+                      onClick={() => {
+                        if (!open) setOpen(true);
+                        setLegalMenuState({
+                          pathname,
+                          expanded: !legalExpanded,
+                        });
+                      }}
+                    >
+                      <Scale className="h-4 w-4 shrink-0" />
+                      <span>Legal</span>
+                      <ChevronRight
+                        className={`ml-auto h-4 w-4 transition-transform ${
+                          legalExpanded ? "rotate-90" : ""
+                        } group-data-[collapsible=icon]:hidden`}
+                      />
                     </SidebarMenuButton>
-                  )}
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarHeader>
-            <SidebarContent>
-              {navigation.map(renderNavigationGroup)}
-              {pinnedNavigation && (
-                <div className="mt-auto">
-                  {pinnedNavigation.map(renderNavigationGroup)}
-                </div>
-              )}
-            </SidebarContent>
-
-            <SidebarFooter>
-              <UserButton
-                size={isCollapsed ? "icon" : "default"}
-                classNames={{
-                  trigger: {
-                    user: {
-                      subtitle: "text-primary-foreground opacity-100",
-                    },
-                  },
-                }}
-              />
-            </SidebarFooter>
-          </Sidebar>
-        </TooltipProvider>
-      </SignedIn>
+                    <SidebarMenuSub
+                      id={legalSubmenuId}
+                      className={legalExpanded ? "" : "hidden"}
+                    >
+                      {legalPages.map(([label, path]) => {
+                        const href = `${legalHrefPrefix}/${path}`;
+                        return (
+                          <SidebarMenuSubItem key={path}>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={pathname === href}
+                            >
+                              <Link
+                                href={href}
+                                aria-current={
+                                  pathname === href ? "page" : undefined
+                                }
+                                onClick={() => setOpenMobile(false)}
+                              >
+                                {label}
+                              </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        );
+                      })}
+                    </SidebarMenuSub>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <UserButton size={isMobile || open ? "default" : "icon"} />
+          </SidebarFooter>
+        </Sidebar>
+      </TooltipProvider>
       {redirectToSignIn && <RedirectToSignIn />}
     </>
   );
