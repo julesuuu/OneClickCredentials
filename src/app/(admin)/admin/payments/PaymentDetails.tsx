@@ -125,11 +125,6 @@ export function PaymentDetails({
           </div>
         )}
 
-        <div>
-          <p className="mb-2 text-sm text-muted-foreground">Proof</p>
-          <PaymentReceipts payment={payment} />
-        </div>
-
         <details className="group">
           <summary className="cursor-pointer text-sm text-muted-foreground">
             History ({payment.events.length})
