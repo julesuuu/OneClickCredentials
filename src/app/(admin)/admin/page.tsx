@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { DashboardCardsSkeleton } from "./dashboard-cards-skeleton";
 import {
   ArrowRight,
   CalendarClock,
@@ -39,8 +41,23 @@ const statusBarFills: Record<string, string> = {
 };
 
 export default async function AdminDashboardPage() {
-  const data = await getAdminDashboardData();
+  const { viewer, metrics, recentActivity } = await getAdminDashboardData();
+  return (
+    <div className="space-y-4">
+      <h1 className="sr-only">Dashboard</h1>
+      <AdminLookup viewer={viewer} />
+      <Suspense fallback={<DashboardCardsSkeleton />}>
+        <DashboardCards metrics={metrics} recentActivity={recentActivity} />
+      </Suspense>
+    </div>
+  );
+}
 
+async function DashboardCards({
+  metrics,
+  recentActivity,
+}: Omit<Awaited<ReturnType<typeof getAdminDashboardData>>, "viewer">) {
+  const data = await metrics;
   const now = new Date();
   const upcoming = upcomingToday(data.pickups, now);
   const scheduleHref = `/admin/appointments?status=Scheduled&date=${todayKeyInManila(now)}`;
@@ -96,9 +113,6 @@ export default async function AdminDashboardPage() {
   );
 
   return (
-    <div className="space-y-4">
-      <h1 className="sr-only">Dashboard</h1>
-      <AdminLookup viewer={data.viewer} />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="order-1 lg:col-start-1 lg:row-start-1">
           <NeedsAttention items={attentionItems} />
@@ -166,7 +180,7 @@ export default async function AdminDashboardPage() {
             phones, two columns on lg) so screen-reader/keyboard sequence is
             never reordered by the grid. */}
         <div className="order-3 lg:col-start-1 lg:row-start-2">
-          <AdminActivitySection activity={data.recentActivity} />
+          <AdminActivitySection activity={recentActivity} />
         </div>
         <Card className="order-4 gap-0 pt-3 lg:col-start-2 lg:row-start-2">
           <CardHeader>
@@ -212,6 +226,5 @@ export default async function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
   );
 }

@@ -5,11 +5,10 @@ import { AdminHeader } from "@/components/admin-header";
 import {
   isAuthError,
   logAndRethrowAuthError,
-  requireAdmin,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { earliestBookableDate } from "@/lib/appointment-rules";
+import { requireAdminForRender, todaysSchedule } from "./admin-render";
 
 export default async function Layout({
   children,
@@ -17,7 +16,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   try {
-    await requireAdmin();
+    await requireAdminForRender();
   } catch (error) {
     if (!isAuthError(error)) {
       logAndRethrowAuthError("Admin layout guard failed", error);
@@ -26,18 +25,10 @@ export default async function Layout({
   }
 
   // Badge counts mirror dashboard-data.ts definitions exactly.
-  const startOfToday = earliestBookableDate();
-  const startOfTomorrow = new Date(startOfToday);
-  startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
   const [pendingRequestsCount, pendingPaymentsCount, todaysAppointmentsCount] = await Promise.all([
     prisma.documentRequest.count({ where: { status: "Pending" } }),
     prisma.payment.count({ where: { status: "Pending" } }),
-    prisma.appointment.count({
-      where: {
-        status: "Scheduled",
-        date: { gte: startOfToday, lt: startOfTomorrow },
-      },
-    }),
+    todaysSchedule().count,
   ]);
 
   return (
