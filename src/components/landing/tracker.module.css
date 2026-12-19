@@ -1,0 +1,46 @@
+.stamp {
+  transform: rotate(-3deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing] .stage {
+    --delay: 0ms;
+  }
+
+  [data-playing] .stage:nth-child(2) {
+    --delay: 260ms;
+  }
+
+  [data-playing] .stage:nth-child(3) {
+    --delay: 520ms;
+  }
+
+  [data-playing] .stage .fill {
+    transform-origin: left;
+    animation: advance 320ms ease-out var(--delay) backwards;
+  }
+
+  [data-playing] .check {
+    animation: confirm 240ms ease-out calc(var(--delay) + 130ms) backwards;
+  }
+
+  [data-playing] .stamp {
+    animation: press 390ms 800ms backwards;
+  }
+}
+
+@keyframes advance {
+  from { transform: scaleX(0); }
+}
+
+@keyframes confirm {
+  from { transform: scale(0); }
+  65% { transform: scale(1.25); }
+}
+
+@keyframes press {
+  0% { opacity: 0; transform: rotate(-9deg) scale(1.28); }
+  42% { opacity: 1; transform: rotate(-3deg) scale(0.94); }
+  68% { transform: rotate(-3deg) scale(1.025); }
+  100% { transform: rotate(-3deg); }
+}
