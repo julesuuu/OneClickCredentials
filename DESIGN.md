@@ -156,7 +156,7 @@ A paper-and-ink neutral ground with one warm orange signal. There is no secondar
 - **Registrar Orange**: The signal color. Primary buttons, links, the current progress stage, focus-adjacent accents, and chart steps. Dark mode uses its deepened sibling, **Registrar Orange Deep**, so the signal survives the inverted ground. Dark-mode orange *text and icons* use the lightened **Registrar Orange Text** step instead, because the deepened fill token does not meet contrast on a dark ground; the fill token stays for button backgrounds behind near-white text.
 
 ### Neutral
-- **Paper**: Geist grounds borrowed from Vercel (fetched from vercel.com): page ground is background-200 (`#fafafa` light / `#000` dark), card and sidebar surfaces are background-100 (`#fff` light / `#0a0a0a` dark), quiet fills are gray-100 (`#f2f2f2` light / `#1a1a1a` dark). App shells paint the page ground (`bg-background`); the old full-field muted wash is what read as dirty white.
+- **Paper**: Light mode uses a near-white page ground (`#fafafa`), white card and sidebar surfaces (`#fff`), and quiet gray fills (`#f2f2f2`). Dark mode uses GitHub-inspired charcoal: page ground `#0d1117`, card and sidebar surfaces `#161b22`, and quiet fills `#21262d`. App shells paint the page ground (`bg-background`); cards remain distinct from the canvas without stark contrast.
 - **Ink**: Primary text, mirroring Paper across themes.
 - **Muted Ground**: Section alternation, card footers, and quiet fills behind content. Table tones use the foreground-alpha scale below, not Muted Ground.
 - **Muted Ink**: Secondary text — descriptions, captions, empty states. Never for essential status.
