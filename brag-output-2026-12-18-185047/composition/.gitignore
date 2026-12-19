@@ -1,6 +1,0 @@
-.hyperframes/
-.thumbnails/
-.waveform-cache/
-assets/*.mp3
-node_modules/
-assets/*.woff2

@@ -71,9 +71,13 @@ skills-lock.json
 graphify-out/
 
 #impeccable
-.impeccable/
+.impeccable
+.impeccable/*
 .impeccable-live.json
 .impeccable-live/
+
+#brag
+brag-output*
 
 # research — canonical sources live outside this repo in
 # ../oneClick-wiki/raw/sources/; copies under sources/papers/ are
