@@ -82,7 +82,7 @@ export function OnboardingForm({ email }: { email: string }) {
   const prevStep = () => goToStep(currentStep - 1);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 py-2 sm:py-4 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:border-border/70 [&_legend]:pb-2 [&_legend]:text-xs [&_legend]:font-semibold [&_legend]:tracking-wider [&_legend]:uppercase [&_legend]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10 [&_[data-slot=card-footer]_button]:min-h-10">
+    <div className="student-profile-fields mx-auto w-full max-w-3xl space-y-5 py-2 sm:py-4">
       <header className="space-y-4">
         <h1
           ref={heading}
@@ -107,8 +107,8 @@ export function OnboardingForm({ email }: { email: string }) {
                 aria-current={active ? "step" : undefined}
                 className={cn(
                   "border-t-2 pt-2 text-xs sm:text-sm",
-                  done && "border-primary font-medium text-foreground",
-                  active && "border-primary font-semibold text-primary-text",
+                  done && "border-[var(--status-completed)] font-medium text-foreground",
+                  active && "border-sidebar-primary font-semibold text-sidebar-primary",
                   !done && !active && "border-border text-muted-foreground",
                 )}
               >
