@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { requireAdminForRender, todaysSchedule } from "./admin-render";
-import "./admin-theme.css";
+import "@/app/workspace-theme.css";
 
 export default async function Layout({
   children,

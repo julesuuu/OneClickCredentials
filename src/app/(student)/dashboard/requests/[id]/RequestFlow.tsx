@@ -62,7 +62,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
             </div>
             <div className="text-right">
               <p className="text-xs font-medium text-muted-foreground">Total</p>
-              <p className="font-mono text-lg font-bold tabular-nums text-foreground">
+              <p className="text-lg font-semibold tabular-nums text-foreground">
                 ₱{flow.request.totalPrice.toLocaleString()}
               </p>
             </div>

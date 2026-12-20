@@ -9,6 +9,8 @@ import {
   resolveAuthDestination,
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import "@/app/workspace-theme.css";
+import "./student-theme.css";
 import { isPaymentStepComplete } from "@/lib/appointment-rules";
 import {
   canStartCheckout,
@@ -67,7 +69,7 @@ export default async function Layout({
   ).length;
 
   return (
-    <SidebarProvider defaultOpen={true}>
+    <SidebarProvider defaultOpen={true} data-student-theme="">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-1 focus:ring-border focus:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"

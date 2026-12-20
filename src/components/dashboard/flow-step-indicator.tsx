@@ -24,7 +24,7 @@ export function FlowStepIndicator({
   return (
     <ol
       aria-label="Request steps"
-      className="grid grid-cols-3 items-start gap-2"
+      className="grid grid-cols-3 items-start sm:gap-2"
     >
       {STEPS.map((step, index) => {
         const isDone = completed[step.id];
@@ -37,8 +37,8 @@ export function FlowStepIndicator({
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute top-4 right-1/2 left-[-50%] h-px",
-                  isDone || isCurrent ? "bg-primary/50" : "bg-border",
+                  "pointer-events-none absolute top-[1.125rem] right-1/2 left-[-50%] h-0.5",
+                  isDone ? "bg-[var(--status-completed)]" : "bg-border",
                 )}
               />
             )}
@@ -48,20 +48,19 @@ export function FlowStepIndicator({
               disabled={isDisabled}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "relative z-10 flex min-h-11 w-full flex-col items-center gap-1.5 rounded-lg px-2 py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:text-sm",
-                isCurrent && "font-semibold text-primary-text",
+                "relative z-10 flex min-h-11 w-full flex-col items-center gap-2 rounded-lg py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:px-2 sm:text-sm",
+                isCurrent && "font-semibold text-sidebar-primary",
                 isDone && !isCurrent && "font-medium text-foreground",
                 !isDone && !isCurrent && "text-muted-foreground",
-                isDisabled && "cursor-not-allowed opacity-45",
+                isDisabled && "cursor-not-allowed",
               )}
             >
               <span
                 className={cn(
-                  "flex h-6 w-6 items-center justify-center rounded-full border bg-card font-mono text-xs font-medium tabular-nums transition-colors",
-                  isDone && "border-primary bg-primary text-primary-foreground",
-                  isCurrent &&
-                    !isDone &&
-                    "border-primary bg-primary/10 text-primary-text ring-2 ring-primary/20",
+                  "flex size-7 items-center justify-center rounded-full border bg-card text-sm font-semibold tabular-nums transition-colors",
+                  isDone && "border-[var(--status-completed)] bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]",
+                  isCurrent && "ring-2 ring-sidebar-primary ring-offset-2 ring-offset-card",
+                  isCurrent && !isDone && "border-primary bg-primary text-primary-foreground",
                   !isDone &&
                     !isCurrent &&
                     "border-border text-muted-foreground",

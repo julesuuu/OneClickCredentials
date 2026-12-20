@@ -25,21 +25,21 @@ export function ProfileSection({
   action,
 }: ProfileSectionProps) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
-          <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b pb-2.5">
+        <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
+          <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           {title}
         </h2>
         {action}
       </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 @lg:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-4 @lg:grid-cols-2">
         {rows.map((row) => (
           <div
             key={row.label}
             className={row.fullWidth ? "col-span-full" : "min-w-0"}
           >
-            <dt className="text-xs font-medium text-muted-foreground">
+            <dt className="text-[0.8125rem] leading-5 text-muted-foreground">
               {row.label}
               {row.optional && (
                 <span className="ml-1 font-normal"> (optional)</span>
@@ -51,7 +51,7 @@ export function ProfileSection({
                 row.value
                   ? "font-medium text-foreground"
                   : "font-normal text-muted-foreground",
-                row.mono && row.value && "font-mono tabular-nums",
+                row.mono && row.value && "tabular-nums",
               )}
             >
               {row.value || "Not provided"}

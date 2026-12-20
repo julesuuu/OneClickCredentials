@@ -26,7 +26,7 @@ export default async function SecurityPage() {
           Manage your password and add a second step when you sign in.
         </p>
       </div>
-      <div className="flex w-full flex-col gap-4 md:gap-6">
+      <div className="student-security flex w-full flex-col gap-5">
         {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
         {hasPassword && <TwoFactorCard />}
       </div>

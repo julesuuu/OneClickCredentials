@@ -33,7 +33,7 @@ describe("ProfileSection", () => {
       />,
     );
 
-    expect(html).toContain('class="grid grid-cols-1 gap-x-6 gap-y-2 @lg:grid-cols-2"');
+    expect(html).toMatch(/<dl class="[^"]*grid-cols-1[^"]*@lg:grid-cols-2[^"]*"/);
     expect(html.replace(/<[^>]+>/g, "")).toContain(
       "Learner Reference Number (optional)",
     );

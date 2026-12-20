@@ -1,0 +1,150 @@
+/* Keep student forms and navigation comfortable for touch and multi-line labels. */
+body:has([data-student-theme]) {
+  [data-sidebar="menu-button"][data-size="default"] {
+    min-height: 2.75rem;
+    height: auto;
+  }
+
+  [data-collapsible="icon"] [data-sidebar="menu-button"] {
+    min-height: 0;
+  }
+
+  [data-sidebar="menu-button"]:has(~ [data-sidebar="menu-badge"]) {
+    padding-inline-end: 2.75rem;
+  }
+
+  #main-content h1:not(.sr-only, [data-slot="card-title"]) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  [data-slot="card"] {
+    border-radius: 0.75rem;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  [data-slot="card-title"] {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  .student-profile-fields legend {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  .student-profile-fields {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 25rem) and (max-width: 34rem) {
+    .student-profile-fields fieldset > [data-slot="field-group"].grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Better Auth renders its own form controls and footer actions. */
+  .student-security {
+    [data-slot="card"] {
+      box-shadow: none;
+    }
+
+    input[data-slot="form-control"] {
+      background: var(--field);
+      border-radius: 0.5rem;
+      min-height: 2.75rem;
+    }
+
+    [data-slot="card-footer"] button {
+      min-height: 2.5rem;
+      padding-inline: 1rem;
+    }
+
+    [data-slot="card-description"] {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+  }
+
+  [data-slot="accordion"] {
+    background: var(--card);
+    padding-inline: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+
+    [data-slot="accordion-item"]:first-child {
+      border-top: 0;
+    }
+
+    [data-slot="accordion-item"]:last-child {
+      border-bottom: 0;
+    }
+
+    [data-slot="accordion-trigger"] {
+      min-height: 3.5rem;
+    }
+  }
+
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+      [data-slot="button"]) {
+    border-radius: 0.5rem;
+  }
+
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    min-height: 2.75rem;
+  }
+
+  input[data-slot="input"][readonly]:enabled {
+    background-color: var(--secondary);
+    color: var(--muted-foreground);
+  }
+
+  [data-slot="button"][data-size="default"] {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+
+  [data-slot="calendar"] button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  @media (min-width: 48rem) {
+    :is([data-slot="input"], [data-slot="select-trigger"],
+        [data-slot="button"][data-size="default"]) {
+      min-height: 2.5rem;
+    }
+
+    [data-slot="button"][data-size="sm"] {
+      min-height: 2.25rem;
+    }
+
+    [data-student-theme] header [data-size="icon"] {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+
+  @media (width < 48rem) {
+    [data-slot="sidebar-header"] [data-size="lg"] {
+      min-height: 2.75rem;
+    }
+
+    :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+      font-size: 1rem;
+    }
+
+    [data-slot="button"][data-size="sm"],
+    .student-security [data-slot="card-footer"] button {
+      min-height: 2.75rem;
+    }
+  }
+}

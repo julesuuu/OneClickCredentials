@@ -57,7 +57,7 @@ const trackerPriority = new Map([
 
 function ProgressStrip({ current }: { current: number }) {
   return (
-    <ol aria-label="Request progress" className="grid grid-cols-4 gap-2">
+    <ol aria-label="Request progress" className="grid grid-cols-4 gap-1 max-[360px]:-mx-1 sm:gap-2">
       {stages.map(({ status, label }, i) => {
         const done = i < current || current === stages.length - 1;
         const isCurrent = i === current && !done;
@@ -70,24 +70,25 @@ function ProgressStrip({ current }: { current: number }) {
             <div
               aria-hidden
               className={cn(
-                "h-1 w-full rounded-full transition-colors",
-                done && "bg-primary",
-                isCurrent && "bg-primary/60",
+                "h-1.5 w-full rounded-full transition-colors",
+                done && "bg-[var(--status-completed)]",
+                isCurrent && "bg-sidebar-primary",
                 !done && !isCurrent && "bg-border",
               )}
             />
             <div
               className={cn(
-                "flex items-center gap-1 text-xs leading-tight",
+                "flex flex-wrap items-center gap-1 text-xs leading-4 wrap-anywhere sm:text-[0.8125rem]",
+                done && "max-sm:flex-col max-sm:items-start",
                 done && "font-medium text-foreground",
-                isCurrent && "font-semibold text-primary-text",
+                isCurrent && "font-semibold text-sidebar-primary",
                 !done && !isCurrent && "text-muted-foreground",
               )}
             >
               {done && (
-                <Check aria-hidden className="size-3 shrink-0 text-primary-text" />
+                <Check aria-hidden className="size-3.5 shrink-0 text-[var(--status-completed)]" />
               )}
-              <span className="sm:truncate">{label}</span>
+              <span>{label}</span>
               <span className="sr-only">
                 {done ? "complete" : isCurrent ? "current" : "upcoming"}
               </span>
@@ -148,7 +149,7 @@ export default async function TransactionsPage({
   const { canceled } = await searchParams;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Transactions
@@ -192,7 +193,7 @@ export default async function TransactionsPage({
         </Card>
       )}
 
-      <ul className="space-y-4">
+      <ul className="space-y-5">
         {requests.map((request) => {
           const { payment, appointment } = request;
           const rules = {
@@ -234,7 +235,7 @@ export default async function TransactionsPage({
           return (
             <li key={request.id}>
               <Card className="gap-0 py-0">
-                <CardHeader className="gap-2 py-4">
+                <CardHeader className="gap-3 py-4 sm:px-5 sm:py-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1">
                       <h2 className="wrap-anywhere text-base font-semibold leading-snug">
@@ -245,7 +246,7 @@ export default async function TransactionsPage({
                           {documents}
                         </Link>
                       </h2>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[0.8125rem] leading-5 wrap-anywhere text-muted-foreground">
                         <span className="font-mono tabular-nums">
                           {request.referenceNumber}
                         </span>
@@ -266,7 +267,7 @@ export default async function TransactionsPage({
                   )}
                 </CardHeader>
 
-                <CardContent className="space-y-3 pb-4">
+                <CardContent className="space-y-3 pb-4 sm:px-5 sm:pb-5">
                   {request.status === "Rejected" && request.declineReason && (
                     <Alert variant="destructive">
                       <AlertCircle className="size-4" />
@@ -276,7 +277,7 @@ export default async function TransactionsPage({
                     </Alert>
                   )}
 
-                  <div className="grid gap-3 rounded-lg border border-border/70 bg-muted/35 p-3 sm:grid-cols-2">
+                  <div className="grid gap-4 rounded-lg bg-secondary p-4 sm:grid-cols-2">
                     <div className="flex items-start gap-2.5">
                       <CreditCard
                         aria-hidden
@@ -287,7 +288,7 @@ export default async function TransactionsPage({
                           Payment
                         </p>
                         <p className="text-sm font-medium">
-                          <span className="font-mono font-semibold tabular-nums">
+                          <span className="text-base font-semibold tabular-nums">
                             ₱
                             {(
                               payment?.amount ?? request.totalPrice
@@ -299,7 +300,7 @@ export default async function TransactionsPage({
                               payment?.status === "Paid" &&
                                 "text-emerald-700 dark:text-emerald-400",
                               payment?.status === "Failed" &&
-                                "text-destructive",
+                                "text-destructive-text",
                               payment?.status === "Refunded" &&
                                 "text-violet-700 dark:text-violet-400",
                               cashDue && "text-amber-700 dark:text-amber-400",
@@ -317,7 +318,7 @@ export default async function TransactionsPage({
                         </p>
                         {payment?.status === "Failed" &&
                           payment.failureReason && (
-                            <p className="text-xs text-destructive">
+                            <p className="text-xs text-destructive-text">
                               {payment.failureReason}
                             </p>
                           )}
@@ -361,7 +362,7 @@ export default async function TransactionsPage({
                 </CardContent>
 
                 {hasActions && (
-                  <CardFooter className="flex flex-wrap items-center gap-2 bg-muted/25 px-4 py-3">
+                  <CardFooter className="flex flex-wrap items-center gap-2 bg-card px-4 py-3 sm:px-5">
                     {pay && (
                       <Button asChild className="min-h-11 sm:min-h-9">
                         <Link href={`${detail}?step=payment`}>Pay now</Link>

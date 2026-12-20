@@ -20,7 +20,7 @@ export function DetailsStep({
         <CardTitle as="h2">Request details</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5 pt-2">
-        <div className="divide-y divide-border/70 rounded-lg border border-border/70 bg-muted/25 text-sm">
+        <div className="divide-y rounded-lg bg-secondary text-sm">
           {request.documents.map((document) => (
             <div
               key={document.documentTypeId}
@@ -29,7 +29,7 @@ export function DetailsStep({
               <span className="font-medium text-foreground">
                 {document.name}
               </span>
-              <span className="shrink-0 font-mono tabular-nums text-foreground">
+              <span className="shrink-0 font-medium tabular-nums text-foreground">
                 ₱{document.unitPrice.toLocaleString()}
               </span>
             </div>
@@ -47,7 +47,7 @@ export function DetailsStep({
           </div>
           <div>
             <dt className="text-xs font-medium text-muted-foreground">Total</dt>
-            <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+            <dd className="mt-0.5 text-base font-semibold tabular-nums">
               ₱{request.totalPrice.toLocaleString()}
             </dd>
           </div>

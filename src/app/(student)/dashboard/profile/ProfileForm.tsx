@@ -113,7 +113,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
                     unoptimized
                   />
                 ) : (
-                  <div className="size-16 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary-text">
+                  <div className="flex size-16 items-center justify-center rounded-full bg-sidebar-primary/10 text-2xl font-bold text-sidebar-primary">
                     {initials}
                   </div>
                 )}
@@ -154,7 +154,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
               }}
             />
             <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
-              <p className="wrap-anywhere text-lg font-semibold tracking-tight uppercase">
+              <p className="wrap-anywhere text-lg font-semibold tracking-tight">
                 {initialData.fullName}
               </p>
               <p className="wrap-anywhere text-sm text-muted-foreground">
@@ -172,7 +172,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             </div>
           </div>
         </CardContent>
-        <CardContent className="flex flex-col gap-7 pt-2 pb-4 [&_legend]:mb-3 [&_legend]:w-full [&_legend]:border-b [&_legend]:border-border/70 [&_legend]:pb-2 [&_legend]:text-xs [&_legend]:font-semibold [&_legend]:tracking-wider [&_legend]:uppercase [&_legend]:text-muted-foreground [&_input:read-only]:bg-muted/50 [&_input:read-only]:text-muted-foreground [&_input]:min-h-10 [&_[role=combobox]]:min-h-10">
+        <CardContent className="student-profile-fields flex flex-col gap-7 pt-2 pb-4">
           {Object.keys(fieldErrors).length > 0 && (
             <div
               role="alert"

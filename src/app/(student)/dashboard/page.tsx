@@ -49,23 +49,23 @@ export default async function DashboardPage() {
   const data = profileResult.data;
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
-      <Card className="py-2">
-        <CardContent className="flex flex-col items-center gap-4 py-2 text-center sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 sm:text-left">
+      <Card className="@container py-5">
+        <CardContent className="flex flex-col items-center gap-4 text-center @xl:flex-row @xl:gap-5 @xl:px-6 @xl:text-left">
           <ProfileAvatar image={data.image} name={data.fullName} />
 
-          <div className="flex w-full min-w-0 flex-col items-center gap-1 sm:flex-1 sm:items-start">
+          <div className="flex w-full min-w-0 flex-col items-center gap-1 @xl:flex-1 @xl:items-start">
             <h1 className="wrap-anywhere text-xl font-semibold tracking-tight text-foreground">{data.fullName}</h1>
             <p className="wrap-anywhere text-sm text-muted-foreground">
               {data.email}
             </p>
             {data.studentNumber && data.studentNumber !== "N/A" && (
-              <Badge variant="secondary" className="mt-1.5 font-mono text-xs tabular-nums">
+              <Badge variant="secondary" className="mt-1 max-w-full rounded-md border-border px-2 py-1 text-xs font-medium whitespace-normal tabular-nums wrap-anywhere">
                 Student no. {data.studentNumber}
               </Badge>
             )}
           </div>
 
-          <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
+          <div className="flex flex-wrap justify-center gap-2 @xl:justify-end">
             <Button asChild className="min-h-11 sm:min-h-9">
               <Link href="/dashboard/requests/new">Request</Link>
             </Button>
@@ -76,8 +76,8 @@ export default async function DashboardPage() {
         </CardContent>
       </Card>
 
-      <Card className="@container py-2">
-        <CardContent className="flex flex-col gap-5 py-2">
+      <Card className="@container py-5">
+        <CardContent className="flex flex-col gap-7 @lg:px-6">
           <ProfileSection
             title="Personal Information"
             icon={User}
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
                 asChild
                 variant="ghost"
                 size="sm"
-                className="min-h-11 shrink-0 sm:min-h-8"
+                className="shrink-0 text-sm text-primary-text hover:bg-accent hover:text-primary-text"
               >
                 <Link href="/dashboard/profile">
                   <Pencil aria-hidden="true" className="size-3.5" />

@@ -52,9 +52,9 @@ export function DashboardHeader({ userId }: { userId: string }) {
       : null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="flex h-14 items-center justify-between px-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+    <header className="sticky top-0 z-50 w-full border-b bg-card pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 items-center justify-between px-1 min-[375px]:px-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
           <SidebarTrigger className="size-11 shrink-0 sm:size-8" aria-label="Toggle sidebar" />
           <Separator
             orientation="vertical"
@@ -62,12 +62,12 @@ export function DashboardHeader({ userId }: { userId: string }) {
             aria-hidden="true"
           />
           <Breadcrumb className="min-w-0" aria-label="Breadcrumb">
-            <BreadcrumbList className="flex-nowrap text-sm">
+            <BreadcrumbList className="flex-nowrap text-sm max-[375px]:text-[0.8125rem]">
               <BreadcrumbItem className="shrink-0">
                 <BreadcrumbLink asChild>
                   <Link
                     href="/dashboard"
-                    className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {currentLabel ? (
                       <>
@@ -92,7 +92,7 @@ export function DashboardHeader({ userId }: { userId: string }) {
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center min-[375px]:gap-1.5 sm:gap-2">
           <ThemeToggle className="size-11 sm:size-8" aria-label="Toggle theme" />
           <NotificationBell key={userId} userId={userId} />
           <UserButton
