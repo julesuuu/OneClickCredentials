@@ -1,28 +1,28 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from 'next/image';
+import Link from 'next/link';
 
 const footerLinks = {
   product: [
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "Documents", href: "#documents" },
-    { label: "How It Works", href: "#how-it-works" },
+    { label: 'Features', href: '#features' },
+    { label: 'Pricing', href: '#pricing' },
+    { label: 'Documents', href: '#documents' },
+    { label: 'How It Works', href: '#how-it-works' },
   ],
   legal: [
-    { label: "Privacy Policy", href: "/privacy-policy" },
-    { label: "Terms of Service", href: "/terms-of-service" },
-    { label: "Data Protection", href: "/data-protection" },
-    { label: "Cookie Policy", href: "/cookies" },
+    { label: 'Privacy Policy', href: '/privacy-policy' },
+    { label: 'Terms of Service', href: '/terms-of-service' },
+    { label: 'Data Protection', href: '/data-protection' },
+    { label: 'Cookie Policy', href: '/cookies' },
   ],
 };
 
 const linkFocus =
-  "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-3";
+  'focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-3';
 
 export function FooterSection() {
   return (
     <footer
-      className="w-full border-t border-border/80 bg-muted/30 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] wrap-anywhere lg:pt-8"
+      className="border-t bg-background pt-10 pb-[calc(4rem+env(safe-area-inset-bottom))] wrap-anywhere dark:bg-card"
       role="contentinfo"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -41,13 +41,11 @@ export function FooterSection() {
                 className="h-7 w-auto"
                 aria-hidden="true"
               />
-              <span className="text-lg font-semibold tracking-[-0.01em]">
-                OneClick Credentials
-              </span>
+              <span className="text-lg font-semibold tracking-[-0.01em]">OneClick Credentials</span>
             </Link>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Online registrar credential requests, transparent payments, and
-              scheduled campus pickup. Built for students, by students.
+              Online registrar credential requests, transparent payments, and scheduled campus
+              pickup. Built for students, by students.
             </p>
             <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               <Link
@@ -62,16 +60,14 @@ export function FooterSection() {
               >
                 support@oneclick.edu
               </a>
-              <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground tabular-nums">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground tabular-nums">
                 Mon–Fri: 8:00 AM – 5:00 PM · Sat: 9:00 AM – 12:00 PM · Sun: Closed
               </p>
             </div>
           </div>
 
           <nav aria-label="Product links">
-            <h2 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-              Product
-            </h2>
+            <h2 className="mb-4 font-semibold">Product</h2>
             <ul className="flex flex-col gap-3 text-sm leading-6">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
@@ -87,9 +83,7 @@ export function FooterSection() {
           </nav>
 
           <nav aria-label="Legal links">
-            <h2 className="mb-4 text-xs font-semibold tracking-[0.08em] text-foreground uppercase">
-              Legal
-            </h2>
+            <h2 className="mb-4 font-semibold">Legal</h2>
             <ul className="flex flex-col gap-3 text-sm leading-6">
               {footerLinks.legal.map((link) => (
                 <li key={link.label}>
@@ -107,8 +101,7 @@ export function FooterSection() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-center text-xs text-muted-foreground sm:text-left">
-            &copy; {new Date().getFullYear()} OneClick Credentials. All rights
-            reserved.
+            &copy; {new Date().getFullYear()} OneClick Credentials. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
             <Link
