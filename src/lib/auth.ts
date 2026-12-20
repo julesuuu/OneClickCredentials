@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, emailOTP, twoFactor } from "better-auth/plugins";
 import { Resend } from "resend";
 import ForgotPasswordEmail from "@/components/emails/password-reset";
+import ChangeEmailEmail from "@/components/emails/change-email";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
 import { ac, roles } from "@/lib/auth-access-control";
@@ -36,6 +37,23 @@ export const auth = betterAuth({
   },
   emailVerification: {
     autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      try {
+        await getResendClient().emails.send({
+          from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
+          to: user.email,
+          subject: "Confirm your new email",
+          react: ChangeEmailEmail({
+            username: user.name || user.email.split("@")[0],
+            newEmail: user.email,
+            verifyUrl: url,
+          }),
+        });
+      } catch (error) {
+        console.error("Failed to send email verification email:", error);
+        throw error;
+      }
+    },
   },
   rateLimit: {
     enabled: true,
@@ -72,6 +90,9 @@ export const auth = betterAuth({
     requireEmailVerification: true,
   },
   user: {
+    changeEmail: {
+      enabled: true,
+    },
     deleteUser: {
       enabled: true,
       async sendDeleteAccountVerification({ user, url }) {
