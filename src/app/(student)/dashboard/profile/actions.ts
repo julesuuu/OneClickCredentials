@@ -108,22 +108,24 @@ export async function updateProfile(formData: unknown) {
       profileValues.lastName,
     ].join(" ");
 
-    await prisma.studentProfile.update({
-      where: { userId: session.user.id },
-      data: {
-        ...profileValues,
-        citizenship: normalizedCitizenship(
-          profileValues.citizenship,
-          otherCitizenship,
-        ),
-        nickname: profileValues.nickname || null,
-        fullName,
-        birthDate: new Date(validated.data.birthDate),
-      },
-    });
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { name: fullName },
+    await prisma.$transaction(async (tx) => {
+      await tx.studentProfile.update({
+        where: { userId: session.user.id },
+        data: {
+          ...profileValues,
+          citizenship: normalizedCitizenship(
+            profileValues.citizenship,
+            otherCitizenship,
+          ),
+          nickname: profileValues.nickname || null,
+          fullName,
+          birthDate: new Date(validated.data.birthDate),
+        },
+      });
+      await tx.user.update({
+        where: { id: session.user.id },
+        data: { name: fullName },
+      });
     });
 
     return { success: true };

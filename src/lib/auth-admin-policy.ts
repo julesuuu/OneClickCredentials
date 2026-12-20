@@ -42,7 +42,7 @@ export async function guardUserDeletion(user: { id: string }): Promise<void> {
     select: { role: true },
   });
   const persistedRole = persisted ? normalizeRole(persisted.role) : null;
-  if (!persisted || persistedRole === "superadmin") deny();
+  if (!persisted || persistedRole === null || persistedRole === "superadmin") deny();
   if (persistedRole === "user") {
     let actorId: string | undefined;
     try {
@@ -55,6 +55,14 @@ export async function guardUserDeletion(user: { id: string }): Promise<void> {
       actorId = undefined;
     }
     if (!actorId || actorId === user.id) deny();
+    // Only staff actors may delete a student through non-endpoint paths;
+    // a session alone is not enough (e.g. another student must not pass).
+    const actor = await prisma.user.findUnique({
+      where: { id: actorId },
+      select: { role: true },
+    });
+    const actorRole = actor ? normalizeRole(actor.role) : null;
+    if (actorRole !== "admin" && actorRole !== "superadmin") deny();
   }
 }
 

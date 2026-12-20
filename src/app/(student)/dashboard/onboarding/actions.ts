@@ -43,14 +43,16 @@ export async function submitOnboardingAction(formData: unknown) {
       lrn: validatedData.lrn || null,
       isProfileComplete: true,
     };
-    await prisma.studentProfile.upsert({
-      where: { userId: session.user.id },
-      update: profile,
-      create: { ...profile, userId: session.user.id },
-    });
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { name: profile.fullName },
+    await prisma.$transaction(async (tx) => {
+      await tx.studentProfile.upsert({
+        where: { userId: session.user.id },
+        update: profile,
+        create: { ...profile, userId: session.user.id },
+      });
+      await tx.user.update({
+        where: { id: session.user.id },
+        data: { name: profile.fullName },
+      });
     });
 
     return { success: true };
