@@ -26,6 +26,12 @@ body:has([data-admin-theme]) {
   --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-ring: var(--ring);
+  --status-pending: #bf6900;
+  --status-processing: #0969da;
+  --status-ready: #16865a;
+  --status-completed: #116329;
+  --status-rejected: #cf222e;
+  --status-cancelled: #6e7781;
 }
 
 /* Primer Dark Default, with the workspace's orange action and selection colors. */
@@ -43,6 +49,16 @@ body:has([data-admin-theme]) {
   --muted: #2a313c;
   --primary-text: #4493f8;
   --sidebar-primary: #ff965c;
+  --status-pending: #d29922;
+  --status-processing: #4493f8;
+  --status-ready: #76e3b4;
+  --status-completed: #3fb950;
+  --status-rejected: #f85149;
+  --status-cancelled: #9198a1;
+  --tone-warning-bg: #382e1c;
+  --tone-warning-text: #e3b341;
+  --tone-success-bg: #143324;
+  --tone-success-text: #56d364;
 }
 
 body:has([data-admin-theme]) {
@@ -77,7 +93,6 @@ body:has([data-admin-theme]) {
   }
 
   [data-slot="sidebar-header"] [data-size="lg"] {
-    font-size: 0.875rem;
     height: 2.5rem;
   }
 
@@ -131,6 +146,10 @@ body:has([data-admin-theme]) {
     font-size: 1rem;
     line-height: 1.5rem;
     font-weight: 600;
+  }
+
+  [data-slot="table"] {
+    font-variant-numeric: tabular-nums;
   }
 
   [data-slot="card-description"], [data-slot="card"] .text-xs:not([data-slot="badge"]) {

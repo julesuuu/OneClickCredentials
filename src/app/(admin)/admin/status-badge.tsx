@@ -8,8 +8,9 @@ export function StatusBadge({ status }: { status: string }) {
       variant="outline"
       className={cn(
         "shrink-0 font-medium",
-        statusTintStyles[status] ??
-          "border-border bg-muted text-muted-foreground",
+        status === "Cancelled"
+          ? "border-border bg-secondary text-muted-foreground"
+          : statusTintStyles[status] ?? "border-border bg-muted text-muted-foreground",
       )}
     >
       {status}

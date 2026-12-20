@@ -130,7 +130,7 @@ async function DashboardCards({
                       href={`${scheduleHref}&booking=${b.id}`}
                       className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-muted/40 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                     >
-                      <span className="w-11 shrink-0 rounded-md bg-muted px-2 py-1 text-center font-mono text-xs font-semibold tabular-nums">
+                      <span className="min-w-11 shrink-0 rounded-md bg-muted px-2 py-1 text-center text-sm font-semibold tabular-nums">
                         {b.timeSlot}
                       </span>
                       <span className="min-w-0 text-sm font-medium">
@@ -209,7 +209,7 @@ async function DashboardCards({
                         }}
                       />
                     </span>
-                    <span className="w-8 shrink-0 text-right font-mono text-sm tabular-nums">
+                    <span className="min-w-8 shrink-0 text-right text-sm font-semibold tabular-nums">
                       {count}
                     </span>
                   </li>

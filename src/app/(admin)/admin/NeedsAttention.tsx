@@ -29,21 +29,6 @@ const toneTextClasses: Record<AttentionTone, string> = {
   success: "text-[var(--tone-success-text)]",
 };
 
-const toneSurfaceStyles: Record<AttentionTone, React.CSSProperties> = {
-  warning: {
-    backgroundColor:
-      "color-mix(in oklab, var(--tone-warning-bg) 42%, var(--card))",
-  },
-  info: {
-    backgroundColor:
-      "color-mix(in oklab, var(--tone-info-bg) 42%, var(--card))",
-  },
-  success: {
-    backgroundColor:
-      "color-mix(in oklab, var(--tone-success-bg) 42%, var(--card))",
-  },
-};
-
 export function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
     <Card className="gap-0 pt-3">
@@ -75,31 +60,25 @@ export function NeedsAttention({ items }: { items: AttentionItem[] }) {
                 <Link
                   key={item.key}
                   href={item.href}
-                  style={toneSurfaceStyles[item.tone]}
-                  className="-mx-2 flex min-h-11 items-center gap-4 rounded-lg px-2 py-4 transition-[filter] hover:brightness-[0.97] focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                  className="-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span
                     className={cn(
-                      "shrink-0 rounded-full p-2.5",
+                      "shrink-0 rounded-lg p-2",
                       toneClasses[item.tone],
                     )}
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold">{item.label}</p>
-                    <p
-                      className={cn(
-                        "mt-0.5 text-sm",
-                        toneTextClasses[item.tone],
-                      )}
-                    >
+                    <p className="text-sm font-semibold">{item.label}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       {item.description}
                     </p>
                   </div>
                   <span
                     className={cn(
-                      "shrink-0 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl",
+                      "shrink-0 text-2xl font-semibold tabular-nums",
                       toneTextClasses[item.tone],
                     )}
                   >

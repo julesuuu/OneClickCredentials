@@ -112,7 +112,7 @@ export function AdminLookup({ viewer }: { viewer: AccountActor }) {
         />
         <Input
           ref={inputRef}
-          className={`min-h-11 pl-9 ${text ? "pr-11" : ""} border-input bg-muted/80 placeholder:text-foreground/70 hover:bg-muted`}
+          className={`pl-9 ${text ? "pr-11" : ""} hover:border-ring`}
           aria-label={inputLabel}
           placeholder="Find student, request, or appointment"
           autoComplete="off"
@@ -187,7 +187,9 @@ export function AdminLookup({ viewer }: { viewer: AccountActor }) {
                 <span className="text-muted-foreground">
                   {kindLabels[result.kind]} ·
                 </span>
-                <strong>{result.label}</strong>
+                <strong className="font-semibold tabular-nums [overflow-wrap:anywhere]">
+                  {result.label}
+                </strong>
                 <span className="text-muted-foreground">
                   · {result.description}
                 </span>

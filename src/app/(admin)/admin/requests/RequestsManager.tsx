@@ -262,13 +262,13 @@ export default function RequestsManager({
         </nav>
       )}
       {totals && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground tabular-nums">
           All payments: ₱{totals.collected.toLocaleString()} collected · ₱
           {totals.outstanding.toLocaleString()} outstanding
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:max-w-md">
+        <div className="relative w-full sm:max-w-md sm:flex-[1_1_18rem]">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label={paymentView ? "Search payments" : "Search requests"}
