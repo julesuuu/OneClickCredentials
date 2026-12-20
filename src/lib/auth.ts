@@ -23,6 +23,21 @@ export function getResendClient(): Resend {
   return resend;
 }
 
+function verificationTokenPayload(
+  token: string,
+): { updateTo?: string } | null {
+  try {
+    const segment = token.split(".")[1];
+    if (!segment) return null;
+    const base64 = segment.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(Buffer.from(base64, "base64").toString("utf8")) as {
+      updateTo?: string;
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -37,22 +52,36 @@ export const auth = betterAuth({
   },
   emailVerification: {
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      try {
-        await getResendClient().emails.send({
-          from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-          to: user.email,
-          subject: "Confirm your new email",
-          react: ChangeEmailEmail({
-            username: user.name || user.email.split("@")[0],
-            newEmail: user.email,
-            verifyUrl: url,
-          }),
-        });
-      } catch (error) {
-        console.error("Failed to send email verification email:", error);
-        throw error;
+    // 24 hours, matching the confirm-email template copy.
+    expiresIn: 60 * 60 * 24,
+    // One callback serves signup/resend verification AND email-change
+    // verification, and a user-supplied function here replaces the
+    // emailOTP plugin's OTP override (defu merge). Dispatch on the
+    // token: email-change tokens carry `updateTo` (the pending new
+    // address) and get the confirm-link email; everything else belongs
+    // to signup/resend and stays with the plugin's OTP flow.
+    sendVerificationEmail: async ({ user, url, token }) => {
+      if (verificationTokenPayload(token)?.updateTo) {
+        try {
+          await getResendClient().emails.send({
+            from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
+            to: user.email,
+            subject: "Confirm your new email",
+            react: ChangeEmailEmail({
+              username: user.name || user.email.split("@")[0],
+              newEmail: user.email,
+              verifyUrl: url,
+            }),
+          });
+        } catch (error) {
+          console.error("Failed to send change email verification email:", error);
+          throw error;
+        }
+        return;
       }
+      await auth.api.sendVerificationOTP({
+        body: { email: user.email, type: "email-verification" },
+      });
     },
   },
   rateLimit: {

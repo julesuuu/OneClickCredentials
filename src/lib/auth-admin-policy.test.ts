@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeSignedCookie } from "better-call";
+import { render } from "@react-email/render";
+import type { ReactElement } from "react";
 
 const store = vi.hoisted(() => ({
   db: {} as Record<string, Record<string, unknown>[]>,
@@ -29,8 +31,14 @@ vi.mock("@/lib/prisma", () => ({
 // Only transport/framework dependencies are replaced; auth and all provider
 // endpoints, middleware, cookies, permissions and database hooks stay real.
 vi.mock("better-auth/next-js", () => ({ nextCookies: () => ({ id: "test-next" }) }));
+const sendMock = vi.hoisted(() =>
+  vi.fn(
+    async (_payload: { to: string; subject: string; react: ReactElement }) => ({
+      data: { id: "offline" },
+    }),
+  ));
 vi.mock("resend", () => ({ Resend: class {
-  emails = { send: vi.fn(async () => ({ data: { id: "offline" } })) };
+  emails = { send: sendMock };
 } }));
 
 vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
@@ -39,7 +47,7 @@ vi.stubEnv("RESEND_API_KEY", "offline-test-key");
 vi.stubEnv("GOOGLE_CLIENT_ID", "offline");
 vi.stubEnv("GOOGLE_CLIENT_SECRET", "offline");
 const { auth } = await import("./auth");
-const { enforceAdminEndpointPolicy } = await import("./auth-admin-policy");
+const { enforceAdminEndpointPolicy, guardUserDeletion } = await import("./auth-admin-policy");
 
 type Endpoint = ((input: {
   headers: Headers; body?: Record<string, unknown>; query?: Record<string, unknown>;
@@ -74,6 +82,7 @@ function session(id: string, impersonatedBy?: string) {
   };
 }
 beforeEach(() => {
+  sendMock.mockClear();
   for (const key of Object.keys(store.db)) delete store.db[key];
   Object.assign(store.db, {
     user: [user("actor", "admin"), user("student", "user"), user("peer", "admin"),
@@ -436,5 +445,40 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     const context = await auth.$context;
     await expect(context.internalAdapter.deleteUser("root")).rejects.toMatchObject(forbidden);
     expect(store.db.user.some((u) => u.id === "root")).toBe(true);
+  });
+  it("database hook denies unknown-role targets and allows admin targets", async () => {
+    await expect(guardUserDeletion({ id: "unknown" })).rejects.toMatchObject(forbidden);
+    await expect(guardUserDeletion({ id: "peer" })).resolves.toBeUndefined();
+    await expect(guardUserDeletion({ id: "student" })).rejects.toMatchObject(forbidden);
+  });
+  it("signup verification still sends an OTP code email", async () => {
+    await invoke("/sign-up/email", "actor", {
+      name: "New Student",
+      email: "newbie@example.com",
+      password: "password-123",
+    }, {}, new Headers());
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const payload = sendMock.mock.calls[0][0];
+    expect(payload.to).toBe("newbie@example.com");
+    expect(payload.subject).not.toBe("Confirm your new email");
+    const html = await render(payload.react);
+    expect(html).toMatch(/\b\d{6}\b/);
+    expect(html).not.toContain("/verify-email?token=");
+  });
+  it("change-email sends a confirm link to the new address and completing it changes the email", async () => {
+    await invoke("/change-email", "student", {
+      newEmail: "newmail@example.com",
+      callbackURL: "/dashboard/security",
+    });
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const payload = sendMock.mock.calls[0][0];
+    expect(payload.to).toBe("newmail@example.com");
+    expect(payload.subject).toBe("Confirm your new email");
+    const html = await render(payload.react);
+    expect(html).toContain("newmail@example.com");
+    const token = html.match(/\/verify-email\?token=([^"&]+)/)?.[1];
+    expect(token).toBeTruthy();
+    await invoke("/verify-email", "student", {}, { token: token! });
+    expect(store.db.user.find((u) => u.id === "student")?.email).toBe("newmail@example.com");
   });
 });
