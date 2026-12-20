@@ -48,6 +48,10 @@ export async function submitOnboardingAction(formData: unknown) {
       update: profile,
       create: { ...profile, userId: session.user.id },
     });
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { name: profile.fullName },
+    });
 
     return { success: true };
   } catch (error: unknown) {
