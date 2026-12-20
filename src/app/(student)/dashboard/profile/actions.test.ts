@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import { updateProfile } from "./actions";
 
+const { profileWriteMock, userUpdateMock, transactionMock } = vi.hoisted(() => ({
+  profileWriteMock: vi.fn(async () => ({})),
+  userUpdateMock: vi.fn(async () => ({})),
+  transactionMock: vi.fn(),
+}));
+
 vi.mock("@/lib/prisma", () => ({
   default: {
-    studentProfile: { update: vi.fn() },
-    user: { update: vi.fn() },
+    studentProfile: { update: profileWriteMock },
+    user: { update: userUpdateMock },
+    $transaction: transactionMock,
   },
 }));
 
@@ -15,10 +21,6 @@ vi.mock("@/lib/auth-guards", () => ({
 }));
 
 const sessionMock = requireStudent as unknown as ReturnType<typeof vi.fn>;
-const profileUpdateMock = prisma.studentProfile.update as unknown as ReturnType<
-  typeof vi.fn
->;
-const userUpdateMock = prisma.user.update as unknown as ReturnType<typeof vi.fn>;
 
 const payload = {
   firstName: "Alex",
@@ -42,8 +44,13 @@ beforeEach(() => {
     user: { id: "user_1", email: "alex@example.com", role: "user" },
     session: { impersonatedBy: null },
   });
-  profileUpdateMock.mockResolvedValue({});
-  userUpdateMock.mockResolvedValue({});
+  transactionMock.mockImplementation(
+    async (callback: (tx: unknown) => Promise<unknown>) =>
+      callback({
+        studentProfile: { update: profileWriteMock },
+        user: { update: userUpdateMock },
+      }),
+  );
 });
 
 describe("updateProfile", () => {
