@@ -9,7 +9,7 @@ import ForgotPasswordEmail from "@/components/emails/password-reset";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
 import { ac, roles } from "@/lib/auth-access-control";
-import { enforceAdminEndpointPolicy, preventSuperadminDeletion } from "@/lib/auth-admin-policy";
+import { enforceAdminEndpointPolicy, guardUserDeletion } from "@/lib/auth-admin-policy";
 
 let resend: Resend | null = null;
 export function getResendClient(): Resend {
@@ -126,7 +126,7 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       delete: {
-        before: preventSuperadminDeletion,
+        before: guardUserDeletion,
       },
     },
   },

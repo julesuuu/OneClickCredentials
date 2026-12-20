@@ -406,6 +406,32 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
       expect(store.db.user.some((u) => u.id === "root")).toBe(true);
     },
   );
+  it.each(["/delete-user", "/delete-user/callback"])(
+    "student cannot self-delete through %s", async (path) => {
+      store.db.verification.push({
+        id: "delete-verification", identifier: "delete-account-valid", value: "student",
+        expiresAt: new Date(Date.now() + 60_000), createdAt: new Date(), updatedAt: new Date(),
+      });
+      await expect(invoke(path, "student", {}, { token: "valid" }))
+        .rejects.toMatchObject(forbidden);
+      expect(store.db.user.some((u) => u.id === "student")).toBe(true);
+    },
+  );
+  it("database deletion hook blocks student deletion", async () => {
+    const context = await auth.$context;
+    await expect(context.internalAdapter.deleteUser("student")).rejects.toMatchObject(forbidden);
+    await expect(context.internalAdapter.deleteUser("legacy")).rejects.toMatchObject(forbidden);
+    expect(store.db.user.some((u) => u.id === "student")).toBe(true);
+    expect(store.db.user.some((u) => u.id === "legacy")).toBe(true);
+  });
+  it("admin can still self-delete through the callback", async () => {
+    store.db.verification.push({
+      id: "delete-verification", identifier: "delete-account-valid", value: "actor",
+      expiresAt: new Date(Date.now() + 60_000), createdAt: new Date(), updatedAt: new Date(),
+    });
+    await invoke("/delete-user/callback", "actor", {}, { token: "valid" });
+    expect(store.db.user.some((u) => u.id === "actor")).toBe(false);
+  });
   it("database deletion hook blocks alternate internal provider deletion", async () => {
     const context = await auth.$context;
     await expect(context.internalAdapter.deleteUser("root")).rejects.toMatchObject(forbidden);
