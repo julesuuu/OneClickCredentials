@@ -125,6 +125,11 @@ export function PaymentDetails({
           </div>
         )}
 
+        <div>
+          <p className="text-sm text-muted-foreground">Receipts</p>
+          <PaymentReceipts payment={payment} />
+        </div>
+
         <details className="group">
           <summary className="cursor-pointer rounded-md py-3 text-sm font-medium hover:text-primary-text focus-visible:outline-2 focus-visible:outline-ring">
             History ({payment.events.length})
