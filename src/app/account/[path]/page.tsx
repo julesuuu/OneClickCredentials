@@ -3,7 +3,12 @@ import { accountViewPaths } from "@daveyplate/better-auth-ui/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { normalizeRole } from "@/lib/account-permissions";
-import { requireFreshSession } from "@/lib/auth-guards";
+import {
+  isAuthError,
+  logAndRethrowAuthError,
+  requireFreshSession,
+  resolveAuthDestination,
+} from "@/lib/auth-guards";
 import {
   labelForSegment,
   studentRedirectForSegment,
@@ -35,14 +40,18 @@ export default async function AccountPage({
   const { path } = await params;
 
   // Students use the workspace profile/security pages instead. Fresh DB
-  // role decides (never the cookie cache); guard failures fall through
-  // to rendering, mirroring the layout's role-home fallback.
+  // role decides (never the cookie cache). Auth failures (e.g. a banned
+  // student) redirect through the shared destination resolver instead of
+  // rendering the account cards; infrastructure errors rethrow.
   let isStudent = false;
   try {
     const fresh = await requireFreshSession();
     isStudent = normalizeRole(fresh.user.role) === "user";
-  } catch {
-    isStudent = false;
+  } catch (error) {
+    if (isAuthError(error)) {
+      redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
+    }
+    logAndRethrowAuthError("Failed to resolve account redirect", error);
   }
   if (isStudent) {
     redirect(studentRedirectForSegment(path));
