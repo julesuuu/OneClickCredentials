@@ -86,6 +86,33 @@ body:has([data-admin-theme]) {
     color: var(--primary-text);
   }
 
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border-radius: 0.625rem;
+    box-shadow: 0 0 0 1px var(--border), 0 12px 32px rgb(0 0 0 / 15%);
+  }
+
+  [data-slot="alert-dialog-content"] {
+    width: calc(100% - 2rem);
+  }
+
+  :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  [data-slot="alert-dialog-footer"] {
+    flex-wrap: wrap;
+  }
+
+  [data-slot="dialog-content"] input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+
   [data-slot="sidebar-inner"] {
     border: 1px solid var(--border);
     border-radius: 0.5rem;
