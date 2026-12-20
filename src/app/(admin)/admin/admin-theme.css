@@ -1,0 +1,72 @@
+/* The route marker scopes body-level Radix portals as well as the workspace. */
+body:has([data-admin-theme]) {
+  --background: #f6f8fa;
+  --card: #fff;
+  --popover: #fff;
+  --foreground: #1f2328;
+  --muted-foreground: #59636e;
+  --border: #d1d9e0;
+  --input: #818b98;
+  --field: #fff;
+  --secondary: #f6f8fa;
+  --accent: #eff2f5;
+  --muted: #e6eaef;
+  --primary: #b54708;
+  --primary-foreground: #fff;
+  --primary-text: #0969da;
+  --sidebar-primary: #b54708;
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary-text);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-ring: var(--ring);
+}
+
+/* Primer Dark Default, with the workspace's orange action and selection colors. */
+.dark body:has([data-admin-theme]) {
+  --background: #0d1117;
+  --card: #151b23;
+  --popover: #010409;
+  --foreground: #f0f6fc;
+  --muted-foreground: #9198a1;
+  --border: #3d444d;
+  --input: #768390;
+  --field: var(--background);
+  --secondary: #212830;
+  --accent: #262c36;
+  --muted: #2a313c;
+  --primary-text: #4493f8;
+  --sidebar-primary: #ff965c;
+}
+
+body:has([data-admin-theme]) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):enabled {
+    background-color: var(--field);
+  }
+
+  [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"]) {
+    background-color: var(--secondary);
+
+    &:hover {
+      background-color: var(--accent);
+    }
+
+    &:is(:active, [aria-expanded="true"]) {
+      background-color: var(--muted);
+    }
+  }
+
+  [data-slot="button"][data-variant="default"]:hover {
+    background-color: #993b06;
+  }
+
+  a.underline {
+    color: var(--primary-text);
+  }
+}
