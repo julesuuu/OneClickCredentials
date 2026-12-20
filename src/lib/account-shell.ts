@@ -40,6 +40,13 @@ const ROLE_HOME_LABELS: Record<string, string> = {
   "/superadmin/accounts": "Accounts",
 };
 
+/** Where a student landing on `/account/<segment>` is sent instead. */
+export function studentRedirectForSegment(segment: string): string {
+  if (segment === "settings") return "/dashboard/profile";
+  if (segment === "security") return "/dashboard/security";
+  return "/dashboard";
+}
+
 export function roleHomeLabel(roleHome: string): string {
   return ROLE_HOME_LABELS[roleHome] ?? "Home";
 }

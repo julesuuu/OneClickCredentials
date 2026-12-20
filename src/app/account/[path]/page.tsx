@@ -1,7 +1,13 @@
 import { AccountView } from "@daveyplate/better-auth-ui";
 import { accountViewPaths } from "@daveyplate/better-auth-ui/server";
 import type { Metadata } from "next";
-import { labelForSegment } from "@/lib/account-shell";
+import { redirect } from "next/navigation";
+import { normalizeRole } from "@/lib/account-permissions";
+import { requireFreshSession } from "@/lib/auth-guards";
+import {
+  labelForSegment,
+  studentRedirectForSegment,
+} from "@/lib/account-shell";
 
 export const dynamicParams = false;
 
@@ -24,6 +30,20 @@ export default async function AccountPage({
   params: Promise<{ path: string }>;
 }) {
   const { path } = await params;
+
+  // Students use the workspace profile/security pages instead. Fresh DB
+  // role decides (never the cookie cache); guard failures fall through
+  // to rendering, mirroring the layout's role-home fallback.
+  let isStudent = false;
+  try {
+    const fresh = await requireFreshSession();
+    isStudent = normalizeRole(fresh.user.role) === "user";
+  } catch {
+    isStudent = false;
+  }
+  if (isStudent) {
+    redirect(studentRedirectForSegment(path));
+  }
 
   // hideNav: the account shell provides the header bar and
   // Account/Security navigation; the library keeps the cards.
