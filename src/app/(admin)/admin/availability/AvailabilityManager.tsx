@@ -48,7 +48,7 @@ function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
       aria-label={`${baseLabel}, ${stateLabel}${pending ? ", saving" : ""}`}
       aria-pressed={isOpen}
       aria-disabled={pending || undefined}
-      className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:text-primary-foreground"
+      className="rounded-md tabular-nums aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:text-primary-foreground"
     />
   );
 }
@@ -131,10 +131,10 @@ export function AvailabilityManager() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="mx-auto w-full max-w-md text-center">
         <h1 className="text-3xl font-bold tracking-tight">Availability</h1>
-        <p className="text-muted-foreground mx-auto mt-1 max-w-md text-balance">
+        <p className="mx-auto mt-1 max-w-md text-sm text-balance text-muted-foreground">
           Select a date to open or close it for pickup. Only dates within the next{" "}
           <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> can
           be opened.
@@ -142,7 +142,7 @@ export function AvailabilityManager() {
       </div>
 
       <Card className="mx-auto w-full max-w-md">
-        <CardContent className="flex flex-col items-center space-y-4 px-4 pt-6 min-[400px]:px-6">
+        <CardContent className="flex flex-col items-center space-y-4 px-4 min-[400px]:px-6">
           <Calendar
             className="p-0 [--cell-size:1.75rem] min-[360px]:[--cell-size:2.25rem] min-[400px]:p-2 sm:[--cell-size:2.5rem]"
             classNames={{
@@ -194,20 +194,20 @@ export function AvailabilityManager() {
               pending: (day) => pendingDates.has(format(day, "yyyy-MM-dd")),
             }}
             modifiersClassNames={{
-              open: "bg-primary font-semibold text-primary-foreground",
-              closed: "text-muted-foreground line-through",
-              beyond: "text-muted-foreground",
+              open: "rounded-md bg-primary text-primary-foreground",
+              closed: "rounded-md bg-muted text-foreground line-through",
+              beyond: "rounded-md border border-dashed text-muted-foreground",
               pending: "opacity-50",
             }}
           />
 
-          <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t pt-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
               <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-primary" />{" "}
               Open
             </span>
             <span className="flex items-center gap-2">
-              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-muted-foreground/30" />{" "}
+              <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-muted" />{" "}
               Closed
             </span>
             <span className="flex items-center gap-2">

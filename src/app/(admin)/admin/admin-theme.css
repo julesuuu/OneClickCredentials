@@ -1,0 +1,304 @@
+/* The route marker scopes body-level Radix portals as well as the workspace. */
+body:has([data-admin-theme]) {
+  --background: #f6f8fa;
+  --card: #fff;
+  --popover: #fff;
+  --foreground: #1f2328;
+  --muted-foreground: #59636e;
+  --border: #d1d9e0;
+  --input: #818b98;
+  --field: #fff;
+  --secondary: #f6f8fa;
+  --accent: #eff2f5;
+  --muted: #e6eaef;
+  --primary: #b54708;
+  --primary-foreground: #fff;
+  --primary-text: #0969da;
+  --sidebar-primary: #b54708;
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary-text);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-ring: var(--ring);
+  --status-pending: #bf6900;
+  --status-processing: #0969da;
+  --status-ready: #16865a;
+  --status-completed: #116329;
+  --status-rejected: #cf222e;
+  --status-cancelled: #6e7781;
+}
+
+/* Primer Dark Default, with the workspace's orange action and selection colors. */
+.dark body:has([data-admin-theme]) {
+  --background: #0d1117;
+  --card: #151b23;
+  --popover: #010409;
+  --foreground: #f0f6fc;
+  --muted-foreground: #9198a1;
+  --border: #3d444d;
+  --input: #768390;
+  --field: var(--background);
+  --secondary: #212830;
+  --accent: #262c36;
+  --muted: #2a313c;
+  --primary-text: #4493f8;
+  --sidebar-primary: #ff965c;
+  --status-pending: #d29922;
+  --status-processing: #4493f8;
+  --status-ready: #76e3b4;
+  --status-completed: #3fb950;
+  --status-rejected: #f85149;
+  --status-cancelled: #9198a1;
+  --tone-warning-bg: #382e1c;
+  --tone-warning-text: #e3b341;
+  --tone-success-bg: #143324;
+  --tone-success-text: #56d364;
+}
+
+body:has([data-admin-theme]) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):enabled {
+    background-color: var(--field);
+  }
+
+  [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"]) {
+    background-color: var(--secondary);
+
+    &:hover {
+      background-color: var(--accent);
+    }
+
+    &:is(:active, [aria-expanded="true"]) {
+      background-color: var(--muted);
+    }
+  }
+
+  [data-slot="button"][data-variant="default"]:hover {
+    background-color: #993b06;
+  }
+
+  a.underline {
+    color: var(--primary-text);
+  }
+
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border-radius: 0.625rem;
+    box-shadow: 0 0 0 1px var(--border), 0 12px 32px rgb(0 0 0 / 15%);
+  }
+
+  [data-slot="alert-dialog-content"] {
+    width: calc(100% - 2rem);
+  }
+
+  :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  [data-slot="alert-dialog-footer"] {
+    flex-wrap: wrap;
+  }
+
+  [data-slot="dialog-content"] input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="sidebar-inner"] {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    box-shadow: none;
+  }
+
+  [data-slot="sidebar-header"] [data-size="lg"] {
+    height: 2.5rem;
+  }
+
+  [data-slot="sidebar-header"] .text-base {
+    font-size: 0.875rem;
+  }
+
+  [data-sidebar="menu-button"][data-size="default"] {
+    border-radius: 0.375rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  [data-sidebar] [aria-current="page"] {
+    background: var(--muted);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: inset 3px 0 var(--sidebar-primary);
+
+    > svg {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+    }
+  }
+
+  [data-sidebar="menu-badge"] {
+    /* Resolve the shared sidebar's important orange utilities to neutral text. */
+    --color-orange-800: var(--foreground);
+    --color-orange-300: var(--foreground);
+    background: var(--secondary);
+    border: 1px solid var(--border);
+  }
+
+  #admin-main h1:not(.sr-only) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+  }
+
+  [data-slot="card"] {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    box-shadow: none;
+    padding-block-start: 1rem;
+  }
+
+  [data-slot="card-title"] {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  [data-slot="table"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Account views are also used outside the admin workspace. */
+  [data-account-filters] {
+    row-gap: 1rem;
+
+    [data-slot="label"] {
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      margin-bottom: 0.25rem;
+    }
+  }
+
+  [data-accounts-workspace] {
+    [aria-live="polite"] {
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    [data-slot="table-row"]:focus-within {
+      background-color: var(--accent);
+    }
+
+    [data-account-link] {
+      gap: 0.125rem;
+      padding-block: 0.125rem;
+    }
+
+    [data-account-profile] {
+      max-width: 22rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      .text-destructive {
+        color: var(--destructive-text);
+      }
+    }
+  }
+
+  [data-account-summary] {
+    overflow-wrap: anywhere;
+
+    h3 {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+
+    dt {
+      font-size: 0.8125rem;
+      line-height: 1.125rem;
+      margin-bottom: 0.25rem;
+    }
+
+    dl {
+      gap: 0.875rem;
+    }
+
+    section + section {
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+  }
+
+  /* Calendar cells and month controls share their own responsive --cell-size. */
+  [data-slot="calendar"] button:focus-visible {
+    --tw-ring-color: var(--ring);
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  [data-slot="card-description"], [data-slot="card"] .text-xs:not([data-slot="badge"]) {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+      [data-slot="button"], button[data-variant]) {
+    border-radius: 0.375rem;
+  }
+
+  @media (min-width: 48rem) {
+    [data-sidebar="menu-button"][data-size="default"] {
+      min-height: 0;
+      height: 2.25rem;
+    }
+
+    [data-sidebar="menu-button"]:has(~ [data-sidebar="menu-badge"]) {
+      padding-inline-end: 2.75rem;
+    }
+
+    :is([data-slot="input"], [data-slot="select-trigger"],
+        [data-variant][data-size="default"], [data-variant][data-size="icon"]):not([data-slot="calendar"] *) {
+      height: 2.25rem;
+      min-height: 2.25rem;
+      font-size: 0.875rem;
+    }
+
+    [data-variant][data-size="icon"]:not([data-slot="calendar"] *) {
+      width: 2.25rem;
+    }
+
+    [data-slot="table-row"] {
+      height: 2.75rem;
+    }
+
+    :is([data-slot="table-cell"], [data-slot="table-head"]) {
+      padding-inline: 0.75rem;
+    }
+  }
+
+  @media (max-width: 47.999rem) {
+    :is([data-slot="input"], [data-slot="select-trigger"], button[data-variant],
+        [data-slot="button"], [data-sidebar="menu-button"]):not([data-slot="calendar"] *) {
+      min-height: 2.75rem;
+    }
+
+    [data-variant][data-size^="icon"]:not([data-slot="calendar"] *) {
+      min-width: 2.75rem;
+    }
+
+    :is([data-slot="input"], [data-slot="textarea"]) {
+      font-size: 1rem;
+    }
+  }
+}

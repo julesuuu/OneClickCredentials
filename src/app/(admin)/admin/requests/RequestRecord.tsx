@@ -19,8 +19,8 @@ export function RequestRecord({
   const student = request.user.studentProfile;
 
   return (
-    <div className="space-y-6">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
+    <div className="space-y-4 wrap-anywhere">
+      <dl className="grid grid-cols-2 gap-4 [&_dd]:mt-1">
         <div className="col-span-2">
           <dt className="text-sm text-muted-foreground">Student</dt>
           <dd className="font-medium">
@@ -55,20 +55,20 @@ export function RequestRecord({
         </div>
         <div className="col-span-2">
           <dt className="text-sm text-muted-foreground">Documents</dt>
-          <dd className="mt-1 space-y-1">
+          <dd className="space-y-2 rounded-md bg-secondary p-3">
             {request.items.map((item) => (
               <div
                 key={item.documentType.name}
                 className="flex justify-between gap-4 text-sm"
               >
                 <span>{item.documentType.name}</span>
-                <span className="tabular-nums">
+                <span className="shrink-0 tabular-nums">
                   ₱{item.unitPrice.toLocaleString()}
                 </span>
               </div>
             ))}
           </dd>
-          <dd className="mt-2 flex justify-between gap-4 border-t pt-2 text-sm font-medium">
+          <dd className="flex justify-between gap-4 border-t px-3 pt-2 font-semibold">
             <span>Total</span>
             <span className="tabular-nums">
               ₱{request.totalPrice.toLocaleString()}
@@ -80,7 +80,7 @@ export function RequestRecord({
       {request.declineReason && (
         <div>
           <p className="text-sm text-muted-foreground">Rejection reason</p>
-          <p className="text-sm text-destructive">{request.declineReason}</p>
+          <p className="text-sm text-destructive-text">{request.declineReason}</p>
         </div>
       )}
 

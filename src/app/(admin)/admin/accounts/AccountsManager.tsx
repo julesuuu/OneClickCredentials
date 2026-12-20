@@ -215,7 +215,7 @@ export default function AccountsManager({
   };
 
   return (
-    <div className="space-y-5">
+    <div data-accounts-workspace="" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1
@@ -240,7 +240,7 @@ export default function AccountsManager({
           Create account
         </Button>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div data-account-filters="" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
           <div className="relative w-full">
@@ -610,7 +610,7 @@ export default function AccountsManager({
                       <TableCell className="hidden sm:table-cell">
                         {roleBadge}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell data-account-profile="" className="hidden md:table-cell">
                         {account.studentProfile ? (
                           <>
                             <span

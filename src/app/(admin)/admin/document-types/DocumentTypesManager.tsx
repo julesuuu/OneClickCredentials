@@ -200,7 +200,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
 
   if (isLoading) {
     return (
-      <div className="container mx-auto py-10 space-y-6">
+      <div className="space-y-5">
         <Skeleton className="h-8 w-48" />
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -212,13 +212,13 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
   }
 
   const renderActions = (type: DocumentType) => (
-    <div className="flex justify-end gap-1.5">
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="outline"
             size="sm"
-            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
+            className="min-h-11 min-w-11 px-2 lg:min-h-9 lg:min-w-9"
             aria-label={`Edit ${type.name}`}
             onClick={() => openEdit(type)}
           >
@@ -232,7 +232,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
           <Button
             variant={type.isActive ? "secondary" : "default"}
             size="sm"
-            className="min-h-11 lg:min-h-8"
+            className="min-h-11 min-w-18 lg:min-h-9"
             aria-label={`${type.isActive ? "Disable" : "Enable"} ${type.name}`}
             onClick={() => toggleMutation.mutate({ id: type.id, isActive: !type.isActive })}
             disabled={toggleMutation.isPending}
@@ -249,7 +249,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
           <Button
             variant="destructive"
             size="sm"
-            className="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8"
+            className="min-h-11 min-w-11 px-2 lg:min-h-9 lg:min-w-9"
             aria-label={`Delete ${type.name}`}
             onClick={() => setDeletingType(type)}
             disabled={deleteMutation.isPending}
@@ -263,7 +263,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
   );
 
   return (
-    <div className="container mx-auto space-y-6 py-6 sm:py-8">
+    <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -276,16 +276,15 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button
-              size="sm"
-              className="min-h-11 w-full sm:min-h-8 sm:w-auto"
+              className="w-full sm:w-auto"
               onClick={resetForm}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="size-4" />
               Add Document Type
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader className="border-b pb-4 pr-10">
               <DialogTitle>Add Document Type</DialogTitle>
               <DialogDescription>Create a new document type that students can request</DialogDescription>
             </DialogHeader>
@@ -329,7 +328,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                   value={formData.isActive ? "active" : "inactive"}
                   onValueChange={(val) => setFormData({ ...formData, isActive: val === "active" })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="isActive" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -338,7 +337,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
                 <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                   Cancel
                 </Button>
@@ -355,8 +354,8 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
       {documentTypes.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-center py-10">
-            <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No Document Types</h3>
+            <FileText className="mx-auto mb-3 size-7 text-muted-foreground" />
+            <h3 className="text-base font-semibold">No Document Types</h3>
             <p className="text-muted-foreground mt-2">Create your first document type to get started.</p>
           </CardContent>
         </Card>
@@ -368,22 +367,17 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                 <CardContent className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="font-medium break-words">{type.name}</h2>
+                      <h2 className="font-semibold wrap-anywhere">{type.name}</h2>
                       {type.description && (
                         <p className="mt-1 text-sm text-muted-foreground break-words">
                           {type.description}
                         </p>
                       )}
                     </div>
-                    <Badge
-                      variant={type.isActive ? "default" : "secondary"}
-                      className="shrink-0"
-                    >
-                      {type.isActive ? "Active" : "Inactive"}
-                    </Badge>
+                    <DocumentStatus active={type.isActive} />
                   </div>
-                  <div className="flex items-center justify-between gap-3 border-t pt-3">
-                    <span className="font-mono text-sm tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                    <span className="text-sm font-semibold tabular-nums">
                       {PRICE_FORMATTER.format(type.price)}
                     </span>
                     {renderActions(type)}
@@ -412,15 +406,11 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                       <TableCell className="max-w-80 text-muted-foreground whitespace-normal break-words">
                         {type.description || "-"}
                       </TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">
+                      <TableCell className="text-right font-semibold tabular-nums">
                         {PRICE_FORMATTER.format(type.price)}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={type.isActive ? "default" : "secondary"}
-                        >
-                          {type.isActive ? "Active" : "Inactive"}
-                        </Badge>
+                        <DocumentStatus active={type.isActive} />
                       </TableCell>
                       <TableCell className="text-right">
                         {renderActions(type)}
@@ -434,8 +424,8 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
       )}
 
       <Dialog open={!!editingType} onOpenChange={(open) => !open && setEditingType(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="border-b pb-4 pr-10">
             <DialogTitle>Edit Document Type</DialogTitle>
             <DialogDescription>Update the document type details</DialogDescription>
           </DialogHeader>
@@ -470,7 +460,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                 required
               />
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex min-h-9 items-center justify-between rounded-md bg-secondary px-3">
               <Label htmlFor="edit-isActive">Active</Label>
               <Switch
                 id="edit-isActive"
@@ -478,7 +468,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                 onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
               <Button type="button" variant="outline" onClick={() => setEditingType(null)}>
                 Cancel
               </Button>
@@ -501,7 +491,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
         <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this document type?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="wrap-anywhere">
               &ldquo;{deletingType?.name}&rdquo; will be permanently deleted
               and will no longer be available for new requests. This cannot
               be undone.
@@ -530,5 +520,18 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function DocumentStatus({ active }: { active: boolean }) {
+  return (
+    <Badge
+      variant="outline"
+      className={active
+        ? "border-transparent bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]"
+        : "bg-secondary text-muted-foreground"}
+    >
+      {active ? "Active" : "Inactive"}
+    </Badge>
   );
 }
