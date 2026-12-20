@@ -152,6 +152,13 @@ body:has([data-admin-theme]) {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Calendar cells and month controls share their own responsive --cell-size. */
+  [data-slot="calendar"] button:focus-visible {
+    --tw-ring-color: var(--ring);
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
   [data-slot="card-description"], [data-slot="card"] .text-xs:not([data-slot="badge"]) {
     font-size: 0.8125rem;
     line-height: 1.125rem;
@@ -173,13 +180,13 @@ body:has([data-admin-theme]) {
     }
 
     :is([data-slot="input"], [data-slot="select-trigger"],
-        [data-variant][data-size="default"], [data-variant][data-size="icon"]) {
+        [data-variant][data-size="default"], [data-variant][data-size="icon"]):not([data-slot="calendar"] *) {
       height: 2.25rem;
       min-height: 2.25rem;
       font-size: 0.875rem;
     }
 
-    [data-variant][data-size="icon"] {
+    [data-variant][data-size="icon"]:not([data-slot="calendar"] *) {
       width: 2.25rem;
     }
 
@@ -194,11 +201,11 @@ body:has([data-admin-theme]) {
 
   @media (max-width: 47.999rem) {
     :is([data-slot="input"], [data-slot="select-trigger"], button[data-variant],
-        [data-slot="button"], [data-sidebar="menu-button"]) {
+        [data-slot="button"], [data-sidebar="menu-button"]):not([data-slot="calendar"] *) {
       min-height: 2.75rem;
     }
 
-    [data-variant][data-size^="icon"] {
+    [data-variant][data-size^="icon"]:not([data-slot="calendar"] *) {
       min-width: 2.75rem;
     }
 
