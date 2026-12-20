@@ -25,6 +25,21 @@ describe("PaymentDetails read-only mode", () => {
     expect(html).not.toContain("Mark as Refunded");
   });
 
+  it("renders uploaded receipts", () => {
+    const html = renderToStaticMarkup(
+      <PaymentDetails
+        payment={
+          {
+            ...payment,
+            uploads: [{ id: "proof", name: "receipt.png", url: "/receipt.png" }],
+          } as unknown as ComponentProps<typeof PaymentDetails>["payment"]
+        }
+      />,
+    );
+    expect(html).toContain("Receipts");
+    expect(html).toContain("receipt.png");
+  });
+
   it("renders action buttons when handlers are provided", () => {
     const html = renderToStaticMarkup(
       <PaymentDetails
