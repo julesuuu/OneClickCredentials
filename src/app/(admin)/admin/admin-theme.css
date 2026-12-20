@@ -69,4 +69,122 @@ body:has([data-admin-theme]) {
   a.underline {
     color: var(--primary-text);
   }
+
+  [data-slot="sidebar-inner"] {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    box-shadow: none;
+  }
+
+  [data-slot="sidebar-header"] [data-size="lg"] {
+    font-size: 0.875rem;
+    height: 2.5rem;
+  }
+
+  [data-slot="sidebar-header"] .text-base {
+    font-size: 0.875rem;
+  }
+
+  [data-sidebar="menu-button"][data-size="default"] {
+    border-radius: 0.375rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  [data-sidebar] [aria-current="page"] {
+    background: var(--muted);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: inset 3px 0 var(--sidebar-primary);
+
+    > svg {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+    }
+  }
+
+  [data-sidebar="menu-badge"] {
+    /* Resolve the shared sidebar's important orange utilities to neutral text. */
+    --color-orange-800: var(--foreground);
+    --color-orange-300: var(--foreground);
+    background: var(--secondary);
+    border: 1px solid var(--border);
+  }
+
+  #admin-main h1:not(.sr-only) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+  }
+
+  [data-slot="card"] {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    box-shadow: none;
+    padding-block-start: 1rem;
+  }
+
+  [data-slot="card-title"] {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  [data-slot="card-description"], [data-slot="card"] .text-xs:not([data-slot="badge"]) {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+      [data-slot="button"], button[data-variant]) {
+    border-radius: 0.375rem;
+  }
+
+  @media (min-width: 48rem) {
+    [data-sidebar="menu-button"][data-size="default"] {
+      min-height: 0;
+      height: 2.25rem;
+    }
+
+    [data-sidebar="menu-button"]:has(~ [data-sidebar="menu-badge"]) {
+      padding-inline-end: 2.75rem;
+    }
+
+    :is([data-slot="input"], [data-slot="select-trigger"],
+        [data-variant][data-size="default"], [data-variant][data-size="icon"]) {
+      height: 2.25rem;
+      min-height: 2.25rem;
+      font-size: 0.875rem;
+    }
+
+    [data-variant][data-size="icon"] {
+      width: 2.25rem;
+    }
+
+    [data-slot="table-row"] {
+      height: 2.75rem;
+    }
+
+    :is([data-slot="table-cell"], [data-slot="table-head"]) {
+      padding-inline: 0.75rem;
+    }
+  }
+
+  @media (max-width: 47.999rem) {
+    :is([data-slot="input"], [data-slot="select-trigger"], button[data-variant],
+        [data-slot="button"], [data-sidebar="menu-button"]) {
+      min-height: 2.75rem;
+    }
+
+    [data-variant][data-size^="icon"] {
+      min-width: 2.75rem;
+    }
+
+    :is([data-slot="input"], [data-slot="textarea"]) {
+      font-size: 1rem;
+    }
+  }
 }

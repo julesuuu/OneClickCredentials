@@ -36,7 +36,7 @@ export function AdminHeader() {
   const currentLabel = SECTION_LABELS.get(section);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-backdrop-filter:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b bg-card pt-[env(safe-area-inset-top)]">
       <div className="flex h-14 items-center gap-3 px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="shrink-0" />
