@@ -39,7 +39,7 @@ export function ProfileSection({
             key={row.label}
             className={row.fullWidth ? "col-span-full" : "min-w-0"}
           >
-            <dt className="text-[0.8125rem] leading-5 text-muted-foreground">
+            <dt className="text-sm font-medium text-muted-foreground">
               {row.label}
               {row.optional && (
                 <span className="ml-1 font-normal"> (optional)</span>
@@ -51,7 +51,7 @@ export function ProfileSection({
                 row.value
                   ? "font-medium text-foreground"
                   : "font-normal text-muted-foreground",
-                row.mono && row.value && "tabular-nums",
+                row.mono && row.value && "font-mono tabular-nums",
               )}
             >
               {row.value || "Not provided"}

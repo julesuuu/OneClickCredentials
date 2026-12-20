@@ -2,7 +2,7 @@ import { capture, type Guide } from './guide-data';
 
 const trackRequests = capture(
   'transactions',
-  'The “Transactions” button is next to “Request” on the dashboard.',
+  'The “Track requests” button is in your dashboard profile card.',
 );
 const profile = capture('profile', 'The “Complete Profile” button is under “Student profile”.');
 const forgot = capture('forgot', 'The “Forgot your password?” link is next to “Password”.');
@@ -92,15 +92,15 @@ export const guides: readonly Guide[] = [
     title: 'Request a document',
     steps: [
       {
-        instruction: 'On your dashboard, tap “Request”.',
-        visual: capture('new', 'On a phone, “Request” appears below “Edit profile”.'),
+        instruction: 'On your dashboard, tap “Request documents”.',
+        visual: capture('new', 'The “Request documents” button is in your dashboard profile card.'),
         note: 'If you see “Complete Profile” instead, tap it and save your details first.',
       },
       {
         instruction:
           'Tap each document you need. A check mark appears next to each document you select.',
         visual: capture('document', 'A check mark appears beside Transcript of Records.'),
-        note: 'Each selection adds one copy. If a document is already in an active request, check “Transactions”.',
+        note: 'Each selection adds one copy. If a document is already in an active request, check “Track requests”.',
       },
       {
         instruction:
@@ -114,7 +114,7 @@ export const guides: readonly Guide[] = [
           'details',
           'The reference number and total appear above “Continue to payment”.',
         ),
-        note: 'If you’re unsure whether the registrar received your request, check “Transactions” before submitting it again.',
+        note: 'If you’re unsure whether the registrar received your request, check “Track requests” before submitting it again.',
       },
     ],
   },
@@ -124,7 +124,7 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction: 'Check the amount due and tap your preferred payment method.',
-        note: 'Choose from the available options: GCash, Maya, QR Ph, or “Cash at pickup”. To pay later, open “Transactions” and tap “Pay now” if it’s available.',
+        note: 'Choose from the available options: GCash, Maya, QR Ph, or “Cash at pickup”. To pay later, open “Track requests” and tap “Pay now” if it’s available.',
         visual: capture('method', 'GCash is selected as the payment method.'),
       },
       {
@@ -138,7 +138,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'After paying online, return to the website. Look for “Payment confirmed” on the payment screen or “Paid” in “Transactions”.',
+          'After paying online, return to the website. Look for “Payment confirmed” on the payment screen or “Paid” in “Track requests”.',
         visual: capture('paid', '“Payment confirmed” appears above “Continue to appointment”.'),
         note: 'If your payment is still marked “Pending”, tap “Refresh status” if available. If you were charged, check with the registrar before paying again.',
       },
@@ -149,9 +149,9 @@ export const guides: readonly Guide[] = [
     title: 'Track my request',
     steps: [
       {
-        instruction: 'On your dashboard, tap “Transactions”.',
+        instruction: 'On your dashboard, tap “Track requests”.',
         visual: trackRequests,
-        note: 'On a computer, select “Transactions” in the sidebar.',
+        note: 'On a computer, you can also select “Transactions” in the sidebar.',
       },
       {
         instruction: 'Find your request using the reference number or document name.',
@@ -204,7 +204,7 @@ export const guides: readonly Guide[] = [
           body: 'Please schedule an appointment to claim your documents.',
           highlight: 'Book pickup appointment',
         },
-        note: 'If the email asks you to book an appointment, first check “Transactions” to see if you already have one.',
+        note: 'If the email asks you to book an appointment, first check “Track requests” to see if you already have one.',
       },
     ],
   },
@@ -214,7 +214,7 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction:
-          'Open “Transactions” and look under “Pickup”. If you see “Scheduled”, skip to step 5.',
+          'Open “Track requests” and look under “Pickup”. If you see “Scheduled”, skip to step 5.',
         visual: capture('scheduled', '“Scheduled” appears after the pickup date and session.'),
         note: 'If you see “Cancelled”, your previous appointment is no longer valid.',
       },
@@ -264,7 +264,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Can’t find a request or payment? Tap “Transactions” on your dashboard and check the reference number and payment status.',
+          'Can’t find a request or payment? Tap “Track requests” on your dashboard and check the reference number and payment status.',
         visual: trackRequests,
         note: 'If you’re still unsure, give the registrar your reference number and explain what happened. Never send your password or verification code.',
       },

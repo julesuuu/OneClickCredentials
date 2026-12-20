@@ -40,7 +40,7 @@ import { canStartCheckout } from "@/lib/payment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { CancelControl, ManagePickup } from "./TrackerActions";
 
-export const metadata: Metadata = { title: "Transactions" };
+export const metadata: Metadata = { title: "Track requests" };
 
 const stages = [
   { status: "Pending", label: "Submitted" },
@@ -71,9 +71,7 @@ function ProgressStrip({ current }: { current: number }) {
               aria-hidden
               className={cn(
                 "h-1.5 w-full rounded-full transition-colors",
-                done && "bg-[var(--status-completed)]",
-                isCurrent && "bg-sidebar-primary",
-                !done && !isCurrent && "bg-border",
+                done || isCurrent ? "bg-sidebar-primary" : "bg-border",
               )}
             />
             <div
@@ -86,7 +84,7 @@ function ProgressStrip({ current }: { current: number }) {
               )}
             >
               {done && (
-                <Check aria-hidden className="size-3.5 shrink-0 text-[var(--status-completed)]" />
+                <Check aria-hidden className="size-3.5 shrink-0 text-sidebar-primary" />
               )}
               <span>{label}</span>
               <span className="sr-only">
@@ -152,7 +150,7 @@ export default async function TransactionsPage({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Transactions
+            Track requests
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Track your document requests, payments, and scheduled pickups.
@@ -161,7 +159,7 @@ export default async function TransactionsPage({
         <Button asChild className="w-fit min-h-11 sm:min-h-9">
           <Link href="/dashboard/requests/new">
             <Plus className="size-4" />
-            Request
+            Request documents
           </Link>
         </Button>
       </header>
@@ -187,7 +185,7 @@ export default async function TransactionsPage({
               its processing and pickup schedule here.
             </p>
             <Button asChild className="mt-5 min-h-11 sm:min-h-9">
-              <Link href="/dashboard/requests/new">Start a request</Link>
+              <Link href="/dashboard/requests/new">Request documents</Link>
             </Button>
           </CardContent>
         </Card>

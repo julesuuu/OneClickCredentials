@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { Button } from "@/components/ui/button";
 import { useForm } from "@tanstack/react-form";
 import { PersonalContactFields } from "../onboarding/_components/OnboardingStep1";
@@ -13,9 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { toast } from "sonner";
 import { updateProfile } from "./actions";
-import { updateProfileImage } from "./image-actions";
-import { useUploadThing } from "@/utils/uploadthing";
-import { Camera, LoaderCircle } from "lucide-react";
 
 interface ProfileFormProps {
   initialData: ProfileData;
@@ -71,17 +68,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       }
     },
   });
-  const [imageUrl, setImageUrl] = useState<string | null>(initialData.image);
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { startUpload } = useUploadThing("profileImage");
-
-  const initials = (initialData.name ?? initialData.fullName)
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
 
   return (
     <form
@@ -93,66 +79,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       <Card>
         <CardContent className="border-b border-border/70 pt-2 pb-6">
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
-            <button
-              type="button"
-              className="relative shrink-0 cursor-pointer rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-              disabled={uploading}
-              aria-label={
-                uploading ? "Uploading profile photo" : "Change profile photo"
-              }
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <div className="size-16 rounded-full overflow-hidden">
-                {imageUrl ? (
-                  <Image
-                    src={imageUrl}
-                    alt={initialData.name ?? "Avatar"}
-                    width={64}
-                    height={64}
-                    className="size-16 object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="flex size-16 items-center justify-center rounded-full bg-sidebar-primary/10 text-2xl font-bold text-sidebar-primary">
-                    {initials}
-                  </div>
-                )}
-              </div>
-              <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border bg-card text-foreground">
-                {uploading ? (
-                  <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <Camera className="size-3.5" />
-                )}
-              </span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                e.target.value = "";
-                setUploading(true);
-                try {
-                  const res = await startUpload([file]);
-                  const url = res?.[0]?.ufsUrl;
-                  if (!url) throw new Error("No photo URL returned");
-                  const result = await updateProfileImage(url);
-                  if (!result.success)
-                    throw new Error("Profile photo was not saved");
-                  setImageUrl(url);
-                  router.refresh();
-                } catch (error) {
-                  toast.error("Failed to upload image");
-                  console.error("Upload error:", error);
-                } finally {
-                  setUploading(false);
-                }
-              }}
-            />
+            <ProfileAvatar image={initialData.image} name={initialData.fullName} />
             <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
               <p className="wrap-anywhere text-lg font-semibold tracking-tight">
                 {initialData.fullName}

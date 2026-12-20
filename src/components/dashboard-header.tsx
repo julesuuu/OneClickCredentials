@@ -21,9 +21,9 @@ import { Button } from "@/components/ui/button";
 const routeLabels: Record<string, string> = {
   onboarding: "Onboarding",
   requests: "Requests",
-  transactions: "Transactions",
+  transactions: "Track requests",
   profile: "Profile",
-  new: "Request",
+  new: "Request documents",
   appointments: "Appointments",
   payments: "Payments",
   documents: "Documents",
@@ -77,7 +77,7 @@ export function DashboardHeader({ userId }: { userId: string }) {
                     ) : (
                       "Dashboard"
                     )}
-                    <span className="sr-only">Dashboard</span>
+                    {currentLabel && <span className="sr-only md:hidden">Dashboard</span>}
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>

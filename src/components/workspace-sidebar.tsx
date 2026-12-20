@@ -36,10 +36,8 @@ export interface WorkspaceNavItem {
   disabledDescription?: string;
   match?: "exact" | "prefix";
   badge?: number;
-  badgeLabel?: string;
   badgeAriaLabel?: string;
   badgeClassName?: string;
-  subtext?: string;
 }
 
 export interface WorkspaceNavGroup {
@@ -159,9 +157,7 @@ export function WorkspaceSidebar({
                       asChild
                       isActive={isActive}
                       tooltip={itemTooltip}
-                      className={`${
-                        item.subtext ? "py-1.5" : ""
-                      } h-auto min-h-11 whitespace-normal group-data-[collapsible=icon]:min-h-0 [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:h-8 md:whitespace-nowrap md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
+                      className={`h-auto min-h-11 whitespace-normal group-data-[collapsible=icon]:min-h-0 [&>span:last-child]:!whitespace-normal [&>span:last-child]:!overflow-visible md:h-8 md:whitespace-nowrap md:[&>span:last-child]:!whitespace-nowrap md:[&>span:last-child]:!overflow-hidden ${menuItemClassName}`}
                     >
                       <Link
                         href={item.url}
@@ -170,20 +166,9 @@ export function WorkspaceSidebar({
                         onClick={() => setOpenMobile(false)}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        {item.subtext ? (
-                          <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                            <span className="break-words md:truncate">
-                              {item.title}
-                            </span>
-                            <span className="break-words text-xs font-normal text-muted-foreground md:truncate">
-                              {item.subtext}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="min-w-0 whitespace-normal break-words md:truncate">
-                            {item.title}
-                          </span>
-                        )}
+                        <span className="min-w-0 whitespace-normal break-words md:truncate">
+                          {item.title}
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   )}
@@ -195,7 +180,6 @@ export function WorkspaceSidebar({
                       className={`bg-orange-100 text-orange-800! dark:bg-orange-950 dark:text-orange-300! ${item.badgeClassName ?? ""}`}
                     >
                       {item.badge > 99 ? "99+" : item.badge}
-                      {item.badgeLabel ? ` ${item.badgeLabel}` : null}
                     </SidebarMenuBadge>
                   ) : null}
                 </SidebarMenuItem>

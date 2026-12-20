@@ -1,12 +1,13 @@
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { PROFILE_PHOTO_MB } from "@/lib/profile-photo";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 
 const f = createUploadthing();
 
 export const ourFileRouter = {
   profileImage: f({
-    image: { maxFileSize: "4MB", maxFileCount: 1 },
+    image: { maxFileSize: `${PROFILE_PHOTO_MB}MB`, maxFileCount: 1 },
   })
     .middleware(async ({ req }) => {
       const session = await auth.api.getSession({ headers: req.headers });

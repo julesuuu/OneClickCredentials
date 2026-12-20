@@ -201,7 +201,7 @@ export default async function PaymentSuccessPage({
       <Card className="w-full gap-0 py-0">
         <CardHeader className="border-b border-border/70 py-6 text-center">
           {viewState === "paid" && (
-            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+            <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-sidebar-primary/25 bg-sidebar-primary/10 text-sidebar-primary">
               <CheckCircle2 className="size-6" />
             </div>
           )}

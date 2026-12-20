@@ -1,7 +1,7 @@
 "use server";
 
 import { UTApi } from "uploadthing/server";
-import { requireStudent } from "@/lib/auth-guards";
+import { isAuthError, logAndRethrowAuthError, requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 
 const utapi = new UTApi();
@@ -10,7 +10,10 @@ export async function updateProfileImage(imageUrl: string) {
   let session;
   try {
     session = await requireStudent();
-  } catch {
+  } catch (error) {
+    if (!isAuthError(error)) {
+      logAndRethrowAuthError("Profile photo guard failed", error);
+    }
     return { success: false, error: "Unauthorized" };
   }
 

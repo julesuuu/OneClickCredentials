@@ -1,6 +1,6 @@
 "use server";
 
-import { requireStudent } from "@/lib/auth-guards";
+import { isAuthError, logAndRethrowAuthError, requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import {
   normalizedCitizenship,
@@ -60,7 +60,10 @@ export async function getProfile(): Promise<ProfileResult> {
   let session;
   try {
     session = await requireStudent();
-  } catch {
+  } catch (error) {
+    if (!isAuthError(error)) {
+      logAndRethrowAuthError("Student profile guard failed", error);
+    }
     return { status: "unauthorized" };
   }
 
@@ -77,8 +80,11 @@ export async function updateProfile(formData: unknown) {
   let session;
   try {
     session = await requireStudent();
-  } catch {
-    return { success: false, error: "Unauthorized" };
+  } catch (error) {
+    if (!isAuthError(error)) {
+      logAndRethrowAuthError("Student profile update guard failed", error);
+    }
+    return { success: false, error: "Sign in again to update your profile." };
   }
 
   try {
