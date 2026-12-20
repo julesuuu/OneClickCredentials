@@ -128,7 +128,7 @@ export function AppointmentDetailDialog({
             {isScheduled ? (
               <div className="flex w-full flex-col gap-3">
                 {schedulingHint && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="rounded-md bg-secondary px-3 py-2 text-sm text-muted-foreground">
                     {schedulingHint}
                   </p>
                 )}
@@ -180,7 +180,7 @@ export function AppointmentDetailDialog({
           if (!open) setCancelReason("");
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="wrap-anywhere">
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel appointment?</AlertDialogTitle>
             <AlertDialogDescription>

@@ -36,11 +36,11 @@ export function AppointmentSummary({
     .join(" · ");
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <div className="space-y-6">
+    <div className="grid grid-cols-1 gap-5 wrap-anywhere md:grid-cols-2">
+      <div className="space-y-5">
         <section>
           <h3 className="text-sm font-medium text-muted-foreground">Student</h3>
-          <p className="mt-1 text-base font-medium">{studentName}</p>
+          <p className="mt-1 text-base font-semibold">{studentName}</p>
           <p className="text-sm text-muted-foreground">{studentMeta}</p>
           {profile && (
             <p className="text-sm text-muted-foreground">
@@ -73,7 +73,7 @@ export function AppointmentSummary({
       <div className="space-y-6 border-t pt-4 md:border-l md:border-t-0 md:pt-0 md:pl-6">
         <section>
           <h3 className="font-semibold">Appointment</h3>
-          <dl className="mt-2 space-y-3 text-sm">
+          <dl className="mt-2 space-y-3 text-sm tabular-nums [&_dd]:font-medium">
             <div>
               <dt className="text-muted-foreground">Date</dt>
               <dd>

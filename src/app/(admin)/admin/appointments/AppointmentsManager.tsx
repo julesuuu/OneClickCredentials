@@ -10,6 +10,7 @@ import { AlertTriangle, Calendar, CalendarCog, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "../status-badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -47,16 +48,6 @@ const filterOptions: { value: StatusFilter; label: string }[] = [
   { value: "Cancelled", label: "Cancelled" },
 ];
 
-const statusBadgeVariant: Record<
-  string,
-  "default" | "secondary" | "outline" | "destructive"
-> = {
-  Scheduled: "default",
-  Completed: "secondary",
-  "No-show": "destructive",
-  Cancelled: "outline",
-};
-
 function isOverdue(appointment: AppointmentWithRelations): boolean {
   if (appointment.status !== "Scheduled") return false;
   const today = earliestBookableDate();
@@ -66,9 +57,9 @@ function isOverdue(appointment: AppointmentWithRelations): boolean {
 
 function AppointmentsTableSkeleton() {
   return (
-    <div className="space-y-2">
+    <div className="divide-y overflow-hidden rounded-lg border bg-card">
       {Array.from({ length: 5 }).map((_, i) => (
-        <Skeleton key={i} className="h-12 w-full" />
+        <Skeleton key={i} className="mx-4 my-4 h-6" />
       ))}
     </div>
   );
@@ -78,8 +69,8 @@ function EmptyState() {
   return (
     <Card>
       <CardContent className="pt-6 text-center py-10">
-        <Calendar className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-        <h3 className="text-lg font-semibold">No appointments yet</h3>
+        <Calendar className="mx-auto mb-3 size-7 text-muted-foreground" />
+        <h3 className="text-base font-semibold">No appointments yet</h3>
         <p className="text-muted-foreground mt-2">
           When students book pickup appointments, they&apos;ll appear here.
         </p>
@@ -175,8 +166,8 @@ export default function AppointmentsManager() {
   }, [appointments, search, filter, date, sort]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             ref={heading}
@@ -185,7 +176,7 @@ export default function AppointmentsManager() {
           >
             Appointments
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="mt-1 text-sm text-muted-foreground">
             Manage scheduled pickup appointments
           </p>
         </div>
@@ -198,7 +189,7 @@ export default function AppointmentsManager() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:max-w-md">
+        <div className="relative w-full sm:max-w-md sm:flex-[1_1_18rem]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label="Search appointments"
@@ -284,7 +275,7 @@ export default function AppointmentsManager() {
                         );
                       setSelected(a);
                     }}
-                    className={`cursor-pointer ${
+                    className={`cursor-pointer focus-within:bg-accent ${
                       overdue ? "border-l-4 border-l-destructive" : ""
                     }`}
                   >
@@ -295,10 +286,10 @@ export default function AppointmentsManager() {
                         year: "numeric",
                       })}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="text-sm font-semibold">
                       {a.timeSlot === "AM" ? "AM" : "PM"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="min-w-36 max-w-60 whitespace-normal wrap-anywhere">
                       <div className="font-medium">
                         {profile?.fullName ?? "—"}
                       </div>
@@ -306,7 +297,7 @@ export default function AppointmentsManager() {
                         {profile?.studentNumber ?? a.documentRequest.user.email}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="min-w-40 max-w-80 whitespace-normal wrap-anywhere">
                       <div>
                         {summarizeDocuments(
                           a.documentRequest.items.map(
@@ -316,7 +307,7 @@ export default function AppointmentsManager() {
                       </div>
                       <div className="font-mono text-xs text-muted-foreground">
                         <button
-                          className="underline"
+                          className="rounded-sm text-left text-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                           data-appointment-link
                           onClick={(event) => {
                             event.stopPropagation();
@@ -330,12 +321,8 @@ export default function AppointmentsManager() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant={statusBadgeVariant[a.status] ?? "secondary"}
-                        >
-                          {a.status}
-                        </Badge>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={a.status} />
                         {overdue && (
                           <Badge
                             variant="destructive"
