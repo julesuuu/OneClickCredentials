@@ -204,8 +204,8 @@ export default function RequestsManager({
     );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             ref={heading}
@@ -214,7 +214,7 @@ export default function RequestsManager({
           >
             {paymentView ? "Payments" : "Requests"}
           </h1>
-          <p className="mt-1 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {paymentView
               ? "Review payments and verify receipts"
               : "Manage student document requests and track their progress"}
@@ -228,7 +228,7 @@ export default function RequestsManager({
         </Button>
       </div>
       {paymentView && (
-        <nav aria-label="Payment views" className="flex gap-5 border-b">
+        <nav aria-label="Payment views" className="flex gap-4 border-b text-sm sm:gap-6">
           {Object.entries({
             review: "Needs review",
             history: "Payment history",
@@ -236,11 +236,11 @@ export default function RequestsManager({
             <button
               key={key}
               aria-current={view === key ? "page" : undefined}
-              className={
+              className={`min-h-11 border-b-2 px-1 focus-visible:outline-2 focus-visible:outline-ring ${
                 view === key
-                  ? "border-b-2 border-primary pb-3 font-semibold"
-                  : "pb-3 text-muted-foreground"
-              }
+                  ? "border-sidebar-primary font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
               onClick={() =>
                 updateWorkspaceParams({
                   view: key,
@@ -253,7 +253,7 @@ export default function RequestsManager({
             >
               {label}
               {key === "review" && list.data && (
-                <span className="ml-2 tabular-nums text-muted-foreground">
+                <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
                   {pending.length}
                 </span>
               )}
@@ -262,7 +262,7 @@ export default function RequestsManager({
         </nav>
       )}
       {totals && (
-        <p className="text-sm text-muted-foreground tabular-nums">
+        <p className="text-sm font-medium leading-6 tabular-nums">
           All payments: ₱{totals.collected.toLocaleString()} collected · ₱
           {totals.outstanding.toLocaleString()} outstanding
         </p>
@@ -352,7 +352,7 @@ export default function RequestsManager({
       ) : !rows.length ? (
         <div
           role="status"
-          className="space-y-2 rounded-lg border bg-card px-4 py-12 text-center"
+          className="space-y-3 rounded-lg border bg-card px-4 py-10 text-center"
         >
           <h2 className="font-semibold">
             {filtered
@@ -387,9 +387,11 @@ export default function RequestsManager({
                           : undefined
                       }
                       className={
-                        !isDate
-                          ? "max-md:sr-only"
-                          : "max-md:block max-md:h-auto"
+                        isDate
+                          ? "max-md:block max-md:h-auto"
+                          : heading === "Amount" || heading === "Payment"
+                            ? "text-right max-md:sr-only"
+                            : "max-md:sr-only"
                       }
                     >
                       {isDate ? (
@@ -427,7 +429,7 @@ export default function RequestsManager({
               {rows.map((r, index) => (
                 <TableRow
                   key={r.id}
-                  className="cursor-pointer max-md:grid max-md:grid-cols-[1fr_auto] max-md:items-center max-md:p-2"
+                  className="cursor-pointer focus-within:bg-accent max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:p-2"
                   onClick={(event) => {
                     if ((event.target as HTMLElement).closest("button")) return;
                     event.currentTarget
@@ -457,7 +459,7 @@ export default function RequestsManager({
                           )}
                     </div>
                     <button
-                      className="text-left font-mono text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                      className="max-w-full rounded-sm text-left font-mono text-xs text-primary-text wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       data-record-link
                       onClick={(event) => {
                         opener.current = event.currentTarget;
@@ -481,14 +483,14 @@ export default function RequestsManager({
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="tabular-nums max-md:col-start-2 max-md:row-start-3 max-md:text-right">
+                  <TableCell className="text-right font-semibold tabular-nums max-md:col-start-2 max-md:row-start-3">
                     ₱
                     {(r.payment?.amount ?? r.totalPrice).toLocaleString(
                       "en-PH",
                       { minimumFractionDigits: 2 },
                     )}
                     {!paymentView && (
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs font-normal text-muted-foreground">
                         {r.payment?.status ?? "No payment"}
                       </div>
                     )}

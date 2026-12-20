@@ -82,7 +82,7 @@ export function PaymentDetails({
     <section aria-label="Payment details" className="space-y-4">
       {!hideHeading && <h3 className="font-semibold">Payment details</h3>}
       <div className="min-w-0 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 rounded-lg bg-secondary p-4 wrap-anywhere">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Status</p>
             <StatusBadge status={payment.status} />
@@ -93,17 +93,17 @@ export function PaymentDetails({
                 : ""}
             </p>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 text-right">
             <p className="text-sm text-muted-foreground">Amount</p>
-            <p className="font-medium">₱{payment.amount.toLocaleString()}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">₱{payment.amount.toLocaleString()}</p>
           </div>
-          <div className="min-w-0 sm:col-span-2">
+          <div className="col-span-2 min-w-0 border-t pt-3">
             <p className="text-sm text-muted-foreground">Reference</p>
             <p className="font-mono text-sm font-medium break-all">
               {payment.referenceNumber ?? "—"}
             </p>
           </div>
-          <div className="min-w-0">
+          <div className="col-span-2 min-w-0 tabular-nums">
             <p className="text-sm text-muted-foreground">Created</p>
             <p className="font-medium">
               {paymentDate.format(new Date(payment.createdAt))}
@@ -119,14 +119,14 @@ export function PaymentDetails({
         {payment.failureReason && (
           <div>
             <p className="text-sm text-muted-foreground">Failure Reason</p>
-            <p className="text-sm text-destructive break-words">
+            <p className="text-sm text-destructive-text break-words">
               {payment.failureReason}
             </p>
           </div>
         )}
 
         <details className="group">
-          <summary className="cursor-pointer text-sm text-muted-foreground">
+          <summary className="cursor-pointer rounded-md py-3 text-sm font-medium hover:text-primary-text focus-visible:outline-2 focus-visible:outline-ring">
             History ({payment.events.length})
           </summary>
           {payment.events.length === 0 ? (

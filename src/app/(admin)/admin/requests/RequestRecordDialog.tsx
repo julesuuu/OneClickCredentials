@@ -102,7 +102,7 @@ export function RequestRecordDialog({
         </DialogHeader>
 
         {detail.isError ? (
-          <div className="space-y-3">
+          <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-4">
             <p className="font-medium">Could not load this record.</p>
             <Button variant="outline" onClick={() => detail.refetch()}>
               Retry
@@ -127,7 +127,7 @@ export function RequestRecordDialog({
             {paymentView ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Request {request.referenceNumber}</span>
+                  <span className="font-medium tabular-nums">Request {request.referenceNumber}</span>
                   <Button variant="outline" size="sm" asChild>
                     <Link replace scroll={false} href={linkedHref}>
                       View request
