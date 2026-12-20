@@ -24,7 +24,7 @@ export function FlowStepIndicator({
   return (
     <ol
       aria-label="Request steps"
-      className="grid grid-cols-3 items-start gap-2"
+      className="grid grid-cols-3 items-start sm:gap-2"
     >
       {STEPS.map((step, index) => {
         const isDone = completed[step.id];
@@ -48,7 +48,7 @@ export function FlowStepIndicator({
               disabled={isDisabled}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "relative z-10 flex min-h-11 w-full flex-col items-center gap-1.5 rounded-lg px-2 py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:text-sm",
+                "relative z-10 flex min-h-11 w-full flex-col items-center gap-2 rounded-lg py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:px-2 sm:text-sm",
                 isCurrent && "font-semibold text-sidebar-primary",
                 isDone && !isCurrent && "font-medium text-foreground",
                 !isDone && !isCurrent && "text-muted-foreground",

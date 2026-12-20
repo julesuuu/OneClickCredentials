@@ -69,8 +69,8 @@ export function OnboardingStep3({ form, onEdit }: Props) {
       <CardContent className="flex flex-col gap-7 pt-2">
         {sections.map((section) => (
           <section key={section.title}>
-            <div className="mb-3 flex items-center justify-between border-b border-border/70 pb-1.5">
-              <h2 className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 border-b pb-2.5">
+              <h2 className="text-base font-semibold">
                 {section.title}
               </h2>
               <Button
@@ -82,10 +82,10 @@ export function OnboardingStep3({ form, onEdit }: Props) {
                 Edit
               </Button>
             </div>
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
               {section.rows.map(([label, value]) => (
                 <div key={label} className="text-sm">
-                  <dt className="text-xs font-medium text-muted-foreground">
+                  <dt className="text-[0.8125rem] leading-5 text-muted-foreground">
                     {label}
                   </dt>
                   <dd
