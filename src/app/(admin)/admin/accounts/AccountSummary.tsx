@@ -17,7 +17,7 @@ export function AccountSummary({
   viewer: AccountActor;
 }) {
   return (
-    <div className="space-y-6">
+    <div data-account-summary="" className="space-y-6">
       <section>
         <h3 className="text-sm font-medium text-muted-foreground">Account</h3>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">

@@ -152,6 +152,67 @@ body:has([data-admin-theme]) {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Account views are also used outside the admin workspace. */
+  [data-account-filters] {
+    row-gap: 1rem;
+
+    [data-slot="label"] {
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      margin-bottom: 0.25rem;
+    }
+  }
+
+  [data-accounts-workspace] {
+    [aria-live="polite"] {
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    [data-slot="table-row"]:focus-within {
+      background-color: var(--accent);
+    }
+
+    [data-account-link] {
+      gap: 0.125rem;
+      padding-block: 0.125rem;
+    }
+
+    [data-account-profile] {
+      max-width: 22rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      .text-destructive {
+        color: var(--destructive-text);
+      }
+    }
+  }
+
+  [data-account-summary] {
+    overflow-wrap: anywhere;
+
+    h3 {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+
+    dt {
+      font-size: 0.8125rem;
+      line-height: 1.125rem;
+      margin-bottom: 0.25rem;
+    }
+
+    dl {
+      gap: 0.875rem;
+    }
+
+    section + section {
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+  }
+
   /* Calendar cells and month controls share their own responsive --cell-size. */
   [data-slot="calendar"] button:focus-visible {
     --tw-ring-color: var(--ring);
