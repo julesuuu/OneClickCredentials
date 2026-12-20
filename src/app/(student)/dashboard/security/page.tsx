@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import {
+  ChangeEmailCard,
   ChangePasswordCard,
   TwoFactorCard,
 } from "@daveyplate/better-auth-ui";
@@ -28,6 +29,7 @@ export default async function SecurityPage() {
       </div>
       <div className="student-security flex w-full flex-col gap-5">
         {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
+        {hasPassword && <ChangeEmailCard />}
         {hasPassword && <TwoFactorCard />}
       </div>
     </div>

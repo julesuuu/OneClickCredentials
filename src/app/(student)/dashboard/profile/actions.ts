@@ -102,6 +102,12 @@ export async function updateProfile(formData: unknown) {
 
     const { otherCitizenship, ...profileValues } = validated.data;
 
+    const fullName = [
+      profileValues.firstName,
+      profileValues.middleName,
+      profileValues.lastName,
+    ].join(" ");
+
     await prisma.studentProfile.update({
       where: { userId: session.user.id },
       data: {
@@ -111,13 +117,13 @@ export async function updateProfile(formData: unknown) {
           otherCitizenship,
         ),
         nickname: profileValues.nickname || null,
-        fullName: [
-          profileValues.firstName,
-          profileValues.middleName,
-          profileValues.lastName,
-        ].join(" "),
+        fullName,
         birthDate: new Date(validated.data.birthDate),
       },
+    });
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { name: fullName },
     });
 
     return { success: true };

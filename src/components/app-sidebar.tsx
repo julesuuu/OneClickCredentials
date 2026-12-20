@@ -77,6 +77,7 @@ export function AppSidebar({
       brandHref="/dashboard"
       activeMatch="prefix"
       redirectToSignIn
+      disableDefaultLinks
     />
   );
 }

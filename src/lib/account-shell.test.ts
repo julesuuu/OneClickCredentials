@@ -5,6 +5,7 @@ import {
   labelForSegment,
   roleHomeLabel,
   segmentFromPathname,
+  studentRedirectForSegment,
 } from "./account-shell";
 
 describe("account sections", () => {
@@ -67,5 +68,20 @@ describe("roleHomeLabel", () => {
 
   it("falls back to Home for unknown hrefs", () => {
     expect(roleHomeLabel("/")).toBe("Home");
+  });
+});
+
+describe("studentRedirectForSegment", () => {
+  it("sends settings to the student profile", () => {
+    expect(studentRedirectForSegment("settings")).toBe("/dashboard/profile");
+  });
+
+  it("sends security to the student security page", () => {
+    expect(studentRedirectForSegment("security")).toBe("/dashboard/security");
+  });
+
+  it("sends any other segment home", () => {
+    expect(studentRedirectForSegment("api-keys")).toBe("/dashboard");
+    expect(studentRedirectForSegment("")).toBe("/dashboard");
   });
 });

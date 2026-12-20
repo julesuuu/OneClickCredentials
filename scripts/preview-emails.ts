@@ -7,6 +7,7 @@ import DocumentRequestStatusEmail from "../src/components/emails/document-reques
 import NotificationUpdateEmail from "../src/components/emails/notification-update";
 import OTPVerificationEmail from "../src/components/emails/otp-verification";
 import ForgotPasswordEmail from "../src/components/emails/password-reset";
+import ChangeEmailEmail from "../src/components/emails/change-email";
 
 const OUT_DIR = join(process.cwd(), ".email-preview");
 const APP_URL = "https://oneclickapp.online";
@@ -89,6 +90,14 @@ const emails: PreviewEmail[] = [
       details: [{ label: "Student no.", value: "2024-0001" }],
       actionLabel: "Start a request",
       actionUrl: `${APP_URL}/dashboard/requests/new`,
+    }),
+  },
+  {
+    name: "08-change-email",
+    element: createElement(ChangeEmailEmail, {
+      username: "Jules",
+      newEmail: "new@email.com",
+      verifyUrl: `${APP_URL}/api/auth/verify-email?token=5be03b9c8a7f0a2c5d8e1b4a7f0c3d2e`,
     }),
   },
 ];

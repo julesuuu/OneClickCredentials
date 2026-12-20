@@ -32,13 +32,30 @@ const protectedFields = [
 ];
 
 // Also used by the provider database hook, including deletion paths that do
-// not enter the public endpoint before hook.
-export async function preventSuperadminDeletion(user: { id: string }): Promise<void> {
+// not enter the public endpoint before hook. Superadmin targets are always
+// blocked. Student targets are blocked only for self-deletion (no actor in
+// context, or the actor is the student) so staff account removal still works;
+// admins keep self-service deletion.
+export async function guardUserDeletion(user: { id: string }): Promise<void> {
   const persisted = await prisma.user.findUnique({
     where: { id: user.id },
     select: { role: true },
   });
-  if (!persisted || normalizeRole(persisted.role) === "superadmin") deny();
+  const persistedRole = persisted ? normalizeRole(persisted.role) : null;
+  if (!persisted || persistedRole === "superadmin") deny();
+  if (persistedRole === "user") {
+    let actorId: string | undefined;
+    try {
+      const ctx = await getCurrentAuthContext();
+      const ctxSession = ctx.context.session as
+        | { userId?: string; user?: { id?: string } }
+        | undefined;
+      actorId = ctxSession?.userId ?? ctxSession?.user?.id;
+    } catch {
+      actorId = undefined;
+    }
+    if (!actorId || actorId === user.id) deny();
+  }
 }
 
 export async function enforceAdminEndpointPolicy(input: {
@@ -93,7 +110,8 @@ export async function enforceAdminEndpointPolicy(input: {
   if (!persisted) deny();
   const role = normalizeRole(persisted.role);
   if (selfDelete) {
-    if (role === "superadmin" || session.session.impersonatedBy) deny();
+    if (role === null || role === "user" || role === "superadmin" ||
+      session.session.impersonatedBy) deny();
     return;
   }
   if ((role !== "admin" && role !== "superadmin") ||

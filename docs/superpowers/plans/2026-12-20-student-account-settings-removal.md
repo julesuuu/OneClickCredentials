@@ -89,14 +89,7 @@ if (role === null || role === "user" || role === "superadmin" ||
 
 (`role` there is already `normalizeRole(persisted.role)`; `null` role means "user" per `normalizeRole`, so legacy null-role accounts are denied too.)
 
-Generalize the database hook: rename `preventSuperadminDeletion` to `guardUserDeletion`, update its leading comment to say it blocks student and superadmin deletion on paths that bypass the endpoint hook, and replace its condition with:
-
-```ts
-const persistedRole = persisted ? normalizeRole(persisted.role) : null;
-if (!persisted || persistedRole === "user" || persistedRole === "superadmin") deny();
-```
-
-Note `normalizeRole(null)` returns `"user"`, so legacy accounts are covered by the `"user"` check. In `src/lib/auth.ts`, update the import (line 12) and the hook wiring (line 129) to `guardUserDeletion`.
+Generalize the database hook: rename `preventSuperadminDeletion` to `guardUserDeletion`. Correction found while implementing: a blanket student deny in the hook breaks staff-initiated removal (`/admin/remove-user` deleting a student must keep working — existing test "superadmin deletes student"). So the hook is actor-aware: superadmin targets always denied; student targets denied only when there is no actor in the auth context or the actor (via `getCurrentAuthContext()`, already imported in this file; read `userId` or `user.id` off `ctx.context.session` — the policy hook stores the verified `{session, user}` pair there) is the student themselves. `normalizeRole(null)` returns `"user"`, so legacy accounts are treated as students. In `src/lib/auth.ts`, update the import (line 12) and the hook wiring (line 129) to `guardUserDeletion`.
 
 - [ ] **Step 4: Run test to verify it passes**
 
