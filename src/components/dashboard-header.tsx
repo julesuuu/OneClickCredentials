@@ -96,6 +96,7 @@ export function DashboardHeader({ userId }: { userId: string }) {
           <ThemeToggle className="size-11 sm:size-8" aria-label="Toggle theme" />
           <NotificationBell key={userId} userId={userId} />
           <UserButton
+            disableDefaultLinks
             size="icon"
             trigger={
               <Button

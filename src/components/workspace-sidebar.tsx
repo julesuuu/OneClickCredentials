@@ -62,6 +62,7 @@ interface WorkspaceSidebarProps {
   activeMatch?: "exact" | "prefix";
   menuItemClassName?: string;
   redirectToSignIn?: boolean;
+  disableDefaultLinks?: boolean;
 }
 
 const selectedPage =
@@ -75,6 +76,7 @@ export function WorkspaceSidebar({
   activeMatch = "exact",
   menuItemClassName = selectedPage,
   redirectToSignIn = false,
+  disableDefaultLinks = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
   const { open, isMobile, setOpen, setOpenMobile } = useSidebar();
@@ -312,6 +314,7 @@ export function WorkspaceSidebar({
           </SidebarContent>
           <SidebarFooter>
             <UserButton
+              disableDefaultLinks={disableDefaultLinks}
               size={isMobile || open ? "default" : "icon"}
               classNames={{
                 trigger: {

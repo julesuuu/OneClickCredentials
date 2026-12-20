@@ -12,9 +12,14 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@daveyplate/better-auth-ui", () => ({
   RedirectToSignIn: () => null,
-  UserButton: ({ trigger, size }: import("react").ComponentProps<
+  UserButton: ({ trigger, size, disableDefaultLinks }: import("react").ComponentProps<
     typeof import("@daveyplate/better-auth-ui").UserButton
-  >) => trigger ?? <button data-user-button={size} />,
+  >) => trigger ?? (
+    <button
+      data-user-button={size}
+      data-disable-default-links={String(disableDefaultLinks ?? false)}
+    />
+  ),
 }));
 
 function renderAppSidebar(readyCount: number, paymentDueCount: number) {
@@ -96,6 +101,18 @@ describe("Sidebar account footer", () => {
       </SidebarProvider>,
     );
     expect(html).toContain('data-user-button="icon"');
+  });
+
+  it("disables default account links only in the student sidebar", () => {
+    const studentHtml = renderAppSidebar(0, 0);
+    const adminHtml = renderToStaticMarkup(
+      <SidebarProvider>
+        <AdminSidebar pendingRequestsCount={0} pendingPaymentsCount={0} todaysAppointmentsCount={0} />
+      </SidebarProvider>,
+    );
+
+    expect(studentHtml).toContain('data-disable-default-links="true"');
+    expect(adminHtml).toContain('data-disable-default-links="false"');
   });
 });
 
