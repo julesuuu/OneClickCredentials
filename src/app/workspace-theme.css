@@ -1,5 +1,5 @@
 /* The route marker scopes body-level Radix portals as well as the workspace. */
-body:has([data-admin-theme]) {
+body:has([data-admin-theme], [data-student-theme]) {
   --background: #f6f8fa;
   --card: #fff;
   --popover: #fff;
@@ -35,7 +35,7 @@ body:has([data-admin-theme]) {
 }
 
 /* Primer Dark Default, with the workspace's orange action and selection colors. */
-.dark body:has([data-admin-theme]) {
+.dark body:has([data-admin-theme], [data-student-theme]) {
   --background: #0d1117;
   --card: #151b23;
   --popover: #010409;
@@ -61,7 +61,7 @@ body:has([data-admin-theme]) {
   --tone-success-text: #56d364;
 }
 
-body:has([data-admin-theme]) {
+body:has([data-admin-theme], [data-student-theme]) {
   :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):enabled {
     background-color: var(--field);
   }
@@ -155,7 +155,10 @@ body:has([data-admin-theme]) {
     background: var(--secondary);
     border: 1px solid var(--border);
   }
+}
 
+/* The admin tables and controls use a denser scale than student forms. */
+body:has([data-admin-theme]) {
   #admin-main h1:not(.sr-only) {
     font-size: 1.5rem;
     line-height: 2rem;
