@@ -23,6 +23,8 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/auth-guards", () => ({
   requireStudent: vi.fn(),
+  isAuthError: (error: Error) => error.message === "Unauthorized",
+  logAndRethrowAuthError: (_message: string, error: Error) => { throw error; },
 }));
 
 const sessionMock = requireStudent as unknown as ReturnType<typeof vi.fn>;

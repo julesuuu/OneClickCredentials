@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireStudent } from "@/lib/auth-guards";
-import { updateProfile } from "./actions";
+import { getProfile, updateProfile } from "./actions";
 
 const { profileWriteMock, userUpdateMock, transactionMock } = vi.hoisted(() => ({
   profileWriteMock: vi.fn(async () => ({})),
@@ -18,9 +18,22 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/auth-guards", () => ({
   requireStudent: vi.fn(),
+  isAuthError: (error: Error) => error.name === "UnauthorizedError",
+  logAndRethrowAuthError: (_message: string, error: Error) => { throw error; },
 }));
 
 const sessionMock = requireStudent as unknown as ReturnType<typeof vi.fn>;
+
+it("asks for sign-in only when the profile guard reports an auth failure", async () => {
+  sessionMock.mockRejectedValueOnce(Object.assign(new Error(), { name: "UnauthorizedError" }));
+  await expect(getProfile()).resolves.toEqual({ status: "unauthorized" });
+});
+
+it("sends service failures to the retry boundary", async () => {
+  const failure = new Error("Service unavailable");
+  sessionMock.mockRejectedValueOnce(failure);
+  await expect(getProfile()).rejects.toBe(failure);
+});
 
 const payload = {
   firstName: "Alex",
