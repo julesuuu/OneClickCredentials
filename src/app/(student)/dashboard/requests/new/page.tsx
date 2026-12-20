@@ -10,7 +10,7 @@ import prisma from "@/lib/prisma";
 import { NewRequestForm } from "./NewRequestForm";
 import { getBlockedDocumentTypeIds } from "../actions";
 
-export const metadata: Metadata = { title: "Request" };
+export const metadata: Metadata = { title: "Request documents" };
 
 export default async function NewRequestPage() {
   let session;

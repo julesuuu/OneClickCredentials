@@ -11,12 +11,7 @@ import {
 import prisma from "@/lib/prisma";
 import "@/app/workspace-theme.css";
 import "./student-theme.css";
-import { isPaymentStepComplete } from "@/lib/appointment-rules";
-import {
-  canStartCheckout,
-  PAYABLE_PAYMENT_STATUSES,
-  UNPAYABLE_REQUEST_STATUSES,
-} from "@/lib/payment-rules";
+import { getTransactionCount } from "./request-counts";
 
 export default async function Layout({
   children,
@@ -33,40 +28,14 @@ export default async function Layout({
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
-  const profile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { isProfileComplete: true },
-  });
-
-  const canRequest = profile?.isProfileComplete === true;
-
-  // Sidebar status signals reuse the Transactions page definitions verbatim:
-  // ready = status "Ready"; payment due = the page's `pay` predicate.
-  const [readyCount, paymentCandidates] = await Promise.all([
-    prisma.documentRequest.count({
-      where: { userId: session.user.id, status: "Ready" },
+  const [profile, transactionCount] = await Promise.all([
+    prisma.studentProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { isProfileComplete: true },
     }),
-    prisma.documentRequest.findMany({
-      where: {
-        userId: session.user.id,
-        status: { notIn: [...UNPAYABLE_REQUEST_STATUSES] },
-        payment: { status: { in: [...PAYABLE_PAYMENT_STATUSES] } },
-      },
-      select: {
-        status: true,
-        payment: { select: { status: true, channel: true } },
-      },
-    }),
+    getTransactionCount(session.user.id),
   ]);
-  const paymentDueCount = paymentCandidates.filter(
-    (request) =>
-      request.payment &&
-      canStartCheckout(request.payment.status, request.status) &&
-      !isPaymentStepComplete({
-        paymentStatus: request.payment.status,
-        paymentChannel: request.payment.channel,
-      }),
-  ).length;
+  const canRequest = profile?.isProfileComplete === true;
 
   return (
     <SidebarProvider defaultOpen={true} data-student-theme="">
@@ -78,8 +47,7 @@ export default async function Layout({
       </a>
       <AppSidebar
         canRequest={canRequest}
-        readyCount={readyCount}
-        paymentDueCount={paymentDueCount}
+        transactionCount={transactionCount}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden has-[main>[data-request-flow]]:h-dvh">
         <DashboardHeader userId={session.user.id} />

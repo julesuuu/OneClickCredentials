@@ -38,7 +38,7 @@ export function FlowStepIndicator({
                 aria-hidden
                 className={cn(
                   "pointer-events-none absolute top-[1.125rem] right-1/2 left-[-50%] h-0.5",
-                  isDone ? "bg-[var(--status-completed)]" : "bg-border",
+                  isDone ? "bg-sidebar-primary" : "bg-border",
                 )}
               />
             )}
@@ -58,7 +58,7 @@ export function FlowStepIndicator({
               <span
                 className={cn(
                   "flex size-7 items-center justify-center rounded-full border bg-card text-sm font-semibold tabular-nums transition-colors",
-                  isDone && "border-[var(--status-completed)] bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]",
+                  isDone && "border-sidebar-primary bg-card text-sidebar-primary",
                   isCurrent && "ring-2 ring-sidebar-primary ring-offset-2 ring-offset-card",
                   isCurrent && !isDone && "border-primary bg-primary text-primary-foreground",
                   !isDone &&
@@ -66,9 +66,10 @@ export function FlowStepIndicator({
                     "border-border text-muted-foreground",
                 )}
               >
-                {isDone ? <Check className="h-3.5 w-3.5" /> : index + 1}
+                {isDone ? <Check aria-hidden className="size-3.5" /> : index + 1}
               </span>
               <span className="max-w-full wrap-anywhere">{step.label}</span>
+              {isDone && <span className="sr-only">Complete</span>}
             </button>
           </li>
         );

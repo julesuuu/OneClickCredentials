@@ -22,14 +22,10 @@ vi.mock("@daveyplate/better-auth-ui", () => ({
   ),
 }));
 
-function renderAppSidebar(readyCount: number, paymentDueCount: number) {
+function renderAppSidebar(transactionCount = 0) {
   return renderToStaticMarkup(
     <SidebarProvider>
-      <AppSidebar
-        canRequest
-        readyCount={readyCount}
-        paymentDueCount={paymentDueCount}
-      />
+      <AppSidebar canRequest transactionCount={transactionCount} />
     </SidebarProvider>,
   );
 }
@@ -37,7 +33,7 @@ function renderAppSidebar(readyCount: number, paymentDueCount: number) {
 describe("Sidebar legal navigation", () => {
   it("shows a collapsed Legal disclosure in the student sidebar", () => {
     pathname.current = "/dashboard";
-    const html = renderAppSidebar(0, 0);
+    const html = renderAppSidebar();
 
     expect(html).toContain("Legal");
     expect(html).toContain('aria-expanded="false"');
@@ -47,7 +43,7 @@ describe("Sidebar legal navigation", () => {
 
   it("expands student legal links with dashboard-prefixed routes", () => {
     pathname.current = "/dashboard/privacy-policy";
-    const html = renderAppSidebar(0, 0);
+    const html = renderAppSidebar();
     pathname.current = "/dashboard";
 
     expect(html).toContain('data-sidebar="menu-sub"');
@@ -82,7 +78,7 @@ describe("Sidebar legal navigation", () => {
 
 describe("Sidebar account footer", () => {
   it("uses the native full profile in both sidebar footers", () => {
-    const studentHtml = renderAppSidebar(0, 0);
+    const studentHtml = renderAppSidebar();
     const adminHtml = renderToStaticMarkup(
       <SidebarProvider>
         <AdminSidebar pendingRequestsCount={0} pendingPaymentsCount={0} todaysAppointmentsCount={0} />
@@ -97,14 +93,14 @@ describe("Sidebar account footer", () => {
   it("uses the native avatar in the collapsed sidebar", () => {
     const html = renderToStaticMarkup(
       <SidebarProvider defaultOpen={false}>
-        <AppSidebar canRequest readyCount={0} paymentDueCount={0} />
+        <AppSidebar canRequest transactionCount={0} />
       </SidebarProvider>,
     );
     expect(html).toContain('data-user-button="icon"');
   });
 
   it("disables default account links only in the student sidebar", () => {
-    const studentHtml = renderAppSidebar(0, 0);
+    const studentHtml = renderAppSidebar();
     const adminHtml = renderToStaticMarkup(
       <SidebarProvider>
         <AdminSidebar pendingRequestsCount={0} pendingPaymentsCount={0} todaysAppointmentsCount={0} />
@@ -118,7 +114,7 @@ describe("Sidebar account footer", () => {
 
 describe("Sidebar mobile layout", () => {
   it("reserves space for the drawer close control and wraps navigation labels", () => {
-    const html = renderAppSidebar(0, 0);
+    const html = renderAppSidebar();
 
     expect(html).toContain("pr-14 md:pr-2");
     expect(html).toContain("h-auto min-h-11 whitespace-normal");
@@ -129,7 +125,7 @@ describe("Sidebar mobile layout", () => {
 
 describe("Transactions sidebar status counts", () => {
   it("styles positive student and admin counts as themed badges", () => {
-    const studentHtml = renderAppSidebar(3, 0);
+    const studentHtml = renderAppSidebar(3);
     const adminHtml = renderToStaticMarkup(
       <SidebarProvider>
         <AdminSidebar pendingRequestsCount={6} pendingPaymentsCount={1} todaysAppointmentsCount={2} />
@@ -168,38 +164,36 @@ describe("Transactions sidebar status counts", () => {
     expect(html).toContain("data-active:[&amp;&gt;svg]:text-primary-text");
   });
 
-  it("shows a numeric-only ready count and exposes its accessible meaning", () => {
+  it("shows a numeric-only Transactions badge with an accessible description", () => {
     pathname.current = "/dashboard/transactions";
-    const html = renderAppSidebar(3, 0);
+    const html = renderAppSidebar(3);
     pathname.current = "/dashboard";
 
     expect(html).toContain(">3</div>");
-    expect(html).not.toContain(">3 ready</div>");
+    expect(html).toContain(">Request</span>");
+    expect(html).toContain(">Transactions</span>");
     expect(html).toContain(
-      'role="img" aria-label="3 requests ready for pickup"',
+      'role="img" aria-label="3 requests need attention"',
     );
     expect(html).toContain("data-active:bg-sidebar-primary/12");
     expect(html).toContain("bg-orange-100");
     expect(html).not.toContain("payments due");
   });
 
-  it("caps the visible ready count without capping its accessible count", () => {
-    const html = renderAppSidebar(120, 0);
+  it("caps the visible number without capping its accessible count", () => {
+    const html = renderAppSidebar(120);
 
     expect(html).toContain(">99+</div>");
-    expect(html).not.toContain(">99+ ready</div>");
     expect(html).toContain(
-      'role="img" aria-label="120 requests ready for pickup"',
+      'role="img" aria-label="120 requests need attention"',
     );
   });
 
-  it("omits zero counts and shows a positive payment-due count", () => {
-    const zeroCounts = renderAppSidebar(0, 0);
-    const paymentDue = renderAppSidebar(0, 2);
+  it("uses singular wording for a single request", () => {
+    expect(renderAppSidebar(1)).toContain('aria-label="1 request needs attention"');
+  });
 
-    expect(zeroCounts).not.toContain('data-sidebar="menu-badge"');
-    expect(zeroCounts).not.toContain("payments due");
-    expect(paymentDue).not.toContain('data-sidebar="menu-badge"');
-    expect(paymentDue).toContain("2 payments due");
+  it("omits zero counts", () => {
+    expect(renderAppSidebar()).not.toContain('data-sidebar="menu-badge"');
   });
 });

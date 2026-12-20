@@ -12,10 +12,7 @@ import { course, gender, yearLevel } from "./onboarding/data";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-function labelFor(
-  options: { value: string; name: string }[],
-  value: string,
-): string {
+function labelFor(options: { value: string; name: string }[], value: string): string {
   return options.find((option) => option.value === value)?.name ?? "Not provided";
 }
 
@@ -28,7 +25,9 @@ export default async function DashboardPage() {
         <CardContent className="py-12 text-center">
           <h1 className="mb-2 text-xl font-semibold">Sign in required</h1>
           <p className="text-sm text-muted-foreground">Sign in again to view your dashboard.</p>
-          <Button className="mt-4" asChild><Link href="/auth/sign-in">Sign in</Link></Button>
+          <Button className="mt-4" asChild>
+            <Link href="/auth/sign-in">Sign in</Link>
+          </Button>
         </CardContent>
       </Card>
     );
@@ -39,8 +38,12 @@ export default async function DashboardPage() {
       <Card className="mx-auto w-full max-w-3xl">
         <CardContent className="py-12 text-center">
           <h1 className="mb-2 text-xl font-semibold">Complete your profile</h1>
-          <p className="text-sm text-muted-foreground">Finish the required information before requesting credentials.</p>
-          <Button className="mt-4" asChild><Link href="/dashboard/onboarding">Complete Profile</Link></Button>
+          <p className="text-sm text-muted-foreground">
+            Finish the required information before requesting credentials.
+          </p>
+          <Button className="mt-4" asChild>
+            <Link href="/dashboard/onboarding">Complete Profile</Link>
+          </Button>
         </CardContent>
       </Card>
     );
@@ -54,12 +57,15 @@ export default async function DashboardPage() {
           <ProfileAvatar image={data.image} name={data.fullName} />
 
           <div className="flex w-full min-w-0 flex-col items-center gap-1 @xl:flex-1 @xl:items-start">
-            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight text-foreground">{data.fullName}</h1>
-            <p className="wrap-anywhere text-sm text-muted-foreground">
-              {data.email}
-            </p>
+            <h1 className="wrap-anywhere text-xl font-semibold tracking-tight text-foreground">
+              {data.fullName}
+            </h1>
+            <p className="wrap-anywhere text-sm text-muted-foreground">{data.email}</p>
             {data.studentNumber && data.studentNumber !== "N/A" && (
-              <Badge variant="secondary" className="mt-1 max-w-full rounded-md border-border px-2 py-1 text-xs font-medium whitespace-normal tabular-nums wrap-anywhere">
+              <Badge
+                variant="secondary"
+                className="mt-1 max-w-full rounded-md border-border px-2 py-1 font-mono text-xs font-medium whitespace-normal tabular-nums wrap-anywhere"
+              >
                 Student no. {data.studentNumber}
               </Badge>
             )}
@@ -67,10 +73,10 @@ export default async function DashboardPage() {
 
           <div className="flex flex-wrap justify-center gap-2 @xl:justify-end">
             <Button asChild className="min-h-11 sm:min-h-9">
-              <Link href="/dashboard/requests/new">Request</Link>
+              <Link href="/dashboard/requests/new">Request documents</Link>
             </Button>
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9">
-              <Link href="/dashboard/transactions">Transactions</Link>
+              <Link href="/dashboard/transactions">Track requests</Link>
             </Button>
           </div>
         </CardContent>
@@ -79,18 +85,12 @@ export default async function DashboardPage() {
       <Card className="@container py-5">
         <CardContent className="flex flex-col gap-7 @lg:px-6">
           <ProfileSection
-            title="Personal Information"
+            title="Personal information"
             icon={User}
             action={
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="shrink-0 text-sm text-primary-text hover:bg-accent hover:text-primary-text"
-              >
-                <Link href="/dashboard/profile">
-                  <Pencil aria-hidden="true" className="size-3.5" />
-                  Edit profile
+              <Button asChild variant="ghost" size="icon" className="size-11 shrink-0 sm:size-9">
+                <Link href="/dashboard/profile" aria-label="Edit profile" title="Edit profile">
+                  <Pencil aria-hidden="true" className="size-4" />
                 </Link>
               </Button>
             }
@@ -99,28 +99,46 @@ export default async function DashboardPage() {
               { label: "Middle name", value: data.middleName },
               { label: "Last name", value: data.lastName },
               { label: "Nickname", value: data.nickname, optional: true },
-              { label: "Date of birth", value: formatDateOnly(data.birthDate, { month: "long", day: "numeric", year: "numeric" }), mono: true },
+              {
+                label: "Date of birth",
+                value: formatDateOnly(data.birthDate, {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                }),
+                mono: true,
+              },
               { label: "Gender", value: labelFor(gender, data.gender) },
               { label: "Citizenship", value: data.citizenship },
               { label: "Civil status", value: data.civilStatus },
             ]}
           />
-          <ProfileSection title="Contact details" icon={Mail} rows={[
-            { label: "Address", value: data.address, fullWidth: true },
-            { label: "Mobile number", value: data.phoneNumber, mono: true },
-          ]} />
-          <ProfileSection title="Student details" icon={GraduationCap} rows={[
-            { label: "Learner Reference Number", value: data.lrn, mono: true, optional: true },
-            ...(data.studentNumber && data.studentNumber !== "N/A"
-              ? [{
-                  label: "Student number",
-                  value: data.studentNumber,
-                  mono: true,
-                }]
-              : []),
-            { label: "Year level", value: labelFor(yearLevel, data.yearLevel) },
-            { label: "Course", value: labelFor(course, data.course) },
-          ]} />
+          <ProfileSection
+            title="Contact details"
+            icon={Mail}
+            rows={[
+              { label: "Address", value: data.address },
+              { label: "Mobile number", value: data.phoneNumber, mono: true },
+            ]}
+          />
+          <ProfileSection
+            title="Student details"
+            icon={GraduationCap}
+            rows={[
+              {
+                label: "Student number",
+                value: data.studentNumber === "N/A" ? null : data.studentNumber,
+                mono: true,
+              },
+              {
+                label: "Learner Reference Number (LRN)",
+                value: data.lrn === "N/A" ? null : data.lrn,
+                mono: true,
+              },
+              { label: "Year level", value: labelFor(yearLevel, data.yearLevel) },
+              { label: "Course", value: labelFor(course, data.course) },
+            ]}
+          />
         </CardContent>
       </Card>
     </div>

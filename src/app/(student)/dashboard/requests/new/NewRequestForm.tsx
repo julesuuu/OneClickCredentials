@@ -115,7 +115,7 @@ export function NewRequestForm({
               className="mt-5 min-h-11 sm:min-h-9"
               onClick={() => router.push("/dashboard/transactions")}
             >
-              Back to Transactions
+              Track requests
             </Button>
           </CardContent>
         </Card>
@@ -127,7 +127,7 @@ export function NewRequestForm({
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Request
+          Request documents
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Select one or more documents to request from the registrar.

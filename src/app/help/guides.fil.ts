@@ -2,7 +2,7 @@ import { capture, type Guide } from './guide-data';
 
 const trackRequests = capture(
   'transactions',
-  'Katabi ng “Request” ang “Transactions” sa dashboard.',
+  'Nasa profile card sa dashboard ang “Track requests”.',
 );
 const profile = capture('profile', 'Nasa ilalim ng “Student profile” ang “Complete Profile”.');
 const forgot = capture('forgot', 'Katabi ng “Password” ang link na “Forgot your password?”');
@@ -93,15 +93,15 @@ export const guides: readonly Guide[] = [
     title: 'Humiling ng dokumento',
     steps: [
       {
-        instruction: 'Sa dashboard mo, pindutin ang “Request”.',
-        visual: capture('new', 'Sa cellphone, nasa ibaba ng “Edit profile” ang “Request”.'),
+        instruction: 'Sa dashboard mo, pindutin ang “Request documents”.',
+        visual: capture('new', 'Nasa profile card sa dashboard ang “Request documents”.'),
         note: 'Kung “Complete Profile” ang nakikita mo, pindutin ito at i-save muna ang mga detalye mo.',
       },
       {
         instruction:
           'Pindutin ang bawat dokumentong kailangan mo. May lalabas na tsek sa tabi ng bawat napili mo.',
         visual: capture('document', 'May tsek sa tabi ng Transcript of Records.'),
-        note: 'Puwede kang pumili ng hanggang 10 dokumento sa isang kahilingan. Tig-isang kopya ang makukuha mo sa bawat napili. Kung naihiling mo na ang isang dokumento, tingnan ang “Transactions”.',
+        note: 'Puwede kang pumili ng hanggang 10 dokumento sa isang kahilingan. Tig-isang kopya ang makukuha mo sa bawat napili. Kung naihiling mo na ang isang dokumento, tingnan ang “Track requests”.',
       },
       {
         instruction:
@@ -115,7 +115,7 @@ export const guides: readonly Guide[] = [
           'details',
           'Nasa itaas ng “Continue to payment” ang reference number at kabuuang bayarin.',
         ),
-        note: 'Kung hindi ka sigurado kung natanggap na ang kahilingan mo, tingnan muna ang “Transactions” bago muling magpadala.',
+        note: 'Kung hindi ka sigurado kung natanggap na ang kahilingan mo, tingnan muna ang “Track requests” bago muling magpadala.',
       },
     ],
   },
@@ -126,7 +126,7 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'Tingnan ang halagang babayaran at piliin kung paano ka magbabayad.',
         visual: capture('method', 'GCash ang napiling paraan ng pagbabayad.'),
-        note: 'Pumili sa mga nakalistang opsyon: GCash, Maya, QR Ph, o “Cash at pickup”. Kung mamaya ka pa magbabayad, buksan ang “Transactions” at pindutin ang “Pay now” kung mayroon.',
+        note: 'Pumili sa mga nakalistang opsyon: GCash, Maya, QR Ph, o “Cash at pickup”. Kung mamaya ka pa magbabayad, buksan ang “Track requests” at pindutin ang “Pay now” kung mayroon.',
       },
       {
         instruction:
@@ -139,7 +139,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Pagkatapos magbayad online, bumalik sa website. Hanapin ang “Payment confirmed” sa pahina ng pagbabayad o “Paid” sa “Transactions”.',
+          'Pagkatapos magbayad online, bumalik sa website. Hanapin ang “Payment confirmed” sa pahina ng pagbabayad o “Paid” sa “Track requests”.',
         visual: capture('paid', 'Nasa itaas ng “Continue to appointment” ang “Payment confirmed”.'),
         note: 'Kung “Pending” pa rin, pindutin ang “Refresh status” kung mayroon. Kung nabawasan na ang pera sa account mo, magtanong muna sa registrar bago muling magbayad.',
       },
@@ -151,9 +151,9 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction:
-          'Sa dashboard mo, pindutin ang “Transactions”.',
+          'Sa dashboard mo, pindutin ang “Track requests”.',
         visual: trackRequests,
-        note: 'Kung computer ang gamit mo, piliin ang “Transactions” sa menu sa gilid.',
+        note: 'Kung computer ang gamit mo, puwede mo ring piliin ang “Transactions” sa menu sa gilid.',
       },
       {
         instruction:
@@ -207,7 +207,7 @@ export const guides: readonly Guide[] = [
           body: 'Magtakda ng iskedyul para makuha ang mga dokumento mo.',
           highlight: 'Book pickup appointment',
         },
-        note: 'Kung pinapipili ka ng iskedyul sa email, tingnan muna sa “Transactions” kung may nakatakda ka nang appointment.',
+        note: 'Kung pinapipili ka ng iskedyul sa email, tingnan muna sa “Track requests” kung may nakatakda ka nang appointment.',
       },
     ],
   },
@@ -217,7 +217,7 @@ export const guides: readonly Guide[] = [
     steps: [
       {
         instruction:
-          'Buksan ang “Transactions” at tingnan ang “Pickup”. Kung “Scheduled” ang nakalagay, dumiretso sa hakbang 5.',
+          'Buksan ang “Track requests” at tingnan ang “Pickup”. Kung “Scheduled” ang nakalagay, dumiretso sa hakbang 5.',
         visual: capture('scheduled', 'Kasunod ng petsa at oras ng pagkuha ang “Scheduled”.'),
         note: 'Kung “Cancelled” ang nakalagay, hindi na tuloy ang dati mong appointment.',
       },
@@ -272,7 +272,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Hindi mo makita ang kahilingan o bayad mo? Pindutin ang “Transactions” sa dashboard at tingnan ang reference number at status ng bayad.',
+          'Hindi mo makita ang kahilingan o bayad mo? Pindutin ang “Track requests” sa dashboard at tingnan ang reference number at status ng bayad.',
         visual: trackRequests,
         note: 'Kung may hindi pa rin malinaw, ibigay ang reference number sa registrar at ipaliwanag ang nangyari. Huwag ibigay ang password o verification code mo.',
       },

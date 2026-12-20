@@ -12,14 +12,12 @@ import { WorkspaceSidebar } from "@/components/workspace-sidebar";
 
 interface AppSidebarProps {
   canRequest: boolean;
-  readyCount: number;
-  paymentDueCount: number;
+  transactionCount: number;
 }
 
 export function AppSidebar({
   canRequest,
-  readyCount,
-  paymentDueCount,
+  transactionCount,
 }: AppSidebarProps) {
   const navigation: WorkspaceNavGroup[] = [
     {
@@ -43,12 +41,8 @@ export function AppSidebar({
           title: "Transactions",
           url: "/dashboard/transactions",
           icon: CreditCard,
-          badge: readyCount,
-          badgeAriaLabel: `${readyCount} requests ready for pickup`,
-          subtext:
-            paymentDueCount > 0
-              ? `${paymentDueCount} payments due`
-              : undefined,
+          badge: transactionCount,
+          badgeAriaLabel: `${transactionCount} ${transactionCount === 1 ? "request needs" : "requests need"} attention`,
         },
       ],
     },

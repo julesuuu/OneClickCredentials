@@ -51,7 +51,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
       <Card>
         <CardHeader className="border-b border-border/70 pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+            <span className="flex size-8 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary">
               <CheckCircle2 className="size-4" />
             </span>
             <CardTitle as="h2">Appointment booked</CardTitle>
