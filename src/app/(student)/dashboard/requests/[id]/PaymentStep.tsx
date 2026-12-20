@@ -84,7 +84,7 @@ export function PaymentStep({
         </CardHeader>
         <CardContent className="space-y-5 pt-2">
           <p className="text-sm text-muted-foreground">
-            <span className="font-mono font-semibold tabular-nums text-foreground">
+            <span className="font-semibold tabular-nums text-foreground">
               ₱{payment.amount.toLocaleString()}
             </span>{" "}
             paid
@@ -138,7 +138,7 @@ export function PaymentStep({
           <CardTitle as="h2">How would you like to pay?</CardTitle>
           <p className="text-sm text-muted-foreground">
             Amount due:{" "}
-            <span className="font-mono font-semibold tabular-nums text-foreground">
+            <span className="text-base font-semibold tabular-nums text-foreground">
               ₱{payment.amount.toLocaleString()}
             </span>
           </p>
@@ -174,15 +174,15 @@ export function PaymentStep({
                 className={cn(
                   "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                   isActive
-                    ? "border-primary bg-primary/[0.04] ring-1 ring-primary/25"
-                    : "border-border hover:border-foreground/25 hover:bg-muted/35",
+                    ? "border-sidebar-primary bg-sidebar-primary/5 ring-1 ring-sidebar-primary"
+                    : "border-border hover:border-input hover:bg-secondary",
                 )}
               >
                 <span
                   className={cn(
                     "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border",
                     isActive
-                      ? "border-primary/20 bg-primary/10 text-primary-text"
+                      ? "border-sidebar-primary/20 bg-sidebar-primary/10 text-sidebar-primary"
                       : "border-border/70 bg-muted/50 text-muted-foreground",
                   )}
                 >

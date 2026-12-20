@@ -58,11 +58,11 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-5 pt-2">
-          <div className="space-y-1 rounded-lg border border-border/70 bg-muted/30 p-4">
+          <div className="space-y-1.5 rounded-lg bg-secondary p-4">
             <p className="font-mono text-xs tabular-nums text-muted-foreground">
               {flow.request.referenceNumber}
             </p>
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-base font-semibold tabular-nums text-foreground">
               {formatDateOnly(booked.date, {
                 weekday: "long",
                 month: "long",

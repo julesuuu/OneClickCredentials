@@ -140,14 +140,14 @@ export function NewRequestForm({
             ? "No documents selected."
             : `${selectedDocs.length} ${selectedDocs.length === 1 ? "document" : "documents"} selected. Total due ₱${total.toLocaleString()}.`}
         </p>
-        <Card>
+        <Card className="@container">
           <CardHeader className="border-b border-border/70 pb-4">
             <CardTitle as="h2" id="document-selection-heading">Select Documents</CardTitle>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent>
             <fieldset aria-labelledby="document-selection-heading">
               <legend className="sr-only">Documents to include in this request</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @min-[32rem]:grid-cols-2">
               {documentTypes.map((doc) => {
                 const isSelected = selectedIds.includes(doc.id);
                 const isBlocked = blockedDocumentTypeIds.includes(doc.id);
@@ -159,24 +159,24 @@ export function NewRequestForm({
                     aria-describedby={isBlocked ? `blocked-${doc.id}` : undefined}
                     disabled={isBlocked}
                     onClick={() => toggle(doc.id)}
-                    className={`group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    className={`group flex min-w-0 flex-col justify-between rounded-lg border p-4 text-left wrap-anywhere transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                       isBlocked
-                        ? "cursor-not-allowed border-border bg-muted/40 opacity-60"
+                        ? "cursor-not-allowed border-dashed border-border bg-secondary text-muted-foreground"
                         : isSelected
-                        ? "border-primary bg-primary/[0.04] ring-1 ring-primary/25"
-                        : "border-border bg-card hover:border-foreground/25 hover:bg-muted/35"
+                        ? "border-sidebar-primary bg-sidebar-primary/5 ring-1 ring-sidebar-primary"
+                        : "border-border bg-card hover:border-input hover:bg-secondary"
                     }`}
                   >
                     <div className="w-full">
                       <div className="flex items-start justify-between gap-2.5">
-                        <span className="text-sm font-semibold leading-snug text-foreground">
+                        <span className="text-[0.9375rem] font-semibold leading-5">
                           {doc.name}
                         </span>
                         <span
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                             isSelected
                               ? "border-primary bg-primary text-primary-foreground"
-                              : "border-muted-foreground/35 bg-background group-hover:border-muted-foreground/60"
+                              : "border-input bg-card group-hover:border-sidebar-primary"
                           }`}
                         >
                           {isSelected && <Check className="h-3 w-3" />}
@@ -188,12 +188,12 @@ export function NewRequestForm({
                         </p>
                       )}
                       {doc.description && (
-                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                        <p className="mt-1.5 text-[0.8125rem] leading-5 text-muted-foreground">
                           {doc.description}
                         </p>
                       )}
                     </div>
-                    <div className="mt-3 border-t border-border/60 pt-2.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+                    <div className="mt-4 text-base font-semibold tabular-nums">
                       ₱{doc.price.toLocaleString()}
                     </div>
                   </button>
@@ -223,16 +223,16 @@ export function NewRequestForm({
                   key={doc.id}
                   className="flex items-baseline justify-between gap-4 text-sm"
                 >
-                  <span className="text-muted-foreground">{doc.name}</span>
-                  <span className="shrink-0 font-mono tabular-nums text-foreground">
+                  <span className="wrap-anywhere text-muted-foreground">{doc.name}</span>
+                  <span className="shrink-0 tabular-nums text-foreground">
                     ₱{doc.price.toLocaleString()}
                   </span>
                 </div>
               ))}
               <Separator />
-              <div className="flex items-baseline justify-between pt-0.5">
+              <div className="flex items-baseline justify-between border-t pt-3">
                 <span className="text-sm font-semibold">Total due</span>
-                <span className="font-mono text-lg font-bold tabular-nums text-primary-text">
+                <span className="text-lg font-semibold tabular-nums">
                   ₱{total.toLocaleString()}
                 </span>
               </div>
