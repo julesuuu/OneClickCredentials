@@ -1,16 +1,16 @@
-import { redirect } from "next/navigation";
-import { resolveAuthDestination } from "@/lib/auth-guards";
-import { HelpButton } from "@/components/help-button";
-import { PublicHeader } from "@/components/public-header";
+import { redirect } from 'next/navigation';
+import { resolveAuthDestination } from '@/lib/auth-guards';
+import { HelpButton } from '@/components/help-button';
+import { PublicHeader } from '@/components/public-header';
 import {
   FeaturesSection,
   DocumentsSection,
-  PricingSection,
   HowItWorksSection,
   FAQSection,
   FooterSection,
   HeroSection,
-} from "@/components/landing";
+} from '@/components/landing';
+import './workspace-theme.css';
 
 export default async function Landing() {
   // Null means unauthenticated/deleted-user: show the public landing page.
@@ -21,24 +21,16 @@ export default async function Landing() {
 
   return (
     <>
-      <PublicHeader />
-      <main id="main-content" className="min-h-screen w-full bg-background wrap-anywhere">
-        {/* Hero Section */}
+      <PublicHeader landing />
+      <main
+        id="main-content"
+        data-landing-theme=""
+        className="min-h-screen bg-card wrap-anywhere dark:bg-background [&_section]:scroll-mt-28 lg:[&_section]:scroll-mt-16"
+      >
         <HeroSection />
-
-        {/* Features Section */}
-        <FeaturesSection />
-
-        {/* Available Documents Section */}
-        <DocumentsSection />
-
-        {/* Pricing Section */}
-        <PricingSection />
-
-        {/* How It Works Section */}
         <HowItWorksSection />
-
-        {/* FAQ Section */}
+        <DocumentsSection />
+        <FeaturesSection />
         <FAQSection />
         <HelpButton />
       </main>
