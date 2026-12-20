@@ -10,6 +10,9 @@ import {
 } from "@/lib/account-shell";
 
 export const dynamicParams = false;
+// Auth-dependent (student redirect below) — must render per request,
+// not from the static params prerender.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
