@@ -1,100 +1,73 @@
-import { ArrowUpRight } from 'lucide-react';
-import Link from 'next/link';
+import Link from "next/link";
 
-const documents = [
-  {
-    name: 'Transcript of Records (TOR)',
-    code: 'DOC-01',
-    category: 'Academic Records',
-    price: 500,
-    description: 'Official academic record',
-  },
-  {
-    name: 'Certificate of Grades',
-    code: 'DOC-05',
-    category: 'Academic Records',
-    price: 150,
-    description: 'Grade summary',
-  },
-  {
-    name: 'Certificate of Enrollment',
-    code: 'DOC-04',
-    category: 'Academic Records',
-    price: 200,
-    description: 'Current enrollment proof',
-  },
-  {
-    name: 'Diploma',
-    code: 'DOC-02',
-    category: 'Credentials',
-    price: 300,
-    description: 'Graduation certificate',
-  },
-  {
-    name: 'Certificate of Good Moral Character',
-    code: 'DOC-03',
-    category: 'Credentials',
-    price: 100,
-    description: 'Character certification',
-  },
-  {
-    name: 'Honorable Dismissal',
-    code: 'DOC-06',
-    category: 'Credentials',
-    price: 250,
-    description: 'Transfer credential',
-  },
+interface Document {
+  name: string;
+  code: string;
+  category: string;
+}
+
+const documents: Document[] = [
+  { name: "Transcript of Records (TOR)", code: "DOC-01", category: "Academic Records" },
+  { name: "Certificate of Grades", code: "DOC-05", category: "Academic Records" },
+  { name: "Certificate of Enrollment", code: "DOC-04", category: "Academic Records" },
+  { name: "Diploma", code: "DOC-02", category: "Credentials" },
+  { name: "Certificate of Good Moral Character", code: "DOC-03", category: "Credentials" },
+  { name: "Honorable Dismissal", code: "DOC-06", category: "Credentials" },
 ];
+
+function DocumentCard({ document }: { document: Document }) {
+  return (
+    <li>
+      <Link
+        href="/auth/sign-in"
+        className="group w-full flex min-h-11 cursor-pointer flex-col gap-0.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        aria-label={`View details for ${document.name}`}
+      >
+        <span className="block text-[0.9375rem] leading-snug font-medium text-foreground underline-offset-4 group-hover:text-primary-text group-hover:underline">
+          {document.name}
+        </span>
+        <span className="mt-[3px] block text-[0.8125rem] text-muted-foreground">
+          {document.category} ·{" "}
+          <span className="font-mono text-xs tabular-nums">{document.code}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 export function DocumentsSection() {
   return (
     <section
       id="documents"
-      aria-labelledby="pricing"
-      className="border-y bg-background dark:bg-card"
+      className="w-full border-b border-border/70 bg-background pt-14 pb-16 md:pt-[72px] md:pb-20"
+      aria-labelledby="documents-heading"
     >
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-6 lg:grid-cols-[1fr_1.65fr] lg:gap-16 lg:py-20">
-        <div>
-          <h2
-            id="pricing"
-            className="scroll-mt-32 text-3xl font-semibold tracking-tight sm:text-4xl"
-          >
-            Documents and fees
-          </h2>
-          <p className="mt-4 max-w-sm leading-7 text-muted-foreground">
-            Prices are in Philippine pesos per copy. Pay with GCash, Maya, QR Ph, or cash at the
-            cashier on pickup. No platform fees.
-          </p>
-          <p className="mt-6 text-sm">
-            Need something else?{' '}
-            <Link href="/auth/sign-in" className="font-medium text-primary-text hover:underline">
-              Contact the registrar
-            </Link>
-            .
-          </p>
-        </div>
-        <ul className="divide-y border-y" aria-label="Document fees">
-          {documents.map(({ name, code, category, price, description }) => (
-            <li key={code}>
-              <Link
-                href="/auth/sign-in"
-                className="group flex items-center gap-3 py-4 focus-visible:outline-2 focus-visible:outline-ring sm:gap-6"
-              >
-                <span className="flex-1">
-                  <span className="block font-semibold group-hover:text-primary-text">{name}</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">
-                    {description} · {category} · {code}
-                  </span>
-                </span>
-                <span className="font-semibold tabular-nums">₱{price}</span>
-                <ArrowUpRight
-                  aria-hidden
-                  className="size-4 text-muted-foreground group-hover:text-primary-text"
-                />
-              </Link>
-            </li>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2
+          id="documents-heading"
+          className="mb-7 text-[clamp(1.75rem,4vw,2.25rem)] leading-[1.11] font-bold tracking-[-0.025em] text-balance"
+        >
+          Available academic documents
+        </h2>
+        <ul
+          className="grid gap-x-11 gap-y-1 sm:grid-cols-2 lg:grid-cols-3"
+          role="list"
+          aria-label="Available documents"
+        >
+          {documents.map((doc) => (
+            <DocumentCard key={doc.code} document={doc} />
           ))}
         </ul>
+        <p className="mt-7 text-sm text-muted-foreground">
+          Need something else?{" "}
+          <Link
+            href="/auth/sign-in"
+            className="font-medium text-primary-text underline-offset-[3px] hover:underline"
+          >
+            Contact the registrar
+          </Link>
+          .
+        </p>
       </div>
     </section>
   );
