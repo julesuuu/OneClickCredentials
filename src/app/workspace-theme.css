@@ -19,7 +19,7 @@ body:has([data-admin-theme], [data-student-theme]) {
   --popover-foreground: var(--foreground);
   --secondary-foreground: var(--foreground);
   --accent-foreground: var(--foreground);
-  --ring: var(--primary-text);
+  --ring: var(--sidebar-primary);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-border: var(--border);
