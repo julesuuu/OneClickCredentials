@@ -16,9 +16,9 @@ export const statusTintStyles: Record<string, string> = {
   Scheduled:
     "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400",
   Pending:
-    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-400",
   Incomplete:
-    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-400",
   Rejected:
     "border-destructive/25 bg-destructive/10 text-destructive-text",
   Cancelled:
