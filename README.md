@@ -113,6 +113,26 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 | `UPLOADTHING_TOKEN`                                    | For photo uploads   | Profile-image uploads                             |
 | `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No                  | Optional social sign-in                           |
 
+### Testing Xendit checkout
+
+Set `NEXT_PUBLIC_BASE_URL` to the exact origin students use, including scheme
+and port. Checkout rejects form submissions from other origins.
+
+If Maya’s hosted **Proceed to Pay** simulator shows a JSON error, check the
+transaction in Xendit test mode first. If it is still unpaid and you have its
+`pr-…` payment request ID, you can use Xendit’s
+[test simulation API](https://docs.xendit.co/apidocs/simulate-payment-test-mode)
+from a local terminal with a development key in `.env.local`:
+
+```sh
+node --env-file=.env.local scripts/simulate-xendit.mjs <payment-request-id> <amount-in-pesos>
+```
+
+Replace both placeholders with the original test request ID and exact amount.
+The checkout session ID and OneClick payment ID won’t work. A `PENDING`
+response means Xendit queued the simulation. Check webhook delivery and
+refresh the request’s payment status before retrying.
+
 ## Project structure
 
 ```

@@ -13,9 +13,10 @@ import { AppointmentStep } from "./AppointmentStep";
 interface RequestFlowProps {
   flow: RequestFlowData;
   initialStep: FlowStep;
+  checkoutFailed?: boolean;
 }
 
-export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
+export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowProps) {
   const router = useRouter();
   const activeSectionRef = useRef<HTMLElement>(null);
   const [activeStep, setActiveStep] = useState<FlowStep>(initialStep);
@@ -127,6 +128,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
         {activeStep === "payment" && (
           <PaymentStep
             flow={flow}
+            checkoutFailed={checkoutFailed}
             onContinue={() => selectStep("appointment")}
           />
         )}

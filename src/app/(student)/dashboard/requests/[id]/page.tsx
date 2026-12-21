@@ -25,10 +25,10 @@ export default async function RequestFlowPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ step?: string }>;
+  searchParams: Promise<{ step?: string; checkout?: string }>;
 }) {
   const { id } = await params;
-  const { step } = await searchParams;
+  const { step, checkout } = await searchParams;
   const flow = await getRequestFlow(id);
 
   if (!flow) notFound();
@@ -40,5 +40,7 @@ export default async function RequestFlowPage({
       ? requested
       : flow.nextStep;
 
-  return <RequestFlow flow={flow} initialStep={clamped} />;
+  return (
+    <RequestFlow flow={flow} initialStep={clamped} checkoutFailed={checkout === "failed"} />
+  );
 }

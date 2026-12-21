@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -17,7 +17,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { formatDateOnly } from "@/lib/appointment-rules";
-import { startOnlinePayment } from "@/app/(student)/dashboard/payments/actions";
 import { selectCashPayment } from "../flow-actions";
 import type { RequestFlowData } from "./flow-types";
 
@@ -57,9 +56,11 @@ const CHANNELS: {
 
 export function PaymentStep({
   flow,
+  checkoutFailed,
   onContinue,
 }: {
   flow: RequestFlowData;
+  checkoutFailed?: boolean;
   onContinue: () => void;
 }) {
   const router = useRouter();
@@ -69,6 +70,15 @@ export function PaymentStep({
   );
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    // Back from hosted checkout can restore the disabled form from memory.
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsRedirecting(false);
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
 
   if (!payment) {
     return (
@@ -123,22 +133,14 @@ export function PaymentStep({
   );
 
   const busy = isPending || isRedirecting;
-  const handleContinue = () => {
-    if (!selected || busy) return;
+  const handleCash = () => {
+    if (selected !== "CASH" || busy) return;
 
     startTransition(async () => {
       try {
-        if (selected === "CASH") {
-          await selectCashPayment(payment.id);
-          onContinue();
-          return;
-        }
-
-        setIsRedirecting(true);
-        const { checkoutUrl } = await startOnlinePayment(payment.id, selected);
-        window.location.assign(checkoutUrl);
+        await selectCashPayment(payment.id);
+        onContinue();
       } catch (error) {
-        setIsRedirecting(false);
         toast.error(
           error instanceof Error ? error.message : "Could not start checkout.",
         );
@@ -160,6 +162,13 @@ export function PaymentStep({
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-2">
+        {checkoutFailed && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              We couldn’t open Xendit. Refresh your payment status before trying again.
+            </AlertDescription>
+          </Alert>
+        )}
         {payment.status === "Failed" && payment.failureReason && (
           <Alert variant="destructive">
             <AlertDescription>{payment.failureReason}</AlertDescription>
@@ -212,7 +221,21 @@ export function PaymentStep({
           })}
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <form
+          method="post"
+          action="/api/payments/checkout"
+          onSubmit={(event) => {
+            if (!selected || busy || selected === "CASH") {
+              event.preventDefault();
+              return;
+            }
+            setIsRedirecting(true);
+          }}
+          className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <input type="hidden" name="paymentId" value={payment.id} />
+          <input type="hidden" name="requestId" value={flow.request.id} />
+          <input type="hidden" name="channel" value={selected ?? ""} />
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -225,7 +248,8 @@ export function PaymentStep({
 
           <Button
             className="min-h-11 w-full sm:min-h-10 sm:w-auto"
-            onClick={handleContinue}
+            type={selected === "CASH" ? "button" : "submit"}
+            onClick={selected === "CASH" ? handleCash : undefined}
             disabled={!selected || busy}
             aria-live="polite"
           >
@@ -242,7 +266,7 @@ export function PaymentStep({
                       ? `Continue to ${labelFor(selected)}`
                       : "Select a payment method"}
           </Button>
-        </div>
+        </form>
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           Online payments are processed by Xendit. Cash is paid at the cashier
