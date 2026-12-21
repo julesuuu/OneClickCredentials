@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth-guards";
 import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { confirmPaymentPaid } from "@/lib/payments";
-import { sendStudentNotificationEmail } from "@/lib/email";
+import { scheduleNotificationEmail } from "../notification-email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
@@ -157,7 +157,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
 
   if (payment.documentRequest.user.email) {
     const documentName = documentSummary;
-    await sendStudentNotificationEmail({
+    scheduleNotificationEmail({
       to: resolveRecipientEmail(
         payment.documentRequest.user.studentProfile?.contactEmail,
         payment.documentRequest.user.email,

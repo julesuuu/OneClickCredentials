@@ -11,7 +11,7 @@ import {
   parseDateOnly,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
-import { sendStudentNotificationEmail } from "@/lib/email";
+import { scheduleNotificationEmail } from "../notification-email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
@@ -213,7 +213,7 @@ export async function updateAppointmentStatus(
         ? "AM Session (8:00 - 12:00)"
         : "PM Session (1:00 - 5:00)";
 
-    await sendStudentNotificationEmail({
+    scheduleNotificationEmail({
       to: recipientEmail,
       studentName,
       subject: `${content.title}: ${documentName}`,
