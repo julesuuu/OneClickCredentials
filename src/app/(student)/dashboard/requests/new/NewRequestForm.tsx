@@ -105,8 +105,8 @@ export function NewRequestForm({
       <div className="mx-auto max-w-2xl">
         <Card>
           <CardContent className="py-12 text-center">
-            <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-muted">
-              <FileText className="size-5 text-muted-foreground" />
+            <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-primary/10">
+              <FileText className="size-5 text-primary" />
             </div>
             <h1 className="text-base font-semibold">
               {noDocuments ? "No documents available" : "All documents already requested"}
@@ -116,7 +116,7 @@ export function NewRequestForm({
                 ? "There are no active document types available at this time."
                 : "You already have active requests for every available document. Check their status in Transactions."}
             </p>
-            <Button asChild variant="outline" className="mt-5 min-h-11 sm:min-h-9">
+            <Button asChild className="mt-5 min-h-11 sm:min-h-9">
               <Link href="/dashboard/transactions">Track requests</Link>
             </Button>
           </CardContent>
