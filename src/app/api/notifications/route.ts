@@ -1,21 +1,10 @@
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getNotificationProfile } from "./profile";
 
 export async function GET() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const studentProfile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { id: true },
-  });
+  const studentProfile = await getNotificationProfile();
+  if (studentProfile instanceof NextResponse) return studentProfile;
 
   if (!studentProfile) {
     return NextResponse.json({ notifications: [], unreadCount: 0 });
