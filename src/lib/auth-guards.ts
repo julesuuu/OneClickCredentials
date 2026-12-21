@@ -38,9 +38,9 @@ export function logAndRethrowAuthError(message: string, error: unknown): never {
 }
 
 // For application guards only. Provider hooks must not call back into getSession.
-export async function requireFreshSession() {
+export async function requireFreshSession(requestHeaders?: Headers) {
   const session = await auth.api.getSession({
-    headers: await headers(),
+    headers: requestHeaders ?? await headers(),
     query: { disableCookieCache: true },
   });
 
@@ -79,9 +79,9 @@ export async function requireFreshSession() {
  * Non-auth infrastructure errors are logged and rethrown, never converted
  * into a sign-in redirect.
  */
-export async function resolveAuthDestination(): Promise<string | null> {
+export async function resolveAuthDestination(requestHeaders?: Headers): Promise<string | null> {
   try {
-    const session = await requireFreshSession();
+    const session = await requireFreshSession(requestHeaders);
     if (session.session.impersonatedBy) {
       const impersonatedRole = normalizeRole(session.user.role);
       if (
