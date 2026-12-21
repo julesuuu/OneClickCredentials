@@ -75,7 +75,9 @@
   },
   "overrides": {
     "effect": "^3.21.2",
-    "@effect/platform": "^0.97.2"
+    "uploadthing": {
+      "@effect/platform@0.90.3": "^0.97.2"
+    }
   },
   "allowScripts": {
     "@prisma/engines": true,
