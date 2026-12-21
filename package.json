@@ -73,10 +73,7 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "effect": "^3.21.2",
-    "@better-auth/api-key": "$better-auth",
-    "@better-auth/passkey": "$better-auth",
-    "eslint-plugin-react-hooks": "7.0.1"
+    "effect": "^3.21.2"
   },
   "allowScripts": {
     "@prisma/engines": true,
