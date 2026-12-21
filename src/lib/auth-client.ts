@@ -1,3 +1,4 @@
+import "@/lib/browser-validation";
 import { createAuthClient } from "better-auth/react";
 import {
   adminClient,

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { contentSecurityPolicy } from "./src/lib/content-security-policy";
 
 const nextConfig: NextConfig = {
   async headers() {
@@ -11,7 +12,7 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         {
           key: "Content-Security-Policy",
-          value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+          value: contentSecurityPolicy(process.env.NODE_ENV === "development"),
         },
       ],
     }];
