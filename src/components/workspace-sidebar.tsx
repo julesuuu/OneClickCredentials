@@ -25,6 +25,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { authClient } from "@/lib/auth-client";
 
 export interface WorkspaceNavItem {
   title: string;
@@ -77,6 +78,7 @@ export function WorkspaceSidebar({
   disableDefaultLinks = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
   const { open, isMobile, setOpen, setOpenMobile } = useSidebar();
   const hintIdBase = useId();
   const isLegalRoute = legalPages.some(
@@ -196,7 +198,7 @@ export function WorkspaceSidebar({
       <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
         <Image
           src="/icon.svg"
-          alt="OneClick Credentials"
+          alt=""
           width={28}
           height={29}
           className="h-7 w-auto"
@@ -214,15 +216,15 @@ export function WorkspaceSidebar({
           first paint; gating on client session made it pop in and push
           the page content over on slower devices. */}
       <TooltipProvider delayDuration={0}>
-        <Sidebar collapsible="icon" variant="floating">
-           <SidebarHeader className="pr-14 md:pr-2">
+        <Sidebar collapsible="icon" variant="floating" role="complementary" aria-label={navLabel}>
+          <SidebarHeader className="pr-14 md:pr-2">
             <SidebarMenu>
               <SidebarMenuItem>
                 {brandHref ? (
                   <SidebarMenuButton size="lg" asChild>
                     <Link
                       href={brandHref}
-                      aria-label="Dashboard"
+                      aria-label="OneClick Credentials dashboard"
                       onClick={() => setOpenMobile(false)}
                     >
                       {brandContent}
@@ -298,6 +300,7 @@ export function WorkspaceSidebar({
           </SidebarContent>
           <SidebarFooter>
             <UserButton
+              aria-label={session?.user ? undefined : "Account menu"}
               disableDefaultLinks={disableDefaultLinks}
               size={isMobile || open ? "default" : "icon"}
               classNames={{

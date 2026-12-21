@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,7 @@ export function NewRequestForm({
   const router = useRouter();
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [submitStatus, setSubmitStatus] = React.useState("");
+  const [submitError, setSubmitError] = React.useState("");
   const submittingRef = React.useRef(false);
   const submitTokenRef = React.useRef<string | null>(null);
 
@@ -43,6 +44,8 @@ export function NewRequestForm({
   const total = selectedDocs.reduce((sum, doc) => sum + doc.price, 0);
 
   const toggle = (id: string) => {
+    if (submittingRef.current) return;
+    setSubmitError("");
     if (blockedDocumentTypeIds.includes(id)) {
       toast.error("This document already has an active request.");
       return;
@@ -60,14 +63,14 @@ export function NewRequestForm({
 
     if (selectedIds.length === 0) {
       const message = "Select at least one document.";
-      setSubmitStatus(message);
+      setSubmitError(message);
       toast.error(message);
       return;
     }
 
     submittingRef.current = true;
     setIsSubmitting(true);
-    setSubmitStatus("Submitting your request.");
+    setSubmitError("");
 
     try {
       if (!submitTokenRef.current) {
@@ -88,7 +91,7 @@ export function NewRequestForm({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to create request";
-      setSubmitStatus(`${message}.`);
+      setSubmitError(message);
       toast.error(message);
     } finally {
       submittingRef.current = false;
@@ -96,7 +99,8 @@ export function NewRequestForm({
     }
   };
 
-  if (documentTypes.length === 0) {
+  const noDocuments = documentTypes.length === 0;
+  if (noDocuments || documentTypes.every((doc) => blockedDocumentTypeIds.includes(doc.id))) {
     return (
       <div className="mx-auto max-w-2xl">
         <Card>
@@ -105,17 +109,15 @@ export function NewRequestForm({
               <FileText className="size-5 text-muted-foreground" />
             </div>
             <h1 className="text-base font-semibold">
-              No Document Types Available
+              {noDocuments ? "No documents available" : "All documents already requested"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              There are no active document types available at this time.
+              {noDocuments
+                ? "There are no active document types available at this time."
+                : "You already have active requests for every available document. Check their status in Transactions."}
             </p>
-            <Button
-              variant="outline"
-              className="mt-5 min-h-11 sm:min-h-9"
-              onClick={() => router.push("/dashboard/transactions")}
-            >
-              Track requests
+            <Button asChild variant="outline" className="mt-5 min-h-11 sm:min-h-9">
+              <Link href="/dashboard/transactions">Track requests</Link>
             </Button>
           </CardContent>
         </Card>
@@ -136,7 +138,9 @@ export function NewRequestForm({
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <p className="sr-only" role="status" aria-live="polite">
-          {selectedDocs.length === 0
+            {isSubmitting
+              ? "Submitting your request."
+              : selectedDocs.length === 0
             ? "No documents selected."
             : `${selectedDocs.length} ${selectedDocs.length === 1 ? "document" : "documents"} selected. Total due ₱${total.toLocaleString()}.`}
         </p>
@@ -157,7 +161,7 @@ export function NewRequestForm({
                     type="button"
                     aria-pressed={isSelected}
                     aria-describedby={isBlocked ? `blocked-${doc.id}` : undefined}
-                    disabled={isBlocked}
+                    disabled={isBlocked || isSubmitting}
                     onClick={() => toggle(doc.id)}
                     className={`group flex min-w-0 flex-col justify-between rounded-lg border p-4 text-left wrap-anywhere transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                       isBlocked
@@ -240,19 +244,19 @@ export function NewRequestForm({
           </Card>
         )}
 
-        {submitStatus && (
+        {submitError && (
           <p
-            role={submitStatus.endsWith(".") ? "status" : "alert"}
-            aria-live={submitStatus.endsWith(".") ? "polite" : "assertive"}
-            className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm text-foreground"
+            role="alert"
+            className="rounded-lg border border-destructive/30 px-3 py-2 text-sm text-destructive-text"
           >
-            {submitStatus}
+            {submitError}
           </p>
         )}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
           <Button
             type="button"
             variant="outline"
+            disabled={isSubmitting}
             className="min-h-11 sm:min-h-10"
             onClick={() => router.push("/dashboard/transactions")}
           >

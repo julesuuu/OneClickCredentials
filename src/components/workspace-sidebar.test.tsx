@@ -6,17 +6,22 @@ import { AppSidebar } from "./app-sidebar";
 
 const pathname = vi.hoisted(() => ({ current: "/dashboard" }));
 
+vi.mock("@/lib/auth-client", () => ({
+  authClient: { useSession: () => ({ data: null }) },
+}));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname.current,
 }));
 
 vi.mock("@daveyplate/better-auth-ui", () => ({
   RedirectToSignIn: () => null,
-  UserButton: ({ trigger, size, disableDefaultLinks }: import("react").ComponentProps<
+  UserButton: ({ trigger, size, disableDefaultLinks, "aria-label": label }: import("react").ComponentProps<
     typeof import("@daveyplate/better-auth-ui").UserButton
   >) => trigger ?? (
     <button
       data-user-button={size}
+      aria-label={label}
       data-disable-default-links={String(disableDefaultLinks ?? false)}
     />
   ),
@@ -77,6 +82,14 @@ describe("Sidebar legal navigation", () => {
 });
 
 describe("Sidebar account footer", () => {
+  it("labels the sidebar and loading account button without repeating the logo", () => {
+    const html = renderAppSidebar();
+    expect(html).toContain('role="complementary"');
+    expect(html).toContain('aria-label="Account menu"');
+    expect(html).toContain('aria-label="OneClick Credentials dashboard"');
+    expect(html).not.toContain('alt="OneClick Credentials"');
+  });
+
   it("uses the native full profile in both sidebar footers", () => {
     const studentHtml = renderAppSidebar();
     const adminHtml = renderToStaticMarkup(
