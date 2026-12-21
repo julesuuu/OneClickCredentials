@@ -235,7 +235,7 @@ export default async function TransactionsPage({
                       <h2 className="wrap-anywhere text-base font-semibold leading-snug">
                         <Link
                           href={detail}
-                          className="rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+                          className="inline-flex min-h-11 max-w-full items-center rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring lg:min-h-8"
                         >
                           {documents}
                         </Link>

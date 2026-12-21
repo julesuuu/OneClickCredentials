@@ -62,10 +62,10 @@ const statusOptions = [
 
 const columns = [
   { label: "Person", sort: "name" },
-  { label: "Role", className: "hidden sm:table-cell" },
-  { label: "Profile", className: "hidden md:table-cell" },
-  { label: "Status", className: "hidden sm:table-cell" },
-  { label: "Joined", sort: "joined", className: "w-[43%] px-1 sm:w-auto sm:px-2" },
+  { label: "Role", className: "hidden @2xl:table-cell" },
+  { label: "Profile", className: "hidden @2xl:table-cell" },
+  { label: "Status", className: "hidden @2xl:table-cell" },
+  { label: "Joined", sort: "joined", className: "w-[43%] px-1 @2xl:w-auto @2xl:px-2" },
 ] as const;
 
 export default function AccountsManager({
@@ -387,8 +387,8 @@ export default function AccountsManager({
           </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-md border bg-card" aria-busy={isLoading}>
-          <Table className="table-fixed sm:table-auto">
+        <div className="@container overflow-hidden rounded-md border bg-card" aria-busy={isLoading}>
+          <Table className="table-fixed @2xl:table-auto">
             <TableHeader>
               <TableRow>
                 {columns.map((column) => {
@@ -574,7 +574,7 @@ export default function AccountsManager({
                           ?.click();
                       }}
                     >
-                      <TableCell className="whitespace-normal sm:whitespace-nowrap">
+                      <TableCell className="whitespace-normal @2xl:whitespace-nowrap">
                         <button
                           type="button"
                           data-account-link
@@ -590,27 +590,27 @@ export default function AccountsManager({
                           }}
                         >
                           <span
-                            className="block max-w-full truncate font-medium sm:max-w-56"
+                            className="block max-w-full truncate font-medium @2xl:max-w-56"
                             title={displayName}
                           >
                             {displayName}
                           </span>
                           <span
-                            className="block max-w-full truncate text-xs text-muted-foreground sm:max-w-56"
+                            className="block max-w-full truncate text-xs text-muted-foreground @2xl:max-w-56"
                             title={secondaryLine}
                           >
                             {secondaryLine}
                           </span>
                         </button>
-                        <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                        <div className="mt-1 flex flex-wrap gap-1 @2xl:hidden">
                           {roleBadge}
                           {statusBadge}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell">
+                      <TableCell className="hidden @2xl:table-cell">
                         {roleBadge}
                       </TableCell>
-                      <TableCell data-account-profile="" className="hidden md:table-cell">
+                      <TableCell data-account-profile="" className="hidden whitespace-normal wrap-anywhere @2xl:table-cell">
                         {account.studentProfile ? (
                           <>
                             <span
@@ -638,7 +638,7 @@ export default function AccountsManager({
                           "—"
                         )}
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell">
+                      <TableCell className="hidden @2xl:table-cell">
                         {statusBadge}
                         {account.isBanned && banDetail && (
                           <div className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">
