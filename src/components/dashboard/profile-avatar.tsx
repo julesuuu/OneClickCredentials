@@ -195,7 +195,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
             {error}
           </p>
         )}
-        <DialogFooter>
+        <DialogFooter className="sm:flex-col-reverse [&>*]:w-full">
           <Button type="button" variant="outline" onClick={close} disabled={saving}>
             Cancel
           </Button>
