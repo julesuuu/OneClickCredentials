@@ -10,10 +10,29 @@ vi.mock("@/lib/prisma", () => ({ default: db }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } } }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
-const authorize = () => ourFileRouter.profileImage.middleware({
+const photo = { name: "photo.jpg", type: "image/jpeg", size: 512 };
+const authorize = (files = [photo]) => ourFileRouter.profileImage.middleware({
   req: new Request("http://localhost:3000/api/uploadthing"),
-  files: [],
+  files,
   input: undefined,
+});
+
+it("only advertises JPEG, PNG and WebP", () => {
+  expect(Object.keys(ourFileRouter.profileImage.routerConfig).sort()).toEqual([
+    "image/jpeg", "image/png", "image/webp",
+  ]);
+});
+
+it.each([
+  { files: [] },
+  { files: [photo, { ...photo, name: "other.png", type: "image/png" }] },
+  { files: [{ ...photo, name: "image.svg", type: "image/svg+xml" }] },
+  { files: [{ ...photo, name: "image.svg" }] },
+  { files: [{ ...photo, size: 0 }] },
+  { files: [{ ...photo, size: 4 * 1024 * 1024 + 1 }] },
+])("rejects invalid upload metadata: $files", async ({ files }) => {
+  await expect(authorize(files)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  expect(db.studentProfile.findUnique).not.toHaveBeenCalled();
 });
 
 beforeEach(() => {

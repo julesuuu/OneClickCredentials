@@ -79,6 +79,16 @@ describe("updateProfileImage", () => {
       error: "Upload a photo from this page.",
     });
 
+    expect(uploadFindFirstMock).toHaveBeenCalledWith({
+      where: {
+        url: "https://abc.ufs.sh/f/someone_else",
+        studentProfileId: "sp_1",
+        category: "profileImage",
+        fileType: { in: ["image/jpeg", "image/png", "image/webp"] },
+        fileSize: { gt: 0, lte: 4 * 1024 * 1024 },
+      },
+      select: { id: true },
+    });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(deleteFilesMock).not.toHaveBeenCalled();
   });

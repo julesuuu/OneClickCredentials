@@ -3,6 +3,7 @@
 import { UTApi } from "uploadthing/server";
 import { isAuthError, logAndRethrowAuthError, requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import { PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
 
 const utapi = new UTApi();
 
@@ -38,6 +39,8 @@ export async function updateProfileImage(imageUrl: string) {
     where: {
       url: imageUrl,
       category: "profileImage",
+      fileType: { in: PROFILE_PHOTO_TYPES },
+      fileSize: { gt: 0, lte: PROFILE_PHOTO_BYTES },
       studentProfileId: user.studentProfile.id,
     },
     select: { id: true },
