@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { StatusFilter } from "../status-filter";
@@ -16,7 +16,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   earliestBookableDate,
   formatDateOnly,
-  formatDateKey,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
@@ -28,7 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getAllAppointments, type AppointmentWithRelations } from "./actions";
+import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
+import { getAdminAppointment, getAppointmentPage, type AppointmentWithRelations } from "./actions";
 import { AppointmentDetailDialog } from "./AppointmentDetailDialog";
 
 type StatusFilter =
@@ -48,7 +48,7 @@ const filterOptions: { value: StatusFilter; label: string }[] = [
   { value: "Cancelled", label: "Cancelled" },
 ];
 
-function isOverdue(appointment: AppointmentWithRelations): boolean {
+function isOverdue(appointment: Pick<AppointmentWithRelations, "date" | "status">): boolean {
   if (appointment.status !== "Scheduled") return false;
   const today = earliestBookableDate();
   const date = startOfUtcDay(new Date(appointment.date));
@@ -102,9 +102,9 @@ export default function AppointmentsManager() {
   const booking = params.get("booking");
   const filter =
     filterOptions.find((o) => o.value === params.get("status"))?.value ?? "all";
-  const setSearch = (q: string) => updateWorkspaceParams({ q });
-  const setFilter = (status: string) => updateWorkspaceParams({ status });
-  const setSelected = (item: AppointmentWithRelations | null) =>
+  const setSearch = (q: string) => updateFilters({ q });
+  const setFilter = (status: string) => updateFilters({ status });
+  const setSelected = (item: { id: string } | null) =>
     updateWorkspaceParams({ booking: item?.id ?? null }, !booking);
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -126,44 +126,28 @@ export default function AppointmentsManager() {
     previousBooking.current = booking;
   }, [booking]);
 
+  const queue = useQueueSearch();
+  const filters = {
+    page: queue.page, search: queue.search, date, status: filter, sort,
+  } as const;
   const {
     data: appointments,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["admin-appointments"],
-    queryFn: getAllAppointments,
+    queryKey: ["admin-appointments", filters],
+    queryFn: () => getAppointmentPage(filters),
+    enabled: !queue.searching,
   });
 
-  const selected =
-    appointments?.find((a) => a.id === params.get("booking")) ?? null;
-  const filtered = useMemo(() => {
-    if (!appointments) return [];
-    const searchLower = search.toLowerCase();
-    const rows = appointments.filter((a) => {
-      if (date && formatDateKey(a.date) !== date) return false;
-      const profile = a.documentRequest.user.studentProfile;
-      const name = profile?.fullName?.toLowerCase() ?? "";
-      const number = profile?.studentNumber?.toLowerCase() ?? "";
-      const reference = a.documentRequest.referenceNumber.toLowerCase();
-      const matchesSearch =
-        !search ||
-        name.includes(searchLower) ||
-        number.includes(searchLower) ||
-        reference.includes(searchLower);
-      if (!matchesSearch) return false;
-      if (filter === "all") return true;
-      if (filter === "Overdue") return isOverdue(a);
-      return a.status === filter;
-    });
-    const direction = sort === "earliest" ? 1 : -1;
-    return rows.sort((a, b) => {
-      const byDate = new Date(a.date).getTime() - new Date(b.date).getTime();
-      if (byDate !== 0) return byDate * direction;
-      return a.timeSlot.localeCompare(b.timeSlot);
-    });
-  }, [appointments, search, filter, date, sort]);
+  const filtered = appointments?.rows ?? [];
+  const detail = useQuery({
+    queryKey: ["admin-appointments", "detail", booking],
+    queryFn: () => getAdminAppointment(booking!),
+    enabled: !!booking,
+  });
+  const selected = detail.data ?? null;
 
   return (
     <div className="space-y-5">
@@ -195,6 +179,7 @@ export default function AppointmentsManager() {
             aria-label="Search appointments"
             placeholder="Search by name, student number, or reference..."
             value={search}
+            maxLength={320}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
@@ -209,25 +194,30 @@ export default function AppointmentsManager() {
           type="date"
           className="w-40"
           value={date}
-          onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
+          onChange={(e) => updateFilters({ date: e.target.value })}
         />
       </div>
 
-      {params.has("booking") && !isError && !isLoading && !selected && (
+      {booking && detail.isError && (
+        <Button onClick={() => detail.refetch()}>Could not load booking · Retry</Button>
+      )}
+      {booking && detail.isSuccess && !selected && (
         <p>Booking not found.</p>
       )}
       {isError ? (
         <Button onClick={() => refetch()}>
           Could not load schedule · Retry
         </Button>
-      ) : isLoading ? (
+      ) : isLoading || queue.searching ? (
         <AppointmentsTableSkeleton />
-      ) : !appointments || appointments.length === 0 ? (
+      ) : !filtered.length && queue.page > 1 ? (
+        <p role="status">No more results on this page.</p>
+      ) : !filtered.length && !search && !date && filter === "all" ? (
         <EmptyState />
       ) : filtered.length === 0 ? (
         <NoMatchesState
           onClear={() => {
-            updateWorkspaceParams({ q: null, status: null, date: null });
+            updateFilters({ q: null, status: null, date: null });
           }}
         />
       ) : (
@@ -243,7 +233,7 @@ export default function AppointmentsManager() {
                     type="button"
                     className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none @2xl:min-h-8"
                     onClick={() =>
-                      updateWorkspaceParams({
+                      updateFilters({
                         sort: sort === "earliest" ? null : "earliest",
                       })
                     }
@@ -344,6 +334,9 @@ export default function AppointmentsManager() {
         </div>
       )}
 
+      {appointments && !queue.searching && !isError && (
+        <QueuePagination page={queue.page} hasNext={appointments.hasNext} empty={!filtered.length} />
+      )}
       <AppointmentDetailDialog
         key={selected ? `${selected.id}:${new Date(selected.updatedAt).getTime()}` : "closed"}
         appointment={selected}

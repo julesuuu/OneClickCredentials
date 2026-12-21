@@ -38,10 +38,10 @@ import {
   scheduleHref,
   updateWorkspaceParams,
 } from "../workspace-links";
-import { getAllRequests } from "./actions";
+import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
+import { getPaymentSummary, getRequestPage } from "./actions";
 import { RequestRecordDialog } from "./RequestRecordDialog";
 
-const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" });
 const displayDate = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
   month: "short",
@@ -80,9 +80,19 @@ export default function RequestsManager({
   const opener = useRef<HTMLButtonElement | null>(null);
   const rowIndex = useRef(0);
   const previousId = useRef<string | null>(null);
+  const queue = useQueueSearch();
+  const filters = {
+    view, method, status, sort, date, search: queue.search, page: queue.page,
+  } as const;
   const list = useQuery({
-    queryKey: ["admin-requests", view],
-    queryFn: () => getAllRequests(view),
+    queryKey: ["admin-requests", filters],
+    queryFn: () => getRequestPage(filters),
+    enabled: !queue.searching,
+  });
+  const summary = useQuery({
+    queryKey: ["admin-requests", "payment-summary"],
+    queryFn: () => getPaymentSummary(),
+    enabled: paymentView,
   });
 
   useEffect(() => {
@@ -135,44 +145,10 @@ export default function RequestsManager({
     else updateWorkspaceParams({ request: null, schedule: null });
   };
 
-  const data = list.data ?? [];
-  const pending = data.filter((r) => r.payment?.status === "Pending");
-  const methods =
-    view === "history"
-      ? [
-          ...new Set(
-            [method, ...data.map((r) => r.payment?.method ?? "")].filter(
-              Boolean,
-            ),
-          ),
-        ].sort()
-      : [];
-  const created = (r: (typeof data)[number]) =>
+  const rows = list.data?.rows ?? [];
+  const methods = summary.data?.methods ?? [];
+  const created = (r: (typeof rows)[number]) =>
     new Date(paymentView && r.payment ? r.payment.createdAt : r.createdAt);
-  const rows = data.filter((r) => {
-    if (date && dateKey.format(created(r)) !== date) return false;
-    if (method && method !== r.payment?.method) return false;
-    if (
-      view !== "review" &&
-      status &&
-      (paymentView ? r.payment?.status : r.status) !== status
-    )
-      return false;
-    return [
-      r.referenceNumber,
-      r.payment?.referenceNumber,
-      r.user.studentProfile?.fullName,
-      r.user.studentProfile?.studentNumber,
-      r.user.email,
-    ].some((value) =>
-      value?.toLowerCase().includes(search.trim().toLowerCase()),
-    );
-  });
-  rows.sort((a, b) => {
-    const aTime = created(a).getTime();
-    const bTime = created(b).getTime();
-    return sort === "oldest" ? aTime - bTime : bTime - aTime;
-  });
 
   const columns = [
     "Date",
@@ -183,7 +159,7 @@ export default function RequestsManager({
   ];
   const filtered = search || date || method || (view !== "review" && status);
   const clearFilters = () =>
-    updateWorkspaceParams({
+    updateFilters({
       q: null,
       date: null,
       status: null,
@@ -191,17 +167,7 @@ export default function RequestsManager({
       view: paymentView ? view : null,
     });
 
-  const totals =
-    view === "history" &&
-    list.data?.reduce(
-      (sum, { payment }) => {
-        if (payment?.status === "Paid") sum.collected += payment.amount;
-        if (payment?.status === "Pending" || payment?.status === "Failed")
-          sum.outstanding += payment.amount;
-        return sum;
-      },
-      { collected: 0, outstanding: 0 },
-    );
+  const totals = view === "history" && summary.data?.totals;
 
   return (
     <div className="space-y-5">
@@ -242,7 +208,7 @@ export default function RequestsManager({
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() =>
-                updateWorkspaceParams({
+                updateFilters({
                   view: key,
                   method: null,
                   status: null,
@@ -252,14 +218,19 @@ export default function RequestsManager({
               }
             >
               {label}
-              {key === "review" && list.data && (
+              {key === "review" && summary.data && (
                 <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
-                  {pending.length}
+                  {summary.data.totals.pending}
                 </span>
               )}
             </button>
           ))}
         </nav>
+      )}
+      {paymentView && summary.isError && (
+        <Button variant="outline" onClick={() => summary.refetch()}>
+          Could not load payment summary · Retry
+        </Button>
       )}
       {totals && (
         <p className="text-sm font-medium leading-6 tabular-nums">
@@ -275,7 +246,8 @@ export default function RequestsManager({
             placeholder="Name, student no. or reference"
             className="pl-9"
             value={search}
-            onChange={(e) => updateWorkspaceParams({ q: e.target.value })}
+            maxLength={320}
+            onChange={(e) => updateFilters({ q: e.target.value })}
           />
         </div>
         {view !== "review" && (
@@ -286,7 +258,7 @@ export default function RequestsManager({
             ]}
             value={status}
             onChange={(value) =>
-              updateWorkspaceParams({
+              updateFilters({
                 status: value,
                 view: paymentView ? view : null,
               })
@@ -298,7 +270,7 @@ export default function RequestsManager({
             <Select
               value={method || "all"}
               onValueChange={(value) =>
-                updateWorkspaceParams({
+                updateFilters({
                   method: value === "all" ? null : value,
                 })
               }
@@ -324,7 +296,7 @@ export default function RequestsManager({
             className="w-40"
             aria-label={paymentView ? "Payment date" : "Request date"}
             value={date}
-            onChange={(e) => updateWorkspaceParams({ date: e.target.value })}
+            onChange={(e) => updateFilters({ date: e.target.value })}
           />
         </div>
         {filtered && rows.length > 0 && (
@@ -337,7 +309,7 @@ export default function RequestsManager({
         <Button variant="outline" onClick={() => list.refetch()}>
           Could not load queue · Retry
         </Button>
-      ) : list.isLoading ? (
+      ) : list.isLoading || queue.searching ? (
         <div
           role="status"
           aria-label="Loading records"
@@ -349,6 +321,8 @@ export default function RequestsManager({
             </div>
           ))}
         </div>
+      ) : !rows.length && queue.page > 1 ? (
+        <p role="status">No more results on this page.</p>
       ) : !rows.length ? (
         <div
           role="status"
@@ -399,7 +373,7 @@ export default function RequestsManager({
                           type="button"
                           className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                           onClick={() =>
-                            updateWorkspaceParams({
+                            updateFilters({
                               sort: sort === "oldest" ? null : "oldest",
                             })
                           }
@@ -507,6 +481,9 @@ export default function RequestsManager({
             </TableBody>
           </Table>
         </div>
+      )}
+      {list.data && !queue.searching && !list.isError && (
+        <QueuePagination page={queue.page} hasNext={list.data.hasNext} empty={!rows.length} />
       )}
       {id && (
         <RequestRecordDialog

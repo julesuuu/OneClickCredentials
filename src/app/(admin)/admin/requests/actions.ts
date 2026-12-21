@@ -1,6 +1,8 @@
 "use server";
 
+import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { containsText, manilaDay, pageWindow, queuePage, queueQuery } from "../queue-query";
 import { requireAdmin } from "@/lib/auth-guards";
 import {
   canCancelPayment,
@@ -74,15 +76,57 @@ export async function getAdminRequestRecord(requestId: string) {
   });
 }
 
-export async function getAllRequests(view: string = "all") {
+const requestQuery = queueQuery.extend({
+  view: z.enum(["all", "review", "history"]),
+  method: z.string().max(128),
+});
+
+export async function getRequestPage(input: z.input<typeof requestQuery>) {
   await requireAdmin();
-  const paymentView = view === "review" || view === "history";
+  const { view, method, status, date, sort, page, search } =
+    requestQuery.parse(input);
+  const paymentView = view !== "all";
+  const direction = sort === "oldest" ? "asc" : "desc";
+  const text = containsText(search);
+  const createdAt = date ? manilaDay(date) : undefined;
+  const filters = paymentView
+    ? {
+        payment: {
+          is: {
+            status: view === "review" ? "Pending" : status || undefined,
+            method: view === "history" && method ? method : undefined,
+            createdAt,
+          },
+        },
+      }
+    : { status: status || undefined, createdAt };
   const requests = await prisma.documentRequest.findMany({
-    where: paymentView
-      ? { payment: { is: view === "review" ? { status: "Pending" } : {} } }
-      : {},
-    include: {
-      ...recordRelations,
+    ...pageWindow(page),
+    where: {
+      ...filters,
+      OR: search
+        ? [
+            { referenceNumber: text },
+            { payment: { referenceNumber: text } },
+            { user: { email: text } },
+            { user: { studentProfile: { fullName: text } } },
+            { user: { studentProfile: { studentNumber: text } } },
+          ]
+        : undefined,
+    },
+    select: {
+      id: true,
+      referenceNumber: true,
+      totalPrice: true,
+      status: true,
+      createdAt: true,
+      user: {
+        select: {
+          email: true,
+          studentProfile: { select: { fullName: true, studentNumber: true } },
+        },
+      },
+      items: { select: { documentType: { select: { name: true } } } },
       payment: {
         select: {
           method: true,
@@ -94,12 +138,36 @@ export async function getAllRequests(view: string = "all") {
         },
       },
     },
-    orderBy: paymentView
-      ? { payment: { createdAt: "desc" } }
-      : { createdAt: "desc" },
+    orderBy: [
+      paymentView
+        ? { payment: { createdAt: direction } }
+        : { createdAt: direction },
+      { id: direction },
+    ],
   });
 
-  return requests;
+  return queuePage(requests);
+}
+
+// Keep ledger totals independent of page, search, and filter changes.
+export async function getPaymentSummary() {
+  await requireAdmin();
+  const groups = await prisma.payment.groupBy({
+    by: ["status", "method"],
+    _sum: { amount: true },
+    _count: true,
+  });
+  const totals = { collected: 0, outstanding: 0, pending: 0 };
+  const methods = new Set<string>();
+  for (const group of groups) {
+    const amount = group._sum.amount ?? 0;
+    if (group.method) methods.add(group.method);
+    if (group.status === "Paid") totals.collected += amount;
+    if (group.status === "Pending") totals.pending += group._count;
+    if (group.status === "Pending" || group.status === "Failed")
+      totals.outstanding += amount;
+  }
+  return { totals, methods: [...methods].sort() };
 }
 
 export async function updateRequestStatus(requestId: string, status: string) {
