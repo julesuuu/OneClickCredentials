@@ -12,6 +12,7 @@ import { endOfMonth, format, startOfMonth } from "date-fns";
 import { Loader2 } from "lucide-react";
 import type { DayButton } from "react-day-picker";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
@@ -34,18 +35,20 @@ function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
   const beyond = states.beyond === true;
   const pending = states.pending === true;
   const baseLabel = rest["aria-label"] ?? format(day.date, "PPP");
-  const stateLabel = isOpen
-    ? "open, activate to close"
-    : beyond
+  const stateLabel = pending
+    ? "saving"
+    : beyond || rest.disabled
       ? "not bookable"
-      : "closed, activate to open";
+      : isOpen
+        ? "open, activate to close"
+        : "closed, activate to open";
 
   return (
     <CalendarDayButton
       day={day}
       modifiers={modifiers}
       {...rest}
-      aria-label={`${baseLabel}, ${stateLabel}${pending ? ", saving" : ""}`}
+      aria-label={`${baseLabel}, ${stateLabel}`}
       aria-pressed={isOpen}
       aria-disabled={pending || undefined}
       className="rounded-md tabular-nums aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:text-primary-foreground"
@@ -59,6 +62,8 @@ export function AvailabilityManager() {
   );
   const [dates, setDates] = useState<Map<string, boolean>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const unavailable = isLoading || loadFailed;
   const [pendingDates, setPendingDates] = useState<Set<string>>(new Set());
   const [saveMessage, setSaveMessage] = useState("");
   const loadSequence = useRef(0);
@@ -66,6 +71,7 @@ export function AvailabilityManager() {
   const loadMonth = useCallback(async (target: Date) => {
     const sequence = ++loadSequence.current;
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const rows = await getAppointmentDates(
         format(startOfMonth(target), "yyyy-MM-dd"),
@@ -73,11 +79,9 @@ export function AvailabilityManager() {
       );
       if (sequence !== loadSequence.current) return;
       setDates(new Map(rows.map((row) => [row.date, row.isOpen])));
-    } catch (error) {
+    } catch {
       if (sequence !== loadSequence.current) return;
-      toast.error(
-        error instanceof Error ? error.message : "Could not load pickup dates",
-      );
+      setLoadFailed(true);
     } finally {
       if (sequence === loadSequence.current) setIsLoading(false);
     }
@@ -99,7 +103,7 @@ export function AvailabilityManager() {
     const key = format(day, "yyyy-MM-dd");
     const selectedDate = parseDateOnly(key);
 
-    if (pendingDates.has(key) || isLoading) return;
+    if (pendingDates.has(key) || unavailable) return;
 
     const current = dates.get(key) ?? false;
     const next = !current;
@@ -113,11 +117,11 @@ export function AvailabilityManager() {
 
     try {
       await setAppointmentDate(key, next);
-      setSaveMessage(
-        `${format(day, "PPP")} ${next ? "opened" : "closed"}`,
-      );
+      setSaveMessage(`${format(day, "PPP")} ${next ? "opened" : "closed"}`);
     } catch (error) {
-      setDates((previous) => new Map(previous).set(key, current));
+      setDates((previous) =>
+        previous.has(key) ? new Map(previous).set(key, current) : previous,
+      );
       toast.error(
         error instanceof Error ? error.message : "Could not update that date",
       );
@@ -135,15 +139,16 @@ export function AvailabilityManager() {
       <div className="mx-auto w-full max-w-md text-center">
         <h1 className="text-3xl font-bold tracking-tight">Availability</h1>
         <p className="mx-auto mt-1 max-w-md text-sm text-balance text-muted-foreground">
-          Select a date to open or close it for pickup. Only dates within the next{" "}
-          <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span> can
-          be opened.
+          Select a date to open or close it for pickup. Only dates within the
+          next <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span>{" "}
+          can be opened.
         </p>
       </div>
 
       <Card className="mx-auto w-full max-w-md">
         <CardContent className="flex flex-col items-center space-y-4 px-4 min-[400px]:px-6">
           <Calendar
+            showOutsideDays={false}
             className="p-0 [--cell-size:1.75rem] min-[360px]:[--cell-size:2.25rem] min-[400px]:p-2 sm:[--cell-size:2.5rem]"
             classNames={{
               weekdays: "flex gap-1",
@@ -152,7 +157,7 @@ export function AvailabilityManager() {
             }}
             components={{ DayButton: AvailabilityDayButton }}
             disabled={
-              isLoading
+              unavailable
                 ? () => true
                 : (day) => {
                     const key = format(day, "yyyy-MM-dd");
@@ -170,10 +175,9 @@ export function AvailabilityManager() {
             }}
             modifiers={{
               open: (day) =>
-                !isLoading &&
-                dates.get(format(day, "yyyy-MM-dd")) === true,
+                !unavailable && dates.get(format(day, "yyyy-MM-dd")) === true,
               closed: (day) => {
-                if (isLoading) return false;
+                if (unavailable) return false;
                 const key = format(day, "yyyy-MM-dd");
                 const current = parseDateOnly(key);
                 return (
@@ -183,7 +187,7 @@ export function AvailabilityManager() {
                 );
               },
               beyond: (day) => {
-                if (isLoading) return false;
+                if (unavailable) return false;
                 const key = format(day, "yyyy-MM-dd");
                 const current = parseDateOnly(key);
                 return (
@@ -216,27 +220,41 @@ export function AvailabilityManager() {
             </span>
           </div>
 
-          <p
-            className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground"
-            aria-busy={isLoading}
-          >
-            {isLoading && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            )}
-            {isLoading ? (
-              <span>Loading pickup dates…</span>
-            ) : (
-              <span>
-                <span className="font-semibold text-foreground tabular-nums">
-                  {openCount}
-                </span>{" "}
-                open {openCount === 1 ? "date" : "dates"} this month
+          {loadFailed ? (
+            <div className="space-y-2 text-center text-sm">
+              <p role="alert">
+                Could not load availability for {format(month, "MMMM yyyy")}.
+              </p>
+              <Button variant="outline" onClick={() => void loadMonth(month)}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <p
+              className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground"
+              aria-busy={isLoading}
+            >
+              {isLoading && (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              {isLoading ? (
+                <span>Loading pickup dates…</span>
+              ) : (
+                <span>
+                  <span className="font-semibold text-foreground tabular-nums">
+                    {openCount}
+                  </span>{" "}
+                  open {openCount === 1 ? "date" : "dates"} this month
+                </span>
+              )}
+              <span className="sr-only" role="status">
+                {saveMessage}
               </span>
-            )}
-            <span className="sr-only" role="status">
-              {saveMessage}
-            </span>
-          </p>
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>
