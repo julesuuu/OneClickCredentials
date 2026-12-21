@@ -344,6 +344,7 @@ export default function AppointmentsManager() {
       )}
 
       <AppointmentDetailDialog
+        key={selected ? `${selected.id}:${new Date(selected.updatedAt).getTime()}` : "closed"}
         appointment={selected}
         open={!!selected}
         onOpenChange={(open) => {

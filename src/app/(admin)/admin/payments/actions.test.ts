@@ -206,7 +206,7 @@ describe("adminMarkPaymentRefunded", () => {
     await adminMarkPaymentRefunded("pay_1");
 
     expect(tx.appointment.update).toHaveBeenCalledWith({
-      where: { id: "appt_1" },
+      where: { id: "appt_1", status: "Scheduled" },
       data: { status: "Cancelled", notes: "Cancelled: payment refunded" },
     });
     expect(tx.documentRequest.update).toHaveBeenCalledWith({
