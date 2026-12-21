@@ -1,9 +1,9 @@
-import { AuthView, type AuthViewClassNames } from "@daveyplate/better-auth-ui";
+import { AuthView, UserButton, type AuthViewClassNames } from "@daveyplate/better-auth-ui";
 import { authLocalization, authViewPaths } from "@daveyplate/better-auth-ui/server";
 import Link from "next/link";
 import { AuthModeCard } from "@/components/auth-mode-card";
 import { HelpButton } from "@/components/help-button";
-import { PublicHeader } from "@/components/public-header";
+import { AccountTrigger, PublicHeader } from "@/components/public-header";
 import { authModeFromPath } from "@/lib/auth-mode";
 import { helpGuideForAuthPath } from "@/lib/help-links";
 
@@ -36,7 +36,7 @@ export default async function AuthPage({
 
   return (
     <div className="flex min-h-dvh flex-col bg-muted/30">
-      <PublicHeader />
+      <PublicHeader accountMenu={<UserButton size="icon" trigger={<AccountTrigger />} />} />
       <main
         id="main-content"
         className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center gap-5 px-4 pt-8 pb-16 sm:pt-14 sm:pb-20"

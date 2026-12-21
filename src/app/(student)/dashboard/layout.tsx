@@ -5,10 +5,9 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import {
   isAuthError,
   logAndRethrowAuthError,
-  requireStudent,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
-import prisma from "@/lib/prisma";
+import { getProfileCompletion, requireStudentForRender } from "./student-render";
 import "@/app/workspace-theme.css";
 import "./student-theme.css";
 import { getTransactionCount } from "./request-counts";
@@ -20,7 +19,7 @@ export default async function Layout({
 }) {
   let session;
   try {
-    session = await requireStudent();
+    session = await requireStudentForRender();
   } catch (error) {
     if (!isAuthError(error)) {
       logAndRethrowAuthError("Student layout guard failed", error);
@@ -28,14 +27,10 @@ export default async function Layout({
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
-  const [profile, transactionCount] = await Promise.all([
-    prisma.studentProfile.findUnique({
-      where: { userId: session.user.id },
-      select: { isProfileComplete: true },
-    }),
+  const [canRequest, transactionCount] = await Promise.all([
+    getProfileCompletion(session.user.id),
     getTransactionCount(session.user.id),
   ]);
-  const canRequest = profile?.isProfileComplete === true;
 
   return (
     <SidebarProvider defaultOpen={true} data-student-theme="">

@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { after } from "next/server";
+
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { adminMarkPaymentRefunded } from "./actions";
+
+vi.mock("next/server", () => ({ after: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -80,6 +84,7 @@ function useTx(tx: ReturnType<typeof makeTx>) {
 }
 
 beforeEach(() => {
+  vi.mocked(after).mockClear();
   vi.clearAllMocks();
   requireAdminMock.mockResolvedValue({
     user: { id: "admin_1", name: "Admin", email: "admin@example.com" },
@@ -136,6 +141,11 @@ describe("adminMarkPaymentRefunded", () => {
         ],
         skipDuplicates: true,
       });
+      expect(sendEmailMock).not.toHaveBeenCalled();
+      expect(after).toHaveBeenCalledTimes(1);
+      const [send] = vi.mocked(after).mock.calls[0];
+      if (typeof send !== "function") throw new Error("Expected deferred email");
+      await send();
       expect(sendEmailMock).toHaveBeenCalledWith(
         expect.objectContaining({
           subject: "Payment Refunded: Transcript of Records",
@@ -185,6 +195,7 @@ describe("adminMarkPaymentRefunded", () => {
       "Only paid payments can be refunded.",
     );
     expect(tx.documentRequest.updateMany).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
   });
 
   it("still cancels a scheduled appointment and clears its link alongside cancelling the request", async () => {

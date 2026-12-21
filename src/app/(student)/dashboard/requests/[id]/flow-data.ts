@@ -1,7 +1,8 @@
 import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import { requireStudent } from "@/lib/auth-guards";
+import { cache } from "react";
+import { getProfileCompletion, requireStudentForRender } from "../../student-render";
 import {
   formatDateKey,
   isPaymentStepComplete,
@@ -10,20 +11,21 @@ import {
 import { summarizeDocuments } from "@/lib/request-documents";
 import type { FlowStep, RequestFlowData } from "./flow-types";
 
-export async function getRequestFlow(
+export const getRequestFlow = cache(async function getRequestFlow(
   requestId: string,
 ): Promise<RequestFlowData | null> {
-  const session = await requireStudent();
+  const session = await requireStudentForRender();
 
-  const profile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { isProfileComplete: true },
-  });
-  if (!profile?.isProfileComplete) redirect("/dashboard/onboarding");
+  if (!(await getProfileCompletion(session.user.id))) redirect("/dashboard/onboarding");
 
   const request = await prisma.documentRequest.findFirst({
     where: { id: requestId, userId: session.user.id },
-    include: {
+    select: {
+      id: true,
+      referenceNumber: true,
+      totalPrice: true,
+      status: true,
+      createdAt: true,
       items: {
         select: {
           documentTypeId: true,
@@ -32,16 +34,21 @@ export async function getRequestFlow(
         },
         orderBy: { documentType: { name: "asc" } },
       },
-      payment: true,
+      payment: {
+        select: {
+          id: true, amount: true, status: true, channel: true, method: true,
+          failureReason: true, paidAt: true,
+        },
+      },
+      appointment: {
+        select: { id: true, date: true, timeSlot: true, status: true },
+      },
     },
   });
 
   if (!request) return null;
 
-  const appointment = await prisma.appointment.findUnique({
-    where: { documentRequestId: request.id },
-    select: { id: true, date: true, timeSlot: true, status: true },
-  });
+  const { appointment } = request;
 
   const paymentStatus = request.payment?.status ?? null;
   const paymentChannel = request.payment?.channel ?? null;
@@ -111,4 +118,4 @@ export async function getRequestFlow(
     isTerminal: terminal,
     nextStep,
   };
-}
+});

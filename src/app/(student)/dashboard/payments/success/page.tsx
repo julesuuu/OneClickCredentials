@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireStudent } from "@/lib/auth-guards";
+import { requireStudentForRender } from "../../student-render";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/xendit";
 import { validatePaymentAmount } from "@/lib/payment-rules";
@@ -42,7 +42,7 @@ export default async function PaymentSuccessPage({
   const { paymentId } = await searchParams;
   if (!paymentId) redirect("/dashboard/transactions");
 
-  const session = await requireStudent();
+  const session = await requireStudentForRender();
 
   const payment = await prisma.payment.findUnique({
     where: { id: paymentId },

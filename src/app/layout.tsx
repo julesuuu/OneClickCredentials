@@ -1,4 +1,3 @@
-import { Providers } from "./providers";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -6,7 +5,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
 import { Telemetry } from "@/components/providers/telemetry";
-import { ImpersonationBar } from "@/components/impersonation-bar";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({
@@ -49,10 +47,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Providers>
-            {children}
-            <ImpersonationBar />
-          </Providers>
+          {children}
           <Toaster />
         </ThemeProvider>
         <Telemetry />

@@ -2,6 +2,7 @@
 
 import { isAuthError, logAndRethrowAuthError, requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import { requireStudentForRender } from "../student-render";
 import {
   normalizedCitizenship,
   profileUpdateSchema,
@@ -59,7 +60,7 @@ async function fetchProfile(userId: string, email: string, name: string) {
 export async function getProfile(): Promise<ProfileResult> {
   let session;
   try {
-    session = await requireStudent();
+    session = await requireStudentForRender();
   } catch (error) {
     if (!isAuthError(error)) {
       logAndRethrowAuthError("Student profile guard failed", error);
