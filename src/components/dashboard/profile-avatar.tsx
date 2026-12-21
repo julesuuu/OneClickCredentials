@@ -17,7 +17,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { photoFileError, PROFILE_PHOTO_MB, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
+import {
+  photoFileError,
+  PROFILE_PHOTO_MB,
+  PROFILE_PHOTO_MEGAPIXELS,
+  PROFILE_PHOTO_TYPES,
+} from "@/lib/profile-photo";
 import { useUploadThing } from "@/utils/uploadthing";
 
 interface ProfileAvatarProps {
@@ -66,7 +71,12 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
     try {
       if (!url) {
         const files = await startUpload([preview.file]);
-        url = files?.[0]?.ufsUrl;
+        const result = files?.[0]?.serverData;
+        if (result?.error) {
+          setError(result.error);
+          return;
+        }
+        url = result?.url;
         if (!url) throw new Error("Missing uploaded photo");
         setUploadedUrl(url);
       }
@@ -139,8 +149,8 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         <DialogHeader>
           <DialogTitle>Change profile photo</DialogTitle>
           <DialogDescription>
-            Choose a JPG, PNG, or WebP up to {PROFILE_PHOTO_MB} MB. You can preview
-            it before saving.
+            Choose a JPG, PNG, or WebP up to {PROFILE_PHOTO_MB} MB and{" "}
+            {PROFILE_PHOTO_MEGAPIXELS} megapixels. You can preview it before saving.
           </DialogDescription>
         </DialogHeader>
         {preview && (
