@@ -58,11 +58,11 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
                 : "PM Session (1:00 - 5:00)"}
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button asChild variant="outline" className="min-h-11 sm:min-h-10">
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button asChild variant="outline" className="min-h-11 w-full sm:min-h-10 sm:w-auto">
               <Link href="/dashboard/transactions">Manage pickup</Link>
             </Button>
-            <Button asChild className="min-h-11 sm:min-h-10">
+            <Button asChild className="min-h-11 w-full sm:min-h-10 sm:w-auto">
               <Link href="/dashboard">Back to dashboard</Link>
             </Button>
           </div>
