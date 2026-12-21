@@ -115,9 +115,9 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
             <Image
               src={image}
               alt=""
-              width={64}
-              height={64}
-              sizes="64px"
+              width={256}
+              height={256}
+              quality={90}
               className="size-16 rounded-full object-cover"
             />
           ) : (
