@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { containsText, pageWindow, queuePage, queueQuery } from "../queue-query";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import {
@@ -40,36 +42,88 @@ export interface AppointmentWithRelations {
   };
 }
 
-export async function getAllAppointments(): Promise<AppointmentWithRelations[]> {
-  await requireAdmin();
+const appointmentRelations = {
+  documentRequest: {
+    select: {
+      id: true,
+      referenceNumber: true,
+      items: { select: { documentType: { select: { name: true } } } },
+      user: {
+        select: {
+          email: true,
+          studentProfile: {
+            select: {
+              id: true,
+              fullName: true,
+              studentNumber: true,
+              course: true,
+              yearLevel: true,
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
 
+export async function getAdminAppointment(id: string) {
+  await requireAdmin();
+  return prisma.appointment.findUnique({
+    where: { id: z.string().min(1).max(128).parse(id) },
+    include: appointmentRelations,
+  });
+}
+
+export async function getAppointmentPage(input: z.input<typeof queueQuery>) {
+  await requireAdmin();
+  const { search, date, page, status, sort } = queueQuery.parse(input);
+  const text = containsText(search);
+  const overdue = status === "Overdue";
   const appointments = await prisma.appointment.findMany({
-    include: {
+    ...pageWindow(page),
+    where: {
+      status: overdue ? "Scheduled" : status === "all" ? undefined : status,
+      date: {
+        equals: date ? parseDateOnly(date) : undefined,
+        lt: overdue ? earliestBookableDate() : undefined,
+      },
+      documentRequest: search
+        ? {
+            OR: [
+              { referenceNumber: text },
+              { user: { studentProfile: { fullName: text } } },
+              { user: { studentProfile: { studentNumber: text } } },
+            ],
+          }
+        : undefined,
+    },
+    select: {
+      id: true,
+      status: true,
+      date: true,
+      timeSlot: true,
       documentRequest: {
         select: {
-          id: true,
           referenceNumber: true,
-          items: { select: { documentType: { select: { name: true } } } },
+          items: appointmentRelations.documentRequest.select.items,
           user: {
             select: {
               email: true,
               studentProfile: {
-                select: {
-                  id: true,
-                  fullName: true,
-                  studentNumber: true,
-                  course: true,
-                  yearLevel: true,
-                },
+                select: { fullName: true, studentNumber: true },
               },
             },
           },
         },
       },
     },
-    orderBy: [{ date: "desc" }, { timeSlot: "asc" }],
+    orderBy: [
+      { date: sort === "earliest" ? "asc" : "desc" },
+      { timeSlot: "asc" },
+      { id: "asc" },
+    ],
   });
-  return appointments;
+  return queuePage(appointments);
 }
 
 type AppointmentTransitionStatus = "Completed" | "No-show" | "Cancelled";
@@ -128,8 +182,7 @@ export async function updateAppointmentStatus(
     throw new Error("No-show can only be marked for past appointments");
   }
 
-  const studentProfileId =
-    appointment.documentRequest.user.studentProfile?.id;
+  const studentProfileId = appointment.documentRequest.user.studentProfile?.id;
   if (!studentProfileId) {
     throw new Error("Student profile not found");
   }

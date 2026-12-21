@@ -60,7 +60,7 @@ export function updateWorkspaceParams(
 export function scheduleHref(booking: string, context = "") {
   const source = new URLSearchParams(context);
   const params = new URLSearchParams({ booking });
-  for (const key of ["q", "date", "status"]) {
+  for (const key of ["q", "date", "status", "sort", "page"]) {
     const value = source.get(key);
     if (value) params.set(key, value);
   }
