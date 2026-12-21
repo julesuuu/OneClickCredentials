@@ -10,7 +10,6 @@ vi.mock("../flow-actions", () => ({
   getAvailableAppointmentDates: vi.fn(),
 }));
 vi.mock("../../appointments/actions", () => ({ createAppointment: vi.fn() }));
-vi.mock("../../payments/actions", () => ({ startOnlinePayment: vi.fn() }));
 
 const flow: RequestFlowData = {
   request: {
@@ -110,4 +109,12 @@ it("offers a labelled payment choice for pending payments", () => {
   expect(html).toContain('aria-label="Payment methods"');
   expect(html).toContain("Cash at pickup");
   expect(html).toContain("GCash");
+  expect(html).toContain('action="/api/payments/checkout"');
+  expect(html).toContain('method="post"');
+  expect(html).toContain('name="paymentId" value="pay"');
+  expect(html).toContain('name="requestId" value="req"');
+  const retry = renderToStaticMarkup(
+    <RequestFlow flow={pending} initialStep="payment" checkoutFailed />,
+  );
+  expect(retry).toContain("Refresh your payment status before trying again");
 });
