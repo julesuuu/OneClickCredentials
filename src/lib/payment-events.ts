@@ -3,6 +3,9 @@ import type { Prisma } from "@/generated/prisma/client";
 export const PAYMENT_EVENT_TYPES = [
   "CREATED",
   "CHECKOUT_STARTED",
+  "CHECKOUT_UNKNOWN",
+  "CHECKOUT_REVIEW",
+  "CHECKOUT_INACTIVE",
   "PAID",
   "FAILED",
   "REFUNDED",

@@ -44,6 +44,7 @@ describe("createSession", () => {
     fetchMock.mockResolvedValue(jsonResponse(sessionRow));
 
     const result = await createSession({
+      attemptId: "attempt_1",
       paymentId: "pay_1",
       amount: 500,
       channel: "GCASH",
@@ -63,7 +64,7 @@ describe("createSession", () => {
 
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({
-      reference_id: "pay_1",
+      reference_id: "attempt_1",
       session_type: "PAY",
       mode: "PAYMENT_LINK",
       amount: 500,
@@ -89,6 +90,7 @@ describe("createSession", () => {
 
     await expect(
       createSession({
+        attemptId: "attempt_1",
         paymentId: "pay_1",
         amount: 500,
         channel: "GCASH",

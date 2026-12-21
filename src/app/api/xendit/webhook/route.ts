@@ -1,13 +1,6 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
-import { verifyCallbackToken } from "@/lib/xendit";
-import { validatePaymentAmount } from "@/lib/payment-rules";
-import { buildExternalEventId } from "@/lib/payment-events";
-import {
-  confirmPaymentFailed,
-  confirmPaymentPaid,
-  recordAmountMismatch,
-} from "@/lib/payments";
+import { getSession, verifyCallbackToken } from "@/lib/xendit";
+import { reconcileSession } from "@/lib/checkout-attempts";
 
 interface XenditCallback {
   event: string;
@@ -42,79 +35,35 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const sessionId = event.data?.payment_session_id;
-  if (!sessionId) {
+  const sessionId = event?.data?.payment_session_id;
+  const expected =
+    event?.event === "payment_session.completed"
+      ? "COMPLETED"
+      : event?.event === "payment_session.expired"
+        ? "EXPIRED"
+        : event?.event === "payment_session.canceled"
+          ? "CANCELED"
+          : null;
+  if (
+    !expected ||
+    typeof sessionId !== "string" ||
+    !/^[\w-]+$/.test(sessionId)
+  ) {
     return NextResponse.json({ received: true });
   }
 
   try {
-    const payment = await prisma.payment.findUnique({
-      where: { providerCheckoutId: sessionId },
-      select: { id: true, amount: true, channel: true },
-    });
-
-    if (!payment) {
-      console.warn("Xendit webhook for unknown session", {
-        sessionId,
-        event: event.event,
-      });
-      return NextResponse.json({ received: true });
-    }
-
-    if (event.event === "payment_session.completed") {
-      const validation = validatePaymentAmount({
-        paymentAmount: payment.amount,
-        paidAmount: event.data.amount ?? -1,
-        currency: event.data.currency ?? "",
-      });
-
-      if (!validation.valid) {
-        await recordAmountMismatch(payment.id, {
-          expectedAmount: payment.amount,
-          receivedAmount: event.data.amount ?? -1,
-          currency: event.data.currency ?? "",
-          source: "webhook",
-          externalEventId: buildExternalEventId(
-            "xendit",
-            sessionId,
-            "mismatch",
-          ),
-          metadata: { sessionId, reason: validation.reason },
-        });
-
-        return NextResponse.json({ received: true });
-      }
-
-      await confirmPaymentPaid(
-        payment.id,
-        {
-          providerPaymentId: event.data.payment_id ?? null,
-          paymentMethodType: payment.channel,
-        },
-        {
-          actor: { type: "Xendit" },
-          source: "webhook",
-          externalEventId: buildExternalEventId("xendit", sessionId, "paid"),
-          message: "Payment confirmed.",
-          metadata: {
-            sessionId,
-            providerPaymentId: event.data.payment_id ?? null,
-          },
-        },
+    const session = await getSession(sessionId);
+    if (
+      session.payment_session_id !== sessionId ||
+      (session.status !== expected && session.status !== "COMPLETED")
+    ) {
+      return NextResponse.json(
+        { error: "Session not yet verified" },
+        { status: 503 },
       );
-    } else if (event.event === "payment_session.expired") {
-      await confirmPaymentFailed(payment.id, "Checkout session expired", {
-        actor: { type: "Xendit" },
-        source: "webhook",
-        externalEventId: buildExternalEventId(
-          "xendit",
-          sessionId,
-          "expired",
-        ),
-        message: "Checkout session expired.",
-        metadata: { sessionId },
-      });
     }
+    await reconcileSession(session);
   } catch (error) {
     console.error("Xendit webhook handler error", error);
     return NextResponse.json(

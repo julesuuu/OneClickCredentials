@@ -29,7 +29,7 @@ it.each(["GCASH", "PAYMAYA", "QRPH"])("hands %s off with a GET", async (channel)
   const checkoutUrl = "https://checkout.xendit.co/sessions/ps_1?token=abc";
   vi.mocked(startOnlinePayment).mockResolvedValueOnce({ checkoutUrl });
   const response = await submit(channel);
-  expect(startOnlinePayment).toHaveBeenCalledWith("pay", channel);
+  expect(startOnlinePayment).toHaveBeenCalledWith("pay", channel, "req", 0);
   expect(response.status).toBe(303);
   expect(response.headers.get("location")).toBe(checkoutUrl);
 });

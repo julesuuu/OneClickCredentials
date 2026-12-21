@@ -137,7 +137,7 @@ export function RequestRecordDialog({
                     payment={payment}
                     hideHeading
                     onMarkPaid={(key) =>
-                      mutation.mutate(() => adminMarkPaymentPaid(key))
+                      mutation.mutate(() => adminMarkPaymentPaid(key, payment.amount))
                     }
                     onRefund={(key) =>
                       mutation.mutate(() => adminMarkPaymentRefunded(key))

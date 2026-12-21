@@ -12,16 +12,28 @@ export async function POST(request: Request) {
   const paymentId = form?.get("paymentId");
   const requestId = form?.get("requestId");
   const channel = form?.get("channel");
+  // Pre-revision forms can only act on the original request.
+  const revision = form?.get("revision") ?? "0";
   if (
-    typeof paymentId !== "string" || !paymentId ||
-    typeof requestId !== "string" || !/^[\w-]+$/.test(requestId) ||
-    typeof channel !== "string" || !isXenditChannel(channel)
+    typeof revision !== "string" ||
+    !/^\d+$/.test(revision) ||
+    typeof paymentId !== "string" ||
+    !paymentId ||
+    typeof requestId !== "string" ||
+    !/^[\w-]+$/.test(requestId) ||
+    typeof channel !== "string" ||
+    !isXenditChannel(channel)
   ) {
     return new Response("Invalid checkout details.", { status: 400 });
   }
 
   try {
-    const { checkoutUrl } = await startOnlinePayment(paymentId, channel);
+    const { checkoutUrl } = await startOnlinePayment(
+      paymentId,
+      channel,
+      requestId,
+      Number(revision),
+    );
     // Follow the hosted link with GET; never forward the form to Xendit.
     return Response.redirect(checkoutUrl, 303);
   } catch (error) {

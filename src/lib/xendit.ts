@@ -30,6 +30,7 @@ export interface XenditSession {
 }
 
 export interface CreateSessionInput {
+  attemptId: string;
   paymentId: string;
   amount: number;
   channel: XenditChannel;
@@ -56,6 +57,8 @@ export function isXenditChannel(value: string): value is XenditChannel {
 function authHeader(): string {
   const key = process.env.XENDIT_SECRET_KEY;
   if (!key) throw new Error("XENDIT_SECRET_KEY is not configured");
+  if (!key.startsWith("xnd_development_"))
+    throw new Error("Sandbox key required");
   return `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
 }
 
@@ -71,11 +74,13 @@ async function xenditRequest<T>(
       ...init.headers,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
 
-  const json = (await response.json().catch(() => null)) as
-    | { error_code?: string; message?: string }
-    | null;
+  const json = (await response.json().catch(() => null)) as {
+    error_code?: string;
+    message?: string;
+  } | null;
 
   if (!response.ok) {
     throw new XenditError(
@@ -94,7 +99,7 @@ export async function createSession(
   return xenditRequest<XenditSession>("/sessions", {
     method: "POST",
     body: JSON.stringify({
-      reference_id: input.paymentId,
+      reference_id: input.attemptId,
       session_type: "PAY",
       mode: "PAYMENT_LINK",
       amount: input.amount,
