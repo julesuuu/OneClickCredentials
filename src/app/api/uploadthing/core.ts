@@ -1,7 +1,8 @@
-import prisma from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { PROFILE_PHOTO_MB } from "@/lib/profile-photo";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { UploadThingError } from "uploadthing/server";
+import { isAuthError, requireFreshSession } from "@/lib/auth-guards";
+import prisma from "@/lib/prisma";
+import { PROFILE_PHOTO_MB } from "@/lib/profile-photo";
 
 const f = createUploadthing();
 
@@ -9,11 +10,14 @@ export const ourFileRouter = {
   profileImage: f({
     image: { maxFileSize: `${PROFILE_PHOTO_MB}MB`, maxFileCount: 1 },
   })
-    .middleware(async ({ req }) => {
-      const session = await auth.api.getSession({ headers: req.headers });
-      if (!session) {
-        throw new Error("Unauthorized: You must be signed in to upload files.");
-      }
+    .middleware(async () => {
+      const session = await requireFreshSession().catch((error: unknown) => {
+        if (!isAuthError(error)) throw error;
+        throw new UploadThingError({
+          code: "FORBIDDEN",
+          message: error.message,
+        });
+      });
 
       const studentProfile = await prisma.studentProfile.findUnique({
         where: { userId: session.user.id },

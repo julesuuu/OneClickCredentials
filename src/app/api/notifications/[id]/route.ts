@@ -1,24 +1,13 @@
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getNotificationProfile } from "../profile";
 
 export async function PATCH(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const studentProfile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { id: true },
-  });
+  const studentProfile = await getNotificationProfile();
+  if (studentProfile instanceof NextResponse) return studentProfile;
 
   if (!studentProfile) {
     return NextResponse.json({ error: "Student profile not found" }, { status: 404 });
@@ -35,7 +24,7 @@ export async function PATCH(
   }
 
   const updated = await prisma.notification.update({
-    where: { id },
+    where: { id, studentProfileId: studentProfile.id },
     data: { isRead: true },
   });
 
