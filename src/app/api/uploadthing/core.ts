@@ -1,8 +1,9 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
-import { UploadThingError } from "uploadthing/server";
+import { UploadThingError, UTApi } from "uploadthing/server";
 import { isAuthError, requireFreshSession } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
 import { photoFileError, PROFILE_PHOTO_MB, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
+import { verifyPhoto } from "./verify-photo";
 
 const f = createUploadthing();
 const photoConfig = Object.fromEntries(
@@ -38,6 +39,19 @@ export const ourFileRouter = {
       return { studentProfileId: studentProfile.id };
     })
     .onUploadComplete(async ({ metadata, file }) => {
+      const verified = await verifyPhoto(file).catch((error) => {
+        console.error("Profile photo download failed", error);
+        return false;
+      });
+      if (!verified) {
+        try {
+          const result = await new UTApi().deleteFiles(file.key);
+          if (!result.success || !result.deletedCount) throw new Error("File not deleted");
+        } catch (error) {
+          console.error("Failed to delete unverified profile photo", file.key, error);
+        }
+        return { error: "We couldn’t verify this photo. Try again or choose another image." };
+      }
       const upload = await prisma.upload.create({
         data: {
           name: file.name,
