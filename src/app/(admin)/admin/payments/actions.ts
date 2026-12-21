@@ -131,7 +131,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
 
     if (scheduled?.status === "Scheduled") {
       await tx.appointment.update({
-        where: { id: scheduled.id },
+        where: { id: scheduled.id, status: "Scheduled" },
         data: { status: "Cancelled", notes: "Cancelled: payment refunded" },
       });
 

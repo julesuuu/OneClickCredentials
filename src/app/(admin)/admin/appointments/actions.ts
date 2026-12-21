@@ -75,15 +75,19 @@ export async function getAllAppointments(): Promise<AppointmentWithRelations[]> 
 type AppointmentTransitionStatus = "Completed" | "No-show" | "Cancelled";
 
 interface UpdateAppointmentStatusOptions {
+  expectedUpdatedAt: string;
   reason?: string;
 }
 
 export async function updateAppointmentStatus(
   id: string,
   status: AppointmentTransitionStatus,
-  options: UpdateAppointmentStatusOptions = {}
+  options: UpdateAppointmentStatusOptions,
 ) {
   await requireAdmin();
+  if (!["Completed", "No-show", "Cancelled"].includes(status)) {
+    throw new Error("Invalid appointment status");
+  }
 
   const appointment = await prisma.appointment.findUnique({
     where: { id },
@@ -106,11 +110,12 @@ export async function updateAppointmentStatus(
     },
   });
 
-  if (!appointment) {
-    throw new Error("Appointment not found");
-  }
-  if (appointment.status !== "Scheduled") {
-    throw new Error(`Cannot transition from ${appointment.status} to ${status}`);
+  if (
+    !appointment ||
+    appointment.status !== "Scheduled" ||
+    appointment.updatedAt.toISOString() !== options?.expectedUpdatedAt
+  ) {
+    return { success: false };
   }
 
   const today = earliestBookableDate();
@@ -170,14 +175,15 @@ export async function updateAppointmentStatus(
       ? `Cancelled by admin: ${options.reason ?? ""}`.trim()
       : undefined;
 
-  await prisma.$transaction(async (tx) => {
-    await tx.appointment.update({
-      where: { id },
+  const changed = await prisma.$transaction(async (tx) => {
+    const result = await tx.appointment.updateMany({
+      where: { id, status: "Scheduled", updatedAt: appointment.updatedAt },
       data: {
         status,
         ...(notesUpdate !== undefined ? { notes: notesUpdate } : {}),
       },
     });
+    if (result.count === 0) return false;
 
     if (status === "Cancelled") {
       await tx.documentRequest.update({
@@ -196,7 +202,9 @@ export async function updateAppointmentStatus(
         relatedEntityId: id,
       },
     });
+    return true;
   });
+  if (!changed) return { success: false };
 
   const recipientEmail = resolveRecipientEmail(
     appointment.documentRequest.user.studentProfile?.contactEmail,

@@ -7,7 +7,7 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { earliestBookableDate, startOfUtcDay } from "@/lib/appointment-rules";
+import { earliestBookableDate, formatDateOnly, startOfUtcDay } from "@/lib/appointment-rules";
 import {
   Dialog,
   DialogContent,
@@ -65,15 +65,22 @@ export function AppointmentDetailDialog({
       reason?: string;
     }) => {
       if (!appointment) throw new Error("No appointment selected");
-      return updateAppointmentStatus(appointment.id, status, { reason });
+      return updateAppointmentStatus(appointment.id, status, {
+        expectedUpdatedAt: new Date(appointment.updatedAt).toISOString(),
+        reason,
+      });
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (result, variables) => {
       const labelMap: Record<TransitionStatus, string> = {
         Completed: "marked as completed",
         "No-show": "marked as no-show",
         Cancelled: "cancelled",
       };
-      toast.success(`Appointment ${labelMap[variables.status]}`);
+      if (result.success) {
+        toast.success(`Appointment ${labelMap[variables.status]}`);
+      } else {
+        toast.error("This appointment changed. Reopen it to review the latest details.");
+      }
       queryClient.invalidateQueries({ queryKey: ["admin-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["admin-record"] });
       queryClient.invalidateQueries({ queryKey: ["admin-requests"] });
@@ -99,7 +106,7 @@ export function AppointmentDetailDialog({
     profile?.fullName ?? appointment.documentRequest.user.email;
   const schedulingHint =
     isScheduled && date > today
-      ? "This pickup is scheduled in the future. Actions become available on the pickup date."
+      ? "You can cancel now, mark completed on the pickup date, or mark a no-show afterward."
       : null;
 
   return (
@@ -109,7 +116,7 @@ export function AppointmentDetailDialog({
           <DialogHeader className="border-b pb-4 pr-10">
             <div className="flex flex-wrap items-center gap-2">
               <DialogTitle className="text-lg">
-                Pickup appointment · {format(date, "MMM d, yyyy")}
+                Pickup appointment · {formatDateOnly(date)}
               </DialogTitle>
               <StatusBadge status={appointment.status} />
             </div>
@@ -176,6 +183,7 @@ export function AppointmentDetailDialog({
       <AlertDialog
         open={cancelDialogOpen}
         onOpenChange={(open) => {
+          if (mutation.isPending) return;
           setCancelDialogOpen(open);
           if (!open) setCancelReason("");
         }}
@@ -186,7 +194,7 @@ export function AppointmentDetailDialog({
             <AlertDialogDescription>
               The student is notified by email. This will cancel the pickup for{" "}
               {profile?.fullName ?? "this student"} on{" "}
-              {format(date, "EEEE, MMMM d, yyyy")}.
+              {formatDateOnly(date, { dateStyle: "full" })} ({appointment.timeSlot}).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
@@ -195,6 +203,7 @@ export function AppointmentDetailDialog({
               id="cancel-reason"
               placeholder="e.g. Office closure, scheduling conflict..."
               value={cancelReason}
+              disabled={mutation.isPending}
               onChange={(e) => setCancelReason(e.target.value)}
               rows={3}
             />
@@ -204,15 +213,16 @@ export function AppointmentDetailDialog({
               Keep appointment
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={() =>
+              onClick={(event) => {
+                event.preventDefault();
                 mutation.mutate({
                   status: "Cancelled",
                   reason: cancelReason.trim() || undefined,
-                })
-              }
+                });
+              }}
               disabled={mutation.isPending}
             >
-              Yes, cancel
+              {mutation.isPending ? "Cancelling…" : "Yes, cancel"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
