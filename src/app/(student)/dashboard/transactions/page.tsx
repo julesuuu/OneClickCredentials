@@ -22,10 +22,10 @@ import {
 import {
   isAuthError,
   logAndRethrowAuthError,
-  requireStudent,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import { getProfileCompletion, requireStudentForRender } from "../student-render";
 import { cn } from "@/lib/utils";
 import { canCancelRequest } from "@/lib/request-rules";
 import {
@@ -105,18 +105,14 @@ export default async function TransactionsPage({
 }) {
   let session;
   try {
-    session = await requireStudent();
+    session = await requireStudentForRender();
   } catch (error) {
     if (!isAuthError(error)) {
       logAndRethrowAuthError("Transactions page guard failed", error);
     }
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
-  const profile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { id: true, isProfileComplete: true },
-  });
-  if (!profile?.isProfileComplete) redirect("/dashboard/onboarding");
+  if (!(await getProfileCompletion(session.user.id))) redirect("/dashboard/onboarding");
   const requests = await prisma.documentRequest.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: "desc" },

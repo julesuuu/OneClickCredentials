@@ -3,10 +3,10 @@ import { redirect } from "next/navigation";
 import {
   isAuthError,
   logAndRethrowAuthError,
-  requireStudent,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import { getProfileCompletion, requireStudentForRender } from "../../student-render";
 import { NewRequestForm } from "./NewRequestForm";
 import { getBlockedDocumentTypeIds } from "../actions";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Request documents" };
 export default async function NewRequestPage() {
   let session;
   try {
-    session = await requireStudent();
+    session = await requireStudentForRender();
   } catch (error) {
     if (!isAuthError(error)) {
       logAndRethrowAuthError("New request page guard failed", error);
@@ -23,27 +23,18 @@ export default async function NewRequestPage() {
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
-  const profile = await prisma.studentProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { isProfileComplete: true },
-  });
-
-  if (!profile?.isProfileComplete) {
+  if (!(await getProfileCompletion(session.user.id))) {
     redirect("/dashboard/onboarding");
   }
 
-  const documentTypes = await prisma.documentType.findMany({
-    where: { isActive: true },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      price: true,
-    },
-  });
-
-  const blockedDocumentTypeIds = await getBlockedDocumentTypeIds();
+  const [documentTypes, blockedDocumentTypeIds] = await Promise.all([
+    prisma.documentType.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, description: true, price: true },
+    }),
+    getBlockedDocumentTypeIds(),
+  ]);
 
   return (
     <NewRequestForm

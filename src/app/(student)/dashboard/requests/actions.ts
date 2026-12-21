@@ -2,6 +2,7 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { requireStudentForRender } from "../student-render";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
@@ -71,7 +72,7 @@ export async function getMyDocumentRequests() {
 export async function getBlockedDocumentTypeIds(): Promise<string[]> {
   let session;
   try {
-    session = await requireStudent();
+    session = await requireStudentForRender();
   } catch {
     return [];
   }
