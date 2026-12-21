@@ -17,6 +17,30 @@ export interface CancelRequestInput {
   appointmentStatus: string | null | undefined;
 }
 
+export type CheckoutState =
+  | "NONE"
+  | "STARTING"
+  | "ACTIVE"
+  | "UNKNOWN"
+  | "INACTIVE"
+  | "COMPLETED";
+
+export function canEditDocuments({
+  requestStatus,
+  paymentStatus,
+  appointmentStatus,
+  cashConfirmed,
+  checkout,
+}: CancelRequestInput & { cashConfirmed: boolean; checkout: CheckoutState }): boolean {
+  return (
+    requestStatus === "Pending" &&
+    (paymentStatus === "Pending" || paymentStatus === "Failed") &&
+    (appointmentStatus == null || appointmentStatus === "Cancelled") &&
+    cashConfirmed === false &&
+    (checkout === "NONE" || checkout === "INACTIVE")
+  );
+}
+
 /**
  * A student may cancel only before money is committed and before an active
  * pickup exists. A previously cancelled appointment does not block.

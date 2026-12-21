@@ -1,5 +1,79 @@
 import { describe, expect, it } from "vitest";
-import { canCancelRequest, isActiveRequestStatus } from "./request-rules";
+import {
+  canCancelRequest,
+  canEditDocuments,
+  isActiveRequestStatus,
+  type CheckoutState,
+} from "./request-rules";
+
+describe("canEditDocuments", () => {
+  const legacyPending = {
+    requestStatus: "Pending",
+    paymentStatus: "Pending",
+    appointmentStatus: null,
+    method: "Cash",
+    cashConfirmed: false,
+    checkout: "NONE",
+  } as const;
+
+  it("legacy cash default, switched cash and checkout eligibility", () => {
+    const afterCashSwitch = {
+      ...legacyPending,
+      method: "Online",
+      cashConfirmed: true,
+      checkout: "INACTIVE",
+    } as const;
+    expect(canEditDocuments(legacyPending)).toBe(true);
+    expect(canEditDocuments(afterCashSwitch)).toBe(false);
+    expect(canEditDocuments({ ...legacyPending, cashConfirmed: true })).toBe(false);
+  });
+
+  it.each<[CheckoutState, boolean]>([
+    ["NONE", true],
+    ["STARTING", false],
+    ["ACTIVE", false],
+    ["UNKNOWN", false],
+    ["INACTIVE", true],
+    ["COMPLETED", false],
+  ])("checkout %s permits edits: %s", (checkout, allowed) => {
+    expect(canEditDocuments({ ...legacyPending, checkout })).toBe(allowed);
+  });
+
+  it.each(["Processing", "Ready", "Completed", "Rejected", "Cancelled", "Other"])(
+    "blocks %s requests",
+    (requestStatus) => {
+      expect(canEditDocuments({ ...legacyPending, requestStatus })).toBe(false);
+    },
+  );
+
+  it.each(["Paid", "Refunded", "Other", null, undefined])(
+    "blocks payment status %s",
+    (paymentStatus) => {
+      expect(canEditDocuments({ ...legacyPending, paymentStatus })).toBe(false);
+    },
+  );
+
+  it.each(["Scheduled", "Completed", "No-show", "Other"])(
+    "blocks %s pickup",
+    (appointmentStatus) => {
+      expect(canEditDocuments({ ...legacyPending, appointmentStatus })).toBe(false);
+    },
+  );
+
+  it.each([null, undefined, "Cancelled"])(
+    "allows a failed payment with %s pickup",
+    (appointmentStatus) => {
+      expect(
+        canEditDocuments({
+          ...legacyPending,
+          paymentStatus: "Failed",
+          appointmentStatus,
+          checkout: "INACTIVE",
+        }),
+      ).toBe(true);
+    },
+  );
+});
 
 describe("isActiveRequestStatus", () => {
   it.each(["Pending", "Processing", "Ready", "FutureStatus"])(
