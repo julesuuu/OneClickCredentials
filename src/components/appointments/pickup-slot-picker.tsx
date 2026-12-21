@@ -10,9 +10,11 @@ const slots = [
 export function PickupSlotPicker({
   value,
   onValueChange,
+  disabled = false,
 }: {
   value: string;
   onValueChange: (value: string) => void;
+  disabled?: boolean;
 }) {
   const id = useId();
   return (
@@ -20,6 +22,7 @@ export function PickupSlotPicker({
       aria-label="Pickup time slot"
       className="mx-auto grid w-full max-w-md gap-2 sm:grid-cols-2"
       value={value}
+      disabled={disabled}
       onValueChange={onValueChange}
     >
       {slots.map((slot) => (

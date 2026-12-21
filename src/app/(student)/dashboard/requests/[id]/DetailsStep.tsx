@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateOnly } from "@/lib/appointment-rules";
@@ -64,7 +65,7 @@ export function DetailsStep({
             </dd>
           </div>
         </dl>
-        {onContinue && (
+        {onContinue ? (
           <div className="flex justify-end pt-1">
             <Button
               className="min-h-11 w-full sm:min-h-10 sm:w-auto"
@@ -73,6 +74,10 @@ export function DetailsStep({
               Continue to payment
             </Button>
           </div>
+        ) : (
+          <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
+            <Link href="/dashboard/transactions">Back to transactions</Link>
+          </Button>
         )}
       </CardContent>
     </Card>
