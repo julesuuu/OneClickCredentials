@@ -31,6 +31,7 @@ export interface RequestFlowData {
     documentSummary: string;
     totalPrice: number;
     status: string;
+    declineReason: string | null;
     createdAt: string;
   };
   payment: FlowPayment | null;

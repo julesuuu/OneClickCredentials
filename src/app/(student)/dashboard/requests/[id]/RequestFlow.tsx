@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { FlowStepIndicator } from "@/components/dashboard/flow-step-indicator";
 import type { FlowStep, RequestFlowData } from "./flow-types";
 import { DetailsStep } from "./DetailsStep";
@@ -38,8 +38,7 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
       : ["appointment"];
 
   const refundedCancellation =
-    flow.request.status === "Cancelled" &&
-    flow.payment?.status === "Refunded";
+    flow.request.status === "Cancelled" && flow.payment?.status === "Refunded";
 
   return (
     <div
@@ -67,15 +66,22 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
               </p>
             </div>
           </div>
-          {flow.isTerminal && (
-            <Badge
-              variant={refundedCancellation ? "outline" : "destructive"}
-              className="mt-1 w-fit max-w-full whitespace-normal"
-            >
-              {refundedCancellation
-                ? "This request was refunded — no further steps are available."
-                : `This request is ${flow.request.status.toLowerCase()} — no further steps are available.`}
-            </Badge>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+            <span className="sr-only">Request status:</span>
+            <RequestStatusBadge
+              status={refundedCancellation ? "Refunded" : flow.request.status}
+            />
+            {flow.isTerminal && (
+              <span className="text-muted-foreground">
+                No further steps are available.
+              </span>
+            )}
+          </div>
+          {flow.request.status === "Rejected" && flow.request.declineReason && (
+            <p className="mt-1 wrap-anywhere text-sm">
+              <strong>Reason for rejection:</strong>{" "}
+              {flow.request.declineReason}
+            </p>
           )}
         </CardHeader>
         <CardContent className="pt-1">
@@ -89,12 +95,24 @@ export function RequestFlow({ flow, initialStep }: RequestFlowProps) {
       </Card>
 
       <p className="sr-only" role="status" aria-live="polite">
-        Step {activeStep === "details" ? 1 : activeStep === "payment" ? 2 : 3} of 3: {activeStep === "details" ? "Request details" : activeStep === "payment" ? "Payment" : "Pickup appointment"}
+        Step {activeStep === "details" ? 1 : activeStep === "payment" ? 2 : 3}{" "}
+        of 3:{" "}
+        {activeStep === "details"
+          ? "Request details"
+          : activeStep === "payment"
+            ? "Payment"
+            : "Pickup appointment"}
       </p>
       <section
         ref={activeSectionRef}
         key={activeStep}
-        aria-label="Active request step"
+        aria-label={
+          activeStep === "details"
+            ? "Request details"
+            : activeStep === "payment"
+              ? "Payment"
+              : "Pickup appointment"
+        }
         tabIndex={-1}
         className="rounded-xl bg-card p-px wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
       >

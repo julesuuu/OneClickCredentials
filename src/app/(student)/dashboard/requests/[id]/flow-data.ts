@@ -25,6 +25,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
       referenceNumber: true,
       totalPrice: true,
       status: true,
+      declineReason: true,
       createdAt: true,
       items: {
         select: {
@@ -91,6 +92,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
       ),
       totalPrice: request.totalPrice,
       status: request.status,
+      declineReason: request.status === "Rejected" ? request.declineReason : null,
       createdAt: format(request.createdAt, "yyyy-MM-dd"),
     },
     payment: request.payment

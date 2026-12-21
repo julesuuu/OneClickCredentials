@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
@@ -29,7 +29,7 @@ import {
 } from "@/lib/appointment-rules";
 import { cn } from "@/lib/utils";
 import { rescheduleAppointment } from "../appointments/actions";
-import { getAvailableAppointmentDates } from "../requests/flow-actions";
+import { PickupDatesNotice, usePickupDates } from "../pickup-dates";
 
 export function RescheduleDialog({
   appointment,
@@ -46,25 +46,12 @@ export function RescheduleDialog({
   );
   const [timeSlot, setTimeSlot] = useState(appointment.timeSlot);
   const [submitting, setSubmitting] = useState(false);
-  const [openDates, setOpenDates] = useState<Map<string, string[]>>(new Map());
-
-  useEffect(() => {
-    let cancelled = false;
-    getAvailableAppointmentDates()
-      .then((rows) => {
-        if (!cancelled)
-          setOpenDates(new Map(rows.map((row) => [row.date, row.busySlots])));
-      })
-      .catch(() => {
-        if (!cancelled) toast.error("Could not load pickup dates");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const dates = usePickupDates();
+  const openDates = dates.isError ? undefined : dates.data;
+  const firstDate = openDates?.keys().next().value;
 
   const dateKey = date ? format(date, "yyyy-MM-dd") : "";
-  const busySlots = openDates.get(dateKey);
+  const busySlots = openDates?.get(dateKey);
   const changed =
     dateKey !== formatDateKey(appointment.date) ||
     timeSlot !== appointment.timeSlot;
@@ -104,41 +91,57 @@ export function RescheduleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="reschedule-date">New Date</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  id="reschedule-date"
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !date && "text-muted-foreground",
-                  )}
+        {!openDates || !firstDate ? (
+          <PickupDatesNotice query={dates} />
+        ) : (
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="reschedule-date">New Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="reschedule-date"
+                    disabled={submitting}
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !date && "text-muted-foreground",
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date ? format(date, "MMMM d, yyyy") : "Pick a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  aria-label="Choose a new pickup date"
+                  className="w-auto p-0"
+                  align="center"
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {date ? format(date, "MMMM d, yyyy") : "Pick a date"}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="center">
-                <CalendarComponent
-                  mode="single"
-                  selected={date}
-                  onSelect={setDate}
-                  disabled={(d) => !openDates.has(format(d, "yyyy-MM-dd"))}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
+                  <CalendarComponent
+                    mode="single"
+                    defaultMonth={
+                      busySlots ? date : toLocalCalendarDate(firstDate)
+                    }
+                    selected={date}
+                    onSelect={setDate}
+                    disabled={(d) => !openDates.has(format(d, "yyyy-MM-dd"))}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">New time slot</p>
-            <PickupSlotPicker value={timeSlot} onValueChange={setTimeSlot} />
-            <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
+            <div className="space-y-2">
+              <p className="text-sm font-medium">New time slot</p>
+              <PickupSlotPicker
+                value={timeSlot}
+                onValueChange={setTimeSlot}
+                disabled={submitting}
+              />
+              <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
+            </div>
           </div>
-        </div>
+        )}
 
         <DialogFooter className="gap-2">
           <Button

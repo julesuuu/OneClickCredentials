@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import { formatDateOnly } from "@/lib/appointment-rules";
 import { startOnlinePayment } from "@/app/(student)/dashboard/payments/actions";
 import { selectCashPayment } from "../flow-actions";
 import type { RequestFlowData } from "./flow-types";
@@ -69,7 +70,20 @@ export function PaymentStep({
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  if (!payment) return null;
+  if (!payment) {
+    return (
+      <Card>
+        <CardContent className="space-y-3">
+          <p role="alert">
+            Payment details are unavailable. Refresh or contact the registrar.
+          </p>
+          <Button variant="outline" onClick={() => router.refresh()}>
+            Refresh status
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (payment.status === "Paid") {
     return (
@@ -89,7 +103,7 @@ export function PaymentStep({
             </span>{" "}
             paid
             {payment.channel ? ` via ${labelFor(payment.channel)}` : ""}
-            {payment.paidAt ? ` on ${payment.paidAt}` : ""}.
+            {payment.paidAt ? ` on ${formatDateOnly(payment.paidAt)}` : ""}.
           </p>
           <div className="flex justify-end">
             <Button
@@ -108,8 +122,9 @@ export function PaymentStep({
     (channel) => channel.id !== "QRPH" || payment.amount <= 50_000,
   );
 
+  const busy = isPending || isRedirecting;
   const handleContinue = () => {
-    if (!selected) return;
+    if (!selected || busy) return;
 
     startTransition(async () => {
       try {
@@ -144,14 +159,6 @@ export function PaymentStep({
           </p>
         </div>
       </CardHeader>
-      {isRedirecting && (
-        <div className="space-y-3 text-center py-8">
-          <p className="text-sm text-muted-foreground">
-            Redirecting you to Xendit’s payment page…
-          </p>
-          <Loader2 className="mt-2 size-6 animate-spin mx-auto" />
-        </div>
-      )}
       <CardContent className="space-y-5 pt-2">
         {payment.status === "Failed" && payment.failureReason && (
           <Alert variant="destructive">
@@ -159,7 +166,11 @@ export function PaymentStep({
           </Alert>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label="Payment methods"
+          className="grid gap-3 sm:grid-cols-2"
+        >
           {visibleChannels.map((channel) => {
             const Icon = channel.icon;
             const isActive = selected === channel.id;
@@ -169,7 +180,7 @@ export function PaymentStep({
                 key={channel.id}
                 type="button"
                 aria-pressed={isActive}
-                disabled={isPending}
+                disabled={busy}
                 onClick={() => setSelected(channel.id)}
                 className={cn(
                   "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
@@ -204,7 +215,8 @@ export function PaymentStep({
         <div className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
-            className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+            disabled={busy}
             onClick={() => router.refresh()}
           >
             <RefreshCw className="size-3.5" />
@@ -214,21 +226,21 @@ export function PaymentStep({
           <Button
             className="min-h-11 w-full sm:min-h-10 sm:w-auto"
             onClick={handleContinue}
-            disabled={!selected || isPending}
+            disabled={!selected || busy}
+            aria-live="polite"
           >
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isRedirecting && (
-              <span className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
-                Redirecting to Xendit…
-              </span>
-            )}
-            {selected === "CASH"
-              ? "Pay in cash at pickup"
-              : selected === "QRPH"
-                ? "Show QR code"
-                : selected
-                  ? `Continue to ${labelFor(selected)}`
-                  : "Select a payment method"}
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {isRedirecting
+              ? "Redirecting to Xendit…"
+              : isPending
+                ? "Saving your choice…"
+                : selected === "CASH"
+                  ? "Pay in cash at pickup"
+                  : selected === "QRPH"
+                    ? "Show QR code"
+                    : selected
+                      ? `Continue to ${labelFor(selected)}`
+                      : "Select a payment method"}
           </Button>
         </div>
 
