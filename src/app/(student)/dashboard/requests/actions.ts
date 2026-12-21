@@ -27,21 +27,6 @@ function p2002Target(error: Prisma.PrismaClientKnownRequestError): string {
   return typeof target === "string" ? target : "";
 }
 
-export async function getDocumentTypes() {
-  const types = await prisma.documentType.findMany({
-    where: { isActive: true },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      price: true,
-    },
-  });
-
-  return types;
-}
-
 export async function getMyDocumentRequests() {
   let session;
   try {
