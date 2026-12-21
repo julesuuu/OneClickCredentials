@@ -181,7 +181,6 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    nextCookies(),
     admin({ ac, roles, adminRoles: ["admin", "superadmin"] }),
     emailOTP({
       storeOTP: "hashed",
@@ -234,5 +233,6 @@ export const auth = betterAuth({
         },
       },
     }),
+    nextCookies(),
   ],
 });

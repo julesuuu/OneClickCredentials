@@ -164,6 +164,9 @@ export async function enforceAdminEndpointPolicy(input: {
     if (!canManageAccount(actor, {
       id: "", role: normalizeRole(requestedRole), hasStudentProfile: false,
     }, "create")) deny();
+    // Better Auth 1.7 rejects an explicit role from admin actors even when it
+    // is the default "user"; drop it so the provider default applies.
+    if (role === "admin") delete body.role;
     return;
   }
   if (path === "/admin/set-role" && body.role !== "user" && body.role !== "admin") deny();
