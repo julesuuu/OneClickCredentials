@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,10 +50,19 @@ export function LookupAccountTab({
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
-        {account.email} · {deriveAccountType(account.role, Boolean(account.studentProfile))}
-        {account.isBanned && " · Banned"}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {account.email} · {deriveAccountType(account.role, Boolean(account.studentProfile))}
+          {account.isBanned && " · Banned"}
+        </p>
+        <Button asChild className="md:min-h-8">
+          <Link
+            href={`/admin/accounts?account=${encodeURIComponent(account.id)}`}
+          >
+            Open account
+          </Link>
+        </Button>
+      </div>
       <AccountSummary account={account} viewer={viewer} />
       {account.isBanned && (
         <section className="border-t pt-4">

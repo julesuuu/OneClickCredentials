@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -85,7 +83,6 @@ export function LookupRecordDialog({
     accountData?.email ??
     selection.label;
   const studentNumber = accountData?.studentProfile?.studentNumber;
-  const accountHref = `/admin/accounts?account=${encodeURIComponent(selection.userId)}`;
 
   return (
     <Dialog
@@ -108,22 +105,15 @@ export function LookupRecordDialog({
         }}
       >
         <DialogHeader className="border-b pb-4 pr-10">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <DialogTitle tabIndex={-1} ref={titleRef} className="min-w-0 text-lg">
-              {displayName}
-              {studentNumber && (
-                <span className="font-mono text-sm font-normal text-muted-foreground">
-                  {" · "}
-                  {studentNumber}
-                </span>
-              )}
-            </DialogTitle>
-            {tab === "account" && accountData && (
-              <Button asChild className="sm:min-h-8">
-                <Link href={accountHref}>Open account</Link>
-              </Button>
+          <DialogTitle tabIndex={-1} ref={titleRef} className="min-w-0 text-lg">
+            {displayName}
+            {studentNumber && (
+              <span className="font-mono text-sm font-normal text-muted-foreground">
+                {" · "}
+                {studentNumber}
+              </span>
             )}
-          </div>
+          </DialogTitle>
           <DialogDescription className="sr-only">
             Account, requests, and appointments for the selected record.
           </DialogDescription>
