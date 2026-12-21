@@ -5,6 +5,7 @@ import { requireFreshSession } from "@/lib/auth-guards";
 import { normalizeRole } from "@/lib/account-permissions";
 import { getRoleHome } from "@/lib/role-routing";
 import { AccountShell } from "@/components/account/account-shell";
+import { Providers } from "@/app/providers";
 
 export default async function Layout({
   children,
@@ -31,5 +32,9 @@ export default async function Layout({
     roleHome = "/dashboard";
   }
 
-  return <AccountShell roleHome={roleHome}>{children}</AccountShell>;
+  return (
+    <Providers>
+      <AccountShell roleHome={roleHome}>{children}</AccountShell>
+    </Providers>
+  );
 }
