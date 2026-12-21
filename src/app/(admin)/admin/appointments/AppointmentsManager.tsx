@@ -231,16 +231,17 @@ export default function AppointmentsManager() {
           }}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
+        <div className="@container overflow-hidden rounded-lg border bg-card">
+          <Table className="@max-2xl:block">
+            <TableHeader className="@max-2xl:block">
+              <TableRow className="@max-2xl:block">
                 <TableHead
+                  className="@max-2xl:block @max-2xl:h-auto"
                   aria-sort={sort === "earliest" ? "ascending" : "descending"}
                 >
                   <button
                     type="button"
-                    className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none @2xl:min-h-8"
                     onClick={() =>
                       updateWorkspaceParams({
                         sort: sort === "earliest" ? null : "earliest",
@@ -252,13 +253,13 @@ export default function AppointmentsManager() {
                     <span aria-hidden>{sort === "earliest" ? "↑" : "↓"}</span>
                   </button>
                 </TableHead>
-                <TableHead>Time</TableHead>
-                <TableHead>Student</TableHead>
-                <TableHead>Document</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="@max-2xl:sr-only">Time</TableHead>
+                <TableHead className="@max-2xl:sr-only">Student</TableHead>
+                <TableHead className="@max-2xl:sr-only">Document</TableHead>
+                <TableHead className="@max-2xl:sr-only">Status</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="@max-2xl:block">
               {filtered.map((a, index) => {
                 const overdue = isOverdue(a);
                 const profile = a.documentRequest.user.studentProfile;
@@ -275,7 +276,7 @@ export default function AppointmentsManager() {
                         );
                       setSelected(a);
                     }}
-                    className={`cursor-pointer focus-within:bg-accent ${
+                    className={`cursor-pointer focus-within:bg-accent @max-2xl:grid @max-2xl:grid-cols-[auto_minmax(0,1fr)_auto] @max-2xl:items-center @max-2xl:p-2 ${
                       overdue ? "border-l-4 border-l-destructive" : ""
                     }`}
                   >
@@ -289,7 +290,7 @@ export default function AppointmentsManager() {
                     <TableCell className="text-sm font-semibold">
                       {a.timeSlot === "AM" ? "AM" : "PM"}
                     </TableCell>
-                    <TableCell className="min-w-36 max-w-60 whitespace-normal wrap-anywhere">
+                    <TableCell className="whitespace-normal wrap-anywhere @max-2xl:col-span-full @2xl:min-w-36 @2xl:max-w-60">
                       <div className="font-medium">
                         {profile?.fullName ?? "—"}
                       </div>
@@ -297,7 +298,7 @@ export default function AppointmentsManager() {
                         {profile?.studentNumber ?? a.documentRequest.user.email}
                       </div>
                     </TableCell>
-                    <TableCell className="min-w-40 max-w-80 whitespace-normal wrap-anywhere">
+                    <TableCell className="whitespace-normal wrap-anywhere @max-2xl:col-span-full @max-2xl:py-0 @2xl:min-w-40 @2xl:max-w-80">
                       <div>
                         {summarizeDocuments(
                           a.documentRequest.items.map(
@@ -307,7 +308,7 @@ export default function AppointmentsManager() {
                       </div>
                       <div className="font-mono text-xs text-muted-foreground">
                         <button
-                          className="rounded-sm text-left text-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          className="min-h-11 max-w-full rounded-sm text-left text-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring @2xl:min-h-8"
                           data-appointment-link
                           onClick={(event) => {
                             event.stopPropagation();
@@ -320,8 +321,8 @@ export default function AppointmentsManager() {
                         </button>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
+                    <TableCell className="@max-xs:col-span-full @xs:@max-2xl:col-start-3 @xs:@max-2xl:row-start-1">
+                      <div className="flex flex-wrap items-center gap-2 @max-2xl:justify-end">
                         <StatusBadge status={a.status} />
                         {overdue && (
                           <Badge

@@ -459,7 +459,7 @@ export default function RequestsManager({
                           )}
                     </div>
                     <button
-                      className="max-w-full rounded-sm text-left font-mono text-xs text-primary-text wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      className="min-h-11 max-w-full rounded-sm text-left font-mono text-xs text-primary-text wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring lg:min-h-8"
                       data-record-link
                       onClick={(event) => {
                         opener.current = event.currentTarget;
