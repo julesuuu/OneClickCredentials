@@ -24,7 +24,7 @@ import {
   logAndRethrowAuthError,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
-import prisma from "@/lib/prisma";
+import { getTransactionPage } from "./transaction-page";
 import { getProfileCompletion, requireStudentForRender } from "../student-render";
 import { cn } from "@/lib/utils";
 import { canCancelRequest } from "@/lib/request-rules";
@@ -48,12 +48,6 @@ const stages = [
   { status: "Ready", label: "Ready for pickup" },
   { status: "Completed", label: "Completed" },
 ];
-
-const trackerPriority = new Map([
-  ["Ready", 0],
-  ["Processing", 1],
-  ["Pending", 2],
-]);
 
 function ProgressStrip({ current }: { current: number }) {
   return (
@@ -101,7 +95,7 @@ function ProgressStrip({ current }: { current: number }) {
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ canceled?: string }>;
+  searchParams: Promise<{ canceled?: string; page?: string | string[] }>;
 }) {
   let session;
   try {
@@ -113,34 +107,9 @@ export default async function TransactionsPage({
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
   if (!(await getProfileCompletion(session.user.id))) redirect("/dashboard/onboarding");
-  const requests = await prisma.documentRequest.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-    include: {
-      items: {
-        select: { documentType: { select: { name: true } } },
-        orderBy: { documentType: { name: "asc" } },
-      },
-      payment: {
-        select: {
-          amount: true,
-          status: true,
-          channel: true,
-          failureReason: true,
-        },
-      },
-      appointment: {
-        select: { id: true, date: true, timeSlot: true, status: true },
-      },
-    },
-  });
-  // The stable sort preserves newest submission first within each priority.
-  requests.sort(
-    (a, b) =>
-      (trackerPriority.get(a.status) ?? 3) -
-      (trackerPriority.get(b.status) ?? 3),
-  );
-  const { canceled } = await searchParams;
+  const { canceled, page: requestedPage } = await searchParams;
+  const { requests, page, hasNext } = await getTransactionPage(session.user.id, requestedPage);
+  if (page > 1 && !requests.length) redirect("/dashboard/transactions");
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -218,9 +187,7 @@ export default async function TransactionsPage({
             appointmentStatus: appointment?.status ?? null,
           });
           const hasActions = pay || book || canManagePickup || canCancel;
-          const documents = summarizeDocuments(
-            request.items.map((item) => item.documentType.name),
-          );
+          const documents = summarizeDocuments(request.documents);
           const detail = `/dashboard/requests/${request.id}`;
           const statusLabel = stages[current]?.label ?? request.status;
           const refundedCancellation =
@@ -392,6 +359,26 @@ export default async function TransactionsPage({
           );
         })}
       </ul>
+      {(page > 1 || hasNext) && (
+        <nav aria-label="Request history" className="flex items-center justify-between gap-2">
+          <Button asChild variant="outline" size="sm" className="min-h-11">
+            {page > 1 ? (
+              <Link href={page === 2 ? "/dashboard/transactions" : `?page=${page - 1}`}
+                prefetch={false} rel="prev">Previous</Link>
+            ) : (
+              <button disabled>Previous</button>
+            )}
+          </Button>
+          <span aria-current="page" className="text-sm tabular-nums">Page {page}</span>
+          <Button asChild variant="outline" size="sm" className="min-h-11">
+            {hasNext ? (
+              <Link href={`?page=${page + 1}`} prefetch={false} rel="next">Next</Link>
+            ) : (
+              <button disabled>Next</button>
+            )}
+          </Button>
+        </nav>
+      )}
     </div>
   );
 }
