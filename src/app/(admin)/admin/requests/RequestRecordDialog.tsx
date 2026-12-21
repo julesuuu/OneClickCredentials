@@ -26,10 +26,8 @@ import {
   updateRequestStatus,
 } from "./actions";
 import { RequestRecord } from "./RequestRecord";
-import {
-  RequestRecordActions,
-  requestNextAction,
-} from "./RequestRecordActions";
+import { RequestRecordActions } from "./RequestRecordActions";
+import { requestNextAction } from "./request-workflow";
 
 export function RequestRecordDialog({
   id,

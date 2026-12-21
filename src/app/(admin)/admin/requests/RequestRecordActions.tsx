@@ -15,24 +15,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { getAdminRequestRecord } from "./actions";
+import { canCompleteRequest, canRejectRequest } from "@/lib/payment-rules";
+import { requestNextAction } from "./request-workflow";
 
 type Request = NonNullable<Awaited<ReturnType<typeof getAdminRequestRecord>>>;
-
-const nextActions: Record<
-  string,
-  { label: string; nextStatus: string } | null
-> = {
-  Pending: { label: "Process request", nextStatus: "Processing" },
-  Processing: { label: "Mark ready for pickup", nextStatus: "Ready" },
-  Ready: { label: "Mark completed", nextStatus: "Completed" },
-  Completed: null,
-  Rejected: null,
-  Cancelled: null,
-};
-
-export function requestNextAction(status: string) {
-  return nextActions[status] ?? null;
-}
 
 interface RequestRecordActionsProps {
   request: Request;
@@ -49,12 +35,10 @@ export function RequestRecordActions({
 }: RequestRecordActionsProps) {
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
-  const action = nextActions[request.status];
-  const rejectionBlocked =
-    request.payment?.status === "Paid" ||
-    request.payment?.status === "Refunded";
+  const action = requestNextAction(request.status);
+  const rejectionBlocked = !canRejectRequest(request.payment?.status);
   const completionBlocked =
-    action?.nextStatus === "Completed" && request.payment?.status !== "Paid";
+    action?.nextStatus === "Completed" && !canCompleteRequest(request.payment?.status);
 
   if (!action) return null;
 
@@ -66,7 +50,7 @@ export function RequestRecordActions({
         </p>
       ) : rejectionBlocked ? (
         <p className="text-sm text-muted-foreground sm:mr-auto">
-          Refund the payment before rejecting this request.
+          Paid or refunded requests cannot be rejected.
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-2 sm:ml-auto">

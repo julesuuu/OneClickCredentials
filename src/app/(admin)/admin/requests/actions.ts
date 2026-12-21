@@ -11,6 +11,9 @@ import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendDocumentRequestStatusEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
+import { requestNextAction } from "./request-workflow";
+
+const STALE_REQUEST = "The request or payment changed. Refresh and try again.";
 
 const recordRelations = {
   user: {
@@ -126,6 +129,11 @@ export async function updateRequestStatus(requestId: string, status: string) {
     return { success: true, emailSent: false };
   }
 
+  const action = requestNextAction(request.status);
+  if (!action || action.nextStatus !== status) {
+    throw new Error("Invalid request transition. Refresh and try again.");
+  }
+
   if (status === "Completed" && !canCompleteRequest(request.payment?.status)) {
     throw new Error("Mark the payment as paid before completing this request.");
   }
@@ -137,7 +145,7 @@ export async function updateRequestStatus(requestId: string, status: string) {
     request.items.map((item) => item.documentType.name),
   );
 
-  const notificationData: Record<string, { title: string; message: string }> = {
+  const notificationData = {
     Processing: {
       title: "Request Being Processed",
       message: `Your request for ${documentSummary} is now being processed.`,
@@ -152,24 +160,27 @@ export async function updateRequestStatus(requestId: string, status: string) {
     },
   };
 
-  await prisma.$transaction([
-    prisma.documentRequest.update({
-      where: { id: requestId },
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.documentRequest.updateMany({
+      where: {
+        id: request.id,
+        status: request.status,
+        ...(status === "Completed" && { payment: { is: { status: "Paid" } } }),
+      },
       data: { status },
-    }),
-    prisma.notification.create({
+    });
+    if (updated.count !== 1) throw new Error(STALE_REQUEST);
+
+    await tx.notification.create({
       data: {
         studentProfileId,
-        title: notificationData[status]?.title ?? "Status Updated",
-        message:
-          notificationData[status]?.message ??
-          `Your request status has been updated to ${status}.`,
+        ...notificationData[action.nextStatus],
         type: status.toUpperCase(),
         relatedEntityType: "document_request",
         relatedEntityId: requestId,
       },
-    }),
-  ]);
+    });
+  });
 
   const emailResult = request.user.email
     ? await sendDocumentRequestStatusEmail({
@@ -200,7 +211,7 @@ export async function updateRequestStatus(requestId: string, status: string) {
 
 export async function rejectRequest(requestId: string, reason: string) {
   const session = await requireAdmin();
-  const trimmedReason = reason.trim();
+  const trimmedReason = typeof reason === "string" ? reason.trim() : "";
   if (!trimmedReason) {
     throw new Error("Rejection reason is required.");
   }
@@ -224,6 +235,9 @@ export async function rejectRequest(requestId: string, reason: string) {
 
   if (!request) throw new Error("Request not found");
 
+  if (!requestNextAction(request.status)) {
+    throw new Error("This request cannot be rejected in its current status.");
+  }
   if (!canRejectRequest(request.payment?.status)) {
     throw new Error("This request has been paid and cannot be rejected.");
   }
@@ -236,10 +250,19 @@ export async function rejectRequest(requestId: string, reason: string) {
   );
 
   await prisma.$transaction(async (tx) => {
-    await tx.documentRequest.update({
-      where: { id: requestId },
+    const rejected = await tx.documentRequest.updateMany({
+      where: {
+        id: request.id,
+        status: request.status,
+        payment: {
+          is: request.payment
+            ? { id: request.payment.id, status: request.payment.status }
+            : null,
+        },
+      },
       data: { status: "Rejected", declineReason: trimmedReason },
     });
+    if (rejected.count !== 1) throw new Error(STALE_REQUEST);
 
     if (request.payment) {
       const currentPayment = await tx.payment.findUnique({
@@ -247,39 +270,36 @@ export async function rejectRequest(requestId: string, reason: string) {
         select: { status: true, amount: true },
       });
 
-      if (currentPayment && !canRejectRequest(currentPayment.status)) {
+      if (!currentPayment) throw new Error(STALE_REQUEST);
+      if (!canRejectRequest(currentPayment.status)) {
         throw new Error("This request has been paid and cannot be rejected.");
       }
 
-      if (currentPayment && canCancelPayment(currentPayment.status)) {
+      if (canCancelPayment(currentPayment.status)) {
         const cancelled = await tx.payment.updateMany({
           where: {
             id: request.payment.id,
-            status: { in: ["Pending", "Failed"] },
+            status: currentPayment.status,
           },
           data: { status: "Cancelled" },
         });
 
-        if (cancelled.count === 1) {
-          await recordPaymentEvent(tx, {
-            paymentId: request.payment.id,
-            type: "CANCELLED",
-            fromStatus: currentPayment.status,
-            toStatus: "Cancelled",
-            amount: currentPayment.amount,
-            actor: {
-              type: "Admin",
-              userId: session.user.id,
-              name: session.user.name ?? session.user.email,
-            },
-            source: "admin",
-            message: `Request rejected: ${trimmedReason}.`,
-            metadata: {
-              requestId,
-              reason: trimmedReason,
-            },
-          });
-        }
+        if (cancelled.count !== 1) throw new Error(STALE_REQUEST);
+        await recordPaymentEvent(tx, {
+          paymentId: request.payment.id,
+          type: "CANCELLED",
+          fromStatus: currentPayment.status,
+          toStatus: "Cancelled",
+          amount: currentPayment.amount,
+          actor: {
+            type: "Admin",
+            userId: session.user.id,
+            name: session.user.name ?? session.user.email,
+          },
+          source: "admin",
+          message: `Request rejected: ${trimmedReason}.`,
+          metadata: { requestId, reason: trimmedReason },
+        });
       }
     }
 
@@ -301,7 +321,7 @@ export async function rejectRequest(requestId: string, reason: string) {
 
     if (scheduled?.status === "Scheduled") {
       await tx.appointment.update({
-        where: { id: scheduled.id },
+        where: { id: scheduled.id, status: "Scheduled" },
         data: { status: "Cancelled", notes: `Cancelled: request rejected` },
       });
 

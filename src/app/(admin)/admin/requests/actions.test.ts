@@ -12,7 +12,7 @@ vi.mock("@/lib/prisma", () => ({
   default: {
     documentRequest: {
       findUnique: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn(),
     },
     notification: {
       create: vi.fn(),
@@ -56,6 +56,8 @@ const baseRequest = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.documentRequest.updateMany).mockResolvedValue({ count: 1 });
+  transactionMock.mockImplementation(async (run) => run(prisma));
   requireAdminMock.mockResolvedValue({
     user: { id: "admin_1", name: "Admin", email: "admin@example.com" },
   });
@@ -79,16 +81,44 @@ describe("getAdminRequestRecord", () => {
 });
 
 describe("updateRequestStatus", () => {
-  it("updates status, creates in-app notification, and sends status email", async () => {
+  it.each([
+    ["Pending", "Ready"], ["Pending", "Completed"], ["Processing", "Completed"],
+    ["Ready", "Processing"], ["Processing", "Pending"], ["Ready", "Rejected"],
+    ["Pending", "Cancelled"], ["Pending", "Unknown"], ["Unknown", "Ready"],
+    ["Completed", "Processing"], ["Cancelled", "Ready"], ["Rejected", "Processing"],
+  ])("blocks %s → %s even with a paid payment", async (from, to) => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, status: from, payment: { status: "Paid" } });
+    await expect(updateRequestStatus("req_1", to)).rejects.toThrow("Invalid request transition");
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("requires a paid payment at the time of completion", async () => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, status: "Ready", payment: { status: "Paid" } });
+    await updateRequestStatus("req_1", "Completed");
+    expect(prisma.documentRequest.updateMany).toHaveBeenCalledWith({
+      where: { id: "req_1", status: "Ready", payment: { is: { status: "Paid" } } },
+      data: { status: "Completed" },
+    });
+  });
+
+  it("does not notify when another writer changed the request", async () => {
     findUniqueMock.mockResolvedValue(baseRequest);
-    transactionMock.mockResolvedValue([{}, {}]);
+    vi.mocked(prisma.documentRequest.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(updateRequestStatus("req_1", "Processing")).rejects.toThrow("Refresh");
+    expect(prisma.notification.create).not.toHaveBeenCalled();
+    expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("updates status, creates in-app notification, and sends status email", async () => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, status: "Processing" });
 
     const result = await updateRequestStatus("req_1", "Ready");
 
     expect(result).toEqual({ success: true, emailSent: true });
     expect(transactionMock).toHaveBeenCalledTimes(1);
-    expect(prisma.documentRequest.update).toHaveBeenCalledWith({
-      where: { id: "req_1" },
+    expect(prisma.documentRequest.updateMany).toHaveBeenCalledWith({
+      where: { id: "req_1", status: "Processing" },
       data: { status: "Ready" },
     });
     expect(prisma.notification.create).toHaveBeenCalledWith({
@@ -115,13 +145,13 @@ describe("updateRequestStatus", () => {
   it("forwards the booked appointment to the email", async () => {
     findUniqueMock.mockResolvedValue({
       ...baseRequest,
+      status: "Processing",
       appointment: {
         status: "Scheduled",
         date: new Date("2026-12-12T00:00:00.000Z"),
         timeSlot: "PM",
       },
     });
-    transactionMock.mockResolvedValue([{}, {}]);
 
     await updateRequestStatus("req_1", "Ready");
 
@@ -140,6 +170,7 @@ describe("updateRequestStatus", () => {
     async (status) => {
       findUniqueMock.mockResolvedValue({
         ...baseRequest,
+        status: "Processing",
         appointment: { status, date: new Date("2026-12-12"), timeSlot: "AM" },
       });
       await updateRequestStatus("req_1", "Ready");
@@ -152,12 +183,12 @@ describe("updateRequestStatus", () => {
   it("summarises multiple documents in the notification", async () => {
     findUniqueMock.mockResolvedValue({
       ...baseRequest,
+      status: "Processing",
       items: [
         { documentType: { name: "Transcript of Records" } },
         { documentType: { name: "Good Moral Certificate" } },
       ],
     });
-    transactionMock.mockResolvedValue([{}, {}]);
 
     await updateRequestStatus("req_1", "Ready");
 
@@ -176,7 +207,6 @@ describe("updateRequestStatus", () => {
 
   it("still succeeds when email delivery returns sent=false", async () => {
     findUniqueMock.mockResolvedValue(baseRequest);
-    transactionMock.mockResolvedValue([{}, {}]);
     sendDocumentRequestStatusEmailMock.mockResolvedValue({
       sent: false,
       reason: "Email service is not configured",
@@ -214,10 +244,66 @@ describe("updateRequestStatus", () => {
 });
 
 describe("rejectRequest", () => {
+  it("does not notify when the request or payment changed before rejection", async () => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, payment: null });
+    vi.mocked(prisma.documentRequest.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(rejectRequest("req_1", "Missing ID")).rejects.toThrow("Refresh");
+    expect(prisma.documentRequest.updateMany).toHaveBeenCalledWith({
+      where: { id: "req_1", status: "Pending", payment: { is: null } },
+      data: { status: "Rejected", declineReason: "Missing ID" },
+    });
+    expect(prisma.notification.create).not.toHaveBeenCalled();
+    expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["Processing", "Ready"])("allows unpaid rejection from %s", async (status) => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, status, payment: null });
+    const tx = {
+      documentRequest: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      notification: { create: vi.fn() },
+      appointment: { findUnique: vi.fn().mockResolvedValue(null) },
+    };
+    transactionMock.mockImplementationOnce((run) => run(tx));
+    await expect(rejectRequest("req_1", "Missing ID")).resolves.toEqual({
+      success: true, emailSent: true,
+    });
+  });
+
+  it.each(["Completed", "Rejected", "Cancelled", "Unknown"])(
+    "cannot reject a %s request", async (status) => {
+      findUniqueMock.mockResolvedValue({ ...baseRequest, status });
+      await expect(rejectRequest("req_1", "Missing ID")).rejects.toThrow("cannot be rejected");
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["Paid", "Refunded"])("blocks rejection for %s payments", async (status) => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, payment: { status } });
+    await expect(rejectRequest("req_1", "Missing ID")).rejects.toThrow("cannot be rejected");
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it("rolls back rejection when payment cancellation loses a race", async () => {
+    findUniqueMock.mockResolvedValue(baseRequest);
+    const tx = {
+      documentRequest: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      payment: {
+        findUnique: vi.fn().mockResolvedValue({ status: "Pending", amount: 200 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      },
+      notification: { create: vi.fn() },
+    };
+    transactionMock.mockImplementationOnce((run) => run(tx));
+    await expect(rejectRequest("req_1", "Missing ID")).rejects.toThrow("Refresh");
+    expect(tx.notification.create).not.toHaveBeenCalled();
+    expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
   it("rejects the request, creates notification, and sends rejection email", async () => {
     findUniqueMock.mockResolvedValue(baseRequest);
     const tx = {
-      documentRequest: { update: vi.fn() },
+      documentRequest: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       payment: {
         findUnique: vi
           .fn()
@@ -239,8 +325,8 @@ describe("rejectRequest", () => {
     const result = await rejectRequest("req_1", "  Incomplete clearance  ");
 
     expect(result).toEqual({ success: true, emailSent: true });
-    expect(tx.documentRequest.update).toHaveBeenCalledWith({
-      where: { id: "req_1" },
+    expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
+      where: { id: "req_1", status: "Pending", payment: { is: { id: "pay_1", status: "Pending" } } },
       data: { status: "Rejected", declineReason: "Incomplete clearance" },
     });
     expect(tx.notification.create).toHaveBeenCalledWith({
@@ -276,7 +362,7 @@ describe("rejectRequest", () => {
   it("cancels a scheduled appointment and clears the request link", async () => {
     findUniqueMock.mockResolvedValue(baseRequest);
     const tx = {
-      documentRequest: { update: vi.fn() },
+      documentRequest: { update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       payment: {
         findUnique: vi
           .fn()
@@ -300,7 +386,7 @@ describe("rejectRequest", () => {
     await rejectRequest("req_1", "Incomplete clearance");
 
     expect(tx.appointment.update).toHaveBeenCalledWith({
-      where: { id: "appt_1" },
+      where: { id: "appt_1", status: "Scheduled" },
       data: { status: "Cancelled", notes: "Cancelled: request rejected" },
     });
     expect(tx.documentRequest.update).toHaveBeenCalledWith({
