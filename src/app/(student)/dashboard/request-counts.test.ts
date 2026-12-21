@@ -1,31 +1,43 @@
 import { expect, it, vi } from "vitest";
 import { getTransactionCount } from "./request-counts";
 
-const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
+const { count } = vi.hoisted(() => ({ count: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
-  default: { documentRequest: { findMany } },
+  default: { documentRequest: { count } },
 }));
 
 it("scopes both signals to the student and excludes cash due at pickup", async () => {
-  findMany.mockResolvedValueOnce([
-    { status: "Pending", payment: { status: "Pending", channel: "CASH" } },
-    { status: "Pending", payment: { status: "Pending", channel: null } },
-    { status: "Processing", payment: { status: "Failed", channel: "ONLINE" } },
-  ]);
+  count.mockResolvedValueOnce(2);
   expect(await getTransactionCount("student")).toBe(2);
-  expect(findMany.mock.calls[0][0].where).toMatchObject({ userId: "student" });
+  expect(count).toHaveBeenCalledWith({
+    where: {
+      userId: "student",
+      status: { notIn: ["Rejected", "Cancelled", "Completed"] },
+      OR: [
+        { status: "Ready" },
+        {
+          payment: {
+            status: { in: ["Pending", "Failed"] },
+            OR: [
+              { status: { not: "Pending" } },
+              { channel: null },
+              { channel: { not: "CASH" } },
+            ],
+          },
+        },
+      ],
+    },
+  });
 });
 
 it("counts each ready request once even when payment is also due", async () => {
-  findMany.mockResolvedValueOnce([
-    { status: "Ready", payment: { status: "Pending", channel: null } },
-    { status: "Ready", payment: { status: "Paid", channel: "ONLINE" } },
-  ]);
+  count.mockClear().mockResolvedValueOnce(2);
   expect(await getTransactionCount("student")).toBe(2);
+  expect(count).toHaveBeenCalledTimes(1);
 });
 
 it("returns zero when nothing needs attention", async () => {
-  findMany.mockResolvedValueOnce([]);
+  count.mockResolvedValueOnce(0);
   expect(await getTransactionCount("other")).toBe(0);
 });
