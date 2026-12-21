@@ -17,7 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { photoFileError, PROFILE_PHOTO_MB } from "@/lib/profile-photo";
+import { photoFileError, PROFILE_PHOTO_MB, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
 import { useUploadThing } from "@/utils/uploadthing";
 
 interface ProfileAvatarProps {
@@ -139,7 +139,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
         <DialogHeader>
           <DialogTitle>Change profile photo</DialogTitle>
           <DialogDescription>
-            Choose an image such as a JPG, PNG, or WebP up to {PROFILE_PHOTO_MB} MB. You can preview
+            Choose a JPG, PNG, or WebP up to {PROFILE_PHOTO_MB} MB. You can preview
             it before saving.
           </DialogDescription>
         </DialogHeader>
@@ -163,7 +163,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
           ref={input}
           type="file"
           hidden
-          accept="image/*"
+          accept={PROFILE_PHOTO_TYPES.join(",")}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) selectPhoto(file);

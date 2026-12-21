@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
 import { photoFileError } from "./profile-photo";
 
+it.each(["image/svg+xml", "image/gif", "image/avif", ""])("rejects %s", (type) => {
+  expect(photoFileError({ size: 12, type })).toContain("image file");
+});
+
+it.each(["image/jpeg", "image/png", "image/webp"])("allows %s", (type) => {
+  expect(photoFileError({ size: 12, type })).toBeNull();
+});
+
 it("accepts photos up to and including the upload limit", () => {
   const size = 4 * 1024 * 1024;
   expect(photoFileError({ size, type: "image/jpeg" })).toBeNull();

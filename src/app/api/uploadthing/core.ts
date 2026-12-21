@@ -2,15 +2,18 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 import { isAuthError, requireFreshSession } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { PROFILE_PHOTO_MB } from "@/lib/profile-photo";
+import { photoFileError, PROFILE_PHOTO_MB, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
 
 const f = createUploadthing();
+const photoConfig = Object.fromEntries(
+  PROFILE_PHOTO_TYPES.map((type) => [
+    type, { maxFileSize: `${PROFILE_PHOTO_MB}MB`, maxFileCount: 1 } as const,
+  ]),
+);
 
 export const ourFileRouter = {
-  profileImage: f({
-    image: { maxFileSize: `${PROFILE_PHOTO_MB}MB`, maxFileCount: 1 },
-  })
-    .middleware(async () => {
+  profileImage: f(photoConfig)
+    .middleware(async ({ files }) => {
       const session = await requireFreshSession().catch((error: unknown) => {
         if (!isAuthError(error)) throw error;
         throw new UploadThingError({
@@ -18,6 +21,10 @@ export const ourFileRouter = {
           message: error.message,
         });
       });
+
+      // UploadThing applies maxFileCount separately to each MIME type.
+      const problem = files.length === 1 ? photoFileError(files[0]) : "Choose one photo.";
+      if (problem) throw new UploadThingError({ code: "BAD_REQUEST", message: problem });
 
       const studentProfile = await prisma.studentProfile.findUnique({
         where: { userId: session.user.id },
