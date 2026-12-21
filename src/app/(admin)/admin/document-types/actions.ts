@@ -1,26 +1,59 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth-guards";
+
+interface DocumentTypeFormValues {
+  id?: string;
+  name: string;
+  description: string | null;
+  price: number;
+}
+
+function parseDocumentTypeForm(
+  formData: FormData,
+  { requireId }: { requireId: boolean },
+): DocumentTypeFormValues {
+  const idValue = formData.get("id");
+  const id = typeof idValue === "string" ? idValue : "";
+  const nameValue = formData.get("name");
+  const name = typeof nameValue === "string" ? nameValue.trim() : "";
+  const descriptionValue = formData.get("description");
+  const description =
+    typeof descriptionValue === "string" && descriptionValue
+      ? descriptionValue
+      : null;
+  const price = parseFloat(formData.get("price") as string);
+
+  if ((requireId && !id) || !name || !Number.isFinite(price) || price <= 0) {
+    throw new Error(
+      requireId
+        ? "ID, name and a positive price are required"
+        : "Name and a positive price are required",
+    );
+  }
+
+  return { id: requireId ? id : undefined, name, description, price };
+}
 
 export async function getDocumentTypes() {
+  await requireAdmin();
+
   return await prisma.documentType.findMany({
     orderBy: { createdAt: "desc" },
   });
 }
 
 export async function createDocumentType(formData: FormData) {
-  const name = formData.get("name") as string;
-  const description = formData.get("description") as string;
-  const price = parseFloat(formData.get("price") as string);
-
-  if (!name || isNaN(price)) {
-    throw new Error("Name and price are required");
-  }
+  await requireAdmin();
+  const { name, description, price } = parseDocumentTypeForm(formData, {
+    requireId: false,
+  });
 
   await prisma.documentType.create({
     data: {
       name,
-      description: description || null,
+      description,
       price,
       isActive: true,
     },
@@ -30,21 +63,17 @@ export async function createDocumentType(formData: FormData) {
 }
 
 export async function updateDocumentType(formData: FormData) {
-  const id = formData.get("id") as string;
-  const name = formData.get("name") as string;
-  const description = formData.get("description") as string;
-  const price = parseFloat(formData.get("price") as string);
+  await requireAdmin();
+  const { id, name, description, price } = parseDocumentTypeForm(formData, {
+    requireId: true,
+  });
   const isActive = formData.get("isActive") === "true";
-
-  if (!id || !name || isNaN(price)) {
-    throw new Error("ID, name and price are required");
-  }
 
   await prisma.documentType.update({
     where: { id },
     data: {
       name,
-      description: description || null,
+      description,
       price,
       isActive,
     },
@@ -54,6 +83,8 @@ export async function updateDocumentType(formData: FormData) {
 }
 
 export async function deleteDocumentType(id: string) {
+  await requireAdmin();
+
   await prisma.documentType.delete({
     where: { id },
   });
@@ -62,6 +93,8 @@ export async function deleteDocumentType(id: string) {
 }
 
 export async function toggleDocumentTypeActive(id: string, isActive: boolean) {
+  await requireAdmin();
+
   await prisma.documentType.update({
     where: { id },
     data: { isActive },

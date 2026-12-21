@@ -1,0 +1,150 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import prisma from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth-guards";
+import {
+  createDocumentType,
+  deleteDocumentType,
+  getDocumentTypes,
+  toggleDocumentTypeActive,
+  updateDocumentType,
+} from "./actions";
+
+vi.mock("@/lib/prisma", () => ({
+  default: {
+    documentType: {
+      findMany: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+  },
+}));
+
+vi.mock("@/lib/auth-guards", () => ({
+  requireAdmin: vi.fn(),
+}));
+
+const requireAdminMock = requireAdmin as unknown as ReturnType<typeof vi.fn>;
+const findManyMock = prisma.documentType
+  .findMany as unknown as ReturnType<typeof vi.fn>;
+const createMock = prisma.documentType
+  .create as unknown as ReturnType<typeof vi.fn>;
+const updateMock = prisma.documentType
+  .update as unknown as ReturnType<typeof vi.fn>;
+const deleteMock = prisma.documentType
+  .delete as unknown as ReturnType<typeof vi.fn>;
+
+function formDataWith(values: Record<string, string>) {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(values)) {
+    formData.set(key, value);
+  }
+  return formData;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  requireAdminMock.mockResolvedValue({
+    user: { id: "admin_1", name: "Admin", email: "admin@example.com" },
+  });
+});
+
+describe("document type admin actions authorization", () => {
+  it("rejects every action when the caller is not an admin", async () => {
+    requireAdminMock.mockRejectedValue(new Error("Forbidden"));
+
+    await expect(getDocumentTypes()).rejects.toThrow("Forbidden");
+    await expect(
+      createDocumentType(formDataWith({ name: "TOR", price: "500" })),
+    ).rejects.toThrow("Forbidden");
+    await expect(
+      updateDocumentType(
+        formDataWith({ id: "dt_1", name: "TOR", price: "500" }),
+      ),
+    ).rejects.toThrow("Forbidden");
+    await expect(deleteDocumentType("dt_1")).rejects.toThrow("Forbidden");
+    await expect(toggleDocumentTypeActive("dt_1", false)).rejects.toThrow(
+      "Forbidden",
+    );
+
+    expect(findManyMock).not.toHaveBeenCalled();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(deleteMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("document type admin actions", () => {
+  it("returns all document types for an admin", async () => {
+    findManyMock.mockResolvedValue([{ id: "dt_1", name: "TOR" }]);
+
+    await expect(getDocumentTypes()).resolves.toEqual([
+      { id: "dt_1", name: "TOR" },
+    ]);
+    expect(findManyMock).toHaveBeenCalledWith({
+      orderBy: { createdAt: "desc" },
+    });
+  });
+
+  it("creates a document type with a positive price", async () => {
+    createMock.mockResolvedValue({ id: "dt_1" });
+
+    await createDocumentType(
+      formDataWith({ name: "  TOR  ", description: "Transcript", price: "500" }),
+    );
+
+    expect(createMock).toHaveBeenCalledWith({
+      data: { name: "TOR", description: "Transcript", price: 500, isActive: true },
+    });
+  });
+
+  it("rejects zero and negative prices", async () => {
+    await expect(
+      createDocumentType(formDataWith({ name: "TOR", price: "0" })),
+    ).rejects.toThrow("positive price");
+    await expect(
+      createDocumentType(formDataWith({ name: "TOR", price: "-250" })),
+    ).rejects.toThrow("positive price");
+    await expect(
+      updateDocumentType(
+        formDataWith({ id: "dt_1", name: "TOR", price: "-1" }),
+      ),
+    ).rejects.toThrow("positive price");
+
+    expect(createMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("updates and toggles document types for an admin", async () => {
+    updateMock.mockResolvedValue({ id: "dt_1" });
+
+    await updateDocumentType(
+      formDataWith({
+        id: "dt_1",
+        name: "TOR",
+        price: "550",
+        isActive: "false",
+      }),
+    );
+    await toggleDocumentTypeActive("dt_1", true);
+
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "dt_1" },
+      data: { name: "TOR", description: null, price: 550, isActive: false },
+    });
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "dt_1" },
+      data: { isActive: true },
+    });
+  });
+
+  it("deletes a document type for an admin", async () => {
+    deleteMock.mockResolvedValue({ id: "dt_1" });
+
+    await expect(deleteDocumentType("dt_1")).resolves.toEqual({
+      success: true,
+    });
+    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "dt_1" } });
+  });
+});
