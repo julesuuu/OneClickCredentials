@@ -38,7 +38,9 @@ export function FlowStepIndicator({
                 aria-hidden
                 className={cn(
                   "pointer-events-none absolute top-[1.125rem] right-1/2 left-[-50%] h-0.5",
-                  isDone ? "bg-sidebar-primary" : "bg-border",
+                  completed[STEPS[index - 1].id]
+                    ? "bg-sidebar-primary"
+                    : "bg-border",
                 )}
               />
             )}

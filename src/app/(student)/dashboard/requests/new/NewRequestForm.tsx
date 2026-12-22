@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FileText, Loader2 } from "lucide-react";
+import { Check, CheckCircle2, FileText, Loader2 } from "lucide-react";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -608,12 +608,24 @@ function StudentForm({
     );
   if (savedPath)
     return (
-      <div className="space-y-3">
-        <p role="status">Your request was saved.</p>
-        <Button asChild>
-          <Link href={savedPath}>Open saved request</Link>
-        </Button>
-      </div>
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="py-10 text-center sm:py-8">
+          <div
+            role="status"
+            className="mx-auto flex size-11 items-center justify-center rounded-full bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]"
+          >
+            <CheckCircle2 aria-hidden className="size-5" />
+            <span className="sr-only">Your request was saved.</span>
+          </div>
+          <h1 className="mt-4 text-base font-semibold">Your request was saved.</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You can reopen it and continue when you’re ready.
+          </p>
+          <Button asChild className="mt-5 w-full min-h-11 sm:w-auto sm:min-h-9">
+            <Link href={savedPath}>Open saved request</Link>
+          </Button>
+        </CardContent>
+      </Card>
     );
 
   const noDocuments = documentTypes.length === 0;
