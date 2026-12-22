@@ -107,6 +107,9 @@ beforeEach(() => {
 
 it("replayed confirmation", async () => {
   const result = await confirmRequest(input);
+  expect(db.$queryRaw.mock.calls[0][0].join("?")).toMatch(
+    /FROM "studentProfile"[\s\S]*FOR NO KEY UPDATE/,
+  );
   expect(result).toEqual({ requestId: "r", checkoutUrl: null });
   db.paymentEvent.findUnique.mockResolvedValue({
     payment: { ...saved.payment, documentRequest: saved },
@@ -143,7 +146,7 @@ const staffView = {
 it("staff processing checks the revision while acquiring the request lock", async () => {
   db.documentRequest.findUnique.mockResolvedValue(staffView);
   db.documentRequest.updateMany.mockResolvedValue({ count: 0 });
-  await expect(updateRequestStatus("r", "Processing")).rejects.toThrow(
+  await expect(updateRequestStatus("r", "Processing", 1)).rejects.toThrow(
     /refresh/i,
   );
   expect(db.documentRequest.updateMany.mock.calls[0][0].where.revision).toBe(1);
@@ -157,7 +160,7 @@ it("staff rejection rolls back when checkout is unresolved", async () => {
   db.documentRequest.findUnique.mockResolvedValue({ ...staffView, payment });
   db.documentRequest.updateMany.mockResolvedValue({ count: 1 });
   db.payment.findUnique.mockResolvedValue(payment);
-  await expect(rejectRequest("r", "Missing ID")).rejects.toThrow(/refresh/i);
+  await expect(rejectRequest("r", "Missing ID", 1)).rejects.toThrow(/refresh/i);
   expect(db.payment.updateMany).not.toHaveBeenCalled();
 });
 it("booking rechecks request revision under lock", async () => {

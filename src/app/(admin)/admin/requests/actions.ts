@@ -176,7 +176,11 @@ export async function getPaymentSummary() {
   return { totals, methods: [...methods].sort() };
 }
 
-export async function updateRequestStatus(requestId: string, status: string) {
+export async function updateRequestStatus(
+  requestId: string,
+  status: string,
+  displayedRevision: number,
+) {
   await requireAdmin();
 
   const request = await prisma.documentRequest.findUnique({
@@ -198,6 +202,7 @@ export async function updateRequestStatus(requestId: string, status: string) {
   });
 
   if (!request) throw new Error("Request not found");
+  if (request.revision !== displayedRevision) throw new Error(STALE_REQUEST);
 
   if (request.status === status) {
     return { success: true, emailSent: false };
@@ -238,7 +243,7 @@ export async function updateRequestStatus(requestId: string, status: string) {
     const updated = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
-        revision: request.revision,
+        revision: displayedRevision,
         status: request.status,
         ...(status === "Completed" && { payment: { is: { status: "Paid" } } }),
       },
@@ -284,7 +289,11 @@ export async function updateRequestStatus(requestId: string, status: string) {
   return { success: true, emailSent: emailResult.sent };
 }
 
-export async function rejectRequest(requestId: string, reason: string) {
+export async function rejectRequest(
+  requestId: string,
+  reason: string,
+  displayedRevision: number,
+) {
   const session = await requireAdmin();
   const trimmedReason = typeof reason === "string" ? reason.trim() : "";
   if (!trimmedReason) {
@@ -316,6 +325,7 @@ export async function rejectRequest(requestId: string, reason: string) {
   });
 
   if (!request) throw new Error("Request not found");
+  if (request.revision !== displayedRevision) throw new Error(STALE_REQUEST);
 
   if (!requestNextAction(request.status)) {
     throw new Error("This request cannot be rejected in its current status.");
@@ -335,7 +345,7 @@ export async function rejectRequest(requestId: string, reason: string) {
     const rejected = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
-        revision: request.revision,
+        revision: displayedRevision,
         status: request.status,
         payment: {
           is: request.payment

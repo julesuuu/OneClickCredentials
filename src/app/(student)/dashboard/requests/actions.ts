@@ -146,7 +146,7 @@ export async function createDocumentRequest(formData: FormData) {
         SELECT "id"
         FROM "studentProfile"
         WHERE "userId" = ${session.user.id}
-        FOR UPDATE
+        FOR NO KEY UPDATE
       `;
 
       const overlappingRequests = await tx.documentRequest.findMany({
@@ -356,7 +356,7 @@ export async function cancelRequest(requestId: string, revision = 0) {
     throw new Error("Refresh this request before cancelling.");
 
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "studentProfile" WHERE "userId"=${session.user.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "studentProfile" WHERE "userId"=${session.user.id} FOR NO KEY UPDATE`;
     if (request.payment) await lockPayment(tx, request.payment.id);
     else
       await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${requestId} FOR UPDATE`;

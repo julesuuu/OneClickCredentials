@@ -6,7 +6,8 @@ import {
 } from "./flow-actions";
 import { checkCheckout } from "@/lib/checkout-attempts";
 
-const { findMany, groupBy, findFirst, findUnique, update } = vi.hoisted(() => ({
+const { findMany, groupBy, findFirst, findUnique, update, query } = vi.hoisted(() => ({
+  query: vi.fn(),
   update: vi.fn(),
   findFirst: vi.fn(),
   findUnique: vi.fn(),
@@ -17,7 +18,7 @@ const { findMany, groupBy, findFirst, findUnique, update } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   default: {
     $transaction: vi.fn((fn) =>
-      fn({ $queryRaw: vi.fn(), payment: { findUnique, update } }),
+      fn({ $queryRaw: query, payment: { findUnique, update } }),
     ),
     documentRequest: { findFirst },
     payment: { findUnique },
@@ -69,6 +70,9 @@ it("cash requires verified inactivity and permanently records confirmation", asy
     currentAttempt: { state: "INACTIVE" },
   });
   await selectCashPayment("p", 1);
+  expect(query.mock.calls[0][0].join("?")).toMatch(
+    /FROM "studentProfile"[\s\S]*FOR NO KEY UPDATE/,
+  );
   expect(update.mock.calls[0][0].data).toMatchObject({
     currentAttemptId: null,
     providerCheckoutId: null,

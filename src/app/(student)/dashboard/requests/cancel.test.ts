@@ -102,6 +102,9 @@ describe("cancelRequest", () => {
     runTransaction(tx);
 
     const result = await cancelRequest("req_1");
+    expect(tx.$queryRaw.mock.calls[0][0].join("?")).toMatch(
+      /FROM "studentProfile"[\s\S]*FOR NO KEY UPDATE/,
+    );
 
     expect(result).toEqual({ success: true });
     expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({

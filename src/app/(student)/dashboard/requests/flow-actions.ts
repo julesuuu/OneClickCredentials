@@ -51,7 +51,7 @@ export async function selectCashPayment(paymentId: string, revision = 0) {
   if (observed.documentRequest.revision !== revision)
     throw new Error("Refresh this request.");
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "studentProfile" WHERE "userId"=${session.user.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "studentProfile" WHERE "userId"=${session.user.id} FOR NO KEY UPDATE`;
     await lockPayment(tx, paymentId);
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },

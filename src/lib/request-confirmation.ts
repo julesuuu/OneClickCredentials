@@ -203,9 +203,11 @@ export async function saveConfirmation(input: Confirmation) {
 
   const result = await prisma.$transaction(
     async (tx): Promise<Saved | { review: Record<string, number> }> => {
+      // Serialize student mutations while letting request holders take the
+      // KEY SHARE lock needed by notification foreign-key checks.
       const [profile] = await tx.$queryRaw<{ contactEmail: string | null }[]>`
-      SELECT "contactEmail" FROM "studentProfile"
-      WHERE "userId"=${user.id} AND "isProfileComplete" FOR UPDATE`;
+        SELECT "contactEmail" FROM "studentProfile"
+        WHERE "userId"=${user.id} AND "isProfileComplete" FOR NO KEY UPDATE`;
       if (!profile)
         throw new Error("Complete your profile before requesting documents.");
       const existing = await replay(tx, user.id, input, externalEventId);
