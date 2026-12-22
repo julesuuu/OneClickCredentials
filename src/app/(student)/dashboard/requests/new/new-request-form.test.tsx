@@ -189,6 +189,168 @@ it("discarded selection cannot be restored", () => {
   expect(confirmRequest).not.toHaveBeenCalled();
 });
 
+it("reconciles a document that disappears after initialization without repeating the lookup", async () => {
+  writeDraft("student", {
+    documentIds: ["1", "2"],
+    submitToken: "token-12",
+  });
+  vi.mocked(lookupConfirmation).mockResolvedValue(null);
+  const review = createReview("student", navigate);
+  await review.restore(["1", "2"]);
+  expect(lookupConfirmation).toHaveBeenCalledTimes(1);
+  review.proceed();
+  review.choose("GCASH");
+  // Fresh array identities with unchanged contents must not reset the review.
+  review.reconcile(["1", "2"]);
+  expect(review.snapshot()).toMatchObject({
+    reviewing: true,
+    channel: "GCASH",
+    draft: { documentIds: ["1", "2"], submitToken: "token-12" },
+  });
+  // Document "1" disappears from the refreshed catalog.
+  review.reconcile(["2"]);
+  expect(lookupConfirmation).toHaveBeenCalledTimes(1);
+  expect(review.snapshot()).toMatchObject({
+    reviewing: false,
+    channel: null,
+    uncertain: false,
+    draft: { documentIds: ["2"], submitToken: "token-12" },
+  });
+  expect(review.snapshot().message).toMatch(/unavailable/);
+  expect(readDraft("student")).toEqual({
+    documentIds: ["2"],
+    submitToken: "token-12",
+  });
+  // Confirmation stays blocked until the student reviews the remaining
+  // selection and chooses a payment method again.
+  await review.confirm(documents);
+  expect(confirmRequest).not.toHaveBeenCalled();
+  review.proceed();
+  review.choose("CASH");
+  vi.mocked(confirmRequest).mockResolvedValue({
+    ...saved,
+    nextStep: "appointment",
+  });
+  await review.confirm(documents);
+  expect(confirmRequest).toHaveBeenCalledWith(
+    expect.objectContaining({
+      documentIds: ["2"],
+      prices: { "2": 500 },
+      channel: "CASH",
+    }),
+  );
+  expect(readDraft("student")).toBeNull();
+});
+
+it("keeps a disappeared sole selection unconfirmable until a valid new selection", async () => {
+  const review = start();
+  review.reconcile(["2"]);
+  expect(review.snapshot()).toMatchObject({
+    draft: null,
+    reviewing: false,
+    channel: null,
+    uncertain: false,
+  });
+  expect(review.snapshot().message).toMatch(/unavailable/);
+  expect(readDraft("student")).toBeNull();
+  await review.confirm(documents);
+  review.proceed();
+  expect(confirmRequest).not.toHaveBeenCalled();
+  expect(review.snapshot().reviewing).toBe(false);
+  review.toggle("2");
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest).mockResolvedValue({
+    ...saved,
+    nextStep: "appointment",
+  });
+  await review.confirm(documents);
+  expect(confirmRequest).toHaveBeenCalledWith(
+    expect.objectContaining({ documentIds: ["2"], prices: { "2": 500 } }),
+  );
+});
+
+it("a later restore reconciles changed catalog contents without a second lookup", async () => {
+  writeDraft("student", {
+    documentIds: ["1", "2"],
+    submitToken: "token-12",
+  });
+  vi.mocked(lookupConfirmation).mockResolvedValue(null);
+  const review = createReview("student", navigate);
+  await review.restore(["1", "2"]);
+  await review.restore(["2"]);
+  expect(lookupConfirmation).toHaveBeenCalledTimes(1);
+  expect(review.snapshot().draft).toEqual({
+    documentIds: ["2"],
+    submitToken: "token-12",
+  });
+  expect(review.snapshot().message).toMatch(/unavailable/);
+  expect(readDraft("student")?.documentIds).toEqual(["2"]);
+});
+
+it("catalog reconciliation leaves an uncertain confirmation untouched", async () => {
+  vi.mocked(lookupConfirmation).mockResolvedValue(null);
+  const review = createReview("student", navigate);
+  await review.restore(["1", "2"]);
+  review.toggle("1");
+  review.toggle("2");
+  review.proceed();
+  review.choose("GCASH");
+  const draft = readDraft("student");
+  vi.mocked(confirmRequest).mockRejectedValue(new Error("lost"));
+  await review.confirm(documents);
+  const uncertain = review.snapshot();
+  expect(uncertain.uncertain).toBe(true);
+  expect(uncertain.retry?.documentIds).toEqual(["1", "2"]);
+  review.reconcile(["2"]);
+  expect(review.snapshot()).toMatchObject({
+    uncertain: true,
+    retry: uncertain.retry,
+    draft: { documentIds: ["1", "2"] },
+  });
+  expect(review.snapshot().message).toMatch(/may have been saved/i);
+  expect(readDraft("student")).toEqual(draft);
+  expect(lookupConfirmation).not.toHaveBeenCalled();
+  // Only an explicit negative status check unlocks editing, and it filters
+  // against the current catalog at that point.
+  await review.restore(["2"], "check");
+  expect(lookupConfirmation).toHaveBeenCalledTimes(1);
+  expect(review.snapshot()).toMatchObject({
+    uncertain: false,
+    retry: null,
+    draft: { documentIds: ["2"] },
+  });
+  expect(readDraft("student")?.documentIds).toEqual(["2"]);
+});
+
+it("applies a catalog change seen during lookup once the draft is restored", async () => {
+  writeDraft("student", {
+    documentIds: ["1", "2"],
+    submitToken: "token-12",
+  });
+  let resolveLookup!: (value: null) => void;
+  vi.mocked(lookupConfirmation).mockReturnValue(
+    new Promise<null>((resolve) => {
+      resolveLookup = resolve;
+    }),
+  );
+  const review = createReview("student", navigate);
+  const pending = review.restore(["1", "2"]);
+  review.reconcile(["2"]);
+  resolveLookup(null);
+  await pending;
+  expect(review.snapshot().draft?.documentIds).toEqual(["1", "2"]);
+  review.proceed();
+  expect(review.snapshot()).toMatchObject({
+    reviewing: false,
+    draft: { documentIds: ["2"], submitToken: "token-12" },
+  });
+  expect(review.snapshot().message).toMatch(/unavailable/);
+  review.proceed();
+  expect(review.snapshot().reviewing).toBe(true);
+  expect(lookupConfirmation).toHaveBeenCalledTimes(1);
+});
+
 it("explains unavailable selections and removes them", async () => {
   writeDraft("student", { documentIds: ["1", "gone"], submitToken: "token" });
   const review = createReview("student", navigate);

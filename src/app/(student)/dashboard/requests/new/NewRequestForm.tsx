@@ -45,6 +45,10 @@ interface ReviewState {
   retry: Confirmation | null;
 }
 
+function sameIds(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
 function selectedDocuments(state: ReviewState, documents: DocumentType[]) {
   return (state.draft?.documentIds ?? []).flatMap((id) => {
     const doc = documents.find((item) => item.id === id);
@@ -75,6 +79,11 @@ export function createReview(
   let state = initial;
   let initialized = false;
   let detached = false;
+  // Catalog contents last accounted for, and any newer contents seen while a
+  // confirmation was unresolved. Reconciliation compares contents, not the
+  // array identities server refreshes create.
+  let knownAvailable: string[] | null = null;
+  let deferredAvailable: string[] | null = null;
   const listeners = new Set<() => void>();
   function update(change: Partial<ReviewState>) {
     state = { ...state, ...change };
@@ -107,6 +116,46 @@ export function createReview(
     update({ ...initial, savedPath });
     if (!detached) navigate(result.checkoutUrl ?? savedPath);
   }
+  // Local eligibility reconciliation, separate from the one-time server
+  // token lookup in restore. A genuine catalog change removes selections
+  // that are no longer available, preserves the rest (and the submit token),
+  // and sends the student back to selection/review so confirmation cannot
+  // proceed unchanged. Unresolved confirmations stay untouched; the latest
+  // catalog is deferred until editing unlocks.
+  function reconcile(available: string[]) {
+    if (knownAvailable !== null && sameIds(knownAvailable, available))
+      return false;
+    if (locked() || state.checking) {
+      deferredAvailable = [...available];
+      return false;
+    }
+    knownAvailable = [...available];
+    deferredAvailable = null;
+    const draft = state.draft;
+    if (!draft) return false;
+    const documentIds = draft.documentIds.filter((id) =>
+      available.includes(id),
+    );
+    if (documentIds.length === draft.documentIds.length) return false;
+    if (!current(draft)) return false;
+    const remaining = documentIds.length ? { ...draft, documentIds } : null;
+    writeDraft(studentId, remaining);
+    update({
+      ...initial,
+      draft: remaining,
+      inactive: state.inactive,
+      overlap: state.overlap,
+      message:
+        "Some documents are unavailable or already requested. We removed them from your draft.",
+    });
+    return true;
+  }
+  function applyDeferred() {
+    if (!deferredAvailable || locked() || state.checking) return false;
+    const available = deferredAvailable;
+    deferredAvailable = null;
+    return reconcile(available);
+  }
   return {
     snapshot: () => state,
     subscribe(notify: () => void) {
@@ -119,9 +168,14 @@ export function createReview(
     },
     async restore(available: string[], reason: "mount" | "check" = "mount") {
       // This store belongs to one keyed form. Strict Mode may subscribe twice;
-      // only an explicit status check should repeat the initial lookup.
-      if (reason === "mount" && initialized) return;
+      // only an explicit status check should repeat the initial lookup. Later
+      // mounts still reconcile genuine catalog changes locally.
+      if (reason === "mount" && initialized) {
+        reconcile(available);
+        return;
+      }
       initialized = true;
+      knownAvailable = [...available];
       if (state.busy || state.savedPath) return;
       const stored = readDraft(studentId);
       if (!stored) return;
@@ -161,7 +215,9 @@ export function createReview(
           "Some documents are unavailable or already requested. We removed them from your draft.",
       });
     },
+    reconcile,
     toggle(id: string) {
+      applyDeferred();
       if (
         locked() ||
         state.reviewing ||
@@ -184,19 +240,25 @@ export function createReview(
     },
     discard() {
       if (locked()) return;
+      deferredAvailable = null;
       writeDraft(studentId, null);
       update(initial);
     },
     proceed() {
+      // A deferred removal explains itself and keeps the student in
+      // selection instead of silently entering review.
+      if (applyDeferred()) return;
       if (state.draft && !locked()) update({ reviewing: true, message: "" });
     },
     edit() {
       if (!locked()) update({ reviewing: false, channel: null, message: "" });
     },
     choose(channel: Confirmation["channel"]) {
+      applyDeferred();
       if (state.reviewing && !locked()) update({ channel });
     },
     async confirm(documents: DocumentType[]) {
+      applyDeferred();
       const { draft, reviewing, channel, busy } = state;
       if (!draft || !reviewing || !channel || busy) return;
       let input = state.retry;
@@ -346,12 +408,21 @@ function StudentForm({
       .filter((doc) => !blockedDocumentTypeIds.includes(doc.id))
       .map((doc) => doc.id);
   // Server actions can return fresh arrays even when the catalog is unchanged.
+  // The one-time token lookup runs on mount; later content changes to the
+  // eligible IDs reconcile locally without repeating that lookup.
   const restoreOnMount = React.useEffectEvent(() =>
     review.restore(availableIds()),
   );
   React.useEffect(() => {
     if (verified) void restoreOnMount();
   }, [verified]);
+  const availableKey = availableIds().join("\n");
+  const reconcileCatalog = React.useEffectEvent(() =>
+    review.reconcile(availableIds()),
+  );
+  React.useEffect(() => {
+    if (verified) reconcileCatalog();
+  }, [verified, availableKey]);
 
   const { reviewing, busy: isSubmitting, channel, message, savedPath } = state;
   React.useEffect(() => {
