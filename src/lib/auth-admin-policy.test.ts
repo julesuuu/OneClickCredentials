@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeSignedCookie } from "better-call";
 import { render } from "@react-email/render";
-import type { ReactElement } from "react";
 
 const store = vi.hoisted(() => ({
   db: {} as Record<string, Record<string, unknown>[]>,
@@ -32,11 +31,8 @@ vi.mock("@/lib/prisma", () => ({
 // endpoints, middleware, cookies, permissions and database hooks stay real.
 vi.mock("better-auth/next-js", () => ({ nextCookies: () => ({ id: "test-next" }) }));
 const sendMock = vi.hoisted(() =>
-  vi.fn(
-    async (_payload: { to: string; subject: string; react: ReactElement }) => ({
-      data: { id: "offline" },
-    }),
-  ));
+  vi.fn(async () => ({ data: { id: "offline" } })),
+);
 vi.mock("resend", () => ({ Resend: class {
   emails = { send: sendMock };
 } }));
