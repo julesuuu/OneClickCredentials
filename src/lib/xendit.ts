@@ -57,8 +57,6 @@ export function isXenditChannel(value: string): value is XenditChannel {
 function authHeader(): string {
   const key = process.env.XENDIT_SECRET_KEY;
   if (!key) throw new Error("XENDIT_SECRET_KEY is not configured");
-  if (!key.startsWith("xnd_development_"))
-    throw new Error("Sandbox key required");
   return `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
 }
 

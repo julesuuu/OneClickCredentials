@@ -47,9 +47,23 @@ export async function startOnlinePayment(
   };
   const payment = await prisma.payment.findFirst({ where });
   if (!payment) throw new Error("Unauthorized");
-  if (payment.currentAttemptId)
-    await checkCheckout(paymentId, false, payment.currentAttemptId);
-  const id = await prisma.$transaction(async (tx) => {
+  const statusPage = (attemptId: string) => {
+    const url = new URL(
+      "/dashboard/payments/success",
+      process.env.NEXT_PUBLIC_BASE_URL,
+    );
+    url.search = new URLSearchParams({ paymentId, attemptId }).toString();
+    return { checkoutUrl: url.href };
+  };
+  if (payment.currentAttemptId) {
+    const state = await checkCheckout(
+      paymentId,
+      false,
+      payment.currentAttemptId,
+    );
+    if (state === "COMPLETED") return statusPage(payment.currentAttemptId);
+  }
+  const reservation = await prisma.$transaction(async (tx) => {
     await lockPayment(tx, paymentId);
     const owned = await tx.payment.findFirst({ where });
     if (
@@ -59,9 +73,22 @@ export async function startOnlinePayment(
     ) {
       throw new Error("Refresh this request.");
     }
-    return reserveAttempt(tx, paymentId, channel, revision);
+    if (owned.status === "Paid" && owned.currentAttemptId) {
+      return { id: owned.currentAttemptId, paid: true };
+    }
+    return {
+      id: await reserveAttempt(tx, paymentId, channel, revision),
+      paid: false,
+    };
   });
+  const { id, paid } = reservation;
+  if (paid) return statusPage(id);
   const checkoutUrl = await launchAttempt(id);
-  if (!checkoutUrl) throw new Error("Check payment status before retrying.");
+  if (!checkoutUrl) {
+    const current = await prisma.payment.findFirst({ where });
+    if (current?.status === "Paid" && current.currentAttemptId === id)
+      return statusPage(id);
+    throw new Error("Check payment status before retrying.");
+  }
   return { checkoutUrl };
 }

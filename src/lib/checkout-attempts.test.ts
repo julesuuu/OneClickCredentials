@@ -64,16 +64,19 @@ const payment = {
   },
 };
 const markPaid = vi.fn();
+const findOwner = vi.fn();
 const events = vi.fn();
 const updateAttempt = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();
+  findOwner.mockResolvedValue(null);
   vi.mocked(cancelSession).mockResolvedValue(undefined);
   vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://app.test");
   vi.stubEnv("XENDIT_SECRET_KEY", "xnd_development_test");
   Object.assign(attempt, { id: "a", state: "ACTIVE", providerSessionId: "ps" });
   Object.assign(payment, {
     currentAttemptId: "a",
+    providerPaymentId: null,
     providerCheckoutId: "ps",
     status: "Pending",
   });
@@ -92,7 +95,16 @@ beforeEach(() => {
   Object.assign(prisma, {
     $transaction: (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     $queryRaw: vi.fn(),
-    payment: { findUnique: async () => payment, update, updateMany: markPaid },
+    payment: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { providerPaymentId?: string };
+      }) =>
+        where.providerPaymentId ? findOwner(where.providerPaymentId) : payment,
+      update,
+      updateMany: markPaid,
+    },
     checkoutAttempt: {
       findUnique: async ({
         where,
@@ -114,6 +126,72 @@ function starting() {
   attempt.state = "STARTING";
   attempt.providerSessionId = payment.providerCheckoutId = null;
 }
+it("commits a staff-visible claim before calling the configured provider", async () => {
+  starting();
+  vi.stubEnv("XENDIT_SECRET_KEY", "opaque-mock-key");
+  const transaction = vi.spyOn(prisma, "$transaction");
+  vi.mocked(createSession).mockResolvedValue(session);
+  expect(await launchAttempt("a")).toBe(session.payment_link_url);
+  expect(events).toHaveBeenNthCalledWith(1, {
+    data: [
+      expect.objectContaining({
+        type: "CHECKOUT_CLAIMED",
+        externalEventId: "attempt:a:claimed",
+      }),
+    ],
+    skipDuplicates: true,
+  });
+  expect(transaction.mock.invocationCallOrder[0]).toBeLessThan(
+    updateAttempt.mock.invocationCallOrder[0],
+  );
+  expect(events.mock.invocationCallOrder[0]).toBeLessThan(
+    vi.mocked(createSession).mock.invocationCallOrder[0],
+  );
+  transaction.mockRestore();
+});
+it("never posts if the claim event fails", async () => {
+  starting();
+  events.mockRejectedValueOnce(new Error("rollback"));
+  await expect(launchAttempt("a")).rejects.toThrow("rollback");
+  expect(createSession).not.toHaveBeenCalled();
+});
+it.each(["existing", "concurrent"])(
+  "reviews %s provider payment identity conflicts",
+  async (race) => {
+    findOwner.mockResolvedValue({ id: "other" });
+    if (race === "concurrent") {
+      findOwner.mockResolvedValueOnce(null);
+      markPaid.mockImplementationOnce(() => {
+        attempt.state = "ACTIVE"; // transaction rollback
+        throw Object.assign(new Error("unique"), { code: "P2002" });
+      });
+    }
+    expect(await reconcileSession(completed)).toBe("review");
+    expect(payment.status).toBe("Pending");
+    expect(attempt.state).toBe("UNKNOWN");
+    expect(markPaid).toHaveBeenCalledTimes(race === "concurrent" ? 1 : 0);
+    expect(events).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          type: "CHECKOUT_REVIEW",
+          externalEventId: "xendit:ps:review",
+        }),
+      ],
+      skipDuplicates: true,
+    });
+  },
+);
+it.each(["EXPIRED", "CANCELED"] as const)(
+  "ignores superseded %s returns on a paid request",
+  async (status) => {
+    payment.currentAttemptId = "new";
+    payment.status = "Paid";
+    vi.mocked(getSession).mockResolvedValue({ ...session, status });
+    expect(await reconcileReturn("p", "a")).toBe("inactive");
+    expect(events).not.toHaveBeenCalled();
+    expect(markPaid).not.toHaveBeenCalled();
+  },
+);
 it("timeout blocks retry", async () => {
   starting();
   vi.mocked(createSession).mockRejectedValue(new Error("timeout"));

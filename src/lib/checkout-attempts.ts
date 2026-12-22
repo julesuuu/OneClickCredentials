@@ -158,16 +158,37 @@ export async function launchAttempt(id: string): Promise<string | null> {
   } else {
     if (attempt.state !== "STARTING") return null;
     // Commit the claim before HTTP. Even a crash after sending cannot replay a POST.
-    const claimed = await prisma.checkoutAttempt.updateMany({
-      where: { id, state: "STARTING", providerSessionId: null },
-      data: { state: "UNKNOWN" },
+    const claimed = await prisma.$transaction(async (tx) => {
+      await lockPayment(tx, paymentId);
+      const updated = await tx.checkoutAttempt.updateMany({
+        where: {
+          id,
+          state: "STARTING",
+          providerSessionId: null,
+          payment: {
+            currentAttemptId: id,
+            amount,
+            documentRequest: { revision: attempt.revision },
+          },
+        },
+        data: { state: "UNKNOWN" },
+      });
+      if (!updated.count) return false;
+      await recordPaymentEvent(tx, {
+        paymentId,
+        amount,
+        actor: { type: "System" },
+        source: "student_checkout",
+        type: "CHECKOUT_CLAIMED",
+        message: `Awaiting Xendit confirmation. If unresolved, verify reference ${id} before retrying.`,
+        metadata: { attemptId: id, channel },
+        externalEventId: `attempt:${id}:claimed`,
+      });
+      return true;
     });
-    if (!claimed.count) return null;
+    if (!claimed) return null;
     const base = process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/$/, "");
-    if (
-      !base ||
-      !process.env.XENDIT_SECRET_KEY?.startsWith("xnd_development_")
-    ) {
+    if (!base || !process.env.XENDIT_SECRET_KEY) {
       await recordProblem(attempt, true);
       return null;
     }
@@ -277,6 +298,11 @@ async function applySession(
     return { outcome: "review" };
   }
   if (!matches(attempt, session)) return review("Session reference conflict.");
+  if (!current && session.status !== "COMPLETED") {
+    // Ignore obsolete returns. A status check must still fail closed if the
+    // current attempt changed while the provider request was in flight.
+    return { outcome: source === "system" ? "review" : "inactive" };
+  }
   const validation = validatePaymentAmount({
     paymentAmount: payment.amount,
     paidAmount: session.amount,
@@ -306,7 +332,9 @@ async function applySession(
     if (session.status !== "COMPLETED") {
       return {
         outcome:
-          current && attempt.state === "INACTIVE" ? "inactive" : "review",
+          source === "return_page" || (current && attempt.state === "INACTIVE")
+            ? "inactive"
+            : "review",
       };
     }
     if (
@@ -322,15 +350,28 @@ async function applySession(
     return review("Payment is no longer payable for this attempt.");
   }
   const ended = session.status === "CANCELED" || session.status === "EXPIRED";
-  const state = !valid
-    ? "UNKNOWN"
-    : ended
-      ? "INACTIVE"
-      : session.status === "COMPLETED"
-        ? "COMPLETED"
-        : session.status === "ACTIVE"
-          ? "ACTIVE"
-          : "UNKNOWN";
+  const owner =
+    session.status === "COMPLETED" && session.payment_id
+      ? await tx.payment.findUnique({
+          where: { providerPaymentId: session.payment_id },
+          select: { id: true },
+        })
+      : null;
+  const identityConflict =
+    (owner && owner.id !== paymentId) ||
+    (session.status === "COMPLETED" &&
+      payment.providerPaymentId &&
+      payment.providerPaymentId !== session.payment_id);
+  const state =
+    !valid || identityConflict
+      ? "UNKNOWN"
+      : ended
+        ? "INACTIVE"
+        : session.status === "COMPLETED"
+          ? "COMPLETED"
+          : session.status === "ACTIVE"
+            ? "ACTIVE"
+            : "UNKNOWN";
   const bound = await tx.checkoutAttempt.updateMany({
     where: {
       id,
@@ -346,6 +387,7 @@ async function applySession(
       data: { providerCheckoutId: sessionId },
     });
   }
+  if (identityConflict) return review("Conflicting provider payment ID.");
   if (!valid)
     return review(
       validation.valid ? "Confirmed amount changed." : validation.reason,
@@ -407,9 +449,29 @@ export async function reconcileSession(
   session: XenditSession,
   source: Source = "webhook",
 ): Promise<Outcome> {
-  const result = await prisma.$transaction((tx) =>
-    applySession(tx, session, source),
-  );
+  const reconcile = () =>
+    prisma.$transaction((tx) => applySession(tx, session, source));
+  let result: Transition;
+  try {
+    result = await reconcile();
+  } catch (error) {
+    // A concurrent payment can win the unique ID after the ownership read.
+    // PostgreSQL aborted this transaction; re-read once in a fresh transaction
+    // so the winning owner is visible and the review event can commit.
+    if (
+      !session.payment_id ||
+      session.status !== "COMPLETED" ||
+      !(
+        typeof error === "object" &&
+        error &&
+        "code" in error &&
+        error.code === "P2002"
+      )
+    ) {
+      throw error;
+    }
+    result = await reconcile();
+  }
   if (result.paid) await notifyPaid(result.paid);
   if (result.failed) await notifyFailed(result.failed);
   return result.outcome;
