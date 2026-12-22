@@ -3,62 +3,88 @@
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import { canStartCheckout } from "@/lib/payment-rules";
-import {
-  buildExternalEventId,
-  recordPaymentEvent,
-} from "@/lib/payment-events";
-import { cancelSession } from "@/lib/xendit";
+import { recordPaymentEvent } from "@/lib/payment-events";
+import { lockPayment } from "@/lib/payments";
+import { cashSelection, checkoutState } from "@/lib/request-confirmation";
+import { checkCheckout } from "@/lib/checkout-attempts";
+import type { CheckoutState } from "@/lib/request-rules";
 import {
   earliestBookableDate,
   formatDateKey,
   latestBookableDate,
 } from "@/lib/appointment-rules";
 
-export async function selectCashPayment(paymentId: string) {
-  const session = await requireStudent();
+export async function endCheckout(requestId: string): Promise<CheckoutState> {
+  const { user } = await requireStudent();
+  if (typeof requestId !== "string" || !requestId)
+    throw new Error("Invalid request.");
+  const request = await prisma.documentRequest.findFirst({
+    where: { id: requestId, userId: user.id },
+    select: {
+      payment: {
+        select: { id: true, currentAttemptId: true, providerCheckoutId: true },
+      },
+    },
+  });
+  if (!request?.payment) throw new Error("Request not found.");
+  const payment = request.payment;
+  if (!payment.currentAttemptId && payment.providerCheckoutId) return "UNKNOWN";
+  return checkCheckout(payment.id, true, payment.currentAttemptId);
+}
 
-  const payment = await prisma.payment.findUnique({
+export async function selectCashPayment(paymentId: string, revision = 0) {
+  const session = await requireStudent();
+  if (typeof paymentId !== "string" || !paymentId)
+    throw new Error("Invalid payment.");
+
+  const observed = await prisma.payment.findUnique({
     where: { id: paymentId },
     include: {
-      documentRequest: { select: { userId: true, status: true } },
+      documentRequest: { select: { userId: true, revision: true } },
     },
   });
 
-  if (!payment || payment.documentRequest.userId !== session.user.id) {
+  if (!observed || observed.documentRequest.userId !== session.user.id) {
     throw new Error("Unauthorized");
   }
 
-  if (!canStartCheckout(payment.status, payment.documentRequest.status)) {
-    throw new Error("This payment is no longer payable.");
-  }
-
-  if (payment.providerCheckoutId) {
-    try {
-      await cancelSession(payment.providerCheckoutId);
-    } catch (error) {
-      console.error("Could not cancel abandoned Xendit session", error);
-    }
-  }
-
-  const fromStatus = payment.status;
-  const toStatus = fromStatus === "Failed" ? "Pending" : fromStatus;
-
+  if (observed.documentRequest.revision !== revision)
+    throw new Error("Refresh this request.");
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "studentProfile" WHERE "userId"=${session.user.id} FOR UPDATE`;
+    await lockPayment(tx, paymentId);
+    const payment = await tx.payment.findUnique({
+      where: { id: paymentId },
+      include: { currentAttempt: true, documentRequest: true },
+    });
+    if (
+      !payment ||
+      payment.documentRequest.userId !== session.user.id ||
+      payment.documentRequest.revision !== revision ||
+      payment.status !== observed.status ||
+      payment.channel !== observed.channel ||
+      payment.updatedAt.getTime() !== observed.updatedAt.getTime() ||
+      payment.currentAttemptId !== observed.currentAttemptId ||
+      !["NONE", "INACTIVE"].includes(checkoutState(payment)) ||
+      !canStartCheckout(payment.status, payment.documentRequest.status)
+    )
+      throw new Error("Refresh this request and check the previous checkout.");
+    if (
+      payment.channel === "CASH" &&
+      payment.cashConfirmed &&
+      payment.status === "Pending"
+    )
+      return;
     await tx.payment.update({
       where: { id: payment.id },
-      data: {
-        channel: "CASH",
-        method: "Cash",
-        failureReason: null,
-        ...(fromStatus === "Failed" ? { status: "Pending" } : {}),
-      },
+      data: cashSelection,
     });
 
     await recordPaymentEvent(tx, {
       paymentId: payment.id,
       type: "METHOD_SELECTED",
-      fromStatus,
-      toStatus,
+      fromStatus: payment.status,
+      toStatus: "Pending",
       amount: payment.amount,
       actor: {
         type: "Student",
@@ -68,11 +94,6 @@ export async function selectCashPayment(paymentId: string) {
       source: "student_flow",
       message: "Student selected cash at pickup.",
       metadata: { method: "Cash", channel: "CASH" },
-      externalEventId: buildExternalEventId(
-        "method",
-        `${payment.id}:${fromStatus}`,
-        "cash",
-      ),
     });
   });
 

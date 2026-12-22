@@ -2,7 +2,13 @@
 
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { containsText, manilaDay, pageWindow, queuePage, queueQuery } from "../queue-query";
+import {
+  containsText,
+  manilaDay,
+  pageWindow,
+  queuePage,
+  queueQuery,
+} from "../queue-query";
 import { requireAdmin } from "@/lib/auth-guards";
 import {
   canCancelPayment,
@@ -232,6 +238,7 @@ export async function updateRequestStatus(requestId: string, status: string) {
     const updated = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
+        revision: request.revision,
         status: request.status,
         ...(status === "Completed" && { payment: { is: { status: "Paid" } } }),
       },
@@ -287,7 +294,14 @@ export async function rejectRequest(requestId: string, reason: string) {
   const request = await prisma.documentRequest.findUnique({
     where: { id: requestId },
     include: {
-      payment: { select: { id: true, status: true } },
+      payment: {
+        select: {
+          id: true,
+          status: true,
+          currentAttemptId: true,
+          updatedAt: true,
+        },
+      },
       user: {
         select: {
           email: true,
@@ -321,6 +335,7 @@ export async function rejectRequest(requestId: string, reason: string) {
     const rejected = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
+        revision: request.revision,
         status: request.status,
         payment: {
           is: request.payment
@@ -335,10 +350,28 @@ export async function rejectRequest(requestId: string, reason: string) {
     if (request.payment) {
       const currentPayment = await tx.payment.findUnique({
         where: { id: request.payment.id },
-        select: { status: true, amount: true },
+        select: {
+          status: true,
+          amount: true,
+          updatedAt: true,
+          currentAttemptId: true,
+          currentAttempt: { select: { state: true } },
+          providerCheckoutId: true,
+        },
       });
 
       if (!currentPayment) throw new Error(STALE_REQUEST);
+      if (
+        currentPayment.status !== request.payment.status ||
+        currentPayment.currentAttemptId !== request.payment.currentAttemptId ||
+        currentPayment.updatedAt?.getTime() !==
+          request.payment.updatedAt?.getTime() ||
+        ((currentPayment.currentAttempt ||
+          currentPayment.currentAttemptId ||
+          currentPayment.providerCheckoutId) &&
+          currentPayment.currentAttempt?.state !== "INACTIVE")
+      )
+        throw new Error(STALE_REQUEST);
       if (!canRejectRequest(currentPayment.status)) {
         throw new Error("This request has been paid and cannot be rejected.");
       }

@@ -13,6 +13,7 @@ export const PAYMENT_EVENT_TYPES = [
   "CANCELLED",
   "AMOUNT_MISMATCH",
   "METHOD_SELECTED",
+  "DOCUMENTS_REVISED",
 ] as const;
 
 export type PaymentEventType = (typeof PAYMENT_EVENT_TYPES)[number];
@@ -48,6 +49,7 @@ export interface RecordPaymentEventInput {
   message?: string | null;
   metadata?: Prisma.InputJsonValue;
   externalEventId?: string | null;
+  rejectDuplicate?: boolean;
 }
 
 export type ExternalEventNamespace =
@@ -86,6 +88,6 @@ export async function recordPaymentEvent(
         externalEventId: input.externalEventId ?? null,
       },
     ],
-    skipDuplicates: true,
+    skipDuplicates: !input.rejectDuplicate,
   });
 }

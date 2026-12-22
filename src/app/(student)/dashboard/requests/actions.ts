@@ -7,7 +7,13 @@ import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
-import { formatRequestReference } from "@/lib/request-reference";
+import {
+  checkoutState,
+  nextReference,
+  saveConfirmation,
+  type Confirmation,
+} from "@/lib/request-confirmation";
+import { lockPayment } from "@/lib/payments";
 import {
   requireCompleteStudentProfile,
   requireStudent,
@@ -18,8 +24,9 @@ import {
   TERMINAL_REQUEST_STATUSES,
 } from "@/lib/request-rules";
 import { canCancelPayment } from "@/lib/payment-rules";
-import { cancelSession } from "@/lib/xendit";
 import { revalidatePath } from "next/cache";
+
+export type { Confirmation } from "@/lib/request-confirmation";
 
 function p2002Target(error: Prisma.PrismaClientKnownRequestError): string {
   const target = error.meta?.target;
@@ -81,6 +88,15 @@ export async function getBlockedDocumentTypeIds(): Promise<string[]> {
       ),
     ),
   );
+}
+
+export async function confirmRequest(
+  input: Confirmation,
+): Promise<
+  | { requestId: string; checkoutUrl: string | null }
+  | { review: Record<string, number> }
+> {
+  return saveConfirmation(input);
 }
 
 export async function createDocumentRequest(formData: FormData) {
@@ -163,15 +179,7 @@ export async function createDocumentRequest(formData: FormData) {
         );
       }
 
-      const year = new Date().getFullYear();
-      const [counter] = await tx.$queryRaw<{ lastNumber: number }[]>`
-        INSERT INTO "requestReferenceCounter" ("year", "lastNumber")
-        VALUES (${year}, 1)
-        ON CONFLICT ("year") DO UPDATE
-        SET "lastNumber" = "requestReferenceCounter"."lastNumber" + 1
-        RETURNING "lastNumber"
-      `;
-      const referenceNumber = formatRequestReference(year, counter.lastNumber);
+      const referenceNumber = await nextReference(tx);
 
       const created = await tx.documentRequest.create({
         data: {
@@ -306,8 +314,10 @@ function cancellationInput(request: CancellationCandidate) {
   };
 }
 
-export async function cancelRequest(requestId: string) {
+export async function cancelRequest(requestId: string, revision = 0) {
   const session = await requireStudent();
+  if (typeof requestId !== "string" || !requestId)
+    throw new Error("Invalid request.");
 
   const request = await prisma.documentRequest.findFirst({
     where: { id: requestId, userId: session.user.id },
@@ -317,6 +327,8 @@ export async function cancelRequest(requestId: string) {
           id: true,
           status: true,
           providerCheckoutId: true,
+          currentAttemptId: true,
+          updatedAt: true,
         },
       },
       appointment: { select: { status: true } },
@@ -340,19 +352,18 @@ export async function cancelRequest(requestId: string) {
     throw new Error("This request can no longer be cancelled.");
   }
 
-  if (request.payment?.providerCheckoutId) {
-    try {
-      await cancelSession(request.payment.providerCheckoutId);
-    } catch (error) {
-      console.error("Could not cancel Xendit session for request", error);
-    }
-  }
+  if (request.revision !== revision)
+    throw new Error("Refresh this request before cancelling.");
 
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "studentProfile" WHERE "userId"=${session.user.id} FOR UPDATE`;
+    if (request.payment) await lockPayment(tx, request.payment.id);
+    else
+      await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${requestId} FOR UPDATE`;
     const current = await tx.documentRequest.findFirst({
       where: { id: requestId, userId: session.user.id },
       include: {
-        payment: { select: { id: true, status: true, amount: true } },
+        payment: { include: { currentAttempt: true } },
         appointment: { select: { status: true } },
       },
     });
@@ -361,7 +372,18 @@ export async function cancelRequest(requestId: string) {
       throw new Error("Request not found");
     }
 
-    if (!canCancelRequest(cancellationInput(current))) {
+    if (
+      current.revision !== revision ||
+      current.status !== request.status ||
+      current.payment?.id !== request.payment?.id ||
+      current.payment?.status !== request.payment?.status ||
+      current.payment?.currentAttemptId !== request.payment?.currentAttemptId ||
+      current.payment?.updatedAt?.getTime() !==
+        request.payment?.updatedAt?.getTime() ||
+      (current.payment &&
+        !["NONE", "INACTIVE"].includes(checkoutState(current.payment))) ||
+      !canCancelRequest(cancellationInput(current))
+    ) {
       throw new Error("This request can no longer be cancelled.");
     }
 

@@ -5,9 +5,23 @@ import { sendStudentNotificationEmail } from "@/lib/email";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { Prisma } from "@/generated/prisma/client";
 import {
+  confirmRequest,
   createDocumentRequest,
   getBlockedDocumentTypeIds,
 } from "./actions";
+
+it("requires a student before confirmation", async () => {
+  sessionMock.mockResolvedValueOnce(null);
+  await expect(
+    confirmRequest({
+      documentIds: ["a"],
+      prices: { a: 100 },
+      channel: "CASH",
+      submitToken: "t",
+    }),
+  ).rejects.toThrow();
+  expect(transactionMock).not.toHaveBeenCalled();
+});
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -85,19 +99,18 @@ function mockImpersonatedSession(impersonatedBy = "staff_1") {
 }
 
 function mockStaffLookup(staffOverrides: Record<string, unknown> = {}) {
-  userMock.mockImplementation(
-    async ({ where }: { where: { id: string } }) =>
-      where.id === "staff_1"
-        ? {
-            id: "staff_1",
-            name: "Ada Admin",
-            email: "ada@example.com",
-            role: "admin",
-            banned: false,
-            banExpires: null,
-            ...staffOverrides,
-          }
-        : { role: "user", banned: false, banExpires: null },
+  userMock.mockImplementation(async ({ where }: { where: { id: string } }) =>
+    where.id === "staff_1"
+      ? {
+          id: "staff_1",
+          name: "Ada Admin",
+          email: "ada@example.com",
+          role: "admin",
+          banned: false,
+          banExpires: null,
+          ...staffOverrides,
+        }
+      : { role: "user", banned: false, banExpires: null },
   );
 }
 
@@ -147,10 +160,7 @@ describe("getBlockedDocumentTypeIds", () => {
   it("returns unique document IDs from active requests", async () => {
     activeRequestFindManyMock.mockResolvedValue([
       {
-        items: [
-          { documentTypeId: "doc_1" },
-          { documentTypeId: "doc_2" },
-        ],
+        items: [{ documentTypeId: "doc_1" }, { documentTypeId: "doc_2" }],
       },
       { items: [{ documentTypeId: "doc_1" }] },
     ]);
@@ -308,9 +318,9 @@ describe("createDocumentRequest", () => {
       isProfileComplete: false,
     });
 
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toThrow(
-      "Complete your profile before requesting documents.",
-    );
+    await expect(
+      createDocumentRequest(makeFormData(["doc_1"])),
+    ).rejects.toThrow("Complete your profile before requesting documents.");
     expect(findManyMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -327,7 +337,9 @@ describe("createDocumentRequest", () => {
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
 
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toThrow(
+    await expect(
+      createDocumentRequest(makeFormData(["doc_1"])),
+    ).rejects.toThrow(
       "A selected document already has an active request: Transcript of Records",
     );
     expect(tx.documentRequest.create).not.toHaveBeenCalled();
