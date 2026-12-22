@@ -18,6 +18,27 @@ const payment = {
 } as unknown as ComponentProps<typeof PaymentDetails>["payment"];
 
 describe("PaymentDetails read-only mode", () => {
+  it("offers retry only for unbound unknown attempts in the admin payment view", () => {
+    const render = (providerSessionId: string | null, onAllowRetry?: () => void) =>
+      renderToStaticMarkup(
+        <PaymentDetails
+          payment={{
+            ...payment, method: "Online", currentAttemptId: "attempt-1",
+            currentAttempt: { state: "UNKNOWN", providerSessionId },
+          }}
+          onMarkPaid={vi.fn()}
+          onAllowRetry={onAllowRetry}
+        />,
+      );
+    const html = render(null, vi.fn());
+    expect(html).toContain("attempt-1");
+    expect(html).toContain("Allow payment retry");
+    expect(html).toContain('name="confirmed"');
+    expect(html).not.toContain('name="reason"');
+    expect(html).not.toContain("Mark as Paid");
+    expect(render(null)).not.toContain("Allow payment retry");
+    expect(render("ps-123", vi.fn())).not.toContain("Allow payment retry");
+  });
   it("omits action buttons when no handlers are provided", () => {
     const html = renderToStaticMarkup(<PaymentDetails payment={payment} />);
     expect(html).toContain("Payment details");

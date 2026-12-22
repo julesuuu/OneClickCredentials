@@ -52,7 +52,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
           id: true, amount: true, status: true, channel: true, method: true,
           failureReason: true, paidAt: true, cashConfirmed: true,
           currentAttemptId: true, providerCheckoutId: true,
-          currentAttempt: { select: { state: true } },
+          currentAttempt: { select: { state: true, providerSessionId: true } },
         },
       },
       appointment: {
@@ -180,6 +180,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
     canEdit,
     canCancel,
     checkout,
+    canVerifyCheckout: Boolean(request.payment?.currentAttempt?.providerSessionId),
     studentId: session.user.id,
     documentTypes,
     blockedDocumentTypeIds: Array.from(

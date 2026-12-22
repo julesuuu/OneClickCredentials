@@ -52,6 +52,7 @@ export interface RequestFlowData {
   canEdit: boolean;
   canCancel: boolean;
   checkout: CheckoutState;
+  canVerifyCheckout?: boolean;
   studentId: string;
   documentTypes: FlowDocumentType[];
   blockedDocumentTypeIds: string[];

@@ -20,6 +20,7 @@ import {
   adminMarkPaymentRefunded,
 } from "../payments/actions";
 import { PaymentDetails, PaymentReceipts } from "../payments/PaymentDetails";
+import { recoverCheckout } from "../payments/recovery";
 import {
   getAdminRequestRecord,
   rejectRequest,
@@ -136,6 +137,9 @@ export function RequestRecordDialog({
                   <PaymentDetails
                     payment={payment}
                     hideHeading
+                    onAllowRetry={(attemptId, confirmed) =>
+                      mutation.mutate(() => recoverCheckout(payment.id, attemptId, confirmed))
+                    }
                     onMarkPaid={(key) =>
                       mutation.mutate(() => adminMarkPaymentPaid(key, payment.amount))
                     }

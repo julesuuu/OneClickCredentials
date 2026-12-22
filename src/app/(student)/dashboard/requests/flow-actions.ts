@@ -15,6 +15,14 @@ import {
 } from "@/lib/appointment-rules";
 
 export async function endCheckout(requestId: string): Promise<CheckoutState> {
+  return checkOwnedCheckout(requestId, true);
+}
+
+export async function refreshCheckout(requestId: string): Promise<CheckoutState> {
+  return checkOwnedCheckout(requestId, false);
+}
+
+async function checkOwnedCheckout(requestId: string, endActive: boolean) {
   const { user } = await requireStudent();
   if (typeof requestId !== "string" || !requestId)
     throw new Error("Invalid request.");
@@ -29,7 +37,7 @@ export async function endCheckout(requestId: string): Promise<CheckoutState> {
   if (!request?.payment) throw new Error("Request not found.");
   const payment = request.payment;
   if (!payment.currentAttemptId && payment.providerCheckoutId) return "UNKNOWN";
-  return checkCheckout(payment.id, true, payment.currentAttemptId);
+  return checkCheckout(payment.id, endActive, payment.currentAttemptId);
 }
 
 export async function selectCashPayment(paymentId: string, revision = 0) {

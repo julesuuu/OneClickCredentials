@@ -22,6 +22,7 @@ interface PaymentDetailsProps {
   payment: Payment;
   hideHeading?: boolean;
   onMarkPaid?: (id: string) => void;
+  onAllowRetry?: (attemptId: string, confirmed: boolean) => void;
   onRefund?: (id: string) => void;
   isPending?: boolean;
 }
@@ -75,11 +76,14 @@ export function PaymentDetails({
   payment,
   hideHeading,
   onMarkPaid,
+  onAllowRetry,
   onRefund,
   isPending,
 }: PaymentDetailsProps) {
-  const canMarkPaid =
-    payment.status === "Pending" || payment.status === "Failed";
+  const payable = payment.status === "Pending" || payment.status === "Failed";
+  const attempt = payment.currentAttempt;
+  const canMarkPaid = payable && (!attempt || attempt.state === "INACTIVE");
+  const reviewId = payable && attempt?.state === "UNKNOWN" && payment.currentAttemptId;
   const canRefund = payment.status === "Paid";
 
   return (
@@ -119,6 +123,33 @@ export function PaymentDetails({
             )}
           </div>
         </div>
+
+        {reviewId && (
+          <div className="space-y-2 rounded-lg border p-4 text-sm">
+            <h4 className="font-semibold">Verify checkout in Xendit</h4>
+            <p className="break-all font-mono">{attempt.providerSessionId ?? reviewId}</p>
+            {onAllowRetry && !attempt.providerSessionId && !payment.providerCheckoutId &&
+              !payment.providerPaymentId && !payment.events.some(
+                (event) => ["CHECKOUT_REVIEW", "AMOUNT_MISMATCH"].includes(event.type),
+              ) && (
+              <form
+                key={reviewId}
+                className="space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  onAllowRetry(reviewId, data.has("confirmed"));
+                }}
+              >
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" name="confirmed" className="mt-1" required />
+                  I confirmed with Xendit that no checkout or payment exists for this reference.
+                </label>
+                <Button type="submit" disabled={isPending}>Allow payment retry</Button>
+              </form>
+            )}
+          </div>
+        )}
 
         {payment.failureReason && (
           <div>

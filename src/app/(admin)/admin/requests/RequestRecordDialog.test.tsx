@@ -6,6 +6,7 @@ import { RequestRecordDialog } from "./RequestRecordDialog";
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("./actions", () => ({}));
 vi.mock("../payments/actions", () => ({}));
+vi.mock("../payments/recovery", () => ({}));
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: "div",
   DialogContent: "div",

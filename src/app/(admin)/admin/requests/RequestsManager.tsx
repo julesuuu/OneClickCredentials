@@ -475,6 +475,9 @@ export default function RequestsManager({
                         (paymentView ? r.payment?.status : r.status) ?? "—"
                       }
                     />
+                    {paymentView && r.payment?.currentAttempt?.state === "UNKNOWN" && (
+                      <p className="mt-1 text-xs font-medium text-primary-text">Verify checkout</p>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
