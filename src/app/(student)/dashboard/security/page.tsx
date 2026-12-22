@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import {
   ChangeEmailCard,
@@ -7,7 +8,7 @@ import {
 import { auth } from "@/lib/auth";
 import { SetPasswordCard } from "./SetPasswordCard";
 
-export default async function SecurityPage() {
+async function SecurityCards() {
   const requestHeaders = await headers();
   const session = await auth.api.getSession({ headers: requestHeaders });
   const accounts = session
@@ -18,6 +19,16 @@ export default async function SecurityPage() {
   );
 
   return (
+    <div className="student-security flex w-full flex-col gap-5">
+      {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
+      {hasPassword && <ChangeEmailCard />}
+      {hasPassword && <TwoFactorCard />}
+    </div>
+  );
+}
+
+export default function SecurityPage() {
+  return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -27,11 +38,15 @@ export default async function SecurityPage() {
           Manage your password and add a second step when you sign in.
         </p>
       </div>
-      <div className="student-security flex w-full flex-col gap-5">
-        {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
-        {hasPassword && <ChangeEmailCard />}
-        {hasPassword && <TwoFactorCard />}
-      </div>
+      <Suspense fallback={
+        <div className="student-security flex w-full flex-col gap-5" aria-label="Loading security settings">
+          {[0, 1, 2].map((card) => (
+            <div key={card} className="h-40 rounded-xl border border-border/70 bg-card" />
+          ))}
+        </div>
+      }>
+        <SecurityCards />
+      </Suspense>
     </div>
   );
 }
