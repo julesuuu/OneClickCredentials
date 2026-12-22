@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     return new Response("Invalid checkout details.", { status: 400 });
   }
 
+  const wantsJson = request.headers.get("accept") === "application/json";
   try {
     const { checkoutUrl } = await startOnlinePayment(
       paymentId,
@@ -34,13 +35,21 @@ export async function POST(request: Request) {
       requestId,
       Number(revision),
     );
-    // Follow the hosted link with GET; never forward the form to Xendit.
+    if (wantsJson) {
+      return Response.json(
+        { checkoutUrl },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    // Native form fallback. Never forward the form to Xendit.
     return Response.redirect(checkoutUrl, 303);
   } catch (error) {
     if (isAuthError(error)) {
+      if (wantsJson) return new Response(null, { status: 401 });
       return Response.redirect(new URL("/auth/sign-in", base), 303);
     }
     console.error("Could not open Xendit checkout", error);
+    if (wantsJson) return new Response(null, { status: 503 });
     const back = new URL(`/dashboard/requests/${requestId}`, base);
     back.search = "?step=payment&checkout=failed";
     return Response.redirect(back, 303);

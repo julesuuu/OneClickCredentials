@@ -269,6 +269,8 @@ it("only unlocks once cancellation is verified", async () => {
   vi.mocked(getSession).mockResolvedValue({ ...session, status: "CANCELED" });
   expect(await checkCheckout("p", false)).toBe("INACTIVE");
   expect(attempt.state).toBe("INACTIVE");
+  expect(payment.status).not.toBe("Paid");
+  expect(markPaid).not.toHaveBeenCalled();
 });
 it("cancel error requires recheck", async () => {
   vi.mocked(getSession)

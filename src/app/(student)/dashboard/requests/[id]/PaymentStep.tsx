@@ -112,14 +112,40 @@ export function PaymentStep({
     checkStatus(false);
   }, [flow.canVerifyCheckout, flow.checkout, requestId, checkStatus]);
 
-  useEffect(() => {
-    // Back from hosted checkout can restore the disabled form from memory.
-    const restore = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsRedirecting(false);
-    };
-    window.addEventListener("pageshow", restore);
-    return () => window.removeEventListener("pageshow", restore);
-  }, []);
+  const busy = isPending || isRedirecting;
+
+  const openCheckout = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    setIsRedirecting(true);
+    try {
+      // Xendit short links redirect across hosts. Navigate as a page, just
+      // like initial checkout, without relaxing the site's form-action CSP.
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(form),
+        redirect: "error",
+        signal: AbortSignal.timeout(45000),
+      });
+      if (response.status === 401) {
+        window.location.replace("/auth/sign-in");
+        return;
+      }
+      if (!response.ok) throw new Error("Checkout unavailable");
+      const { checkoutUrl } = await response.json();
+      const url = new URL(checkoutUrl);
+      if (url.protocol !== "https:" && url.origin !== window.location.origin) {
+        throw new Error("Invalid checkout link");
+      }
+      window.location.replace(url.href);
+    } catch {
+      setIsRedirecting(false);
+      toast.error("Couldn’t open Xendit. Check your payment status before retrying.");
+      router.refresh();
+    }
+  };
 
   if (!payment) {
     return (
@@ -205,7 +231,7 @@ export function PaymentStep({
           <form
             method="post"
             action="/api/payments/checkout"
-            onSubmit={() => setIsRedirecting(true)}
+            onSubmit={openCheckout}
             className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <input type="hidden" name="paymentId" value={payment.id} />
@@ -218,7 +244,7 @@ export function PaymentStep({
                   type="button"
                   variant="outline"
                   className="min-h-11 w-full sm:min-h-10 sm:w-auto"
-                  disabled={isPending}
+                  disabled={busy}
                 >
                   End checkout
                 </Button>
@@ -297,7 +323,6 @@ export function PaymentStep({
 
   const eligible = selected && availableChannel(payment.amount, selected);
 
-  const busy = isPending || isRedirecting;
   const handleCash = () => {
     if (selected !== "CASH" || busy) return;
 
@@ -361,7 +386,7 @@ export function PaymentStep({
               event.preventDefault();
               return;
             }
-            setIsRedirecting(true);
+            void openCheckout(event);
           }}
           className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between"
         >

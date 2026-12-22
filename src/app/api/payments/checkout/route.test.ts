@@ -8,10 +8,10 @@ vi.mock("@/app/(student)/dashboard/payments/actions", () => ({
 vi.mock("@/lib/auth-guards", () => ({ isAuthError: () => false }));
 
 const origin = "https://app.test";
-function submit(channel: string, source = origin) {
+function submit(channel: string, source = origin, accept = "text/html") {
   return POST(new Request(`${origin}/api/payments/checkout`, {
     method: "POST",
-    headers: { origin: source },
+    headers: { origin: source, accept },
     body: new URLSearchParams({ channel, requestId: "req", paymentId: "pay" }),
   }));
 }
@@ -32,6 +32,22 @@ it.each(["GCASH", "PAYMAYA", "QRPH"])("hands %s off with a GET", async (channel)
   expect(startOnlinePayment).toHaveBeenCalledWith("pay", channel, "req", 0);
   expect(response.status).toBe(303);
   expect(response.headers.get("location")).toBe(checkoutUrl);
+});
+
+it("returns the Xendit short link without redirecting a fetch across origins", async () => {
+  const checkoutUrl = "https://dev.xen.to/example";
+  vi.mocked(startOnlinePayment).mockResolvedValueOnce({ checkoutUrl });
+  const response = await submit("GCASH", origin, "application/json");
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ checkoutUrl });
+  expect(response.headers.get("cache-control")).toBe("no-store");
+});
+
+it("returns a recoverable failure when a resume request fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(startOnlinePayment).mockRejectedValueOnce(new Error("unavailable"));
+  const response = await submit("GCASH", origin, "application/json");
+  expect(response.status).toBe(503);
 });
 
 it("rejects foreign submissions and unsupported channels before checkout", async () => {

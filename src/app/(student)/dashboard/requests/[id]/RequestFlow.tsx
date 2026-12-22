@@ -32,7 +32,11 @@ export function flowStepFromPath(url: string): FlowStep | null {
 export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowProps) {
   const router = useRouter();
   const activeSectionRef = useRef<HTMLElement>(null);
-  const [activeStep, setActiveStep] = useState<FlowStep>(initialStep);
+  const [selectedStep, setActiveStep] = useState<FlowStep>(initialStep);
+  // A restored or refreshed request can lose appointment eligibility.
+  const activeStep = selectedStep === "appointment" && !flow.steps.payment
+    ? "payment"
+    : selectedStep;
   const [editing, setEditing] = useState(false);
 
   // Soft navigation preserves this component's state, so a new initialStep
@@ -42,6 +46,17 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
   useEffect(() => {
     setActiveStep(initialStep);
   }, [initialStep]);
+
+  useEffect(() => {
+    // Browser Back can restore a pre-checkout cash selection and its unlocked
+    // appointment step. Reload the saved request before accepting more input.
+    if (editing || activeStep === "details") return;
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, [activeStep, editing]);
 
   function selectStep(step: FlowStep) {
     setEditing(false);

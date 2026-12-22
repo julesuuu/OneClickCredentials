@@ -156,6 +156,17 @@ const pendingPayment = {
   paidAt: null,
 };
 
+it("keeps a stale appointment step on payment after returning unpaid", () => {
+  const html = renderToStaticMarkup(
+    <RequestFlow
+      flow={{ ...flow, checkout: "ACTIVE", payment: pendingPayment }}
+      initialStep="appointment"
+    />,
+  );
+  expect(html).toContain("Step 2 of 3: Payment");
+  expect(html).toContain("Resume checkout");
+});
+
 it("active checkout offers resume or end", () => {
   const active = {
     ...flow,
