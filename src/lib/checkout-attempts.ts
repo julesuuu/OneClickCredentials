@@ -267,6 +267,7 @@ async function applySession(
   if (!attempt) return { outcome: "review" };
   const { payment } = attempt;
   const request = payment.documentRequest;
+  const reviewEventId = `xendit:${sessionId}:review`;
   const current =
     payment.currentAttemptId === id &&
     attempt.revision === request.revision &&
@@ -293,7 +294,9 @@ async function applySession(
       fromStatus: payment.status,
       metadata: { ...context.metadata, receivedAmount: session.amount },
       message: `Review Xendit session ${sessionId}: ${reason}`,
-      externalEventId: `xendit:${sessionId}:${mismatch ? "mismatch" : "review"}`,
+      externalEventId: mismatch
+        ? `xendit:${sessionId}:mismatch`
+        : reviewEventId,
     });
     return { outcome: "review" };
   }
@@ -348,6 +351,27 @@ async function applySession(
       return { outcome: "paid" };
     }
     return review("Payment is no longer payable for this attempt.");
+  }
+  // The unique session binding ties the review to this attempt. Unlike a
+  // transport failure, a recorded conflict cannot be cleared by another read.
+  if (attempt.providerSessionId === sessionId) {
+    const held = await tx.paymentEvent.findUnique({
+      where: {
+        externalEventId: reviewEventId,
+        paymentId,
+        type: "CHECKOUT_REVIEW",
+      },
+      select: { id: true },
+    });
+    if (held) {
+      if (attempt.state !== "UNKNOWN") {
+        await tx.checkoutAttempt.updateMany({
+          where: { id, providerSessionId: sessionId, state: attempt.state },
+          data: { state: "UNKNOWN" },
+        });
+      }
+      return { outcome: "review" };
+    }
   }
   const ended = session.status === "CANCELED" || session.status === "EXPIRED";
   const owner =

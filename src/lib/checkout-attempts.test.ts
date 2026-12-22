@@ -118,7 +118,13 @@ beforeEach(() => {
       updateMany: updateAttempt,
       create: vi.fn(),
     },
-    paymentEvent: { createMany: events },
+    paymentEvent: {
+      createMany: events,
+      findUnique: async ({ where }: { where: { externalEventId: string } }) =>
+        events.mock.calls.find(
+          ([input]) => input.data[0].externalEventId === where.externalEventId,
+        )?.[0].data[0] ?? null,
+    },
   });
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -181,6 +187,36 @@ it.each(["existing", "concurrent"])(
     });
   },
 );
+it("keeps an early payment identity conflict locked after a stale ACTIVE creation response", async () => {
+  starting();
+  findOwner.mockResolvedValue({ id: "other" });
+  vi.mocked(createSession).mockImplementation(async () => {
+    await reconcileSession(completed);
+    return session;
+  });
+  expect(await launchAttempt("a")).toBeNull();
+  expect(attempt.state).toBe("UNKNOWN");
+  expect(attempt.providerSessionId).toBe("ps");
+  vi.mocked(getSession).mockResolvedValue(session);
+  expect(await checkCheckout("p", true)).toBe("UNKNOWN");
+  expect(cancelSession).not.toHaveBeenCalled();
+  expect(await launchAttempt("a")).toBeNull();
+  expect(await reconcileSession({ ...session, status: "EXPIRED" })).toBe(
+    "review",
+  );
+  expect(attempt.state).toBe("UNKNOWN");
+  expect(events.mock.calls.map(([input]) => input.data[0].type)).toEqual([
+    "CHECKOUT_CLAIMED",
+    "CHECKOUT_REVIEW",
+  ]);
+  expect(markPaid).not.toHaveBeenCalled();
+});
+it("resumes a bound UNKNOWN without a review event", async () => {
+  attempt.state = "UNKNOWN";
+  vi.mocked(getSession).mockResolvedValue(session);
+  expect(await launchAttempt("a")).toBe(session.payment_link_url);
+  expect(attempt.state).toBe("ACTIVE");
+});
 it.each(["EXPIRED", "CANCELED"] as const)(
   "ignores superseded %s returns on a paid request",
   async (status) => {
