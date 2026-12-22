@@ -294,6 +294,9 @@ it("definite rejection unlocks", async () => {
   );
   expect(await launchAttempt("a")).toBeNull();
   expect(attempt.state).toBe("INACTIVE");
+  expect(events).toHaveBeenCalledWith(expect.objectContaining({
+    data: [expect.objectContaining({ message: expect.stringContaining("API_VALIDATION_ERROR") })],
+  }));
 });
 it("old equal-price success", async () => {
   payment.documentRequest.revision++;

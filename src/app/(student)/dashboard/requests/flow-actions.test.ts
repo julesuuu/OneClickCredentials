@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   endCheckout,
+  refreshCheckout,
   getAvailableAppointmentDates,
   selectCashPayment,
 } from "./flow-actions";
@@ -43,6 +44,13 @@ it("ends only the observed owned checkout", async () => {
   await endCheckout("r");
   expect(findFirst.mock.calls[0][0].where).toEqual({ id: "r", userId: "u" });
   expect(checkCheckout).toHaveBeenCalledWith("p", true, "a");
+});
+it("checks an owned session without cancelling it", async () => {
+  findFirst.mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ payment: { id: "p", currentAttemptId: "a" } });
+  await expect(refreshCheckout("r")).rejects.toThrow();
+  await refreshCheckout("r");
+  expect(checkCheckout).toHaveBeenLastCalledWith("p", false, "a");
 });
 it("rejects a stale cash selection", async () => {
   findUnique.mockResolvedValue({

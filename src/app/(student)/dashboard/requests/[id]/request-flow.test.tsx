@@ -174,7 +174,7 @@ it("active checkout offers resume or end", () => {
   expect(html).not.toContain("Cash at pickup");
 });
 
-it("unknown shows refresh only", () => {
+it("unknown without a session directs students to staff without a dead refresh button", () => {
   const unknown = {
     ...flow,
     checkout: "UNKNOWN" as const,
@@ -183,7 +183,11 @@ it("unknown shows refresh only", () => {
   const html = renderToStaticMarkup(
     <RequestFlow flow={unknown} initialStep="payment" />,
   );
-  expect(html).toContain("Refresh status");
+  expect(html).toContain("registrar");
+  expect(html).not.toContain("Refresh status");
+  expect(renderToStaticMarkup(
+    <RequestFlow flow={{ ...unknown, canVerifyCheckout: true }} initialStep="payment" />,
+  )).toContain("Refresh status");
   expect(html).not.toContain("Resume checkout");
   expect(html).not.toContain("End checkout");
   expect(html).not.toContain('aria-label="Payment methods"');

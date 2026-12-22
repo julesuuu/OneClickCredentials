@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatDateOnly } from "@/lib/appointment-rules";
 import type { CheckoutState } from "@/lib/request-rules";
-import { endCheckout, selectCashPayment } from "../flow-actions";
+import { endCheckout, refreshCheckout, selectCashPayment } from "../flow-actions";
 import type { RequestFlowData } from "./flow-types";
 
 import {
@@ -85,6 +85,32 @@ export function PaymentStep({
   );
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const checkedRequest = useRef<string | null>(null);
+  const requestId = flow.request.id;
+
+  const checkStatus = useCallback((manual: boolean) => {
+    startTransition(async () => {
+      try {
+        const state = await refreshCheckout(requestId);
+        if (manual && state === "UNKNOWN") {
+          toast.warning("Payment still needs verification by the registrar.");
+        }
+        if (manual || state !== flow.checkout) router.refresh();
+      } catch {
+        toast.warning("Could not check your payment. Please try again later.");
+      }
+    });
+  }, [flow.checkout, requestId, router]);
+
+  useEffect(() => {
+    if (
+      !flow.canVerifyCheckout ||
+      !["ACTIVE", "UNKNOWN"].includes(flow.checkout) ||
+      checkedRequest.current === requestId
+    ) return;
+    checkedRequest.current = requestId;
+    checkStatus(false);
+  }, [flow.canVerifyCheckout, flow.checkout, requestId, checkStatus]);
 
   useEffect(() => {
     // Back from hosted checkout can restore the disabled form from memory.
@@ -242,25 +268,28 @@ export function PaymentStep({
         <CardHeader className="border-b border-border/70 pb-4">
           <CardTitle as="h2">
             {flow.checkout === "UNKNOWN"
-              ? "Payment status unknown"
+              ? "Payment needs verification"
               : "Payment verification in progress"}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 pt-2">
           <p className="text-sm text-muted-foreground">
             {flow.checkout === "UNKNOWN"
-              ? "We could not confirm whether your online checkout is still active, so your request is locked for now. Refresh the status before trying another payment method — this protects you from paying twice."
+              ? `Please don't pay again. Contact the registrar with request number ${flow.request.referenceNumber} to verify your payment.`
               : "Your online payment completed and is being verified. Refresh the status in a moment — your documents stay locked until verification finishes."}
           </p>
-          <div className="flex justify-end border-t border-border/70 pt-4">
-            <Button
-              className="min-h-11 w-full sm:min-h-10 sm:w-auto"
-              onClick={() => router.refresh()}
-            >
-              <RefreshCw className="size-3.5" />
-              Refresh status
-            </Button>
-          </div>
+          {(flow.canVerifyCheckout || flow.checkout === "COMPLETED") && (
+            <div className="flex justify-end border-t border-border/70 pt-4">
+              <Button
+                className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+                disabled={isPending}
+                onClick={() => flow.checkout === "COMPLETED" ? router.refresh() : checkStatus(true)}
+              >
+                <RefreshCw className="size-3.5" />
+                {isPending ? "Checking…" : "Refresh status"}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     );

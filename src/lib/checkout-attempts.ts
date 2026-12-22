@@ -84,8 +84,14 @@ export async function reserveAttempt(
   return attempt.id;
 }
 
-async function recordProblem(attempt: CheckoutAttempt, rejected = false) {
+async function recordProblem(attempt: CheckoutAttempt, rejected = false, error?: unknown) {
   const { paymentId, id, providerSessionId } = attempt;
+  // Keep provider diagnostics without logging raw responses or customer details.
+  const code = error instanceof XenditError && /^[A-Z0-9_]{1,80}$/.test(error.code ?? "")
+    ? error.code : null;
+  const detail = error instanceof XenditError
+    ? ` HTTP ${error.status}${code ? ` (${code})` : ""}.`
+    : error instanceof Error && error.name === "TimeoutError" ? " Request timed out." : "";
   await prisma.$transaction(async (tx) => {
     await lockPayment(tx, paymentId);
     const changed = await tx.checkoutAttempt.updateMany({
@@ -100,8 +106,8 @@ async function recordProblem(attempt: CheckoutAttempt, rejected = false) {
       actor: { type: "System" },
       type: rejected ? "CHECKOUT_INACTIVE" : "CHECKOUT_UNKNOWN",
       message: rejected
-        ? "Checkout creation rejected."
-        : `Verify checkout ${providerSessionId ?? id} with Xendit before retrying.`,
+        ? `Checkout creation rejected.${detail}`
+        : `Verify checkout ${providerSessionId ?? id} with Xendit before retrying.${detail}`,
       externalEventId: `attempt:${id}:${rejected ? "rejected" : "unknown"}`,
       metadata: { attemptId: id, providerSessionId },
     });
@@ -214,7 +220,7 @@ export async function launchAttempt(id: string): Promise<string | null> {
           "INVALID_REQUEST",
           "REQUEST_FORBIDDEN_ERROR",
         ].includes(error.code ?? "");
-      await recordProblem(attempt, rejected);
+      await recordProblem(attempt, rejected, error);
       return null;
     }
   }
