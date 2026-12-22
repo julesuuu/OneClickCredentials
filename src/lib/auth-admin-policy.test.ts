@@ -31,7 +31,11 @@ vi.mock("@/lib/prisma", () => ({
 // endpoints, middleware, cookies, permissions and database hooks stay real.
 vi.mock("better-auth/next-js", () => ({ nextCookies: () => ({ id: "test-next" }) }));
 const sendMock = vi.hoisted(() =>
-  vi.fn(async () => ({ data: { id: "offline" } })),
+  vi.fn(async (_payload: {
+    to: string;
+    subject: string;
+    react: Parameters<typeof render>[0];
+  }) => ({ data: { id: "offline" } })),
 );
 vi.mock("resend", () => ({ Resend: class {
   emails = { send: sendMock };
