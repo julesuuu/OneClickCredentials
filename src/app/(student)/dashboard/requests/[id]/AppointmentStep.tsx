@@ -87,7 +87,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
       <Card>
         <CardContent className="space-y-4 py-8 text-center">
           <PickupDatesNotice query={dates} />
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="w-full sm:w-auto">
             <Link href="/dashboard">Back to dashboard</Link>
           </Button>
         </CardContent>

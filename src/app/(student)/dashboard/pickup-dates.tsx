@@ -40,6 +40,7 @@ export function PickupDatesNotice({
       <Button
         type="button"
         variant="outline"
+        className="w-full sm:w-auto"
         onClick={() => void query.refetch()}
       >
         {query.isError ? "Try again" : "Check again"}
