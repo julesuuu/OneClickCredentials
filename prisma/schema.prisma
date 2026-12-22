@@ -155,6 +155,7 @@ model DocumentRequest {
   user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   referenceNumber String       @unique
   totalPrice      Int
+  revision        Int          @default(0)
   status          String       @default("Pending")
   declineReason   String?
   submitToken     String?      @unique
@@ -203,6 +204,10 @@ model Payment {
   documentRequestId  String          @unique
   documentRequest    DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
   method             String          @default("Cash")
+  cashConfirmed      Boolean         @default(false)
+  currentAttemptId   String?
+  currentAttempt     CheckoutAttempt? @relation("CurrentAttempt", fields: [id, currentAttemptId], references: [paymentId, id], onDelete: NoAction, onUpdate: NoAction)
+  attempts           CheckoutAttempt[]
   referenceNumber    String?
   amount             Int
   status             String          @default("Pending")
@@ -219,7 +224,33 @@ model Payment {
   uploads            Upload[]
   events             PaymentEvent[]
 
+  @@unique([id, currentAttemptId])
   @@map("payment")
+}
+
+enum CheckoutAttemptState {
+  STARTING
+  ACTIVE
+  UNKNOWN
+  INACTIVE
+  COMPLETED
+}
+
+model CheckoutAttempt {
+  id                String               @id @default(cuid())
+  paymentId         String
+  payment           Payment              @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  currentFor        Payment?             @relation("CurrentAttempt")
+  revision          Int
+  channel           String
+  amount            Int
+  state             CheckoutAttemptState
+  providerSessionId String?              @unique
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@unique([paymentId, id])
+  @@map("checkoutAttempt")
 }
 
 model PaymentEvent {

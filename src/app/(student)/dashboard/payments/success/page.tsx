@@ -6,17 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStudentForRender } from "../../student-render";
 import prisma from "@/lib/prisma";
-import { getSession } from "@/lib/xendit";
-import { validatePaymentAmount } from "@/lib/payment-rules";
-import { buildExternalEventId } from "@/lib/payment-events";
+import { reconcileReturn } from "@/lib/checkout-attempts";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { RefreshPaymentStatus } from "./RefreshPaymentStatus";
-import {
-  confirmPaymentFailed,
-  confirmPaymentPaid,
-  recordAmountMismatch,
-} from "@/lib/payments";
-
 export const metadata: Metadata = { title: "Payment status" };
 
 type ViewState =
@@ -37,14 +29,14 @@ function viewStateFor(status: string): ViewState {
 export default async function PaymentSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ paymentId?: string }>;
+  searchParams: Promise<{ paymentId?: string; attemptId?: string }>;
 }) {
-  const { paymentId } = await searchParams;
-  if (!paymentId) redirect("/dashboard/transactions");
+  const { paymentId, attemptId } = await searchParams;
+  if (typeof paymentId !== "string" || !paymentId) redirect("/dashboard/transactions");
 
   const session = await requireStudentForRender();
 
-  const payment = await prisma.payment.findUnique({
+  const loadPayment = () => prisma.payment.findUnique({
     where: { id: paymentId },
     include: {
       documentRequest: {
@@ -55,140 +47,28 @@ export default async function PaymentSuccessPage({
     },
   });
 
+  let payment = await loadPayment();
   if (!payment || payment.documentRequest.userId !== session.user.id) {
     redirect("/dashboard/transactions");
   }
 
-  const hasXenditSession =
-    payment.provider === "xendit" && Boolean(payment.providerCheckoutId);
-
-  let viewState: ViewState =
-    payment.status === "Paid"
-      ? "paid"
-      : payment.status === "Refunded" || payment.status === "Cancelled"
-        ? "other"
-        : payment.status === "Failed" && !hasXenditSession
-          ? "failed"
-          : "confirming";
-  let failureReason = payment.failureReason;
-  let currentStatus = payment.status;
-
-  const readCurrentState = async () =>
-    prisma.payment.findUnique({
-      where: { id: payment.id },
-      select: { status: true, failureReason: true },
-    });
-
-  const shouldCheck =
-    hasXenditSession &&
-    (payment.status === "Pending" || payment.status === "Failed");
-
-  if (shouldCheck && payment.providerCheckoutId) {
+  const id = attemptId ?? payment.currentAttemptId;
+  let review = false;
+  if (typeof id === "string") {
     try {
-      const xenditSession = await getSession(payment.providerCheckoutId);
-
-      if (xenditSession.status === "COMPLETED") {
-        const validation = validatePaymentAmount({
-          paymentAmount: payment.amount,
-          paidAmount: xenditSession.amount,
-          currency: xenditSession.currency,
-        });
-
-        if (!validation.valid) {
-          const flagged = await recordAmountMismatch(payment.id, {
-            expectedAmount: payment.amount,
-            receivedAmount: xenditSession.amount,
-            currency: xenditSession.currency,
-            source: "return_page",
-            externalEventId: buildExternalEventId(
-              "return",
-              payment.providerCheckoutId,
-              "mismatch",
-            ),
-            metadata: {
-              sessionId: payment.providerCheckoutId,
-              reason: validation.reason,
-            },
-          });
-
-          if (flagged) {
-            viewState = "review";
-          } else {
-            const current = await readCurrentState();
-            failureReason = current?.failureReason ?? failureReason;
-            currentStatus = current?.status ?? currentStatus;
-            viewState = current ? viewStateFor(current.status) : viewState;
-          }
-        } else {
-          const transitioned = await confirmPaymentPaid(
-            payment.id,
-            {
-              providerPaymentId: xenditSession.payment_id,
-              paymentMethodType: payment.channel,
-            },
-            {
-              actor: { type: "System" },
-              source: "return_page",
-              externalEventId: buildExternalEventId(
-                "return",
-                payment.providerCheckoutId,
-                "paid",
-              ),
-              message: "Payment confirmed.",
-              metadata: { sessionId: payment.providerCheckoutId },
-            },
-          );
-
-          if (transitioned) {
-            viewState = "paid";
-            currentStatus = "Paid";
-          } else {
-            const current = await readCurrentState();
-            failureReason = current?.failureReason ?? failureReason;
-            currentStatus = current?.status ?? currentStatus;
-            viewState = current ? viewStateFor(current.status) : viewState;
-          }
-        }
-      } else if (xenditSession.status === "EXPIRED") {
-        if (payment.status === "Pending") {
-          const transitioned = await confirmPaymentFailed(
-            payment.id,
-            "Checkout session expired",
-            {
-              actor: { type: "System" },
-              source: "return_page",
-              externalEventId: buildExternalEventId(
-                "return",
-                payment.providerCheckoutId,
-                "expired",
-              ),
-              message: "Checkout session expired.",
-              metadata: { sessionId: payment.providerCheckoutId },
-            },
-          );
-
-          if (transitioned) {
-            viewState = "expired";
-            currentStatus = "Failed";
-          } else {
-            const current = await readCurrentState();
-            failureReason = current?.failureReason ?? failureReason;
-            currentStatus = current?.status ?? currentStatus;
-            viewState = current ? viewStateFor(current.status) : viewState;
-          }
-        } else {
-          viewState = "failed";
-        }
-      } else {
-        viewState = payment.status === "Failed" ? "failed" : "confirming";
-      }
+      review = (await reconcileReturn(payment.id, id)) === "review";
     } catch (error) {
       console.error("Failed to confirm Xendit session", error);
-      if (payment.status === "Failed") {
-        viewState = "failed";
-      }
+    }
+    payment = await loadPayment();
+    if (!payment || payment.documentRequest.userId !== session.user.id) {
+      redirect("/dashboard/transactions");
     }
   }
+  const { failureReason, status: currentStatus } = payment;
+  const viewState: ViewState = review ? "review" :
+    currentStatus === "Failed" && failureReason === "Checkout session expired" ? "expired" :
+    viewStateFor(currentStatus);
 
   const documentName = summarizeDocuments(
     payment.documentRequest.items.map((item) => item.documentType.name),
@@ -227,7 +107,7 @@ export default async function PaymentSuccessPage({
             {viewState === "confirming" && "We're confirming your payment"}
             {viewState === "failed" && "Payment failed"}
             {viewState === "expired" && "Checkout expired"}
-            {viewState === "review" && "Payment received — under review"}
+            {viewState === "review" && "Payment under review"}
             {viewState === "other" && "Payment status"}
           </CardTitle>
         </CardHeader>
@@ -284,8 +164,8 @@ export default async function PaymentSuccessPage({
 
           {viewState === "review" && (
             <p className="text-center text-sm text-muted-foreground">
-              We received a payment, but the amount or currency does not match
-              this request. An admin will review it before it is marked paid.
+              Staff need to check this checkout against your request. Please
+              contact the school before paying again.
             </p>
           )}
 

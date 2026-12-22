@@ -37,6 +37,10 @@ const eventDate = new Intl.DateTimeFormat("en-PH", {
 const eventLabels: Record<string, string> = {
   CREATED: "Payment created",
   CHECKOUT_STARTED: "Checkout started",
+  CHECKOUT_CLAIMED: "Checkout creation requested",
+  CHECKOUT_UNKNOWN: "Checkout status unknown",
+  CHECKOUT_REVIEW: "Payment needs staff review",
+  CHECKOUT_INACTIVE: "Checkout ended",
   PAID: "Payment paid",
   FAILED: "Payment failed",
   REFUNDED: "Payment refunded",

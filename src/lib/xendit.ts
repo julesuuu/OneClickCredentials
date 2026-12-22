@@ -30,6 +30,7 @@ export interface XenditSession {
 }
 
 export interface CreateSessionInput {
+  attemptId: string;
   paymentId: string;
   amount: number;
   channel: XenditChannel;
@@ -71,11 +72,13 @@ async function xenditRequest<T>(
       ...init.headers,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
 
-  const json = (await response.json().catch(() => null)) as
-    | { error_code?: string; message?: string }
-    | null;
+  const json = (await response.json().catch(() => null)) as {
+    error_code?: string;
+    message?: string;
+  } | null;
 
   if (!response.ok) {
     throw new XenditError(
@@ -94,7 +97,7 @@ export async function createSession(
   return xenditRequest<XenditSession>("/sessions", {
     method: "POST",
     body: JSON.stringify({
-      reference_id: input.paymentId,
+      reference_id: input.attemptId,
       session_type: "PAY",
       mode: "PAYMENT_LINK",
       amount: input.amount,

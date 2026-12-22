@@ -24,6 +24,7 @@ vi.mock("@/lib/email", () => ({
 }));
 
 vi.mock("@/lib/payments", () => ({
+  lockPayment: vi.fn(),
   confirmPaymentPaid: vi.fn(),
 }));
 

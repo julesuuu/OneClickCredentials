@@ -137,7 +137,7 @@ export function RequestRecordDialog({
                     payment={payment}
                     hideHeading
                     onMarkPaid={(key) =>
-                      mutation.mutate(() => adminMarkPaymentPaid(key))
+                      mutation.mutate(() => adminMarkPaymentPaid(key, payment.amount))
                     }
                     onRefund={(key) =>
                       mutation.mutate(() => adminMarkPaymentRefunded(key))
@@ -187,13 +187,14 @@ export function RequestRecordDialog({
             {!paymentView && requestNextAction(request.status) && (
               <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                 <RequestRecordActions
+                  key={`${request.id}:${request.revision}`}
                   request={request}
                   isPending={mutation.isPending}
                   onReject={(key, reason) =>
-                    mutation.mutate(() => rejectRequest(key, reason))
+                    mutation.mutate(() => rejectRequest(key, reason, request.revision))
                   }
                   onStatusUpdate={(key, status) =>
-                    mutation.mutate(() => updateRequestStatus(key, status))
+                    mutation.mutate(() => updateRequestStatus(key, status, request.revision))
                   }
                 />
               </DialogFooter>

@@ -4,10 +4,21 @@ import { auth } from "@/lib/auth";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { Prisma } from "@/generated/prisma/client";
-import {
-  createDocumentRequest,
-  getBlockedDocumentTypeIds,
-} from "./actions";
+import { confirmRequest, getBlockedDocumentTypeIds } from "./actions";
+
+it("requires a student before confirmation", async () => {
+  sessionMock.mockResolvedValueOnce(null);
+  await expect(
+    confirmRequest({
+      expectedStudentId: "user_1",
+      documentIds: ["a"],
+      prices: { a: 100 },
+      channel: "CASH",
+      submitToken: "t",
+    }),
+  ).resolves.toEqual({ rejected: "account" });
+  expect(transactionMock).not.toHaveBeenCalled();
+});
 
 vi.mock("@/lib/prisma", () => ({
   default: {
@@ -66,11 +77,14 @@ const documents = [
   { id: "doc_2", name: "Certificate of Enrollment", price: 100 },
 ];
 
-function makeFormData(ids: string[], token: string | null = "token_1") {
-  const formData = new FormData();
-  ids.forEach((id) => formData.append("documentTypeId", id));
-  if (token) formData.append("submitToken", token);
-  return formData;
+function makeConfirmation(documentIds: string[]) {
+  return {
+    expectedStudentId: "user_1",
+    documentIds,
+    submitToken: "token_1",
+    prices: { doc_1: 200, doc_2: 100 },
+    channel: "CASH" as const,
+  };
 }
 
 function mockImpersonatedSession(impersonatedBy = "staff_1") {
@@ -85,28 +99,30 @@ function mockImpersonatedSession(impersonatedBy = "staff_1") {
 }
 
 function mockStaffLookup(staffOverrides: Record<string, unknown> = {}) {
-  userMock.mockImplementation(
-    async ({ where }: { where: { id: string } }) =>
-      where.id === "staff_1"
-        ? {
-            id: "staff_1",
-            name: "Ada Admin",
-            email: "ada@example.com",
-            role: "admin",
-            banned: false,
-            banExpires: null,
-            ...staffOverrides,
-          }
-        : { role: "user", banned: false, banExpires: null },
+  userMock.mockImplementation(async ({ where }: { where: { id: string } }) =>
+    where.id === "staff_1"
+      ? {
+          id: "staff_1",
+          name: "Ada Admin",
+          email: "ada@example.com",
+          role: "admin",
+          banned: false,
+          banExpires: null,
+          ...staffOverrides,
+        }
+      : { role: "user", banned: false, banExpires: null },
   );
 }
 
 function makeTransaction() {
   const year = new Date().getFullYear();
   return {
+    documentType: { findMany: findManyMock },
+    paymentEvent: { findUnique: vi.fn().mockResolvedValue(null) },
     $queryRaw: vi.fn().mockResolvedValue([{ lastNumber: 7 }]),
     documentRequest: {
       findMany: vi.fn().mockResolvedValue([]),
+      findUnique: findUniqueMock,
       create: vi.fn().mockResolvedValue({
         id: "req_1",
         referenceNumber: `OCC-${year}-0007`,
@@ -130,7 +146,11 @@ function makeDuplicateError(meta?: { target?: string | string[] }): Error {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  const tx = makeTransaction();
+  transactionMock.mockImplementation(
+    async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+  );
   sessionMock.mockResolvedValue({
     user: {
       id: "user_1",
@@ -147,10 +167,7 @@ describe("getBlockedDocumentTypeIds", () => {
   it("returns unique document IDs from active requests", async () => {
     activeRequestFindManyMock.mockResolvedValue([
       {
-        items: [
-          { documentTypeId: "doc_1" },
-          { documentTypeId: "doc_2" },
-        ],
+        items: [{ documentTypeId: "doc_1" }, { documentTypeId: "doc_2" }],
       },
       { items: [{ documentTypeId: "doc_1" }] },
     ]);
@@ -169,7 +186,7 @@ describe("getBlockedDocumentTypeIds", () => {
   });
 });
 
-describe("createDocumentRequest", () => {
+describe("confirmRequest", () => {
   it("creates one request with an item per document and a snapshot price", async () => {
     findManyMock.mockResolvedValue(documents);
     const tx = makeTransaction();
@@ -177,11 +194,13 @@ describe("createDocumentRequest", () => {
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
 
-    const result = await createDocumentRequest(
-      makeFormData(["doc_2", "doc_1"]),
-    );
+    const result = await confirmRequest(makeConfirmation(["doc_2", "doc_1"]));
 
-    expect(result).toEqual({ success: true, requestId: "req_1" });
+    expect(result).toEqual({
+      checkoutUrl: null,
+      requestId: "req_1",
+      nextStep: "appointment",
+    });
     expect(findManyMock).toHaveBeenCalledWith({
       where: { id: { in: ["doc_2", "doc_1"] }, isActive: true },
       select: { id: true, name: true, price: true },
@@ -191,7 +210,6 @@ describe("createDocumentRequest", () => {
         userId: "user_1",
         referenceNumber: `OCC-${new Date().getFullYear()}-0007`,
         totalPrice: 300,
-        status: "Pending",
         submitToken: "token_1",
         submittedByStaffId: null,
         submittedByStaffName: null,
@@ -207,14 +225,18 @@ describe("createDocumentRequest", () => {
     expect(tx.payment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         documentRequestId: "req_1",
-        method: "Cash",
         amount: 300,
-        status: "Pending",
       }),
     });
     expect(tx.payment.update).toHaveBeenCalledWith({
       where: { id: "pay_1" },
-      data: { referenceNumber: "pay_1" },
+      data: expect.objectContaining({
+        referenceNumber: "pay_1",
+        status: "Pending",
+        method: "Cash",
+        channel: "CASH",
+        cashConfirmed: true,
+      }),
     });
     expect(recordPaymentEventMock).toHaveBeenCalledWith(
       tx,
@@ -250,56 +272,38 @@ describe("createDocumentRequest", () => {
 
   it("sends the confirmation to the contact email when one is set", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
-    profileMock
-      .mockResolvedValueOnce({ id: "profile_1", isProfileComplete: true })
-      .mockResolvedValueOnce({ contactEmail: "backup@example.com" });
     const tx = makeTransaction();
+    tx.$queryRaw.mockResolvedValueOnce([
+      { contactEmail: "backup@example.com" },
+    ]);
     transactionMock.mockImplementation(
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
 
-    await createDocumentRequest(makeFormData(["doc_1"]));
+    await confirmRequest(makeConfirmation(["doc_1"]));
 
     expect(emailMock).toHaveBeenCalledWith(
       expect.objectContaining({ to: "backup@example.com" }),
     );
   });
 
-  it("dedupes repeated document ids", async () => {
-    findManyMock.mockResolvedValue([documents[0]]);
-    const tx = makeTransaction();
-    transactionMock.mockImplementation(
-      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
-    );
+  it.each([[], ["doc_1", "doc_1"]])(
+    "rejects invalid selections %j",
+    async (...documentIds) => {
+      await expect(
+        confirmRequest(makeConfirmation(documentIds)),
+      ).resolves.toEqual({ rejected: "invalid" });
+      expect(transactionMock).not.toHaveBeenCalled();
+    },
+  );
 
-    await createDocumentRequest(makeFormData(["doc_1", "doc_1"]));
-
-    expect(findManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: { in: ["doc_1"] }, isActive: true },
-      }),
-    );
-    expect(tx.documentRequest.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        items: { create: [{ documentTypeId: "doc_1", unitPrice: 200 }] },
-      }),
+  it("rejects inactive documents", async () => {
+    findManyMock.mockResolvedValue([]);
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "documents",
+      inactive: ["doc_1"],
+      overlap: [],
     });
-  });
-
-  it("rejects an empty selection", async () => {
-    await expect(createDocumentRequest(makeFormData([]))).rejects.toThrow(
-      "Select at least one document",
-    );
-    expect(findManyMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects a document that is missing or inactive", async () => {
-    findManyMock.mockResolvedValue([documents[0]]);
-
-    await expect(
-      createDocumentRequest(makeFormData(["doc_1", "doc_2"])),
-    ).rejects.toThrow("One or more selected documents are no longer available");
-    expect(transactionMock).not.toHaveBeenCalled();
   });
 
   it("rejects a student whose profile is incomplete", async () => {
@@ -308,9 +312,9 @@ describe("createDocumentRequest", () => {
       isProfileComplete: false,
     });
 
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toThrow(
-      "Complete your profile before requesting documents.",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "account",
+    });
     expect(findManyMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -319,19 +323,19 @@ describe("createDocumentRequest", () => {
     findManyMock.mockResolvedValue([documents[0]]);
     const tx = makeTransaction();
     tx.documentRequest.findMany.mockResolvedValue([
-      {
-        items: [{ documentType: { name: "Transcript of Records" } }],
-      },
+      { items: [{ documentTypeId: "doc_1" }] },
     ]);
     transactionMock.mockImplementation(
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
 
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toThrow(
-      "A selected document already has an active request: Transcript of Records",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "documents",
+      inactive: [],
+      overlap: ["doc_1"],
+    });
     expect(tx.documentRequest.create).not.toHaveBeenCalled();
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it("allows different documents while another active request exists", async () => {
@@ -341,9 +345,13 @@ describe("createDocumentRequest", () => {
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
 
-    const result = await createDocumentRequest(makeFormData(["doc_2"]));
+    const result = await confirmRequest(makeConfirmation(["doc_2"]));
 
-    expect(result).toEqual({ success: true, requestId: "req_1" });
+    expect(result).toEqual({
+      checkoutUrl: null,
+      requestId: "req_1",
+      nextStep: "appointment",
+    });
     expect(tx.documentRequest.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -359,117 +367,37 @@ describe("createDocumentRequest", () => {
       userMock.mockResolvedValue({ role, banned: false, banExpires: null });
 
       await expect(
-        createDocumentRequest(makeFormData(["doc_1"])),
-      ).rejects.toThrow("Forbidden");
+        confirmRequest(makeConfirmation(["doc_1"])),
+      ).resolves.toEqual({ rejected: "account" });
       expect(findManyMock).not.toHaveBeenCalled();
       expect(transactionMock).not.toHaveBeenCalled();
     },
   );
 
-  it("rejects an unauthenticated request", async () => {
-    sessionMock.mockResolvedValue(null);
+  it.each([
+    new Error("transaction failed"),
+    makeDuplicateError({ target: ["referenceNumber"] }),
+    makeDuplicateError({ target: "referenceNumber" }),
+    makeDuplicateError({ target: ["submitToken"] }),
+    makeDuplicateError(),
+  ])(
+    "propagates transaction failures without a second write: %j",
+    async (failure) => {
+      transactionMock.mockRejectedValueOnce(failure);
+      await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toBe(
+        failure,
+      );
+      expect(transactionMock).toHaveBeenCalledTimes(1);
+      expect(emailMock).not.toHaveBeenCalled();
+    },
+  );
 
-    await expect(
-      createDocumentRequest(makeFormData(["doc_1"])),
-    ).rejects.toThrow("Unauthorized");
-    expect(findManyMock).not.toHaveBeenCalled();
-    expect(transactionMock).not.toHaveBeenCalled();
-  });
-
-  it("propagates a non-P2002 transaction error unchanged", async () => {
-    findManyMock.mockResolvedValue([documents[0]]);
-    const boom = new Error("boom");
-    transactionMock.mockRejectedValue(boom);
-
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toBe(
-      boom,
-    );
-  });
-
-  it("returns the first request when a submit token is replayed", async () => {
-    findManyMock.mockResolvedValue([documents[0]]);
-    transactionMock.mockRejectedValue(
-      makeDuplicateError({ target: ["submitToken"] }),
-    );
-    findUniqueMock.mockResolvedValue({ id: "req_existing", userId: "user_1" });
-
-    const result = await createDocumentRequest(makeFormData(["doc_1"]));
-
-    expect(result).toEqual({ success: true, requestId: "req_existing" });
-    expect(findUniqueMock).toHaveBeenCalledWith({
-      where: { submitToken: "token_1" },
-      select: { id: true, userId: true },
+  it("denies replay for a different student", async () => {
+    findUniqueMock.mockResolvedValueOnce({ id: "req_1", userId: "other" });
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "invalid",
     });
-  });
-
-  it("rethrows a submit token collision owned by another user", async () => {
-    findManyMock.mockResolvedValue([documents[0]]);
-    const duplicate = makeDuplicateError({ target: ["submitToken"] });
-    transactionMock.mockRejectedValue(duplicate);
-    findUniqueMock.mockResolvedValue({ id: "req_other", userId: "user_2" });
-
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toBe(
-      duplicate,
-    );
-  });
-
-  it("reports a reference collision without promising a retry", async () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    findManyMock.mockResolvedValue([documents[0]]);
-    transactionMock.mockRejectedValue(
-      makeDuplicateError({ target: ["referenceNumber"] }),
-    );
-    findUniqueMock.mockResolvedValue(null);
-
-    try {
-      await expect(
-        createDocumentRequest(makeFormData(["doc_1"])),
-      ).rejects.toThrow(
-        "Could not allocate a request reference. Please contact the registrar.",
-      );
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("reference collision"),
-        expect.objectContaining({ code: "P2002" }),
-      );
-      expect(findUniqueMock).not.toHaveBeenCalled();
-    } finally {
-      consoleErrorSpy.mockRestore();
-    }
-  });
-
-  it("handles a string-shaped target for the reference collision", async () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    findManyMock.mockResolvedValue([documents[0]]);
-    transactionMock.mockRejectedValue(
-      makeDuplicateError({ target: "documentRequest_referenceNumber_key" }),
-    );
-
-    try {
-      await expect(
-        createDocumentRequest(makeFormData(["doc_1"])),
-      ).rejects.toThrow(
-        "Could not allocate a request reference. Please contact the registrar.",
-      );
-    } finally {
-      consoleErrorSpy.mockRestore();
-    }
-  });
-
-  it("rethrows an unrecognized unique violation unchanged", async () => {
-    findManyMock.mockResolvedValue([documents[0]]);
-    const collision = makeDuplicateError({
-      target: ["documentRequestItem_documentRequestId_documentTypeId_key"],
-    });
-    transactionMock.mockRejectedValue(collision);
-
-    await expect(createDocumentRequest(makeFormData(["doc_1"]))).rejects.toBe(
-      collision,
-    );
-    expect(findUniqueMock).not.toHaveBeenCalled();
+    expect(recordPaymentEventMock).not.toHaveBeenCalled();
   });
 
   it.each(["admin", "superadmin"])(
@@ -484,15 +412,20 @@ describe("createDocumentRequest", () => {
           callback(tx),
       );
 
-      const formData = makeFormData(["doc_1"]);
-      formData.append("submittedByStaffId", "evil_staff");
-      formData.append("submittedByStaffName", "Evil Actor");
-      formData.append("submittedByStaffRole", "superadmin");
-      formData.append("impersonatedBy", "evil_staff");
+      const forged = {
+        ...makeConfirmation(["doc_1"]),
+        submittedByStaffId: "evil_staff",
+        submittedByStaffName: "Evil Actor",
+        submittedByStaffRole: "superadmin",
+        impersonatedBy: "evil_staff",
+      };
+      const result = await confirmRequest(forged);
 
-      const result = await createDocumentRequest(formData);
-
-      expect(result).toEqual({ success: true, requestId: "req_1" });
+      expect(result).toEqual({
+        checkoutUrl: null,
+        requestId: "req_1",
+        nextStep: "appointment",
+      });
       expect(tx.documentRequest.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           userId: "user_1",
@@ -517,9 +450,9 @@ describe("createDocumentRequest", () => {
     mockStaffLookup({ banned: true, banExpires: null });
     findManyMock.mockResolvedValue([documents[0]]);
 
-    await expect(
-      createDocumentRequest(makeFormData(["doc_1"])),
-    ).rejects.toThrow("Forbidden");
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "account",
+    });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(recordPaymentEventMock).not.toHaveBeenCalled();
     expect(emailMock).not.toHaveBeenCalled();
@@ -530,9 +463,9 @@ describe("createDocumentRequest", () => {
     mockStaffLookup({ role: "user" });
     findManyMock.mockResolvedValue([documents[0]]);
 
-    await expect(
-      createDocumentRequest(makeFormData(["doc_1"])),
-    ).rejects.toThrow("Forbidden");
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "account",
+    });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(recordPaymentEventMock).not.toHaveBeenCalled();
     expect(emailMock).not.toHaveBeenCalled();
@@ -543,19 +476,24 @@ describe("createDocumentRequest", () => {
     mockStaffLookup({ role: "superadmin", name: "Ada Admin" });
     findManyMock.mockResolvedValue([documents[0]]);
     const tx = makeTransaction();
-    transactionMock
-      .mockImplementationOnce(
-        async (callback: (client: typeof tx) => Promise<unknown>) =>
-          callback(tx),
-      )
-      .mockRejectedValueOnce(makeDuplicateError({ target: ["submitToken"] }));
-    findUniqueMock.mockResolvedValue({ id: "req_1", userId: "user_1" });
+    transactionMock.mockImplementationOnce(
+      async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+    );
+    findUniqueMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: "req_1",
+      userId: "user_1",
+      payment: { status: "Pending", channel: "CASH" },
+    });
 
-    const first = await createDocumentRequest(makeFormData(["doc_1"]));
-    const second = await createDocumentRequest(makeFormData(["doc_1"]));
+    const first = await confirmRequest(makeConfirmation(["doc_1"]));
+    const second = await confirmRequest(makeConfirmation(["doc_1"]));
 
-    expect(first).toEqual({ success: true, requestId: "req_1" });
-    expect(second).toEqual({ success: true, requestId: "req_1" });
+    expect(first).toEqual({
+      checkoutUrl: null,
+      requestId: "req_1",
+      nextStep: "appointment",
+    });
+    expect(second).toEqual(first);
     // Only the first attempt created a request/payment event; the retry
     // returned the existing row and wrote nothing further.
     expect(tx.documentRequest.create).toHaveBeenCalledTimes(1);
@@ -568,7 +506,7 @@ describe("createDocumentRequest", () => {
       }),
     });
     expect(tx.payment.create).toHaveBeenCalledTimes(1);
-    expect(recordPaymentEventMock).toHaveBeenCalledTimes(1);
+    expect(recordPaymentEventMock).toHaveBeenCalledTimes(2);
     expect(emailMock).toHaveBeenCalledTimes(1);
   });
 });

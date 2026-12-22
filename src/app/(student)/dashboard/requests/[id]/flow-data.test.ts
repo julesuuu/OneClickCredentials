@@ -1,12 +1,29 @@
 import { expect, it, vi } from "vitest";
 import { getRequestFlow } from "./flow-data";
 
-const { findFirst, completion } = vi.hoisted(() => ({
+const { findFirst, findMany, catalog, completion } = vi.hoisted(() => ({
   findFirst: vi.fn(),
+  findMany: vi.fn(async () => []),
+  catalog: vi.fn(
+    async (): Promise<
+      { id: string; name: string; description: string | null; price: number }[]
+    > => [],
+  ),
   completion: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({ default: { documentRequest: { findFirst } } }));
+vi.mock("@/lib/prisma", () => ({
+  default: { documentRequest: { findFirst, findMany }, documentType: { findMany: catalog } },
+}));
+vi.mock("@/lib/request-confirmation", () => ({
+  checkoutState: (payment: {
+    currentAttemptId?: string | null;
+    currentAttempt?: { state: string } | null;
+    providerCheckoutId?: string | null;
+  }) =>
+    payment.currentAttempt?.state ??
+    (payment.currentAttemptId || payment.providerCheckoutId ? "UNKNOWN" : "NONE"),
+}));
 vi.mock("../../student-render", () => ({
   requireStudentForRender: async () => ({ user: { id: "student" } }),
   getProfileCompletion: completion,
@@ -27,6 +44,212 @@ it("limits the lookup to the current student and handles missing requests", asyn
   expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
     where: { id: "r2", userId: "student" },
   }));
+});
+
+function requestRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "r1",
+    revision: 3,
+    referenceNumber: "OCC-2026-0001",
+    totalPrice: 300,
+    status: "Pending",
+    declineReason: null,
+    createdAt: new Date("2026-01-01"),
+    items: [
+      {
+        documentTypeId: "1",
+        unitPrice: 300,
+        documentType: { name: "Diploma" },
+      },
+    ],
+    payment: {
+      id: "p1",
+      amount: 300,
+      status: "Pending",
+      channel: "GCASH",
+      method: "Online",
+      cashConfirmed: false,
+      currentAttemptId: null,
+      currentAttempt: null,
+      providerCheckoutId: null,
+      failureReason: null,
+      paidAt: null,
+    },
+    appointment: null,
+    ...overrides,
+  };
+}
+
+it("active checkout offers resume or end and locks edits and cancellation", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(
+    requestRow({
+      payment: {
+        id: "p1",
+        amount: 300,
+        status: "Pending",
+        channel: "GCASH",
+        method: "Online",
+        cashConfirmed: false,
+        currentAttemptId: "a1",
+        currentAttempt: { state: "ACTIVE" },
+        providerCheckoutId: "cs_1",
+        failureReason: null,
+        paidAt: null,
+      },
+    }),
+  );
+  expect(await getRequestFlow("r1")).toMatchObject({
+    revision: 3,
+    checkout: "ACTIVE",
+    canEdit: false,
+    canCancel: false,
+  });
+});
+
+it("unknown checkout shows refresh only and stays locked", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(
+    requestRow({
+      payment: {
+        id: "p1",
+        amount: 300,
+        status: "Pending",
+        channel: "GCASH",
+        method: "Online",
+        cashConfirmed: false,
+        currentAttemptId: "a1",
+        currentAttempt: { state: "UNKNOWN" },
+        providerCheckoutId: "cs_1",
+        failureReason: null,
+        paidAt: null,
+      },
+    }),
+  );
+  expect(await getRequestFlow("r1")).toMatchObject({
+    checkout: "UNKNOWN",
+    canEdit: false,
+    canCancel: false,
+  });
+});
+
+it("expired checkout unlocks edits and cancellation", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(
+    requestRow({
+      payment: {
+        id: "p1",
+        amount: 300,
+        status: "Failed",
+        channel: "GCASH",
+        method: "Online",
+        cashConfirmed: false,
+        currentAttemptId: "a1",
+        currentAttempt: { state: "INACTIVE" },
+        providerCheckoutId: "cs_1",
+        failureReason: "Checkout session expired",
+        paidAt: null,
+      },
+    }),
+  );
+  catalog.mockResolvedValueOnce([
+    { id: "1", name: "Diploma", description: null, price: 300 },
+  ]);
+  findMany.mockResolvedValueOnce([]);
+  const flow = await getRequestFlow("r1");
+  expect(flow).toMatchObject({
+    checkout: "INACTIVE",
+    canEdit: true,
+    canCancel: true,
+    studentId: "student",
+    documentTypes: [{ id: "1", name: "Diploma", price: 300 }],
+    blockedDocumentTypeIds: [],
+  });
+});
+
+it("cash switch retains lock", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(
+    requestRow({
+      payment: {
+        id: "p1",
+        amount: 300,
+        status: "Pending",
+        channel: "GCASH",
+        method: "Online",
+        cashConfirmed: true,
+        currentAttemptId: null,
+        currentAttempt: null,
+        providerCheckoutId: null,
+        failureReason: null,
+        paidAt: null,
+      },
+    }),
+  );
+  expect(await getRequestFlow("r1")).toMatchObject({
+    checkout: "NONE",
+    canEdit: false,
+    canCancel: true,
+  });
+});
+
+it("legacy default cash without confirmation remains editable and cancellable", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(
+    requestRow({
+      revision: 0,
+      payment: {
+        id: "p1",
+        amount: 300,
+        status: "Pending",
+        channel: null,
+        method: "Cash",
+        cashConfirmed: false,
+        currentAttemptId: null,
+        currentAttempt: null,
+        providerCheckoutId: null,
+        failureReason: null,
+        paidAt: null,
+      },
+    }),
+  );
+  catalog.mockResolvedValueOnce([
+    { id: "1", name: "Diploma", description: null, price: 300 },
+  ]);
+  findMany.mockResolvedValueOnce([]);
+  expect(await getRequestFlow("r1")).toMatchObject({
+    revision: 0,
+    checkout: "NONE",
+    canEdit: true,
+    canCancel: true,
+  });
+});
+
+it("paid proceeds to booking", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(
+    requestRow({
+      payment: {
+        id: "p1",
+        amount: 300,
+        status: "Paid",
+        channel: "GCASH",
+        method: "Online",
+        cashConfirmed: false,
+        currentAttemptId: "a1",
+        currentAttempt: { state: "COMPLETED" },
+        providerCheckoutId: "cs_1",
+        failureReason: null,
+        paidAt: new Date("2026-01-02"),
+      },
+    }),
+  );
+  expect(await getRequestFlow("r1")).toMatchObject({
+    steps: { details: true, payment: true, appointment: false },
+    nextStep: "appointment",
+    canEdit: false,
+    canCancel: false,
+  });
 });
 
 it("uses the scheduled appointment from the request without another lookup", async () => {

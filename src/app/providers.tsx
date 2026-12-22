@@ -4,15 +4,22 @@ import "@/lib/browser-validation";
 import { AuthUIProvider } from "@daveyplate/better-auth-ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { authClient } from "@/lib/auth-client";
 import { ImpersonationBar } from "@/components/impersonation-bar";
+import { syncDraftOwner } from "./(student)/dashboard/requests/new/draft";
 
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [queryClient] = useState(() => new QueryClient());
+  const { data, isPending, error } = authClient.useSession();
+  const userId = data?.user.id;
+
+  useEffect(() => {
+    if (!isPending && !error) syncDraftOwner(userId ?? null);
+  }, [userId, isPending, error]);
 
   return (
     <QueryClientProvider client={queryClient}>

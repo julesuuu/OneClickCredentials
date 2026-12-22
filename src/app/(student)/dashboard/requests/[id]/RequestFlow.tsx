@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { FlowStepIndicator } from "@/components/dashboard/flow-step-indicator";
 import type { FlowStep, RequestFlowData } from "./flow-types";
+import { NewRequestForm } from "../new/NewRequestForm";
 import { DetailsStep } from "./DetailsStep";
 import { PaymentStep } from "./PaymentStep";
 import { AppointmentStep } from "./AppointmentStep";
@@ -16,12 +17,34 @@ interface RequestFlowProps {
   checkoutFailed?: boolean;
 }
 
+const FLOW_STEPS: FlowStep[] = ["details", "payment", "appointment"];
+
+/** Destination step encoded in a saved-request path, if any. */
+export function flowStepFromPath(url: string): FlowStep | null {
+  const query = url.split("?")[1];
+  if (!query) return null;
+  const step = new URLSearchParams(query).get("step");
+  return step !== null && FLOW_STEPS.includes(step as FlowStep)
+    ? (step as FlowStep)
+    : null;
+}
+
 export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowProps) {
   const router = useRouter();
   const activeSectionRef = useRef<HTMLElement>(null);
   const [activeStep, setActiveStep] = useState<FlowStep>(initialStep);
+  const [editing, setEditing] = useState(false);
+
+  // Soft navigation preserves this component's state, so a new initialStep
+  // (e.g. an edit reconfirmation landing on payment/appointment, or a
+  // failed checkout launch) must resync the visible step. Manual stepper
+  // clicks set the same step before replacing the URL, so they agree.
+  useEffect(() => {
+    setActiveStep(initialStep);
+  }, [initialStep]);
 
   function selectStep(step: FlowStep) {
+    setEditing(false);
     setActiveStep(step);
     router.replace(`/dashboard/requests/${flow.request.id}?step=${step}`, {
       scroll: false,
@@ -108,31 +131,58 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
         ref={activeSectionRef}
         key={activeStep}
         aria-label={
-          activeStep === "details"
-            ? "Request details"
-            : activeStep === "payment"
-              ? "Payment"
-              : "Pickup appointment"
+          editing
+            ? "Edit documents"
+            : activeStep === "details"
+              ? "Request details"
+              : activeStep === "payment"
+                ? "Payment"
+                : "Pickup appointment"
         }
         tabIndex={-1}
         className="rounded-xl bg-card p-px wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
       >
-        {activeStep === "details" && (
+        {editing && flow.canEdit ? (
+          <NewRequestForm
+            studentId={flow.studentId}
+            documentTypes={flow.documentTypes}
+            blockedDocumentTypeIds={flow.blockedDocumentTypeIds}
+            edit={{
+              requestId: flow.request.id,
+              revision: flow.revision,
+              items: flow.request.documents.map((document) => ({
+                documentTypeId: document.documentTypeId,
+                unitPrice: document.unitPrice,
+              })),
+            }}
+            onExitEdit={(url) => {
+              setEditing(false);
+              // Land on the destination step immediately; the navigation
+              // below (and the initialStep sync) confirm the same step.
+              const destination = flowStepFromPath(url);
+              if (destination) setActiveStep(destination);
+              router.refresh();
+            }}
+          />
+        ) : activeStep === "details" ? (
           <DetailsStep
             flow={flow}
             onContinue={
               flow.isTerminal ? undefined : () => selectStep("payment")
             }
+            onEdit={flow.canEdit ? () => setEditing(true) : undefined}
           />
-        )}
-        {activeStep === "payment" && (
+        ) : null}
+        {!editing && activeStep === "payment" && (
           <PaymentStep
             flow={flow}
             checkoutFailed={checkoutFailed}
             onContinue={() => selectStep("appointment")}
           />
         )}
-        {activeStep === "appointment" && <AppointmentStep flow={flow} />}
+        {!editing && activeStep === "appointment" && (
+          <AppointmentStep flow={flow} />
+        )}
       </section>
     </div>
   );

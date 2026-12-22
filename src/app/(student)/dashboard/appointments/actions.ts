@@ -124,9 +124,32 @@ export async function createAppointment(
 
   try {
     const appointment = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${documentRequestId} FOR UPDATE`;
+      const current = await tx.documentRequest.findUnique({
+        where: { id: documentRequestId, userId: session.user.id },
+        select: {
+          revision: true,
+          status: true,
+          payment: { select: { status: true, channel: true } },
+          appointment: { select: { id: true, status: true } },
+        },
+      });
+      if (
+        !current ||
+        current.revision !== request.revision ||
+        current.appointment?.id !== existing?.id ||
+        current.appointment?.status !== existing?.status ||
+        !canBookAppointment({
+          requestStatus: current.status,
+          paymentStatus: current.payment?.status ?? null,
+          paymentChannel: current.payment?.channel ?? null,
+          existingAppointmentStatus: current.appointment?.status ?? null,
+        })
+      )
+        throw new Error("Refresh this request before booking.");
       const booked = existing
         ? await tx.appointment.update({
-            where: { id: existing.id },
+            where: { id: existing.id, status: existing.status },
             data: {
               date: appointmentDate,
               timeSlot,
@@ -233,9 +256,17 @@ export async function cancelAppointment(appointmentId: string) {
     appointment.documentRequest.items.map((item) => item.documentType.name),
   );
 
-  const [updatedAppointment] = await prisma.$transaction([
+  const [, updatedAppointment] = await prisma.$transaction([
+    prisma.documentRequest.update({
+      where: { id: appointment.documentRequestId, userId: session.user.id },
+      data: { appointmentId: null },
+    }),
     prisma.appointment.update({
-      where: { id: appointmentId },
+      where: {
+        id: appointmentId,
+        status: "Scheduled",
+        updatedAt: appointment.updatedAt,
+      },
       data: { status: "Cancelled" },
       include: {
         documentRequest: {
@@ -245,10 +276,6 @@ export async function cancelAppointment(appointmentId: string) {
           },
         },
       },
-    }),
-    prisma.documentRequest.update({
-      where: { id: appointment.documentRequestId },
-      data: { appointmentId: null },
     }),
     prisma.notification.create({
       data: {
@@ -338,9 +365,14 @@ export async function rescheduleAppointment(
     appointment.documentRequest.items.map((item) => item.documentType.name),
   );
 
-  const [updated] = await prisma.$transaction([
+  const [, updated] = await prisma.$transaction([
+    prisma.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${appointment.documentRequestId} FOR UPDATE`,
     prisma.appointment.update({
-      where: { id: appointmentId },
+      where: {
+        id: appointmentId,
+        status: "Scheduled",
+        updatedAt: appointment.updatedAt,
+      },
       data: { date: newDate, timeSlot },
       include: {
         documentRequest: {

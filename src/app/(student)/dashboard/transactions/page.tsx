@@ -27,7 +27,8 @@ import {
 import { getTransactionPage } from "./transaction-page";
 import { getProfileCompletion, requireStudentForRender } from "../student-render";
 import { cn } from "@/lib/utils";
-import { canCancelRequest } from "@/lib/request-rules";
+import { canCancelRequestWithCheckout } from "@/lib/request-rules";
+import { checkoutState } from "@/lib/request-confirmation";
 import {
   canBookAppointment,
   earliestBookableDate,
@@ -182,9 +183,17 @@ export default async function TransactionsPage({
             !terminal &&
             appointment?.status === "Scheduled" &&
             startOfUtcDay(appointment.date) >= earliestBookableDate();
-          const canCancel = canCancelRequest({
+          const checkout = payment
+            ? checkoutState({
+                currentAttemptId: payment.currentAttemptId,
+                providerCheckoutId: payment.providerCheckoutId,
+                currentAttempt: payment.currentAttempt,
+              })
+            : "NONE";
+          const canCancel = canCancelRequestWithCheckout({
             ...rules,
             appointmentStatus: appointment?.status ?? null,
+            checkout,
           });
           const hasActions = pay || book || canManagePickup || canCancel;
           const documents = summarizeDocuments(request.documents);
@@ -349,6 +358,7 @@ export default async function TransactionsPage({
                           kind="request"
                           id={request.id}
                           reference={request.referenceNumber}
+                          revision={request.revision}
                         />
                       </div>
                     )}

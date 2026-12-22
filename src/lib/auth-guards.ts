@@ -111,6 +111,8 @@ export async function requireStudent() {
   return session;
 }
 
+export class IncompleteStudentProfileError extends Error {}
+
 export async function requireCompleteStudentProfile() {
   const session = await requireStudent();
   const profile = await prisma.studentProfile.findUnique({
@@ -119,7 +121,7 @@ export async function requireCompleteStudentProfile() {
   });
 
   if (!profile?.isProfileComplete) {
-    throw new Error("Complete your profile before requesting documents.");
+    throw new IncompleteStudentProfileError("Complete your profile before requesting documents.");
   }
 
   return { session, profile };

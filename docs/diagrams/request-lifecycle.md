@@ -1,7 +1,10 @@
 # OneClickCredentials — Request Lifecycle
 
-Scope: one `DocumentRequest` from submission to completion, rejection, or
-cancellation, including the payment and appointment states that gate it.
+Scope: one `DocumentRequest` from explicit confirmation to completion,
+rejection, or cancellation, including the payment and appointment states
+that gate it. Selections are a browser draft until confirmation — that
+stage creates no request row — and a verified payment (`Paid`) is distinct
+from a confirmed-but-unpaid request.
 Student onboarding, auth, and notification delivery are out of scope.
 
 ## 1. Request state machine
@@ -10,7 +13,9 @@ Student onboarding, auth, and notification delivery are out of scope.
 stateDiagram-v2
     direction TB
 
-    [*] --> Pending : student submits<br/>one or more documents<br/>ref OCC-YYYY-####
+    [*] --> Pending : explicit student confirmation<br/>browser draft before this creates nothing<br/>one or more documents, ref OCC-YYYY-####
+
+    Pending --> Pending : reconfirmed edit, same reference<br/>[Pending unpaid, not cash-confirmed,<br/>unbooked, checkout NONE/INACTIVE]<br/>revision increments, prices retained if set unchanged
 
     Pending --> Processing : Admin processes the request
     Processing --> Ready : Admin marks ready for pickup
@@ -55,7 +60,7 @@ request can no longer be rejected or cancelled by the student.
 stateDiagram-v2
     direction TB
 
-    [*] --> Pending : request created<br/>Cash by default
+    [*] --> Pending : payment created at confirmation<br/>chosen channel recorded<br/>cashConfirmed only for explicit CASH
 
     Pending --> Paid : Xendit webhook payment_session.completed<br/>return-page fallback<br/>Admin marks paid
     Failed --> Paid : Xendit webhook<br/>return-page fallback<br/>Admin marks paid
@@ -73,9 +78,10 @@ stateDiagram-v2
         status Pending; staff collect at pickup and
         mark it paid. A Failed payment is reset
         to Pending when Cash is selected instead.
-        Online: starting checkout writes provider=xendit
-        and providerCheckoutId, and reuses an ACTIVE
-        session when the channel is unchanged.
+        Online: the attempt is reserved before the provider
+        call; ACTIVE/STARTING resumes, UNKNOWN locks
+        changes until refresh/reconciliation, explicit
+        end confirms INACTIVE. Only Paid is verified.
     end note
 
     note left of Paid
@@ -102,11 +108,12 @@ stateDiagram-v2
 
 | Action | Actor | Server guard |
 | --- | --- | --- |
-| Submit request (status `Pending`, cash payment `Pending`) | Student with complete profile | At least one document; no overlapping active request for the same document type; duplicate-submit guard via `submitToken` |
+| Confirm request (creates status `Pending`) | Student with complete profile | Explicit confirmation only (drafts create nothing); at least one document; no overlapping active request for the same document type; duplicate-submit guard via `submitToken`; channel limit |
+| Edit documents (`Pending → Pending`, same reference) | Student | Request `Pending`, payment `Pending`/`Failed`, no live appointment, `cashConfirmed` false, checkout `NONE`/`INACTIVE`; displayed revision must match |
+| Cancel to `Cancelled` | Student | Not terminal; payment not `Paid`/`Refunded`; no `Scheduled`/`Completed`/`No-show` appointment; checkout `NONE`/`INACTIVE`; displayed revision must match |
 | `Pending → Processing → Ready` | Admin | None beyond `requireAdmin()`; the order is enforced by the admin UI's single next-step button |
 | `Ready → Completed` | Admin | `payment.status === "Paid"` |
 | Reject to `Rejected` | Admin | Reason required; `payment.status` not `Paid`/`Refunded` |
-| Cancel to `Cancelled` | Student | Not terminal; payment not `Paid`/`Refunded`; no `Scheduled`/`Completed`/`No-show` appointment |
 | Refund `Paid → Refunded` | Admin | `payment.status === "Paid"`; request set to `Cancelled` unless already terminal |
 | Book pickup | Student | Request not terminal; payment `Paid`, or `Pending` with `channel = CASH`; date open and within 0–90 days |
 | Reschedule pickup | Student | Existing appointment `Scheduled`; new date open and within 0–90 days (no payment re-check) |
@@ -122,14 +129,19 @@ the server actions.
 - `prisma/schema.prisma` — `DocumentRequest` (170), `DocumentRequestItem`
   (199), `Payment` (219), `PaymentEvent` (243), `Appointment` (282)
 - `src/lib/payment-rules.ts` — paid/failed/cancel/refund/complete guards
-- `src/lib/request-rules.ts` — `TERMINAL_REQUEST_STATUSES`, `canCancelRequest`
+- `src/lib/request-rules.ts` — `TERMINAL_REQUEST_STATUSES`, `canCancelRequest`,
+  `canEditDocuments`, `CheckoutState`
+- `src/app/(student)/dashboard/requests/[id]/flow-data.ts` — server-derived
+  `revision`/`canEdit`/`canCancel`/`checkout` for the student flow
 - `src/lib/appointment-rules.ts` — `canBookAppointment`, booking window,
   `isPaymentStepComplete`
 - `src/app/(admin)/admin/requests/actions.ts` — `updateRequestStatus`,
   `rejectRequest`
 - `src/app/(admin)/admin/requests/RequestRecordActions.tsx` — next-step map
 - `src/app/(admin)/admin/payments/actions.ts` — mark paid, mark refunded
-- `src/app/(student)/dashboard/requests/actions.ts` — create, cancel
+- `src/lib/request-confirmation.ts` — confirm/revise transaction;
+  `src/app/(student)/dashboard/requests/actions.ts` — confirm, cancel
+  (displayed revision, checkout must be `NONE`/`INACTIVE`)
 - `src/app/(student)/dashboard/appointments/actions.ts` — book, cancel,
   reschedule
 - `src/app/api/xendit/webhook/route.ts` and

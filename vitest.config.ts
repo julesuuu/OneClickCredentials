@@ -8,6 +8,7 @@ export default defineConfig({
     },
   },
   test: {
+    env: { XENDIT_SECRET_KEY: "xnd_development_test" },
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },

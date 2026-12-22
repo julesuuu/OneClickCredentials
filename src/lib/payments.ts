@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import {
+  canStartCheckout,
   canTransitionToFailed,
   canTransitionToPaid,
   PAYABLE_PAYMENT_STATUSES,
@@ -15,6 +16,7 @@ import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
 interface ConfirmPaidInput {
+  expectedAmount?: number;
   providerPaymentId?: string | null;
   paymentMethodType?: string | null;
   method?: "Cash" | "Online";
@@ -42,8 +44,10 @@ const paymentContextSelect = {
   status: true,
   amount: true,
   channel: true,
+  currentAttempt: { select: { state: true } },
   documentRequest: {
     select: {
+      status: true,
       referenceNumber: true,
       items: { select: { documentType: { select: { name: true } } } },
       user: {
@@ -69,82 +73,113 @@ async function getPaymentContext(
   });
 }
 
+// Match confirmation's request → payment lock order before reading mutable state.
+export async function lockPayment(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+) {
+  await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id =
+    (SELECT "documentRequestId" FROM "payment" WHERE id = ${paymentId}) FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "payment" WHERE id = ${paymentId} FOR UPDATE`;
+}
+
 export async function confirmPaymentPaid(
   paymentId: string,
   details: ConfirmPaidInput = {},
   context: PaymentTransitionContext = {},
 ): Promise<boolean> {
   const result = await prisma.$transaction(async (tx) => {
-    const payment = await getPaymentContext(tx, paymentId);
+    await lockPayment(tx, paymentId);
+    return markPaid(tx, paymentId, details, context);
+  });
+  return notifyPaid(result);
+}
 
-    if (!payment || !canTransitionToPaid(payment.status)) {
-      return { transitioned: false as const };
-    }
+export async function markPaid(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+  details: ConfirmPaidInput = {},
+  context: PaymentTransitionContext = {},
+) {
+  const payment = await getPaymentContext(tx, paymentId);
 
-    const updated = await tx.payment.updateMany({
-      where: { id: paymentId, status: { in: ["Pending", "Failed"] } },
-      data: {
-        status: "Paid",
-        paidAt: details.paidAt ?? new Date(),
-        providerPaymentId: details.providerPaymentId ?? undefined,
-        paymentMethodType: details.paymentMethodType ?? undefined,
-        method: details.method ?? "Online",
-        failureReason: null,
-      },
-    });
+  if (
+    !payment ||
+    !canTransitionToPaid(payment.status) ||
+    !canStartCheckout(payment.status, payment.documentRequest.status) ||
+    (details.method === "Cash" &&
+      (details.expectedAmount !== payment.amount ||
+        (payment.currentAttempt &&
+          payment.currentAttempt.state !== "INACTIVE")))
+  ) {
+    return { transitioned: false as const };
+  }
 
-    if (updated.count === 0) {
-      return { transitioned: false as const };
-    }
-
-    const studentProfileId =
-      payment.documentRequest.user.studentProfile?.id ?? null;
-    const documentName = summarizeDocuments(
-      payment.documentRequest.items.map((item) => item.documentType.name),
-    );
-
-    if (studentProfileId) {
-      await tx.notification.create({
-        data: {
-          studentProfileId,
-          title: "Payment Received",
-          message: `Your payment of ₱${payment.amount.toLocaleString()} for ${documentName} has been confirmed.`,
-          type: "PAYMENT_PAID",
-          relatedEntityType: "payment",
-          relatedEntityId: paymentId,
-        },
-      });
-    }
-
-    await recordPaymentEvent(tx, {
-      paymentId,
-      type: "PAID",
-      fromStatus: payment.status,
-      toStatus: "Paid",
-      amount: payment.amount,
-      actor: context.actor ?? { type: "System" },
-      source: context.source ?? "system",
-      message: context.message ?? "Payment confirmed.",
-      metadata: context.metadata,
-      externalEventId: context.externalEventId ?? null,
-    });
-
-    return {
-      transitioned: true as const,
-      email: resolveRecipientEmail(
-        payment.documentRequest.user.studentProfile?.contactEmail,
-        payment.documentRequest.user.email,
-      ),
-      studentName:
-        payment.documentRequest.user.studentProfile?.fullName ??
-        payment.documentRequest.user.name ??
-        "Student",
-      amount: payment.amount,
-      documentName,
+  const updated = await tx.payment.updateMany({
+    where: { id: paymentId, status: { in: ["Pending", "Failed"] } },
+    data: {
+      status: "Paid",
+      paidAt: details.paidAt ?? new Date(),
+      providerPaymentId: details.providerPaymentId ?? undefined,
+      paymentMethodType: details.paymentMethodType ?? undefined,
       method: details.method ?? "Online",
-    };
+      failureReason: null,
+    },
   });
 
+  if (updated.count === 0) {
+    return { transitioned: false as const };
+  }
+
+  const studentProfileId =
+    payment.documentRequest.user.studentProfile?.id ?? null;
+  const documentName = summarizeDocuments(
+    payment.documentRequest.items.map((item) => item.documentType.name),
+  );
+
+  if (studentProfileId) {
+    await tx.notification.create({
+      data: {
+        studentProfileId,
+        title: "Payment Received",
+        message: `Your payment of ₱${payment.amount.toLocaleString()} for ${documentName} has been confirmed.`,
+        type: "PAYMENT_PAID",
+        relatedEntityType: "payment",
+        relatedEntityId: paymentId,
+      },
+    });
+  }
+
+  await recordPaymentEvent(tx, {
+    paymentId,
+    type: "PAID",
+    fromStatus: payment.status,
+    toStatus: "Paid",
+    amount: payment.amount,
+    actor: context.actor ?? { type: "System" },
+    source: context.source ?? "system",
+    message: context.message ?? "Payment confirmed.",
+    metadata: context.metadata,
+    externalEventId: context.externalEventId ?? null,
+  });
+
+  return {
+    transitioned: true as const,
+    email: resolveRecipientEmail(
+      payment.documentRequest.user.studentProfile?.contactEmail,
+      payment.documentRequest.user.email,
+    ),
+    studentName:
+      payment.documentRequest.user.studentProfile?.fullName ??
+      payment.documentRequest.user.name ??
+      "Student",
+    amount: payment.amount,
+    documentName,
+    method: details.method ?? "Online",
+  };
+}
+
+export async function notifyPaid(result: Awaited<ReturnType<typeof markPaid>>) {
   if (!result.transitioned) {
     return false;
   }
@@ -177,78 +212,93 @@ export async function confirmPaymentFailed(
   context: PaymentTransitionContext = {},
 ): Promise<boolean> {
   const result = await prisma.$transaction(async (tx) => {
-    const payment = await getPaymentContext(tx, paymentId);
+    await lockPayment(tx, paymentId);
+    return markFailed(tx, paymentId, reason, context);
+  });
+  return notifyFailed(result);
+}
 
-    if (
-      !payment ||
-      payment.channel === "CASH" ||
-      !canTransitionToFailed(payment.status)
-    ) {
-      return { transitioned: false as const };
-    }
+export async function markFailed(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+  reason?: string | null,
+  context: PaymentTransitionContext = {},
+) {
+  const payment = await getPaymentContext(tx, paymentId);
 
-    const failureReason = reason ?? "Payment failed";
+  if (
+    !payment ||
+    payment.channel === "CASH" ||
+    !canTransitionToFailed(payment.status)
+  ) {
+    return { transitioned: false as const };
+  }
 
-    const updated = await tx.payment.updateMany({
-      where: { id: paymentId, status: "Pending" },
-      data: {
-        status: "Failed",
-        failureReason,
-      },
-    });
+  const failureReason = reason ?? "Payment failed";
 
-    if (updated.count === 0) {
-      return { transitioned: false as const };
-    }
-
-    const studentProfileId =
-      payment.documentRequest.user.studentProfile?.id ?? null;
-    const documentName = summarizeDocuments(
-      payment.documentRequest.items.map((item) => item.documentType.name),
-    );
-
-    if (studentProfileId) {
-      await tx.notification.create({
-        data: {
-          studentProfileId,
-          title: "Payment Failed",
-          message: `Your payment for ${documentName} failed. You can try again.`,
-          type: "PAYMENT_FAILED",
-          relatedEntityType: "payment",
-          relatedEntityId: paymentId,
-        },
-      });
-    }
-
-    await recordPaymentEvent(tx, {
-      paymentId,
-      type: "FAILED",
-      fromStatus: payment.status,
-      toStatus: "Failed",
-      amount: payment.amount,
-      actor: context.actor ?? { type: "System" },
-      source: context.source ?? "system",
-      message: context.message ?? failureReason,
-      metadata: context.metadata,
-      externalEventId: context.externalEventId ?? null,
-    });
-
-    return {
-      transitioned: true as const,
-      email: resolveRecipientEmail(
-        payment.documentRequest.user.studentProfile?.contactEmail,
-        payment.documentRequest.user.email,
-      ),
-      studentName:
-        payment.documentRequest.user.studentProfile?.fullName ??
-        payment.documentRequest.user.name ??
-        "Student",
-      amount: payment.amount,
-      documentName,
+  const updated = await tx.payment.updateMany({
+    where: { id: paymentId, status: "Pending" },
+    data: {
+      status: "Failed",
       failureReason,
-    };
+    },
   });
 
+  if (updated.count === 0) {
+    return { transitioned: false as const };
+  }
+
+  const studentProfileId =
+    payment.documentRequest.user.studentProfile?.id ?? null;
+  const documentName = summarizeDocuments(
+    payment.documentRequest.items.map((item) => item.documentType.name),
+  );
+
+  if (studentProfileId) {
+    await tx.notification.create({
+      data: {
+        studentProfileId,
+        title: "Payment Failed",
+        message: `Your payment for ${documentName} failed. You can try again.`,
+        type: "PAYMENT_FAILED",
+        relatedEntityType: "payment",
+        relatedEntityId: paymentId,
+      },
+    });
+  }
+
+  await recordPaymentEvent(tx, {
+    paymentId,
+    type: "FAILED",
+    fromStatus: payment.status,
+    toStatus: "Failed",
+    amount: payment.amount,
+    actor: context.actor ?? { type: "System" },
+    source: context.source ?? "system",
+    message: context.message ?? failureReason,
+    metadata: context.metadata,
+    externalEventId: context.externalEventId ?? null,
+  });
+
+  return {
+    transitioned: true as const,
+    email: resolveRecipientEmail(
+      payment.documentRequest.user.studentProfile?.contactEmail,
+      payment.documentRequest.user.email,
+    ),
+    studentName:
+      payment.documentRequest.user.studentProfile?.fullName ??
+      payment.documentRequest.user.name ??
+      "Student",
+    amount: payment.amount,
+    documentName,
+    failureReason,
+  };
+}
+
+export async function notifyFailed(
+  result: Awaited<ReturnType<typeof markFailed>>,
+) {
   if (!result.transitioned) {
     return false;
   }

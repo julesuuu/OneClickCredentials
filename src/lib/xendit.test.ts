@@ -3,6 +3,7 @@ import {
   CHANNEL_MAX_AMOUNT,
   cancelSession,
   createSession,
+  getSession,
   isXenditChannel,
   verifyCallbackToken,
 } from "./xendit";
@@ -40,10 +41,19 @@ afterEach(() => {
 });
 
 describe("createSession", () => {
+  it("uses configured credentials without assuming a key prefix", async () => {
+    vi.stubEnv("XENDIT_SECRET_KEY", "opaque-mock-key");
+    fetchMock.mockResolvedValue(jsonResponse(sessionRow));
+    await getSession("ps_1");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(
+      `Basic ${Buffer.from("opaque-mock-key:").toString("base64")}`,
+    );
+  });
   it("creates a single-channel PAY session in pesos", async () => {
     fetchMock.mockResolvedValue(jsonResponse(sessionRow));
 
     const result = await createSession({
+      attemptId: "attempt_1",
       paymentId: "pay_1",
       amount: 500,
       channel: "GCASH",
@@ -63,7 +73,7 @@ describe("createSession", () => {
 
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({
-      reference_id: "pay_1",
+      reference_id: "attempt_1",
       session_type: "PAY",
       mode: "PAYMENT_LINK",
       amount: 500,
@@ -89,6 +99,7 @@ describe("createSession", () => {
 
     await expect(
       createSession({
+        attemptId: "attempt_1",
         paymentId: "pay_1",
         amount: 500,
         channel: "GCASH",

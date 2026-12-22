@@ -4,12 +4,12 @@ import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
-import { confirmPaymentPaid } from "@/lib/payments";
+import { confirmPaymentPaid, lockPayment } from "@/lib/payments";
 import { scheduleNotificationEmail } from "../notification-email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
-export async function adminMarkPaymentPaid(paymentId: string) {
+export async function adminMarkPaymentPaid(paymentId: string, expectedAmount: number) {
   const session = await requireAdmin();
 
   const payment = await prisma.payment.findUnique({
@@ -24,7 +24,7 @@ export async function adminMarkPaymentPaid(paymentId: string) {
 
   const transitioned = await confirmPaymentPaid(
     paymentId,
-    { method: "Cash" },
+    { method: "Cash", expectedAmount },
     {
       actor: {
         type: "Admin",
@@ -37,7 +37,7 @@ export async function adminMarkPaymentPaid(paymentId: string) {
     },
   );
 
-  if (!transitioned) throw new Error("Payment could not be updated.");
+  if (!transitioned) throw new Error("Refresh the amount and verify that checkout has ended.");
 
   return { success: true };
 }
@@ -76,6 +76,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
   );
 
   await prisma.$transaction(async (tx) => {
+    await lockPayment(tx, paymentId);
     const updated = await tx.payment.updateMany({
       where: { id: paymentId, status: "Paid" },
       data: { status: "Refunded" },

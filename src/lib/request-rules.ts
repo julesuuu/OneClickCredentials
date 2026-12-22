@@ -17,6 +17,45 @@ export interface CancelRequestInput {
   appointmentStatus: string | null | undefined;
 }
 
+export type CheckoutState =
+  | "NONE"
+  | "STARTING"
+  | "ACTIVE"
+  | "UNKNOWN"
+  | "INACTIVE"
+  | "COMPLETED";
+
+export function canEditDocuments({
+  requestStatus,
+  paymentStatus,
+  appointmentStatus,
+  cashConfirmed,
+  checkout,
+}: CancelRequestInput & { cashConfirmed: boolean; checkout: CheckoutState }): boolean {
+  return (
+    requestStatus === "Pending" &&
+    (paymentStatus === "Pending" || paymentStatus === "Failed") &&
+    (appointmentStatus == null || appointmentStatus === "Cancelled") &&
+    cashConfirmed === false &&
+    (checkout === "NONE" || checkout === "INACTIVE")
+  );
+}
+
+/**
+ * Cancellation additionally requires a settled checkout: an unresolved
+ * (STARTING/ACTIVE/UNKNOWN/COMPLETED) attempt locks it, mirroring the
+ * server-side cancel transaction guard. Shared by the request flow and
+ * the tracker so both offer Cancel under identical conditions.
+ */
+export function canCancelRequestWithCheckout(
+  input: CancelRequestInput & { checkout: CheckoutState },
+): boolean {
+  return (
+    (input.checkout === "NONE" || input.checkout === "INACTIVE") &&
+    canCancelRequest(input)
+  );
+}
+
 /**
  * A student may cancel only before money is committed and before an active
  * pickup exists. A previously cancelled appointment does not block.

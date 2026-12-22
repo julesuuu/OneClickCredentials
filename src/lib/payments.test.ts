@@ -13,6 +13,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 interface FakeTransaction {
+  $queryRaw: ReturnType<typeof vi.fn>;
   payment: {
     findUnique: ReturnType<typeof vi.fn>;
     updateMany: ReturnType<typeof vi.fn>;
@@ -28,6 +29,7 @@ interface FakeTransaction {
 
 function makeTransaction(): FakeTransaction {
   return {
+    $queryRaw: vi.fn(),
     payment: {
       findUnique: vi.fn(),
       updateMany: vi.fn(),
@@ -65,6 +67,25 @@ beforeEach(() => {
 });
 
 describe("confirmPaymentPaid", () => {
+  it.each(["ACTIVE", "STARTING", "UNKNOWN", "COMPLETED", "INACTIVE"])(
+    "guards manual payment against %s checkout or changed amount",
+    async (state) => {
+      const tx = makeTransaction();
+      tx.payment.findUnique.mockResolvedValue({
+        ...paymentRow,
+        currentAttempt: { state },
+        currentAttemptId: "a",
+      });
+      useTransaction(tx);
+      expect(
+        await confirmPaymentPaid("pay_1", {
+          method: "Cash",
+          expectedAmount: state === "INACTIVE" ? 499 : 500,
+        }),
+      ).toBe(false);
+      expect(tx.payment.updateMany).not.toHaveBeenCalled();
+    },
+  );
   it("writes the paid event and notification", async () => {
     const tx = makeTransaction();
     tx.payment.findUnique.mockResolvedValue(paymentRow);

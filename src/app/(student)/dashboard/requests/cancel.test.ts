@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { recordPaymentEvent } from "@/lib/payment-events";
-import { cancelSession } from "@/lib/xendit";
 import { revalidatePath } from "next/cache";
 import { cancelRequest } from "./actions";
 
@@ -31,14 +30,13 @@ vi.mock("@/lib/payment-events", () => ({
   recordPaymentEvent: vi.fn(),
 }));
 
-vi.mock("@/lib/xendit", () => ({
-  cancelSession: vi.fn(),
-}));
+vi.mock("@/lib/payments", () => ({ lockPayment: vi.fn() }));
 
 const sessionMock = auth.api.getSession as unknown as ReturnType<typeof vi.fn>;
 const userMock = prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>;
-const findFirstMock = prisma.documentRequest
-  .findFirst as unknown as ReturnType<typeof vi.fn>;
+const findFirstMock = prisma.documentRequest.findFirst as unknown as ReturnType<
+  typeof vi.fn
+>;
 const profileMock = prisma.studentProfile.findUnique as unknown as ReturnType<
   typeof vi.fn
 >;
@@ -48,11 +46,13 @@ const transactionMock = prisma.$transaction as unknown as ReturnType<
 const recordPaymentEventMock = recordPaymentEvent as unknown as ReturnType<
   typeof vi.fn
 >;
-const cancelSessionMock = cancelSession as unknown as ReturnType<typeof vi.fn>;
-const revalidatePathMock = revalidatePath as unknown as ReturnType<typeof vi.fn>;
+const revalidatePathMock = revalidatePath as unknown as ReturnType<
+  typeof vi.fn
+>;
 
 const request = {
   id: "req_1",
+  revision: 0,
   referenceNumber: "OCC-2026-0001",
   status: "Pending",
   payment: {
@@ -66,6 +66,7 @@ const request = {
 
 function makeTransaction(current = request) {
   return {
+    $queryRaw: vi.fn(),
     documentRequest: {
       findFirst: vi.fn().mockResolvedValue(current),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -93,7 +94,6 @@ beforeEach(() => {
   profileMock.mockResolvedValue({ id: "profile_1" });
   userMock.mockResolvedValue({ role: "user", banned: false, banExpires: null });
   findFirstMock.mockResolvedValue(request);
-  cancelSessionMock.mockResolvedValue(undefined);
 });
 
 describe("cancelRequest", () => {
@@ -102,6 +102,9 @@ describe("cancelRequest", () => {
     runTransaction(tx);
 
     const result = await cancelRequest("req_1");
+    expect(tx.$queryRaw.mock.calls[0][0].join("?")).toMatch(
+      /FROM "studentProfile"[\s\S]*FOR NO KEY UPDATE/,
+    );
 
     expect(result).toEqual({ success: true });
     expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
@@ -255,52 +258,29 @@ describe("cancelRequest", () => {
     );
   });
 
-  it("cancels the provider checkout when one exists", async () => {
-    findFirstMock.mockResolvedValue({
-      ...request,
-      payment: { ...request.payment, providerCheckoutId: "session_1" },
-    });
-    const tx = makeTransaction();
+  it("rejects a revision changed while waiting for the lock", async () => {
+    const tx = makeTransaction({ ...request, revision: 1 });
     runTransaction(tx);
-
-    await cancelRequest("req_1");
-
-    expect(cancelSessionMock).toHaveBeenCalledWith("session_1");
+    await expect(cancelRequest("req_1")).rejects.toThrow();
+    expect(tx.documentRequest.updateMany).not.toHaveBeenCalled();
   });
 
-  it("still cancels locally when the provider cancel fails", async () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    findFirstMock.mockResolvedValue({
-      ...request,
-      payment: { ...request.payment, providerCheckoutId: "session_1" },
-    });
-    cancelSessionMock.mockRejectedValue(new Error("xendit down"));
-    const tx = makeTransaction();
-    runTransaction(tx);
-
-    try {
-      const result = await cancelRequest("req_1");
-
-      expect(result).toEqual({ success: true });
-      expect(tx.documentRequest.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: { status: "Cancelled" },
-        }),
-      );
-      expect(tx.payment.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: { status: "Cancelled", failureReason: null },
-        }),
-      );
-      expect(tx.notification.create).toHaveBeenCalled();
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "Could not cancel Xendit session for request",
-        expect.any(Error),
-      );
-    } finally {
-      consoleErrorSpy.mockRestore();
-    }
-  });
+  it.each(["ACTIVE", "UNKNOWN", "STARTING"])(
+    "checkout blocks tracker cancellation %s",
+    async (state) => {
+      const current = {
+        ...request,
+        payment: {
+          ...request.payment,
+          currentAttemptId: "a",
+          currentAttempt: { state },
+        },
+      };
+      findFirstMock.mockResolvedValue(current);
+      const tx = makeTransaction(current);
+      runTransaction(tx);
+      await expect(cancelRequest("req_1")).rejects.toThrow();
+      expect(tx.documentRequest.updateMany).not.toHaveBeenCalled();
+    },
+  );
 });
