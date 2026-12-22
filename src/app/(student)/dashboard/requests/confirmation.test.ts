@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
   $queryRaw: vi.fn(),
   documentType: { findMany: vi.fn() },
   documentRequest: {
+    findMany: vi.fn(),
     findUnique: vi.fn(),
     findFirst: vi.fn(),
     create: vi.fn(),
@@ -34,6 +35,8 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({ default: db }));
 vi.mock("@/lib/auth-guards", () => ({
+  isAuthError: () => false,
+  IncompleteStudentProfileError: class extends Error {},
   requireStudent: async () => ({ user: { id: "u" } }),
   requireAdmin: async () => ({ user: { id: "staff" } }),
   requireCompleteStudentProfile: async () => ({
@@ -91,6 +94,7 @@ beforeEach(() => {
     { id: "b", name: "B", price: 100 },
   ]);
   db.documentRequest.findFirst.mockResolvedValue(null);
+  db.documentRequest.findMany.mockResolvedValue([]);
   db.documentRequest.findUnique.mockImplementation(({ where }) =>
     where.id ? saved : null,
   );
@@ -108,7 +112,7 @@ beforeEach(() => {
 
 it("rejects a stale student session before writing or resolving a draft", async () => {
   const stale = { ...input, expectedStudentId: "previous" };
-  await expect(confirmRequest(stale)).rejects.toThrow(/account/i);
+  await expect(confirmRequest(stale)).resolves.toEqual({ rejected: "account" });
   await expect(lookupConfirmation(stale)).rejects.toThrow(/account/i);
   expect(db.$transaction).not.toHaveBeenCalled();
   expect(reserveAttempt).not.toHaveBeenCalled();
@@ -228,7 +232,7 @@ it("same token different owner denied", async () => {
     ...saved,
     userId: "other",
   });
-  await expect(confirmRequest(input)).rejects.toThrow();
+  await expect(confirmRequest(input)).resolves.toEqual({ rejected: "invalid" });
   expect(db.documentRequest.create).not.toHaveBeenCalled();
 });
 it("replays an edit after a lost response without reserving another attempt", async () => {
@@ -275,22 +279,52 @@ it("rejects a checkout replacement even if already inactive under lock", async (
         currentAttempt: { state: "INACTIVE" },
       },
     });
-  await expect(confirmRequest({ ...input, edit })).rejects.toThrow(/refresh/i);
+  await expect(confirmRequest({ ...input, edit })).resolves.toEqual({
+    rejected: "stale",
+  });
   expect(db.payment.update).not.toHaveBeenCalled();
 });
 it.each([[], ["a", "a"], [""]])(
   "rejects invalid selections %j",
   async (...documentIds) => {
-    await expect(confirmRequest({ ...input, documentIds })).rejects.toThrow(
-      /invalid/i,
-    );
+    await expect(confirmRequest({ ...input, documentIds })).resolves.toEqual({
+      rejected: "invalid",
+    });
     expect(db.$transaction).not.toHaveBeenCalled();
   },
 );
 it("rejects inactive documents", async () => {
-  db.documentType.findMany.mockResolvedValue([]);
-  await expect(confirmRequest(input)).rejects.toThrow(/available/i);
+  db.documentType.findMany.mockResolvedValue([{ id: "b", price: 100 }]);
+  expect(await confirmRequest(input)).toEqual({
+    rejected: "documents",
+    inactive: ["a"],
+    overlap: [],
+  });
   expect(db.documentRequest.create).not.toHaveBeenCalled();
+});
+it("returns all overlapping and inactive documents before any write", async () => {
+  db.documentRequest.findMany.mockResolvedValue([
+    { items: [{ documentTypeId: "a" }] },
+    { items: [{ documentTypeId: "b" }] },
+  ]);
+  db.documentType.findMany.mockResolvedValue([
+    { id: "a", price: 200 },
+    { id: "b", price: 100 },
+  ]);
+  expect(
+    await confirmRequest({
+      ...input,
+      documentIds: ["a", "b", "c"],
+      channel: "GCASH",
+    }),
+  ).toEqual({
+    rejected: "documents",
+    inactive: ["c"],
+    overlap: ["a", "b"],
+  });
+  expect(db.documentRequest.create).not.toHaveBeenCalled();
+  expect(reserveAttempt).not.toHaveBeenCalled();
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
 });
 it("reordered retry after fee increase", async () => {
   const originalTotal = saved.totalPrice;
@@ -324,22 +358,24 @@ it("stale quote writes nothing", async () => {
 });
 it("own items excluded", async () => {
   await confirmRequest({ ...input, edit });
-  expect(db.documentRequest.findFirst.mock.calls[0][0].where.id).toEqual({
+  expect(db.documentRequest.findMany.mock.calls[0][0].where.id).toEqual({
     not: "r",
   });
 });
 it("two tabs overlapping", async () => {
   await confirmRequest(input);
-  db.documentRequest.findFirst.mockResolvedValue({ id: "r" });
+  db.documentRequest.findMany.mockResolvedValue([
+    { items: [{ documentTypeId: "a" }] },
+  ]);
   await expect(
     confirmRequest({ ...input, submitToken: "other" }),
-  ).rejects.toThrow(/active request/);
+  ).resolves.toEqual({ rejected: "documents", inactive: [], overlap: ["a"] });
   expect(db.documentRequest.create).toHaveBeenCalledTimes(1);
 });
 it("stale revision rejected", async () => {
   await expect(
     confirmRequest({ ...input, edit: { ...edit, revision: 0 } }),
-  ).rejects.toThrow();
+  ).resolves.toEqual({ rejected: "stale" });
   expect(db.payment.update).not.toHaveBeenCalled();
 });
 it.each([
@@ -356,7 +392,9 @@ it.each([
   db.documentRequest.findUnique.mockImplementation(({ where }) =>
     where.id ? { ...saved, ...change } : null,
   );
-  await expect(confirmRequest({ ...input, edit })).rejects.toThrow();
+  await expect(confirmRequest({ ...input, edit })).resolves.toEqual({
+    rejected: "stale",
+  });
   expect(db.payment.update).not.toHaveBeenCalled();
 });
 it("cash remains locked after switch", async () => {
@@ -370,7 +408,7 @@ it("cash remains locked after switch", async () => {
   );
   await expect(
     confirmRequest({ ...input, edit, documentIds: ["a"] }),
-  ).rejects.toThrow();
+  ).resolves.toEqual({ rejected: "stale" });
   expect(db.payment.update).not.toHaveBeenCalled();
 });
 it.each(["GCASH", "PAYMAYA", "QRPH"] as const)(
@@ -391,7 +429,7 @@ it.each(["GCASH", "PAYMAYA", "QRPH"] as const)(
         documentIds: ["a"],
         prices: { a: price },
       }),
-    ).rejects.toThrow();
+    ).resolves.toEqual({ rejected: "channel" });
     expect(db.documentRequest.create).toHaveBeenCalledTimes(1);
   },
 );

@@ -31,6 +31,8 @@ interface NewRequestFormProps {
 }
 
 interface ReviewState {
+  inactive: string[];
+  overlap: string[];
   draft: Draft | null;
   reviewing: boolean;
   channel: Confirmation["channel"] | null;
@@ -54,8 +56,11 @@ function selectedDocuments(state: ReviewState, documents: DocumentType[]) {
 export function createReview(
   studentId: string,
   navigate: (url: string) => void,
+  refresh: () => void = () => {},
 ) {
   const initial: ReviewState = {
+    inactive: [],
+    overlap: [],
     draft: null,
     reviewing: false,
     channel: null,
@@ -68,6 +73,7 @@ export function createReview(
     retry: null,
   };
   let state = initial;
+  let initialized = false;
   let detached = false;
   const listeners = new Set<() => void>();
   function update(change: Partial<ReviewState>) {
@@ -111,7 +117,11 @@ export function createReview(
         detached = listeners.size === 0;
       };
     },
-    async restore(available: string[]) {
+    async restore(available: string[], reason: "mount" | "check" = "mount") {
+      // This store belongs to one keyed form. Strict Mode may subscribe twice;
+      // only an explicit status check should repeat the initial lookup.
+      if (reason === "mount" && initialized) return;
+      initialized = true;
       if (state.busy || state.savedPath) return;
       const stored = readDraft(studentId);
       if (!stored) return;
@@ -124,6 +134,13 @@ export function createReview(
         });
       } catch {
         if (current(stored)) recover(state.retry);
+        return;
+      }
+      if (detached) {
+        // A hidden route may reconnect this store later. Do not consume its
+        // token while detached or leave the next mount stuck in "checking".
+        initialized = false;
+        update({ busy: false, checking: false });
         return;
       }
       if (!current(stored)) return;
@@ -145,7 +162,13 @@ export function createReview(
       });
     },
     toggle(id: string) {
-      if (locked() || state.reviewing) return;
+      if (
+        locked() ||
+        state.reviewing ||
+        state.inactive.includes(id) ||
+        state.overlap.includes(id)
+      )
+        return;
       const ids = state.draft?.documentIds ?? [];
       const documentIds = ids.includes(id)
         ? ids.filter((item) => item !== id)
@@ -205,6 +228,59 @@ export function createReview(
         return;
       }
       if (!current(draft)) return;
+      if ("rejected" in result) {
+        if (result.rejected === "documents") {
+          const { inactive, overlap } = result;
+          const documentIds = draft.documentIds.filter(
+            (id) => !inactive.includes(id) && !overlap.includes(id),
+          );
+          const remaining = documentIds.length
+            ? { ...draft, documentIds }
+            : null;
+          writeDraft(studentId, remaining);
+          const names = (ids: string[]) =>
+            ids
+              .map((id) => documents.find((doc) => doc.id === id)?.name ?? id)
+              .join(", ");
+          const message = [
+            inactive.length &&
+              `Removed unavailable documents: ${names(inactive)}.`,
+            overlap.length &&
+              `Removed documents already in an active request: ${names(overlap)}.`,
+          ]
+            .filter(Boolean)
+            .join(" ");
+          update({
+            ...initial,
+            draft: remaining,
+            message,
+            inactive: [...state.inactive, ...inactive],
+            overlap: [...state.overlap, ...overlap],
+          });
+          if (!detached) refresh();
+        } else if (result.rejected === "channel") {
+          update({
+            busy: false,
+            uncertain: false,
+            retry: null,
+            channel: null,
+            message:
+              "This payment method is unavailable for the total. Choose another method.",
+          });
+        } else {
+          const message = {
+            account:
+              "Your account or profile changed. Check your account before continuing.",
+            stale:
+              "This request has changed. Open the saved request to review its status.",
+            invalid:
+              "This draft is invalid. Discard it and select your documents again.",
+          }[result.rejected];
+          update({ ...initial, draft, message });
+          if (!detached) refresh();
+        }
+        return;
+      }
       if ("review" in result) {
         update({
           busy: false,
@@ -249,31 +325,38 @@ function StudentForm({
 }: NewRequestFormProps & { verified: boolean }) {
   const router = useRouter();
   const heading = React.useRef<HTMLHeadingElement>(null);
+  const notice = React.useRef<HTMLParagraphElement>(null);
   const [review] = React.useState(() =>
-    createReview(studentId, (url) => {
-      if (url.startsWith("/")) router.replace(url);
-      else window.location.replace(url);
-    }),
+    createReview(
+      studentId,
+      (url) => {
+        if (url.startsWith("/")) router.replace(url);
+        else window.location.replace(url);
+      },
+      () => router.refresh(),
+    ),
   );
   const state = React.useSyncExternalStore(
     review.subscribe,
     review.snapshot,
     review.snapshot,
   );
-  const restore = React.useCallback(
-    () =>
-      review.restore(
-        documentTypes
-          .filter((doc) => !blockedDocumentTypeIds.includes(doc.id))
-          .map((doc) => doc.id),
-      ),
-    [review, documentTypes, blockedDocumentTypeIds],
+  const availableIds = () =>
+    documentTypes
+      .filter((doc) => !blockedDocumentTypeIds.includes(doc.id))
+      .map((doc) => doc.id);
+  // Server actions can return fresh arrays even when the catalog is unchanged.
+  const restoreOnMount = React.useEffectEvent(() =>
+    review.restore(availableIds()),
   );
   React.useEffect(() => {
-    if (verified) void restore();
-  }, [verified, restore]);
+    if (verified) void restoreOnMount();
+  }, [verified]);
 
   const { reviewing, busy: isSubmitting, channel, message, savedPath } = state;
+  React.useEffect(() => {
+    if (message) notice.current?.focus();
+  }, [message]);
   const selectedIds = state.draft?.documentIds ?? [];
   const selectedDocs = selectedDocuments(state, documentTypes);
   const total = selectedDocs.reduce((sum, doc) => sum + doc.price, 0);
@@ -296,7 +379,11 @@ function StudentForm({
             <Button asChild variant="outline">
               <Link href="/dashboard/transactions">View Transactions</Link>
             </Button>
-            <Button variant="outline" disabled={isSubmitting} onClick={restore}>
+            <Button
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => review.restore(availableIds(), "check")}
+            >
               Check status
             </Button>
             {state.retry && (
@@ -330,7 +417,11 @@ function StudentForm({
       <div className="mx-auto max-w-2xl">
         <Card>
           <CardContent className="py-12 text-center">
-            {message && <p role="status">{message}</p>}
+            {message && (
+              <p role="alert" ref={notice} tabIndex={-1}>
+                {message}
+              </p>
+            )}
             <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-primary/10">
               <FileText className="size-5 text-primary" />
             </div>
@@ -378,6 +469,16 @@ function StudentForm({
               ? "No documents selected."
               : `${selectedDocs.length} ${selectedDocs.length === 1 ? "document" : "documents"} selected. Total due ₱${total.toLocaleString()}.`}
         </p>
+        {message && (
+          <p
+            ref={notice}
+            tabIndex={-1}
+            role="alert"
+            className="rounded-lg border border-destructive/30 px-3 py-2 text-sm text-destructive-text"
+          >
+            {message}
+          </p>
+        )}
         {!reviewing && (
           <Card className="@container">
             <CardHeader className="border-b border-border/70 pb-4">
@@ -393,7 +494,11 @@ function StudentForm({
                 <div className="grid gap-3 @min-[32rem]:grid-cols-2">
                   {documentTypes.map((doc) => {
                     const isSelected = selectedIds.includes(doc.id);
-                    const isBlocked = blockedDocumentTypeIds.includes(doc.id);
+                    const inactive = state.inactive.includes(doc.id);
+                    const isBlocked =
+                      inactive ||
+                      state.overlap.includes(doc.id) ||
+                      blockedDocumentTypeIds.includes(doc.id);
                     return (
                       <button
                         key={doc.id}
@@ -432,7 +537,9 @@ function StudentForm({
                               id={`blocked-${doc.id}`}
                               className="mt-1.5 text-xs font-medium text-muted-foreground"
                             >
-                              Already active in another request
+                              {inactive
+                                ? "No longer available"
+                                : "Already active in another request"}
                             </p>
                           )}
                           {doc.description && (
@@ -507,14 +614,6 @@ function StudentForm({
               </fieldset>
             </CardContent>
           </Card>
-        )}
-        {message && (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/30 px-3 py-2 text-sm text-destructive-text"
-          >
-            {message}
-          </p>
         )}
         {reviewing && (
           <p className="text-sm text-muted-foreground">

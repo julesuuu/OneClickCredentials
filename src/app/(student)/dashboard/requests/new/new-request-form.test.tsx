@@ -56,14 +56,120 @@ const saved = {
   nextStep: "payment" as const,
 };
 
+const refresh = vi.fn();
+
 function start() {
-  const review = createReview("student", navigate);
+  const review = createReview("student", navigate, refresh);
   review.restore(["1", "2"]);
   review.toggle("1");
   review.proceed();
   review.choose("GCASH");
   return review;
 }
+
+it("restores once across Strict Mode resubscription and fresh server props", async () => {
+  writeDraft("student", { documentIds: ["2"], submitToken: "refresh" });
+  vi.mocked(lookupConfirmation).mockResolvedValue(null);
+  const review = createReview("student", navigate);
+  const unsubscribe = review.subscribe(vi.fn());
+  const first = review.restore(["1", "2"]);
+  unsubscribe();
+  const cleanup = review.subscribe(vi.fn());
+  await review.restore(["1", "2"]);
+  await first;
+  expect(review.snapshot().checking).toBe(false);
+  review.proceed();
+  review.choose("CASH");
+  await review.restore(["1", "2"]);
+  expect(lookupConfirmation).toHaveBeenCalledTimes(1);
+  expect(review.snapshot()).toMatchObject({
+    reviewing: true,
+    channel: "CASH",
+    draft: { documentIds: ["2"] },
+  });
+  cleanup();
+});
+
+it("a detached lookup cannot clear the token or strand a reconnected form", async () => {
+  writeDraft("student", { documentIds: ["2"], submitToken: "refresh" });
+  vi.mocked(lookupConfirmation).mockResolvedValue(saved);
+  const review = createReview("student", navigate);
+  const unsubscribe = review.subscribe(vi.fn());
+  const pending = review.restore(["2"]);
+  unsubscribe();
+  await pending;
+  expect(readDraft("student")?.submitToken).toBe("refresh");
+  expect(navigate).not.toHaveBeenCalled();
+  const cleanup = review.subscribe(vi.fn());
+  await review.restore(["2"]);
+  expect(review.snapshot().checking).toBe(false);
+  expect(navigate).toHaveBeenCalledOnce();
+  cleanup();
+});
+
+it("fresh action props cannot reset a new draft or an updated quote", async () => {
+  const review = start();
+  vi.mocked(confirmRequest).mockResolvedValue({ review: { "1": 450 } });
+  await review.confirm(documents);
+  await review.restore(["1", "2"]);
+  expect(lookupConfirmation).not.toHaveBeenCalled();
+  expect(review.snapshot()).toMatchObject({
+    reviewing: true,
+    prices: { "1": 450 },
+  });
+});
+
+it.each([
+  { inactive: ["1"], overlap: [], reason: /unavailable/i },
+  { inactive: [], overlap: ["1"], reason: /active request/i },
+])(
+  "explains and removes a rejected document during review: %j",
+  async ({ inactive, overlap, reason }) => {
+    const review = start();
+    review.edit();
+    review.toggle("2");
+    review.proceed();
+    review.choose("GCASH");
+    vi.mocked(confirmRequest).mockResolvedValue({
+      rejected: "documents",
+      inactive,
+      overlap,
+    });
+    await review.confirm(documents);
+    await review.restore(["1", "2"]);
+    expect(review.snapshot()).toMatchObject({
+      reviewing: false,
+      uncertain: false,
+      channel: null,
+      retry: null,
+    });
+    expect(review.snapshot().message).toContain("Diploma");
+    expect(review.snapshot().message).toMatch(reason);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    review.toggle("1");
+    expect(readDraft("student")?.documentIds).toEqual(["2"]);
+    review.toggle("2");
+    expect(readDraft("student")).toBeNull();
+    expect(lookupConfirmation).not.toHaveBeenCalled();
+  },
+);
+
+it("clears a fully unavailable draft without offering an uncertain retry", async () => {
+  const review = start();
+  vi.mocked(confirmRequest).mockResolvedValue({
+    rejected: "documents",
+    inactive: ["1"],
+    overlap: [],
+  });
+  await review.confirm(documents);
+  expect(readDraft("student")).toBeNull();
+  expect(review.snapshot()).toMatchObject({
+    draft: null,
+    uncertain: false,
+    reviewing: false,
+  });
+  expect(review.snapshot().message).toContain("Diploma");
+});
 
 it("review, edit and selection", () => {
   const review = start();
@@ -147,11 +253,11 @@ it("lookup failure preserves the token and only a negative lookup unlocks editin
   vi.mocked(lookupConfirmation)
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValue(null);
-  await review.restore(["1", "2"]);
+  await review.restore(["1", "2"], "check");
   review.edit();
   review.toggle("2");
   expect(readDraft("student")).toEqual(draft);
-  await review.restore(["1", "2"]);
+  await review.restore(["1", "2"], "check");
   review.toggle("2");
   expect(readDraft("student")?.documentIds).toEqual(["1", "2"]);
 });

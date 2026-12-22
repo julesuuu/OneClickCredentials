@@ -5,13 +5,19 @@ import { requireStudentForRender } from "../student-render";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import {
   checkoutState,
+  ConfirmationValidationError,
   findConfirmation,
   saveConfirmation,
   type Confirmation,
+  type ConfirmationRejection,
   type SavedDestination,
 } from "@/lib/request-confirmation";
 import { lockPayment } from "@/lib/payments";
-import { requireStudent } from "@/lib/auth-guards";
+import {
+  IncompleteStudentProfileError,
+  isAuthError,
+  requireStudent,
+} from "@/lib/auth-guards";
 import {
   canCancelRequest,
   TERMINAL_REQUEST_STATUSES,
@@ -88,8 +94,17 @@ export async function confirmRequest(
 ): Promise<
   | (SavedDestination & { checkoutUrl: string | null })
   | { review: Record<string, number> }
+  | ConfirmationRejection
 > {
-  return saveConfirmation(input);
+  try {
+    return await saveConfirmation(input);
+  } catch (error) {
+    if (error instanceof ConfirmationValidationError)
+      return { rejected: error.reason };
+    if (isAuthError(error) || error instanceof IncompleteStudentProfileError)
+      return { rejected: "account" };
+    throw error;
+  }
 }
 
 interface CancellationCandidate {

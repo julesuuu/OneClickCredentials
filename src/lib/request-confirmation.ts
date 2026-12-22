@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { isPaymentStepComplete } from "@/lib/appointment-rules";
-import { requireCompleteStudentProfile } from "@/lib/auth-guards";
+import {
+  IncompleteStudentProfileError,
+  requireCompleteStudentProfile,
+} from "@/lib/auth-guards";
 import { launchAttempt, reserveAttempt } from "@/lib/checkout-attempts";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { recordPaymentEvent, type PaymentActor } from "@/lib/payment-events";
@@ -42,16 +45,35 @@ export interface SavedDestination {
   nextStep: "payment" | "appointment";
 }
 
+export class ConfirmationValidationError extends Error {
+  constructor(
+    readonly reason: "account" | "invalid" | "stale",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export type ConfirmationRejection =
+  | { rejected: "documents"; inactive: string[]; overlap: string[] }
+  | { rejected: ConfirmationValidationError["reason"] | "channel" };
+
 async function confirmationContext(input: ConfirmationKey) {
   const { session } = await requireCompleteStudentProfile();
   if (input.expectedStudentId !== session.user.id)
-    throw new Error("Your account changed. Refresh before confirming.");
+    throw new ConfirmationValidationError(
+      "account",
+      "Your account changed. Refresh before confirming.",
+    );
   if (
     typeof input.submitToken !== "string" ||
     !input.submitToken.trim() ||
     input.submitToken.length > 256
   )
-    throw new Error("Invalid confirmation token.");
+    throw new ConfirmationValidationError(
+      "invalid",
+      "Invalid confirmation token.",
+    );
   const externalEventId = `confirmation:${createHash("sha256").update(input.submitToken).digest("hex")}`;
   return { session, externalEventId };
 }
@@ -106,7 +128,10 @@ function validate({ documentIds, channel, edit }: Confirmation) {
         !Number.isSafeInteger(edit.revision) ||
         edit.revision < 0))
   )
-    throw new Error("Invalid request confirmation.");
+    throw new ConfirmationValidationError(
+      "invalid",
+      "Invalid request confirmation.",
+    );
 }
 
 async function replay(
@@ -146,7 +171,10 @@ async function replay(
     request.userId !== userId ||
     (input.edit && input.edit.requestId !== request.id)
   )
-    throw new Error("Invalid confirmation token.");
+    throw new ConfirmationValidationError(
+      "invalid",
+      "Invalid confirmation token.",
+    );
   const data = event?.metadata;
   const attemptId =
     data &&
@@ -171,7 +199,9 @@ async function lockProfile(tx: Tx, userId: string) {
     SELECT "contactEmail" FROM "studentProfile"
     WHERE "userId"=${userId} AND "isProfileComplete" FOR NO KEY UPDATE`;
   if (!profile)
-    throw new Error("Complete your profile before requesting documents.");
+    throw new IncompleteStudentProfileError(
+      "Complete your profile before requesting documents.",
+    );
   return profile;
 }
 
@@ -206,7 +236,8 @@ async function lockedEdit(
     updatedAt: Date;
   } | null,
 ) {
-  if (!observed) throw new Error("Request not found.");
+  if (!observed)
+    throw new ConfirmationValidationError("stale", "Request not found.");
   await lockPayment(tx, observed.id);
   const request = await tx.documentRequest.findUnique({
     where: { id: edit.requestId, userId },
@@ -229,7 +260,10 @@ async function lockedEdit(
       checkout: checkoutState(payment),
     })
   )
-    throw new Error("Refresh this request before editing documents.");
+    throw new ConfirmationValidationError(
+      "stale",
+      "Refresh this request before editing documents.",
+    );
   return { ...request, payment };
 }
 
@@ -264,24 +298,36 @@ export async function saveConfirmation(input: Confirmation) {
     : null;
 
   const result = await prisma.$transaction(
-    async (tx): Promise<Saved | { review: Record<string, number> }> => {
+    async (
+      tx,
+    ): Promise<
+      Saved | ConfirmationRejection | { review: Record<string, number> }
+    > => {
       const profile = await lockProfile(tx, user.id);
       const existing = await replay(tx, user.id, input, externalEventId);
       if (existing) return existing;
       const previous = edit
         ? await lockedEdit(tx, user.id, edit, observed?.payment ?? null)
         : null;
-      const overlap = await tx.documentRequest.findFirst({
+      const conflicts = await tx.documentRequest.findMany({
         where: {
           userId: user.id,
           status: { notIn: TERMINAL_REQUEST_STATUSES },
           ...(previous && { id: { not: previous.id } }),
           items: { some: { documentTypeId: { in: documentIds } } },
         },
-        select: { id: true },
+        select: {
+          items: {
+            where: { documentTypeId: { in: documentIds } },
+            select: { documentTypeId: true },
+          },
+        },
       });
-      if (overlap)
-        throw new Error("A selected document already has an active request.");
+      const blocked = new Set(
+        conflicts.flatMap(({ items }) =>
+          items.map((item) => item.documentTypeId),
+        ),
+      );
 
       await tx.$queryRaw`SELECT id FROM "documentType" WHERE id IN (${Prisma.join(documentIds)}) ORDER BY id FOR SHARE`;
       const documents = await tx.documentType.findMany({
@@ -289,8 +335,12 @@ export async function saveConfirmation(input: Confirmation) {
         select: { id: true, name: true, price: true },
       });
       const byId = new Map(documents.map((doc) => [doc.id, doc]));
-      if (documents.length !== documentIds.length)
-        throw new Error("Selected documents are no longer available.");
+      const inactive = documentIds.filter((id) => !byId.has(id));
+      const overlap = documentIds.filter(
+        (id) => byId.has(id) && blocked.has(id),
+      );
+      if (inactive.length || overlap.length)
+        return { rejected: "documents", inactive, overlap };
       const unchanged =
         previous &&
         previous.items.length === documentIds.length &&
@@ -317,7 +367,7 @@ export async function saveConfirmation(input: Confirmation) {
         channel !== "CASH" &&
         (totalPrice <= 0 || totalPrice > CHANNEL_MAX_AMOUNT[channel])
       )
-        throw new Error("Amount outside the payment channel limit.");
+        return { rejected: "channel" };
 
       const request = previous
         ? await tx.documentRequest.update({
@@ -409,7 +459,7 @@ export async function saveConfirmation(input: Confirmation) {
       };
     },
   );
-  if ("review" in result) return result;
+  if ("review" in result || "rejected" in result) return result;
   const { requestId, attemptId, notice } = result;
   let checkoutUrl: string | null = null;
   try {

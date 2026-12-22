@@ -16,7 +16,7 @@ it("requires a student before confirmation", async () => {
       channel: "CASH",
       submitToken: "t",
     }),
-  ).rejects.toThrow();
+  ).resolves.toEqual({ rejected: "account" });
   expect(transactionMock).not.toHaveBeenCalled();
 });
 
@@ -121,7 +121,7 @@ function makeTransaction() {
     paymentEvent: { findUnique: vi.fn().mockResolvedValue(null) },
     $queryRaw: vi.fn().mockResolvedValue([{ lastNumber: 7 }]),
     documentRequest: {
-      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       findUnique: findUniqueMock,
       create: vi.fn().mockResolvedValue({
         id: "req_1",
@@ -292,16 +292,18 @@ describe("confirmRequest", () => {
     async (...documentIds) => {
       await expect(
         confirmRequest(makeConfirmation(documentIds)),
-      ).rejects.toThrow("Invalid request confirmation");
+      ).resolves.toEqual({ rejected: "invalid" });
       expect(transactionMock).not.toHaveBeenCalled();
     },
   );
 
   it("rejects inactive documents", async () => {
     findManyMock.mockResolvedValue([]);
-    await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-      "no longer available",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "documents",
+      inactive: ["doc_1"],
+      overlap: [],
+    });
   });
 
   it("rejects a student whose profile is incomplete", async () => {
@@ -310,9 +312,9 @@ describe("confirmRequest", () => {
       isProfileComplete: false,
     });
 
-    await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-      "Complete your profile before requesting documents.",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "account",
+    });
     expect(findManyMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -320,16 +322,20 @@ describe("confirmRequest", () => {
   it("rejects a document that belongs to an active request", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
     const tx = makeTransaction();
-    tx.documentRequest.findFirst.mockResolvedValue({ id: "existing" });
+    tx.documentRequest.findMany.mockResolvedValue([
+      { items: [{ documentTypeId: "doc_1" }] },
+    ]);
     transactionMock.mockImplementation(
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
 
-    await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-      "A selected document already has an active request.",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "documents",
+      inactive: [],
+      overlap: ["doc_1"],
+    });
     expect(tx.documentRequest.create).not.toHaveBeenCalled();
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it("allows different documents while another active request exists", async () => {
@@ -346,7 +352,7 @@ describe("confirmRequest", () => {
       requestId: "req_1",
       nextStep: "appointment",
     });
-    expect(tx.documentRequest.findFirst).toHaveBeenCalledWith(
+    expect(tx.documentRequest.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           status: { notIn: ["Completed", "Rejected", "Cancelled"] },
@@ -360,9 +366,9 @@ describe("confirmRequest", () => {
     async (role) => {
       userMock.mockResolvedValue({ role, banned: false, banExpires: null });
 
-      await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-        "Forbidden",
-      );
+      await expect(
+        confirmRequest(makeConfirmation(["doc_1"])),
+      ).resolves.toEqual({ rejected: "account" });
       expect(findManyMock).not.toHaveBeenCalled();
       expect(transactionMock).not.toHaveBeenCalled();
     },
@@ -388,9 +394,9 @@ describe("confirmRequest", () => {
 
   it("denies replay for a different student", async () => {
     findUniqueMock.mockResolvedValueOnce({ id: "req_1", userId: "other" });
-    await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-      "Invalid confirmation token",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "invalid",
+    });
     expect(recordPaymentEventMock).not.toHaveBeenCalled();
   });
 
@@ -444,9 +450,9 @@ describe("confirmRequest", () => {
     mockStaffLookup({ banned: true, banExpires: null });
     findManyMock.mockResolvedValue([documents[0]]);
 
-    await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-      "Forbidden",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "account",
+    });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(recordPaymentEventMock).not.toHaveBeenCalled();
     expect(emailMock).not.toHaveBeenCalled();
@@ -457,9 +463,9 @@ describe("confirmRequest", () => {
     mockStaffLookup({ role: "user" });
     findManyMock.mockResolvedValue([documents[0]]);
 
-    await expect(confirmRequest(makeConfirmation(["doc_1"]))).rejects.toThrow(
-      "Forbidden",
-    );
+    await expect(confirmRequest(makeConfirmation(["doc_1"]))).resolves.toEqual({
+      rejected: "account",
+    });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(recordPaymentEventMock).not.toHaveBeenCalled();
     expect(emailMock).not.toHaveBeenCalled();
@@ -473,13 +479,11 @@ describe("confirmRequest", () => {
     transactionMock.mockImplementationOnce(
       async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     );
-    findUniqueMock
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: "req_1",
-        userId: "user_1",
-        payment: { status: "Pending", channel: "CASH" },
-      });
+    findUniqueMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: "req_1",
+      userId: "user_1",
+      payment: { status: "Pending", channel: "CASH" },
+    });
 
     const first = await confirmRequest(makeConfirmation(["doc_1"]));
     const second = await confirmRequest(makeConfirmation(["doc_1"]));
