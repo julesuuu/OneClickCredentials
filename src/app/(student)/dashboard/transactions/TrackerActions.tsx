@@ -19,14 +19,17 @@ import { cancelRequest } from "../requests/actions";
 import { cancelAppointment } from "../appointments/actions";
 import { RescheduleDialog } from "./RescheduleDialog";
 
-interface CancelProps {
-  kind: "request" | "pickup appointment";
-  id: string;
-  reference: string;
-  revision?: number;
-}
+type CancelProps =
+  | { kind: "request"; id: string; reference: string; revision: number }
+  | {
+      kind: "pickup appointment";
+      id: string;
+      reference: string;
+      revision?: undefined;
+    };
 
-export function CancelControl({ kind, id, reference, revision }: CancelProps) {
+export function CancelControl(props: CancelProps) {
+  const { kind, reference } = props;
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const isRequest = kind === "request";
@@ -35,8 +38,9 @@ export function CancelControl({ kind, id, reference, revision }: CancelProps) {
   async function confirm() {
     setPending(true);
     try {
-      if (isRequest) await cancelRequest(id, revision ?? 0);
-      else await cancelAppointment(id);
+      if (props.kind === "request")
+        await cancelRequest(props.id, props.revision);
+      else await cancelAppointment(props.id);
       toast.success(
         isRequest ? "Request cancelled" : "Pickup appointment cancelled",
       );

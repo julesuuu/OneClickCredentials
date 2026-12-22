@@ -4,6 +4,7 @@ import { Check, FileText, Loader2 } from "lucide-react";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -35,7 +36,7 @@ interface NewRequestFormProps {
   documentTypes: DocumentType[];
   blockedDocumentTypeIds: string[];
   edit?: SavedEdit;
-  onExitEdit?: () => void;
+  onExitEdit?: (url: string) => void;
 }
 
 interface ReviewState {
@@ -448,6 +449,9 @@ export function createReview(
           if (edit && result.rejected === "stale") {
             // The saved request moved on: leave the edit, refresh it, and
             // show the saved flow instead of the stale local selection.
+            // Exiting unmounts this form, so surface the notice by toast
+            // rather than only in the (discarded) local message state.
+            toast.warning(message);
             update({ ...initial, draft: null, prices: {}, message });
             if (!detached) {
               refresh();
@@ -517,7 +521,7 @@ function StudentForm({
       (url) => {
         // Leaving edit mode (saved, discarded or stale) returns to the
         // saved request flow, which the parent renders again.
-        if (edit) onExitEdit?.();
+        if (edit) onExitEdit?.(url);
         if (url.startsWith("/")) router.replace(url);
         else window.location.replace(url);
       },

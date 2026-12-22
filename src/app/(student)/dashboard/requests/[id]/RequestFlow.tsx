@@ -17,11 +17,31 @@ interface RequestFlowProps {
   checkoutFailed?: boolean;
 }
 
+const FLOW_STEPS: FlowStep[] = ["details", "payment", "appointment"];
+
+/** Destination step encoded in a saved-request path, if any. */
+export function flowStepFromPath(url: string): FlowStep | null {
+  const query = url.split("?")[1];
+  if (!query) return null;
+  const step = new URLSearchParams(query).get("step");
+  return step !== null && FLOW_STEPS.includes(step as FlowStep)
+    ? (step as FlowStep)
+    : null;
+}
+
 export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowProps) {
   const router = useRouter();
   const activeSectionRef = useRef<HTMLElement>(null);
   const [activeStep, setActiveStep] = useState<FlowStep>(initialStep);
   const [editing, setEditing] = useState(false);
+
+  // Soft navigation preserves this component's state, so a new initialStep
+  // (e.g. an edit reconfirmation landing on payment/appointment, or a
+  // failed checkout launch) must resync the visible step. Manual stepper
+  // clicks set the same step before replacing the URL, so they agree.
+  useEffect(() => {
+    setActiveStep(initialStep);
+  }, [initialStep]);
 
   function selectStep(step: FlowStep) {
     setEditing(false);
@@ -135,8 +155,12 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
                 unitPrice: document.unitPrice,
               })),
             }}
-            onExitEdit={() => {
+            onExitEdit={(url) => {
               setEditing(false);
+              // Land on the destination step immediately; the navigation
+              // below (and the initialStep sync) confirm the same step.
+              const destination = flowStepFromPath(url);
+              if (destination) setActiveStep(destination);
               router.refresh();
             }}
           />

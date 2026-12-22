@@ -14,6 +14,11 @@ vi.mock("@/lib/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "student" } } }) },
 }));
 
+const { toastWarning } = vi.hoisted(() => ({ toastWarning: vi.fn() }));
+vi.mock("sonner", () => ({
+  toast: { warning: toastWarning, error: vi.fn(), success: vi.fn() },
+}));
+
 const documents = [
   { id: "1", name: "Diploma", price: 300, description: null },
   { id: "2", name: "Transcript", price: 500, description: null },
@@ -612,6 +617,26 @@ it("stale reconfirmation exits the edit and refreshes the saved flow", async () 
   expect(refresh).toHaveBeenCalled();
   expect(navigate).toHaveBeenCalledWith("/dashboard/requests/req?step=details");
   expect(review.snapshot().draft).toBeNull();
+  // Exiting edit mode unmounts the form, so the stale notice must surface
+  // outside it instead of only living in the discarded message state.
+  expect(toastWarning).toHaveBeenCalledWith(
+    expect.stringContaining("request has changed"),
+  );
+});
+
+it("edit reconfirmation with a failed online launch lands on payment", async () => {
+  const review = startEdit();
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest).mockResolvedValue({
+    requestId: "req",
+    checkoutUrl: null,
+    nextStep: "payment",
+  });
+  await review.confirm(documents);
+  expect(navigate).toHaveBeenCalledWith(
+    "/dashboard/requests/req?step=payment&checkout=failed",
+  );
 });
 
 it("edit documents rejection removes only reported ids in memory", async () => {

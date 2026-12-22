@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canCancelRequest,
+  canCancelRequestWithCheckout,
   canEditDocuments,
   isActiveRequestStatus,
   type CheckoutState,
@@ -133,4 +134,33 @@ describe("canCancelRequest", () => {
       expect(canCancelRequest({ ...base, requestStatus })).toBe(false);
     },
   );
+});
+
+describe("canCancelRequestWithCheckout", () => {
+  const base = {
+    requestStatus: "Pending",
+    paymentStatus: "Pending",
+    appointmentStatus: null,
+  };
+
+  it.each(["NONE", "INACTIVE"] as const)("allows cancellation with checkout %s", (checkout) => {
+    expect(canCancelRequestWithCheckout({ ...base, checkout })).toBe(true);
+  });
+
+  it.each(["ACTIVE", "STARTING", "UNKNOWN", "COMPLETED"] as const)(
+    "blocks cancellation while checkout is %s even when unpaid",
+    (checkout) => {
+      expect(canCancelRequestWithCheckout({ ...base, checkout })).toBe(false);
+    },
+  );
+
+  it("still blocks a paid request with an inactive checkout", () => {
+    expect(
+      canCancelRequestWithCheckout({
+        ...base,
+        paymentStatus: "Paid",
+        checkout: "INACTIVE",
+      }),
+    ).toBe(false);
+  });
 });

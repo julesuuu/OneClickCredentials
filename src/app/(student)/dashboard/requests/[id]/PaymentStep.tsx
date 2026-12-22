@@ -19,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { formatDateOnly } from "@/lib/appointment-rules";
+import type { CheckoutState } from "@/lib/request-rules";
 import { endCheckout, selectCashPayment } from "../flow-actions";
 import type { RequestFlowData } from "./flow-types";
 
@@ -30,6 +31,43 @@ import {
 import type { Confirmation } from "../actions";
 
 type Channel = Confirmation["channel"];
+
+function joinOptions(options: string[]): string {
+  if (options.length < 2) return options.join("");
+  return `${options.slice(0, -1).join(", ")} or ${options[options.length - 1]}`;
+}
+
+/**
+ * Recovery copy must only promise edits/cancellation the server actually
+ * allows (e.g. the cash lock or a booked appointment can forbid both).
+ */
+export function inactiveCheckoutMessage(
+  flow: Pick<RequestFlowData, "canEdit" | "canCancel">,
+): string {
+  const options = ["continue with a new payment method"];
+  if (flow.canEdit) options.push("go back to edit your documents");
+  if (flow.canCancel) options.push("go back to cancel the request");
+  return `Your previous online checkout is no longer active. You can ${joinOptions(options)}.`;
+}
+
+export function endCheckoutMessage(
+  flow: Pick<RequestFlowData, "canEdit" | "canCancel">,
+): string {
+  const options = ["pay another way"];
+  if (flow.canEdit) options.push("edit your documents");
+  if (flow.canCancel) options.push("cancel the request");
+  return `This ends the abandoned checkout session only — your request stays saved. Once the provider confirms it is inactive, you can ${joinOptions(options)}.`;
+}
+
+/** Notice for an end-checkout that did not actually end the checkout. */
+export function endCheckoutNotice(state: CheckoutState): string | null {
+  if (state === "INACTIVE" || state === "NONE") return null;
+  if (state === "UNKNOWN")
+    return "We couldn't confirm whether your online checkout ended. Refresh the status before trying another payment method.";
+  if (state === "COMPLETED")
+    return "Your online payment completed and is being verified. Refresh the status in a moment.";
+  return "Your checkout is still active and wasn't ended. Resume it or refresh the status.";
+}
 
 export function PaymentStep({
   flow,
@@ -109,7 +147,9 @@ export function PaymentStep({
     if (isPending) return;
     startTransition(async () => {
       try {
-        await endCheckout(flow.request.id);
+        const state = await endCheckout(flow.request.id);
+        const notice = endCheckoutNotice(state);
+        if (notice) toast.warning(notice);
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Could not end checkout.",
@@ -163,10 +203,7 @@ export function PaymentStep({
                     End this online checkout?
                   </AlertDialogTitle>
                   <AlertDialogDescription>
-                    This ends the abandoned checkout session only — your
-                    request stays saved. Once the provider confirms it is
-                    inactive, you can pay another way, edit your documents
-                    or cancel the request.
+                    {endCheckoutMessage(flow)}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter className="flex-col-reverse sm:flex-col-reverse sm:justify-center">
@@ -186,7 +223,7 @@ export function PaymentStep({
             <Button
               className="min-h-11 w-full sm:min-h-10 sm:w-auto"
               type="submit"
-              disabled={isRedirecting}
+              disabled={isRedirecting || isPending}
             >
               {isRedirecting && (
                 <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -271,11 +308,7 @@ export function PaymentStep({
         )}
         {flow.checkout === "INACTIVE" && (
           <Alert>
-            <AlertDescription>
-              Your previous online checkout is no longer active. You can
-              continue with a new payment method, or go back to edit your
-              documents.
-            </AlertDescription>
+            <AlertDescription>{inactiveCheckoutMessage(flow)}</AlertDescription>
           </Alert>
         )}
         {payment.status === "Failed" && payment.failureReason && (

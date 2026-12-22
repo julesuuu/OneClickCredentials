@@ -11,7 +11,7 @@ import {
 import { summarizeDocuments } from "@/lib/request-documents";
 import { checkoutState } from "@/lib/request-confirmation";
 import {
-  canCancelRequest,
+  canCancelRequestWithCheckout,
   canEditDocuments,
   TERMINAL_REQUEST_STATUSES,
   type CheckoutState,
@@ -104,13 +104,12 @@ export const getRequestFlow = cache(async function getRequestFlow(
     cashConfirmed: request.payment?.cashConfirmed ?? false,
     checkout,
   });
-  const canCancel =
-    (checkout === "NONE" || checkout === "INACTIVE") &&
-    canCancelRequest({
-      requestStatus: request.status,
-      paymentStatus,
-      appointmentStatus: appointment?.status ?? null,
-    });
+  const canCancel = canCancelRequestWithCheckout({
+    requestStatus: request.status,
+    paymentStatus,
+    appointmentStatus: appointment?.status ?? null,
+    checkout,
+  });
   // The edit form needs the live catalog and the documents blocked by
   // *other* requests; this request's own saved items stay editable.
   const [documentTypes, blocked] = canEdit

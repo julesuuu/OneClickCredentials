@@ -26,6 +26,29 @@ it("binds the student and offset and excludes the lookahead row", async () => {
   expect(result).toEqual({ requests: rows.slice(0, 10), hasNext: true, page: 3 });
 });
 
+it("fetches checkout attempt fields so the tracker can gate cancellation", async () => {
+  const payment = {
+    amount: 300,
+    status: "Pending",
+    channel: "GCASH",
+    failureReason: null,
+    currentAttemptId: "attempt-1",
+    providerCheckoutId: "cs_1",
+    currentAttempt: { state: "ACTIVE" },
+  };
+  query.mockResolvedValue([{ id: "r1", appointment: null, pickupDate: null, payment }]);
+  const result = await getTransactionPage("student");
+  const sql = (query.mock.calls[0][0] as string[]).join("");
+  expect(sql).toContain('"currentAttemptId"');
+  expect(sql).toContain('"providerCheckoutId"');
+  expect(sql).toContain("checkoutAttempt");
+  expect(result.requests[0].payment).toMatchObject({
+    currentAttemptId: "attempt-1",
+    providerCheckoutId: "cs_1",
+    currentAttempt: { state: "ACTIVE" },
+  });
+});
+
 it("keeps a full final page and preserves pickup dates as Dates", async () => {
   const pickupDate = new Date("2026-12-21T00:00:00Z");
   const appointment = { id: "pickup", timeSlot: "AM", status: "Scheduled" };
