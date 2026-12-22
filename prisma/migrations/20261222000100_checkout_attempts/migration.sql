@@ -36,6 +36,13 @@ WHERE p."channel" = 'CASH' OR EXISTS (
 
 -- Prefer the original checkout snapshot over later callbacks or payment fields.
 -- Deduplicate within a payment; conflicting owners must fail the unique index.
+-- Classify by payment state, not uniformly UNKNOWN: the current session
+-- (providerSessionId = providerCheckoutId) is COMPLETED for Paid payments,
+-- INACTIVE for Failed/Cancelled/Refunded or channel CASH payments (legacy
+-- cash switches retained providerCheckoutId, and a permanently UNKNOWN cash
+-- attempt would block staff cash mark-paid and student cancellation), and
+-- UNKNOWN only for still-Pending online payments. Historical (non-current)
+-- sessions are superseded and imported INACTIVE.
 WITH sessions AS (
     SELECT e."paymentId",
            COALESCE(e."metadata"->>'paymentSessionId', e."metadata"->>'checkoutSessionId',
@@ -55,7 +62,15 @@ SELECT DISTINCT ON (s."paymentId", s.session_id)
     'legacy:' || s.session_id, s."paymentId", 0,
     COALESCE(s.channel, CASE WHEN s.session_id = p."providerCheckoutId"
                             THEN NULLIF(p."channel", 'CASH') END, 'UNKNOWN'),
-    COALESCE(s."amount", p."amount"), 'UNKNOWN', s.session_id, s."createdAt", CURRENT_TIMESTAMP
+    COALESCE(s."amount", p."amount"),
+    (CASE
+        WHEN s.session_id IS DISTINCT FROM p."providerCheckoutId" THEN 'INACTIVE'
+        WHEN p."status" = 'Paid' THEN 'COMPLETED'
+        WHEN p."status" IN ('Failed', 'Cancelled', 'Refunded')
+          OR p."channel" = 'CASH' THEN 'INACTIVE'
+        ELSE 'UNKNOWN'
+    END)::"CheckoutAttemptState",
+    s.session_id, s."createdAt", CURRENT_TIMESTAMP
 FROM sessions s JOIN "payment" p ON p."id" = s."paymentId"
 WHERE NULLIF(s.session_id, '') IS NOT NULL
 ORDER BY s."paymentId", s.session_id, s.priority, s."createdAt";
