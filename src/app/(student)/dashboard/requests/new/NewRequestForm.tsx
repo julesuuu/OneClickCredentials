@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/lib/auth-client";
-import { confirmRequest, type Confirmation } from "../actions";
+import {
+  confirmRequest,
+  lookupConfirmation,
+  type Confirmation,
+} from "../actions";
+import type { SavedDestination } from "@/lib/request-confirmation";
 import { readDraft, writeDraft, type Draft } from "./draft";
 import { PaymentChoices, availableChannel } from "./PaymentChoices";
 
@@ -33,6 +38,9 @@ interface ReviewState {
   busy: boolean;
   message: string;
   savedPath: string | null;
+  checking: boolean;
+  uncertain: boolean;
+  retry: Confirmation | null;
 }
 
 function selectedDocuments(state: ReviewState, documents: DocumentType[]) {
@@ -55,6 +63,9 @@ export function createReview(
     busy: false,
     message: "",
     savedPath: null,
+    checking: false,
+    uncertain: false,
+    retry: null,
   };
   let state = initial;
   let detached = false;
@@ -62,6 +73,33 @@ export function createReview(
   function update(change: Partial<ReviewState>) {
     state = { ...state, ...change };
     listeners.forEach((notify) => notify());
+  }
+  function locked() {
+    return state.busy || state.uncertain || !!state.savedPath;
+  }
+  function current(draft: Draft) {
+    if (readDraft(studentId)?.submitToken === draft.submitToken) return true;
+    update(initial);
+    return false;
+  }
+  function recover(retry: Confirmation | null) {
+    update({
+      busy: false,
+      checking: false,
+      uncertain: true,
+      retry,
+      message:
+        "Your request may have been saved. Check Transactions before starting another request.",
+    });
+  }
+  function openSaved(
+    result: SavedDestination & { checkoutUrl?: string | null },
+  ) {
+    writeDraft(studentId, null);
+    const failed = result.nextStep === "payment" && result.checkoutUrl === null;
+    const savedPath = `/dashboard/requests/${result.requestId}?step=${result.nextStep}${failed ? "&checkout=failed" : ""}`;
+    update({ ...initial, savedPath });
+    if (!detached) navigate(result.checkoutUrl ?? savedPath);
   }
   return {
     snapshot: () => state,
@@ -73,15 +111,28 @@ export function createReview(
         detached = listeners.size === 0;
       };
     },
-    restore(available: string[]) {
+    async restore(available: string[]) {
       if (state.busy || state.savedPath) return;
       const stored = readDraft(studentId);
       if (!stored) return;
+      update({ busy: true, checking: true });
+      let saved;
+      try {
+        saved = await lookupConfirmation({
+          expectedStudentId: studentId,
+          submitToken: stored.submitToken,
+        });
+      } catch {
+        if (current(stored)) recover(state.retry);
+        return;
+      }
+      if (!current(stored)) return;
+      if (saved) return openSaved(saved);
       const documentIds = stored.documentIds.filter((id) =>
         available.includes(id),
       );
       if (documentIds.length === stored.documentIds.length) {
-        update({ draft: stored });
+        update({ ...initial, draft: stored });
         return;
       }
       const draft = documentIds.length ? { ...stored, documentIds } : null;
@@ -94,7 +145,7 @@ export function createReview(
       });
     },
     toggle(id: string) {
-      if (state.busy || state.reviewing) return;
+      if (locked() || state.reviewing) return;
       const ids = state.draft?.documentIds ?? [];
       const documentIds = ids.includes(id)
         ? ids.filter((item) => item !== id)
@@ -109,68 +160,64 @@ export function createReview(
       update({ draft, message: "" });
     },
     discard() {
-      if (state.busy) return;
+      if (locked()) return;
       writeDraft(studentId, null);
       update(initial);
     },
     proceed() {
-      if (state.draft && !state.busy) update({ reviewing: true, message: "" });
+      if (state.draft && !locked()) update({ reviewing: true, message: "" });
     },
     edit() {
-      if (!state.busy) update({ reviewing: false, channel: null, message: "" });
+      if (!locked()) update({ reviewing: false, channel: null, message: "" });
     },
     choose(channel: Confirmation["channel"]) {
-      if (state.reviewing && !state.busy) update({ channel });
+      if (state.reviewing && !locked()) update({ channel });
     },
     async confirm(documents: DocumentType[]) {
       const { draft, reviewing, channel, busy } = state;
       if (!draft || !reviewing || !channel || busy) return;
-      const selected = selectedDocuments(state, documents);
-      const amount = selected.reduce((sum, doc) => sum + doc.price, 0);
-      if (
-        selected.length !== draft.documentIds.length ||
-        !availableChannel(amount, channel)
-      )
-        return;
-      update({ busy: true, message: "" });
-      try {
-        const result = await confirmRequest({
+      let input = state.retry;
+      if (!input) {
+        if (state.uncertain) return;
+        const selected = selectedDocuments(state, documents);
+        const amount = selected.reduce((sum, doc) => sum + doc.price, 0);
+        if (
+          selected.length !== draft.documentIds.length ||
+          !availableChannel(amount, channel)
+        )
+          return;
+        input = {
           ...draft,
+          expectedStudentId: studentId,
           channel,
           prices: Object.fromEntries(
             selected.map(({ id, price }) => [id, price]),
           ),
-        });
-        // A sign-out or account switch can finish before this response.
-        if (readDraft(studentId)?.submitToken !== draft.submitToken) {
-          update(initial);
-          return;
-        }
-        if ("review" in result) {
-          update({
-            busy: false,
-            prices: result.review,
-            channel: null,
-            message:
-              "Fees have changed. Review the new total and choose a payment method again.",
-          });
-          return;
-        }
-        writeDraft(studentId, null);
-        const step =
-          channel === "CASH" ? "appointment" : "payment&checkout=failed";
-        const savedPath = `/dashboard/requests/${result.requestId}?step=${step}`;
-        update({ ...initial, savedPath });
-        if (!detached) navigate(result.checkoutUrl ?? savedPath);
-      } catch (error) {
+        };
+      }
+      if (!current(draft)) return;
+      update({ busy: true });
+      let result;
+      try {
+        result = await confirmRequest(input);
+      } catch {
+        if (current(draft)) recover(input);
+        return;
+      }
+      if (!current(draft)) return;
+      if ("review" in result) {
         update({
           busy: false,
+          retry: null,
+          uncertain: false,
+          prices: result.review,
+          channel: null,
           message:
-            error instanceof Error
-              ? error.message
-              : "Could not confirm. Check Transactions before trying again.",
+            "Fees have changed. Review the new total and choose a payment method again.",
         });
+        return;
       }
+      openSaved(result);
     },
   };
 }
@@ -213,19 +260,57 @@ function StudentForm({
     review.snapshot,
     review.snapshot,
   );
-  React.useEffect(() => {
-    if (verified)
+  const restore = React.useCallback(
+    () =>
       review.restore(
         documentTypes
           .filter((doc) => !blockedDocumentTypeIds.includes(doc.id))
           .map((doc) => doc.id),
-      );
-  }, [review, verified, documentTypes, blockedDocumentTypeIds]);
+      ),
+    [review, documentTypes, blockedDocumentTypeIds],
+  );
+  React.useEffect(() => {
+    if (verified) void restore();
+  }, [verified, restore]);
 
   const { reviewing, busy: isSubmitting, channel, message, savedPath } = state;
   const selectedIds = state.draft?.documentIds ?? [];
   const selectedDocs = selectedDocuments(state, documentTypes);
   const total = selectedDocs.reduce((sum, doc) => sum + doc.price, 0);
+  if (state.checking) return <p role="status">Checking for a saved request…</p>;
+  if (state.uncertain)
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardHeader>
+          <CardTitle as="h1">Check your request</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p role="alert">{message}</p>
+          {state.retry && (
+            <p className="text-sm text-muted-foreground">
+              Retrying uses the same documents and payment method. It won’t
+              create a second request.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="outline">
+              <Link href="/dashboard/transactions">View Transactions</Link>
+            </Button>
+            <Button variant="outline" disabled={isSubmitting} onClick={restore}>
+              Check status
+            </Button>
+            {state.retry && (
+              <Button
+                disabled={isSubmitting}
+                onClick={() => review.confirm(documentTypes)}
+              >
+                {isSubmitting ? "Retrying…" : "Retry confirmation"}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
   if (savedPath)
     return (
       <div className="space-y-3">

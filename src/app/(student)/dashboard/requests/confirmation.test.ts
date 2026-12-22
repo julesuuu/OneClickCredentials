@@ -8,7 +8,7 @@ import {
 } from "@/app/(admin)/admin/requests/actions";
 import { createAppointment } from "../appointments/actions";
 import { earliestBookableDate, formatDateKey } from "@/lib/appointment-rules";
-import { confirmRequest } from "./actions";
+import { confirmRequest, lookupConfirmation } from "./actions";
 
 const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
@@ -53,6 +53,7 @@ vi.mock("@/lib/payments", () => ({ lockPayment: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const input = {
+  expectedStudentId: "u",
   submitToken: "token",
   channel: "CASH" as const,
   documentIds: ["a", "b"],
@@ -105,14 +106,58 @@ beforeEach(() => {
   vi.mocked(launchAttempt).mockResolvedValue("url");
 });
 
+it("rejects a stale student session before writing or resolving a draft", async () => {
+  const stale = { ...input, expectedStudentId: "previous" };
+  await expect(confirmRequest(stale)).rejects.toThrow(/account/i);
+  await expect(lookupConfirmation(stale)).rejects.toThrow(/account/i);
+  expect(db.$transaction).not.toHaveBeenCalled();
+  expect(reserveAttempt).not.toHaveBeenCalled();
+});
+
+it("resolves committed tokens without launching checkout or writing", async () => {
+  db.documentRequest.findUnique.mockResolvedValue({
+    ...saved,
+    payment: { status: "Paid", channel: "GCASH" },
+  });
+  expect(await lookupConfirmation(input)).toEqual({
+    requestId: "r",
+    nextStep: "appointment",
+  });
+  expect(db.$queryRaw.mock.calls[0][0].join("?")).toMatch(/FOR NO KEY UPDATE/);
+  expect(launchAttempt).not.toHaveBeenCalled();
+  expect(db.payment.update).not.toHaveBeenCalled();
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+});
+
+it("replay uses the saved online channel despite a cash retry", async () => {
+  db.paymentEvent.findUnique.mockResolvedValue({
+    payment: { status: "Pending", channel: "GCASH", documentRequest: saved },
+  });
+  expect(await confirmRequest(input)).toEqual({
+    requestId: "r",
+    nextStep: "payment",
+    checkoutUrl: null,
+  });
+  expect(db.documentRequest.create).not.toHaveBeenCalled();
+});
+
 it("replayed confirmation", async () => {
   const result = await confirmRequest(input);
   expect(db.$queryRaw.mock.calls[0][0].join("?")).toMatch(
     /FROM "studentProfile"[\s\S]*FOR NO KEY UPDATE/,
   );
-  expect(result).toEqual({ requestId: "r", checkoutUrl: null });
+  expect(result).toEqual({
+    requestId: "r",
+    checkoutUrl: null,
+    nextStep: "appointment",
+  });
   db.paymentEvent.findUnique.mockResolvedValue({
-    payment: { ...saved.payment, documentRequest: saved },
+    payment: {
+      ...saved.payment,
+      status: "Pending",
+      channel: "CASH",
+      documentRequest: saved,
+    },
   });
   expect(await confirmRequest(input)).toEqual(result);
   expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
@@ -192,6 +237,7 @@ it("replays an edit after a lost response without reserving another attempt", as
   try {
     vi.mocked(launchAttempt).mockRejectedValueOnce(new Error("timeout"));
     expect(await confirmRequest(revised)).toEqual({
+      nextStep: "payment",
       requestId: "r",
       checkoutUrl: null,
     });
@@ -206,6 +252,7 @@ it("replays an edit after a lost response without reserving another attempt", as
       payment: { documentRequest: { ...saved, revision: 2 } },
     });
     expect(await confirmRequest(revised)).toEqual({
+      nextStep: "payment",
       requestId: "r",
       checkoutUrl: "url",
     });
@@ -330,6 +377,7 @@ it.each(["GCASH", "PAYMAYA", "QRPH"] as const)(
   "reserves %s and checks its limit",
   async (channel) => {
     expect(await confirmRequest({ ...input, channel })).toEqual({
+      nextStep: "payment",
       requestId: "r",
       checkoutUrl: "url",
     });

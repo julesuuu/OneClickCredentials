@@ -5,8 +5,10 @@ import { requireStudentForRender } from "../student-render";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import {
   checkoutState,
+  findConfirmation,
   saveConfirmation,
   type Confirmation,
+  type SavedDestination,
 } from "@/lib/request-confirmation";
 import { lockPayment } from "@/lib/payments";
 import { requireStudent } from "@/lib/auth-guards";
@@ -75,10 +77,16 @@ export async function getBlockedDocumentTypeIds(): Promise<string[]> {
   );
 }
 
+export async function lookupConfirmation(
+  input: Pick<Confirmation, "expectedStudentId" | "submitToken" | "edit">,
+) {
+  return findConfirmation(input);
+}
+
 export async function confirmRequest(
   input: Confirmation,
 ): Promise<
-  | { requestId: string; checkoutUrl: string | null }
+  | (SavedDestination & { checkoutUrl: string | null })
   | { review: Record<string, number> }
 > {
   return saveConfirmation(input);

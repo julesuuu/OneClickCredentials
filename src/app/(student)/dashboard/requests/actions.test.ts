@@ -10,6 +10,7 @@ it("requires a student before confirmation", async () => {
   sessionMock.mockResolvedValueOnce(null);
   await expect(
     confirmRequest({
+      expectedStudentId: "user_1",
       documentIds: ["a"],
       prices: { a: 100 },
       channel: "CASH",
@@ -78,6 +79,7 @@ const documents = [
 
 function makeConfirmation(documentIds: string[]) {
   return {
+    expectedStudentId: "user_1",
     documentIds,
     submitToken: "token_1",
     prices: { doc_1: 200, doc_2: 100 },
@@ -194,7 +196,11 @@ describe("confirmRequest", () => {
 
     const result = await confirmRequest(makeConfirmation(["doc_2", "doc_1"]));
 
-    expect(result).toEqual({ checkoutUrl: null, requestId: "req_1" });
+    expect(result).toEqual({
+      checkoutUrl: null,
+      requestId: "req_1",
+      nextStep: "appointment",
+    });
     expect(findManyMock).toHaveBeenCalledWith({
       where: { id: { in: ["doc_2", "doc_1"] }, isActive: true },
       select: { id: true, name: true, price: true },
@@ -335,7 +341,11 @@ describe("confirmRequest", () => {
 
     const result = await confirmRequest(makeConfirmation(["doc_2"]));
 
-    expect(result).toEqual({ checkoutUrl: null, requestId: "req_1" });
+    expect(result).toEqual({
+      checkoutUrl: null,
+      requestId: "req_1",
+      nextStep: "appointment",
+    });
     expect(tx.documentRequest.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -405,7 +415,11 @@ describe("confirmRequest", () => {
       };
       const result = await confirmRequest(forged);
 
-      expect(result).toEqual({ checkoutUrl: null, requestId: "req_1" });
+      expect(result).toEqual({
+        checkoutUrl: null,
+        requestId: "req_1",
+        nextStep: "appointment",
+      });
       expect(tx.documentRequest.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           userId: "user_1",
@@ -461,13 +475,21 @@ describe("confirmRequest", () => {
     );
     findUniqueMock
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: "req_1", userId: "user_1" });
+      .mockResolvedValueOnce({
+        id: "req_1",
+        userId: "user_1",
+        payment: { status: "Pending", channel: "CASH" },
+      });
 
     const first = await confirmRequest(makeConfirmation(["doc_1"]));
     const second = await confirmRequest(makeConfirmation(["doc_1"]));
 
-    expect(first).toEqual({ checkoutUrl: null, requestId: "req_1" });
-    expect(second).toEqual({ checkoutUrl: null, requestId: "req_1" });
+    expect(first).toEqual({
+      checkoutUrl: null,
+      requestId: "req_1",
+      nextStep: "appointment",
+    });
+    expect(second).toEqual(first);
     // Only the first attempt created a request/payment event; the retry
     // returned the existing row and wrote nothing further.
     expect(tx.documentRequest.create).toHaveBeenCalledTimes(1);

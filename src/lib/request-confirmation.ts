@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
+import { isPaymentStepComplete } from "@/lib/appointment-rules";
 import { requireCompleteStudentProfile } from "@/lib/auth-guards";
 import { launchAttempt, reserveAttempt } from "@/lib/checkout-attempts";
 import { sendStudentNotificationEmail } from "@/lib/email";
@@ -23,11 +24,36 @@ import {
 
 type Tx = Prisma.TransactionClient;
 export interface Confirmation {
+  expectedStudentId: string;
   documentIds: string[];
   prices: Record<string, number>;
   channel: "CASH" | XenditChannel;
   submitToken: string;
   edit?: { requestId: string; revision: number };
+}
+
+type ConfirmationKey = Pick<
+  Confirmation,
+  "expectedStudentId" | "submitToken" | "edit"
+>;
+
+export interface SavedDestination {
+  requestId: string;
+  nextStep: "payment" | "appointment";
+}
+
+async function confirmationContext(input: ConfirmationKey) {
+  const { session } = await requireCompleteStudentProfile();
+  if (input.expectedStudentId !== session.user.id)
+    throw new Error("Your account changed. Refresh before confirming.");
+  if (
+    typeof input.submitToken !== "string" ||
+    !input.submitToken.trim() ||
+    input.submitToken.length > 256
+  )
+    throw new Error("Invalid confirmation token.");
+  const externalEventId = `confirmation:${createHash("sha256").update(input.submitToken).digest("hex")}`;
+  return { session, externalEventId };
 }
 
 export async function nextReference(tx: Tx) {
@@ -66,15 +92,12 @@ export const cashSelection = {
   providerCheckoutId: null,
 };
 
-function validate({ documentIds, channel, submitToken, edit }: Confirmation) {
+function validate({ documentIds, channel, edit }: Confirmation) {
   if (
     !Array.isArray(documentIds) ||
     !documentIds.length ||
     documentIds.some((id) => typeof id !== "string" || !id.trim()) ||
     new Set(documentIds).size !== documentIds.length ||
-    typeof submitToken !== "string" ||
-    !submitToken.trim() ||
-    submitToken.length > 256 ||
     (channel !== "CASH" && !isXenditChannel(channel)) ||
     (edit !== undefined &&
       (!edit ||
@@ -89,7 +112,7 @@ function validate({ documentIds, channel, submitToken, edit }: Confirmation) {
 async function replay(
   tx: Tx,
   userId: string,
-  input: Confirmation,
+  input: ConfirmationKey,
   externalEventId: string,
 ) {
   // The original request token stays immutable. Each edit gets a unique
@@ -99,16 +122,25 @@ async function replay(
     select: {
       metadata: true,
       payment: {
-        select: { documentRequest: { select: { id: true, userId: true } } },
+        select: {
+          status: true,
+          channel: true,
+          documentRequest: { select: { id: true, userId: true } },
+        },
       },
     },
   });
-  const request =
-    event?.payment.documentRequest ??
-    (await tx.documentRequest.findUnique({
-      where: { submitToken: input.submitToken },
-      select: { id: true, userId: true },
-    }));
+  const original = event
+    ? null
+    : await tx.documentRequest.findUnique({
+        where: { submitToken: input.submitToken },
+        select: {
+          id: true,
+          userId: true,
+          payment: { select: { status: true, channel: true } },
+        },
+      });
+  const request = event?.payment.documentRequest ?? original;
   if (!request) return null;
   if (
     request.userId !== userId ||
@@ -123,7 +155,39 @@ async function replay(
     typeof data.attemptId === "string"
       ? data.attemptId
       : null;
-  return { requestId: request.id, attemptId };
+  const payment = event?.payment ?? original?.payment;
+  const nextStep: SavedDestination["nextStep"] = isPaymentStepComplete({
+    paymentStatus: payment?.status ?? null,
+    paymentChannel: payment?.channel ?? null,
+  })
+    ? "appointment"
+    : "payment";
+  return { requestId: request.id, attemptId, nextStep };
+}
+
+async function lockProfile(tx: Tx, userId: string) {
+  // Serialize student mutations while allowing notification foreign-key checks.
+  const [profile] = await tx.$queryRaw<{ contactEmail: string | null }[]>`
+    SELECT "contactEmail" FROM "studentProfile"
+    WHERE "userId"=${userId} AND "isProfileComplete" FOR NO KEY UPDATE`;
+  if (!profile)
+    throw new Error("Complete your profile before requesting documents.");
+  return profile;
+}
+
+// Wait for an in-flight confirmation under the same lock. Looking up a draft
+// must never reserve, launch or resume a checkout.
+export async function findConfirmation(
+  input: ConfirmationKey,
+): Promise<SavedDestination | null> {
+  const { session, externalEventId } = await confirmationContext(input);
+  return prisma.$transaction(async (tx) => {
+    await lockProfile(tx, session.user.id);
+    const saved = await replay(tx, session.user.id, input, externalEventId);
+    return saved
+      ? { requestId: saved.requestId, nextStep: saved.nextStep }
+      : null;
+  });
 }
 
 const editInclude = {
@@ -169,8 +233,7 @@ async function lockedEdit(
   return { ...request, payment };
 }
 
-interface Saved {
-  requestId: string;
+interface Saved extends SavedDestination {
   attemptId: string | null;
   notice?: {
     names: string[];
@@ -181,7 +244,7 @@ interface Saved {
 }
 
 export async function saveConfirmation(input: Confirmation) {
-  const { session } = await requireCompleteStudentProfile();
+  const { session, externalEventId } = await confirmationContext(input);
   validate(input);
   const staff = await resolveRequestStaffActor(session);
   const { user } = session;
@@ -189,7 +252,6 @@ export async function saveConfirmation(input: Confirmation) {
     ? { type: "Admin", userId: staff.id, name: staff.name }
     : { type: "Student", userId: user.id, name: user.name ?? user.email };
   const { documentIds, channel, submitToken, edit } = input;
-  const externalEventId = `confirmation:${createHash("sha256").update(submitToken).digest("hex")}`;
   const observed = edit
     ? await prisma.documentRequest.findUnique({
         where: { id: edit.requestId, userId: user.id },
@@ -203,13 +265,7 @@ export async function saveConfirmation(input: Confirmation) {
 
   const result = await prisma.$transaction(
     async (tx): Promise<Saved | { review: Record<string, number> }> => {
-      // Serialize student mutations while letting request holders take the
-      // KEY SHARE lock needed by notification foreign-key checks.
-      const [profile] = await tx.$queryRaw<{ contactEmail: string | null }[]>`
-        SELECT "contactEmail" FROM "studentProfile"
-        WHERE "userId"=${user.id} AND "isProfileComplete" FOR NO KEY UPDATE`;
-      if (!profile)
-        throw new Error("Complete your profile before requesting documents.");
+      const profile = await lockProfile(tx, user.id);
       const existing = await replay(tx, user.id, input, externalEventId);
       if (existing) return existing;
       const previous = edit
@@ -340,6 +396,7 @@ export async function saveConfirmation(input: Confirmation) {
       });
       return {
         requestId: request.id,
+        nextStep: channel === "CASH" ? "appointment" : "payment",
         attemptId,
         notice: previous
           ? undefined
@@ -382,5 +439,5 @@ export async function saveConfirmation(input: Confirmation) {
       console.error("Could not notify student about saved request", error);
     }
   }
-  return { requestId, checkoutUrl };
+  return { requestId, checkoutUrl, nextStep: result.nextStep };
 }
