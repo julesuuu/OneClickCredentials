@@ -1,4 +1,13 @@
+import type { CheckoutState } from "@/lib/request-rules";
+
 export type FlowStep = "details" | "payment" | "appointment";
+
+export interface FlowDocumentType {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+}
 
 export interface FlowPayment {
   id: string;
@@ -39,4 +48,11 @@ export interface RequestFlowData {
   steps: { details: boolean; payment: boolean; appointment: boolean };
   isTerminal: boolean;
   nextStep: FlowStep;
+  revision: number;
+  canEdit: boolean;
+  canCancel: boolean;
+  checkout: CheckoutState;
+  studentId: string;
+  documentTypes: FlowDocumentType[];
+  blockedDocumentTypeIds: string[];
 }

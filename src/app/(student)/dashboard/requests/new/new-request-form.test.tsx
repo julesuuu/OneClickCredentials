@@ -496,6 +496,190 @@ it("failed handoff opens saved payment and a lost response keeps the token", asy
   expect(readDraft("student")).toBeNull();
 });
 
+function startEdit(
+  items = [{ documentTypeId: "1", unitPrice: 250 }],
+  revision = 2,
+) {
+  return createReview("student", navigate, refresh, {
+    requestId: "req",
+    revision,
+    items,
+  });
+}
+
+it("prefills a saved edit with its confirmed price and no storage or lookup", async () => {
+  const review = startEdit();
+  await review.restore(["1", "2"]);
+  expect(lookupConfirmation).not.toHaveBeenCalled();
+  expect(readDraft("student")).toBeNull();
+  expect(review.snapshot()).toMatchObject({
+    draft: { documentIds: ["1"] },
+    prices: { "1": 250 },
+  });
+  review.proceed();
+  review.choose("CASH");
+  vi.mocked(confirmRequest).mockResolvedValue({
+    ...saved,
+    nextStep: "appointment",
+  });
+  await review.confirm(documents);
+  expect(confirmRequest).toHaveBeenCalledWith({
+    documentIds: ["1"],
+    submitToken: expect.any(String),
+    expectedStudentId: "student",
+    channel: "CASH",
+    prices: { "1": 250 },
+    edit: { requestId: "req", revision: 2 },
+  });
+  expect(navigate).toHaveBeenCalledWith(
+    "/dashboard/requests/req?step=appointment",
+  );
+  expect(readDraft("student")).toBeNull();
+});
+
+it("discard leaves saved items intact", () => {
+  writeDraft("student", { documentIds: ["2"], submitToken: "keep" });
+  const review = startEdit();
+  review.toggle("2");
+  review.discard();
+  expect(confirmRequest).not.toHaveBeenCalled();
+  expect(readDraft("student")).toEqual({
+    documentIds: ["2"],
+    submitToken: "keep",
+  });
+  expect(review.snapshot().draft).toBeNull();
+  expect(refresh).toHaveBeenCalled();
+  expect(navigate).toHaveBeenCalledWith("/dashboard/requests/req?step=details");
+});
+
+it("reconfirm retains reference", async () => {
+  const review = startEdit(
+    [
+      { documentTypeId: "1", unitPrice: 250 },
+      { documentTypeId: "2", unitPrice: 400 },
+    ],
+    5,
+  );
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest).mockResolvedValue({
+    requestId: "req",
+    checkoutUrl: "https://checkout.test",
+    nextStep: "payment",
+  });
+  await review.confirm(documents);
+  expect(confirmRequest).toHaveBeenCalledWith(
+    expect.objectContaining({
+      edit: { requestId: "req", revision: 5 },
+      prices: { "1": 250, "2": 400 },
+    }),
+  );
+  expect(navigate).toHaveBeenCalledWith("https://checkout.test");
+  expect(review.snapshot().savedPath).toContain("/dashboard/requests/req?");
+});
+
+it("changed edit set shows current fees and reconfirms after review", async () => {
+  const review = startEdit();
+  review.toggle("2");
+  expect(review.snapshot().prices).toEqual({});
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest)
+    .mockResolvedValueOnce({ review: { "1": 999, "2": 500 } })
+    .mockResolvedValue({ ...saved, nextStep: "payment" });
+  await review.confirm(documents);
+  expect(confirmRequest).toHaveBeenCalledWith(
+    expect.objectContaining({ prices: { "1": 300, "2": 500 } }),
+  );
+  expect(review.snapshot().prices).toEqual({ "1": 999, "2": 500 });
+  review.choose("CASH");
+  await review.confirm(documents);
+  expect(confirmRequest).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      channel: "CASH",
+      prices: { "1": 999, "2": 500 },
+      edit: { requestId: "req", revision: 2 },
+    }),
+  );
+});
+
+it("stale reconfirmation exits the edit and refreshes the saved flow", async () => {
+  const review = startEdit();
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest).mockResolvedValue({ rejected: "stale" });
+  await review.confirm(documents);
+  expect(refresh).toHaveBeenCalled();
+  expect(navigate).toHaveBeenCalledWith("/dashboard/requests/req?step=details");
+  expect(review.snapshot().draft).toBeNull();
+});
+
+it("edit documents rejection removes only reported ids in memory", async () => {
+  const review = startEdit([
+    { documentTypeId: "1", unitPrice: 250 },
+    { documentTypeId: "2", unitPrice: 400 },
+  ]);
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest).mockResolvedValue({
+    rejected: "documents",
+    inactive: ["1"],
+    overlap: [],
+  });
+  await review.confirm(documents);
+  expect(review.snapshot()).toMatchObject({
+    draft: { documentIds: ["2"] },
+    prices: {},
+    reviewing: false,
+  });
+  expect(review.snapshot().message).toContain("Diploma");
+  expect(readDraft("student")).toBeNull();
+  expect(refresh).toHaveBeenCalled();
+});
+
+it("edit catalog reconciliation is local and never repeats a lookup", async () => {
+  const review = startEdit([
+    { documentTypeId: "1", unitPrice: 250 },
+    { documentTypeId: "2", unitPrice: 400 },
+  ]);
+  await review.restore(["1", "2"]);
+  review.reconcile(["2"]);
+  expect(lookupConfirmation).not.toHaveBeenCalled();
+  expect(review.snapshot()).toMatchObject({
+    draft: { documentIds: ["2"] },
+    prices: {},
+  });
+  expect(review.snapshot().message).toMatch(/unavailable/);
+  expect(readDraft("student")).toBeNull();
+});
+
+it("lost edit response recovers by lookup with edit identity", async () => {
+  const review = startEdit();
+  review.proceed();
+  review.choose("GCASH");
+  vi.mocked(confirmRequest).mockRejectedValue(new Error("lost"));
+  await review.confirm(documents);
+  expect(review.snapshot().uncertain).toBe(true);
+  expect(review.snapshot().retry).toMatchObject({
+    edit: { requestId: "req", revision: 2 },
+  });
+  const token = review.snapshot().retry?.submitToken;
+  vi.mocked(lookupConfirmation).mockResolvedValue({
+    requestId: "req",
+    nextStep: "payment",
+  });
+  await review.restore(["1", "2"], "check");
+  expect(lookupConfirmation).toHaveBeenCalledWith({
+    expectedStudentId: "student",
+    submitToken: token,
+    edit: { requestId: "req", revision: 2 },
+  });
+  expect(navigate).toHaveBeenCalledWith(
+    "/dashboard/requests/req?step=payment",
+  );
+  expect(readDraft("student")).toBeNull();
+});
+
 it("filters unavailable channels", () => {
   const choices = (amount: number) =>
     renderToStaticMarkup(

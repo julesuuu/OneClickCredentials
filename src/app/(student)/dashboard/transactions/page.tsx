@@ -349,6 +349,7 @@ export default async function TransactionsPage({
                           kind="request"
                           id={request.id}
                           reference={request.referenceNumber}
+                          revision={request.revision}
                         />
                       </div>
                     )}

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { FlowStepIndicator } from "@/components/dashboard/flow-step-indicator";
 import type { FlowStep, RequestFlowData } from "./flow-types";
+import { NewRequestForm } from "../new/NewRequestForm";
 import { DetailsStep } from "./DetailsStep";
 import { PaymentStep } from "./PaymentStep";
 import { AppointmentStep } from "./AppointmentStep";
@@ -20,8 +21,10 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
   const router = useRouter();
   const activeSectionRef = useRef<HTMLElement>(null);
   const [activeStep, setActiveStep] = useState<FlowStep>(initialStep);
+  const [editing, setEditing] = useState(false);
 
   function selectStep(step: FlowStep) {
+    setEditing(false);
     setActiveStep(step);
     router.replace(`/dashboard/requests/${flow.request.id}?step=${step}`, {
       scroll: false,
@@ -108,31 +111,54 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
         ref={activeSectionRef}
         key={activeStep}
         aria-label={
-          activeStep === "details"
-            ? "Request details"
-            : activeStep === "payment"
-              ? "Payment"
-              : "Pickup appointment"
+          editing
+            ? "Edit documents"
+            : activeStep === "details"
+              ? "Request details"
+              : activeStep === "payment"
+                ? "Payment"
+                : "Pickup appointment"
         }
         tabIndex={-1}
         className="rounded-xl bg-card p-px wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
       >
-        {activeStep === "details" && (
+        {editing && flow.canEdit ? (
+          <NewRequestForm
+            studentId={flow.studentId}
+            documentTypes={flow.documentTypes}
+            blockedDocumentTypeIds={flow.blockedDocumentTypeIds}
+            edit={{
+              requestId: flow.request.id,
+              revision: flow.revision,
+              items: flow.request.documents.map((document) => ({
+                documentTypeId: document.documentTypeId,
+                unitPrice: document.unitPrice,
+              })),
+            }}
+            onExitEdit={() => {
+              setEditing(false);
+              router.refresh();
+            }}
+          />
+        ) : activeStep === "details" ? (
           <DetailsStep
             flow={flow}
             onContinue={
               flow.isTerminal ? undefined : () => selectStep("payment")
             }
+            onEdit={flow.canEdit ? () => setEditing(true) : undefined}
           />
-        )}
-        {activeStep === "payment" && (
+        ) : null}
+        {!editing && activeStep === "payment" && (
           <PaymentStep
             flow={flow}
             checkoutFailed={checkoutFailed}
             onContinue={() => selectStep("appointment")}
           />
         )}
-        {activeStep === "appointment" && <AppointmentStep flow={flow} />}
+        {!editing && activeStep === "appointment" && (
+          <AppointmentStep flow={flow} />
+        )}
       </section>
     </div>
   );

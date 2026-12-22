@@ -24,10 +24,18 @@ interface DocumentType {
   price: number;
 }
 
+export interface SavedEdit {
+  requestId: string;
+  revision: number;
+  items: { documentTypeId: string; unitPrice: number }[];
+}
+
 interface NewRequestFormProps {
   studentId: string;
   documentTypes: DocumentType[];
   blockedDocumentTypeIds: string[];
+  edit?: SavedEdit;
+  onExitEdit?: () => void;
 }
 
 interface ReviewState {
@@ -61,14 +69,32 @@ export function createReview(
   studentId: string,
   navigate: (url: string) => void,
   refresh: () => void = () => {},
+  edit?: SavedEdit,
 ) {
+  const isEdit = !!edit;
+  const savedIds = edit ? edit.items.map((item) => item.documentTypeId) : [];
+  const confirmedPrices: Confirmation["prices"] = edit
+    ? Object.fromEntries(
+        edit.items.map((item) => [item.documentTypeId, item.unitPrice]),
+      )
+    : {};
+  // Unchanged sets keep confirmed prices; any changed set is priced from
+  // the current catalog (empty map falls back to catalog in the UI).
+  function editPrices(ids: string[]): Confirmation["prices"] {
+    return isEdit && sameIds(ids, savedIds) ? confirmedPrices : {};
+  }
+  function savedPathForDetails() {
+    return `/dashboard/requests/${edit?.requestId}?step=details`;
+  }
   const initial: ReviewState = {
     inactive: [],
     overlap: [],
-    draft: null,
+    draft: edit
+      ? { documentIds: [...savedIds], submitToken: crypto.randomUUID() }
+      : null,
     reviewing: false,
     channel: null,
-    prices: {},
+    prices: edit ? { ...confirmedPrices } : {},
     busy: false,
     message: "",
     savedPath: null,
@@ -92,7 +118,14 @@ export function createReview(
   function locked() {
     return state.busy || state.uncertain || !!state.savedPath;
   }
+  function persist(draft: Draft | null) {
+    // Saved edits live only in this store; never touch the draft slot.
+    if (!isEdit) writeDraft(studentId, draft);
+  }
   function current(draft: Draft) {
+    // For edits the store itself is keyed by request/revision, so the
+    // detached (unmounted/account-changed) check is the late-response guard.
+    if (isEdit) return !detached;
     if (readDraft(studentId)?.submitToken === draft.submitToken) return true;
     update(initial);
     return false;
@@ -103,14 +136,15 @@ export function createReview(
       checking: false,
       uncertain: true,
       retry,
-      message:
-        "Your request may have been saved. Check Transactions before starting another request.",
+      message: isEdit
+        ? "Your changes may have been saved. Check this request before trying again."
+        : "Your request may have been saved. Check Transactions before starting another request.",
     });
   }
   function openSaved(
     result: SavedDestination & { checkoutUrl?: string | null },
   ) {
-    writeDraft(studentId, null);
+    persist(null);
     const failed = result.nextStep === "payment" && result.checkoutUrl === null;
     const savedPath = `/dashboard/requests/${result.requestId}?step=${result.nextStep}${failed ? "&checkout=failed" : ""}`;
     update({ ...initial, savedPath });
@@ -139,10 +173,11 @@ export function createReview(
     if (documentIds.length === draft.documentIds.length) return false;
     if (!current(draft)) return false;
     const remaining = documentIds.length ? { ...draft, documentIds } : null;
-    writeDraft(studentId, remaining);
+    persist(remaining);
     update({
       ...initial,
       draft: remaining,
+      prices: editPrices(documentIds),
       inactive: state.inactive,
       overlap: state.overlap,
       message:
@@ -167,6 +202,60 @@ export function createReview(
       };
     },
     async restore(available: string[], reason: "mount" | "check" = "mount") {
+      if (edit) {
+        // Saved edits never look up their fresh token on mount and never
+        // touch storage. Mount only reconciles locally against the catalog;
+        // an explicit check after a lost response looks up with edit identity.
+        if (reason === "mount") {
+          if (initialized) {
+            reconcile(available);
+            return;
+          }
+          initialized = true;
+          reconcile(available);
+          return;
+        }
+        knownAvailable = [...available];
+        if (state.busy || state.savedPath) return;
+        const token = state.retry?.submitToken ?? state.draft?.submitToken;
+        if (!token) return;
+        update({ busy: true, checking: true });
+        let saved;
+        try {
+          saved = await lookupConfirmation({
+            expectedStudentId: studentId,
+            submitToken: token,
+            edit: { requestId: edit.requestId, revision: edit.revision },
+          });
+        } catch {
+          if (state.draft && current(state.draft)) recover(state.retry);
+          return;
+        }
+        if (detached) {
+          initialized = false;
+          update({ busy: false, checking: false });
+          return;
+        }
+        const draftNow = state.draft;
+        if (!draftNow || !current(draftNow)) return;
+        if (saved) return openSaved(saved);
+        const documentIds = draftNow.documentIds.filter((id) =>
+          available.includes(id),
+        );
+        const remaining = documentIds.length
+          ? { ...draftNow, documentIds }
+          : null;
+        update({
+          ...initial,
+          draft: remaining,
+          prices: editPrices(documentIds),
+          message:
+            documentIds.length !== draftNow.documentIds.length
+              ? "Some documents are unavailable or already requested. We removed them from your draft."
+              : "",
+        });
+        return;
+      }
       // This store belongs to one keyed form. Strict Mode may subscribe twice;
       // only an explicit status check should repeat the initial lookup. Later
       // mounts still reconcile genuine catalog changes locally.
@@ -207,7 +296,7 @@ export function createReview(
         return;
       }
       const draft = documentIds.length ? { ...stored, documentIds } : null;
-      writeDraft(studentId, draft);
+      persist(draft);
       update({
         ...initial,
         draft,
@@ -235,12 +324,26 @@ export function createReview(
             submitToken: state.draft?.submitToken ?? crypto.randomUUID(),
           }
         : null;
-      writeDraft(studentId, draft);
-      update({ draft, message: "" });
+      persist(draft);
+      update({
+        draft,
+        message: "",
+        ...(isEdit ? { prices: editPrices(documentIds) } : {}),
+      });
     },
     discard() {
       if (locked()) return;
       deferredAvailable = null;
+      if (edit) {
+        // Discarding an edit changes nothing saved: clear only this store,
+        // refresh the saved flow and return to it without confirming.
+        update({ ...initial, draft: null, prices: {} });
+        if (!detached) {
+          refresh();
+          navigate(savedPathForDetails());
+        }
+        return;
+      }
       writeDraft(studentId, null);
       update(initial);
     },
@@ -278,6 +381,9 @@ export function createReview(
           prices: Object.fromEntries(
             selected.map(({ id, price }) => [id, price]),
           ),
+          ...(edit
+            ? { edit: { requestId: edit.requestId, revision: edit.revision } }
+            : {}),
         };
       }
       if (!current(draft)) return;
@@ -299,7 +405,7 @@ export function createReview(
           const remaining = documentIds.length
             ? { ...draft, documentIds }
             : null;
-          writeDraft(studentId, remaining);
+          persist(remaining);
           const names = (ids: string[]) =>
             ids
               .map((id) => documents.find((doc) => doc.id === id)?.name ?? id)
@@ -315,6 +421,7 @@ export function createReview(
           update({
             ...initial,
             draft: remaining,
+            prices: editPrices(documentIds),
             message,
             inactive: [...state.inactive, ...inactive],
             overlap: [...state.overlap, ...overlap],
@@ -338,6 +445,16 @@ export function createReview(
             invalid:
               "This draft is invalid. Discard it and select your documents again.",
           }[result.rejected];
+          if (edit && result.rejected === "stale") {
+            // The saved request moved on: leave the edit, refresh it, and
+            // show the saved flow instead of the stale local selection.
+            update({ ...initial, draft: null, prices: {}, message });
+            if (!detached) {
+              refresh();
+              navigate(savedPathForDetails());
+            }
+            return;
+          }
           update({ ...initial, draft, message });
           if (!detached) refresh();
         }
@@ -372,7 +489,11 @@ export function NewRequestForm(props: NewRequestFormProps) {
   }
   return (
     <StudentForm
-      key={verified ? props.studentId : ""}
+      key={
+        verified
+          ? `${props.studentId}:${props.edit ? `${props.edit.requestId}:${props.edit.revision}` : ""}`
+          : ""
+      }
       {...props}
       verified={verified}
     />
@@ -383,6 +504,8 @@ function StudentForm({
   studentId,
   documentTypes,
   blockedDocumentTypeIds,
+  edit,
+  onExitEdit,
   verified,
 }: NewRequestFormProps & { verified: boolean }) {
   const router = useRouter();
@@ -392,10 +515,14 @@ function StudentForm({
     createReview(
       studentId,
       (url) => {
+        // Leaving edit mode (saved, discarded or stale) returns to the
+        // saved request flow, which the parent renders again.
+        if (edit) onExitEdit?.();
         if (url.startsWith("/")) router.replace(url);
         else window.location.replace(url);
       },
       () => router.refresh(),
+      edit,
     ),
   );
   const state = React.useSyncExternalStore(
@@ -448,7 +575,13 @@ function StudentForm({
           )}
           <div className="flex flex-wrap gap-3">
             <Button asChild variant="outline">
-              <Link href="/dashboard/transactions">View Transactions</Link>
+              {edit ? (
+                <Link href={`/dashboard/requests/${edit.requestId}`}>
+                  Open saved request
+                </Link>
+              ) : (
+                <Link href="/dashboard/transactions">View Transactions</Link>
+              )}
             </Button>
             <Button
               variant="outline"
@@ -523,12 +656,20 @@ function StudentForm({
           tabIndex={-1}
           className="text-2xl font-bold tracking-tight sm:text-3xl"
         >
-          {reviewing ? "Review and pay" : "Request documents"}
+          {reviewing
+            ? edit
+              ? "Review revised documents"
+              : "Review and pay"
+            : edit
+              ? "Edit documents"
+              : "Request documents"}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {reviewing
             ? "Check your documents and fees before confirming."
-            : "Select one or more documents to request from the registrar."}
+            : edit
+              ? "Update your saved documents. Nothing changes until you confirm."
+              : "Select one or more documents to request from the registrar."}
         </p>
       </div>
 
@@ -688,7 +829,9 @@ function StudentForm({
         )}
         {reviewing && (
           <p className="text-sm text-muted-foreground">
-            Confirming creates an official request.{" "}
+            {edit
+              ? "Confirming updates your saved request under the same reference. "
+              : "Confirming creates an official request. "}{" "}
             {channel === "CASH"
               ? "You won’t be able to change these documents. Pay at the cashier when you collect them."
               : "Online payments are processed by Xendit."}
@@ -702,10 +845,16 @@ function StudentForm({
             className="min-h-11 sm:min-h-10"
             onClick={() => {
               review.discard();
-              router.push("/dashboard/transactions");
+              // Edit discard stays on the saved flow (the store navigates
+              // there and exits edit mode); only a new draft leaves.
+              if (!edit) router.push("/dashboard/transactions");
             }}
           >
-            {selectedIds.length ? "Discard draft" : "Cancel"}
+            {edit
+              ? "Discard changes"
+              : selectedIds.length
+                ? "Discard draft"
+                : "Cancel"}
           </Button>
           {reviewing && (
             <Button

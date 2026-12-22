@@ -12,7 +12,8 @@ flowchart TD
     subgraph Student["Student"]
         entry(["Visit OneClickCredentials<br/>sign in or create account<br/>Better Auth: password, email OTP, 2FA, passkey"])
         newreq["Select active document types<br/>types with an active request are blocked in the form"]
-        paychoice{"How does the student pay?"}
+        draft["Browser draft only<br/>document IDs + submit token in session storage<br/>no rows, reference, notice or reservation<br/>review and edit freely, discard anytime"]
+        paychoice{"How does the student pay?<br/>choosing alone saves nothing"}
         cash["Choose Cash at pickup<br/>channel becomes CASH, status stays Pending<br/>a Failed payment resets to Pending"]
         online["Choose GCash, Maya, or QR Ph<br/>within channel limit: PHP 100,000 / 100,000 / 50,000<br/>start Xendit checkout"]
         book["Book pickup<br/>pick an open date, today to +90 days, AM or PM<br/>slots with 15+ bookings are flagged busy, not blocked"]
@@ -24,9 +25,9 @@ flowchart TD
         dProfile{"Student profile complete?"}
         onboarding["Onboarding<br/>1 Personal, 2 Student details, 3 Review<br/>submit sets isProfileComplete, then to dashboard"]
         dValid{"Selection valid?<br/>at least 1, all active,<br/>no overlapping active request"}
-        submit["Submit with submitToken<br/>double-submit returns the same request<br/>creates Request Pending + Payment Pending<br/>reference OCC-YYYY-####"]
+        submit["Explicit confirmation with submitToken<br/>double-submit returns the same request<br/>creates confirmed Request Pending + Payment Pending<br/>reference OCC-YYYY-####, chosen channel recorded"]
         verify["Verify and mark Paid<br/>webhook callback token checked, amount must<br/>equal payment amount in PHP exactly<br/>return-page check is the fallback"]
-        failed["Payment Failed<br/>reason: checkout session expired<br/>student can retry"]
+        failed["Checkout recovery by attempt state<br/>ACTIVE/STARTING: resume, or explicitly end<br/>UNKNOWN: refresh status only, everything locked<br/>INACTIVE/NONE: edits, cash switch and cancel unlock<br/>explicit cash lock survives switching to online"]
         dPayDone{"Payment step complete?<br/>Paid, or Pending with channel CASH"}
         openDates["Registrar opens pickup dates<br/>AppointmentDate.isOpen"]
         dBook{"Booking allowed?<br/>request not terminal, payment Paid or CASH-Pending,<br/>date open and in window, no live Scheduled pickup"}
@@ -44,21 +45,26 @@ flowchart TD
     dProfile -- "No" --> onboarding
     onboarding --> newreq
     dProfile -- "Yes" --> newreq
-    newreq --> dValid
-    dValid -- "No: fix selection, error shown" --> newreq
-    dValid -- "Yes" --> submit
-    submit --> paychoice
+    newreq --> draft
+    draft --> paychoice
+    draft --> dValid
+    dValid -- "No: fix selection, error shown" --> draft
+    dValid -- "Yes: explicit confirm" --> submit
     paychoice -- "Cash at pickup" --> cash
     paychoice -- "Online now" --> online
+    cash --> submit
+    online --> submit
     online --> checkout
     checkout --> xOut
     xOut -- "Completed" --> verify
     xOut -- "Expired" --> failed
-    xOut -- "Abandoned or cancelled" --> paychoice
+    xOut -- "Abandoned or cancelled" --> failed
     verify -- "Amount mismatch: logged as PaymentEvent,<br/>payment stays Pending" --> paychoice
     verify --> dPayDone
     cash --> dPayDone
-    failed --> paychoice
+    failed -- "ACTIVE: resume" --> checkout
+    failed -- "INACTIVE/NONE: pay another way" --> paychoice
+    failed -- "INACTIVE/NONE: edit locally" --> draft
     dPayDone -- "No: choose a payment way" --> paychoice
     dPayDone -- "Yes" --> book
     openDates --> dBook
@@ -97,7 +103,7 @@ flowchart TD
     dAct -- "Keep tracking" --> track
     dAct -- "Cancel pickup" --> cancelAppt
     cancelAppt --> track
-    dAct -- "Cancel request, when allowed" --> cancelled(["Cancelled by student<br/>payment Pending or Failed becomes Cancelled<br/>blocked if Paid, Refunded, or a pickup is Scheduled, Completed, or No-show"])
+    dAct -- "Cancel request, when allowed" --> cancelled(["Cancelled by student at the displayed revision<br/>payment Pending or Failed becomes Cancelled<br/>blocked if Paid, Refunded, a pickup is Scheduled, Completed, or No-show,<br/>or the checkout is not NONE/INACTIVE"])
     track -- "Admin rejects instead, at any<br/>active step, reason required" --> rejected
     process --> pickup
     pickup --> dCash
@@ -125,17 +131,29 @@ flowchart TD
 
 ### Details the boxes compress
 
-- **Choosing Cash cancels any abandoned Xendit session** for that payment
-  before recording the choice (`selectCashPayment` calls `cancelSession`).
+- **A draft creates nothing.** Browsing, reviewing and choosing a method
+  write no request, payment, reference, history or notice; only the explicit
+  confirmation (`confirmRequest`) creates the confirmed request and payment.
+  Discarding a draft — or abandoning before confirmation — leaves zero rows.
+- **Checkout state gates recovery.** `ACTIVE`/`STARTING` attempts offer resume
+  or an explicit end (`endCheckout`, which reconciles with the provider);
+  `UNKNOWN` offers refresh only. Only `NONE`/`INACTIVE` unlock edits, cash
+  switching and cancellation. Browser abandonment alone unlocks nothing.
+- **Explicit Cash permanently locks document edits**, even after switching
+  to online (`cashConfirmed` survives); legacy default-Cash rows with no cash
+  confirmation stay editable while unpaid and unbooked.
 - **Online checkout is not payable on a terminal request.** `canStartCheckout`
   requires payment `Pending`/`Failed` and request not
   `Rejected`/`Cancelled`/`Completed`.
 - **An amount mismatch on the webhook is not a failure.** It is recorded as a
   `PaymentEvent` and the payment stays `Pending` for review; the student sees
   the return page in its confirming/review state.
-- **Re-checkout reuses live sessions.** An `ACTIVE` Xendit session on the same
-  channel is reused; a different channel cancels and replaces it. A
-  `COMPLETED` session redirects straight to the success page.
+- **Re-checkout reuses live sessions.** An `ACTIVE`/`STARTING` attempt on the
+  same channel is resumed; another channel is only possible after explicitly
+  ending the checkout and reconciling to `INACTIVE`. A `COMPLETED` session
+  redirects straight to the success page for verified-payment checks. A
+  verified payment (`Paid`) proceeds to pickup booking; unconfirmed drafts
+  and active checkouts never do.
 - **Incomplete profiles are redirected, not just warned.** The request flow
   page redirects to `/dashboard/onboarding`; creating a request throws
   "Complete your profile before requesting documents."
@@ -153,14 +171,17 @@ flowchart TD
   `["Personal", "Student", "Review"]`;
   `src/app/(student)/dashboard/onboarding/actions.ts` —
   `submitOnboardingAction` sets `isProfileComplete`
-- `src/app/(student)/dashboard/requests/new/NewRequestForm.tsx` — blocked
-  document types; `src/app/(student)/dashboard/requests/actions.ts` —
-  `createDocumentRequest` (100), submitToken
-  double-submit handling (281–293), overlapping-request guard
+- `src/app/(student)/dashboard/requests/new/NewRequestForm.tsx` — browser
+  draft store (`createReview`, also used in-memory for saved edits),
+  blocked document types; `src/lib/request-confirmation.ts` —
+  `confirmRequest`'s transaction, submitToken replay, overlap guard;
+  `src/app/(student)/dashboard/requests/[id]/flow-data.ts` — server-derived
+  `revision`/`canEdit`/`canCancel`/`checkout` capabilities
 - `src/app/(student)/dashboard/requests/[id]/PaymentStep.tsx` — GCash / Maya /
   QR Ph / Cash choices and channel limits in the UI;
   `src/app/(student)/dashboard/requests/flow-actions.ts` —
-  `selectCashPayment`, `getAvailableAppointmentDates` (busy threshold 15)
+  `selectCashPayment(paymentId, revision)`, `endCheckout(requestId)`
+  (explicit end only), `getAvailableAppointmentDates` (busy threshold 15)
 - `src/app/(student)/dashboard/payments/actions.ts` — `startOnlinePayment`
   (session reuse/replacement, `CHECKOUT_STARTED` event);
   `src/lib/xendit.ts` — `XENDIT_CHANNELS`, `CHANNEL_MAX_AMOUNT`,

@@ -7,8 +7,19 @@ import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { formatDateOnly } from "@/lib/appointment-rules";
-import { selectCashPayment } from "../flow-actions";
+import { endCheckout, selectCashPayment } from "../flow-actions";
 import type { RequestFlowData } from "./flow-types";
 
 import {
@@ -94,6 +105,130 @@ export function PaymentStep({
     );
   }
 
+  const handleEndCheckout = () => {
+    if (isPending) return;
+    startTransition(async () => {
+      try {
+        await endCheckout(flow.request.id);
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Could not end checkout.",
+        );
+      }
+      // Always re-read the reconciled state: only NONE/INACTIVE unlocks
+      // edits, method changes and cancellation.
+      router.refresh();
+    });
+  };
+
+  if (flow.checkout === "ACTIVE" || flow.checkout === "STARTING") {
+    return (
+      <Card>
+        <CardHeader className="border-b border-border/70 pb-4">
+          <CardTitle as="h2">Checkout in progress</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5 pt-2">
+          <p className="text-sm text-muted-foreground">
+            You have an online checkout in progress for{" "}
+            <span className="font-semibold tabular-nums text-foreground">
+              ₱{payment.amount.toLocaleString()}
+            </span>
+            . Resume it, or end it first if you want to change your payment
+            method or documents.
+          </p>
+          <form
+            method="post"
+            action="/api/payments/checkout"
+            onSubmit={() => setIsRedirecting(true)}
+            className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <input type="hidden" name="paymentId" value={payment.id} />
+            <input type="hidden" name="requestId" value={flow.request.id} />
+            <input type="hidden" name="channel" value={payment.channel ?? ""} />
+            <input type="hidden" name="revision" value={flow.revision} />
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+                  disabled={isPending}
+                >
+                  End checkout
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    End this online checkout?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This ends the abandoned checkout session only — your
+                    request stays saved. Once the provider confirms it is
+                    inactive, you can pay another way, edit your documents
+                    or cancel the request.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-col-reverse sm:flex-col-reverse sm:justify-center">
+                  <AlertDialogCancel className="w-full whitespace-normal">
+                    Keep checkout
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    className="w-full whitespace-normal"
+                    onClick={handleEndCheckout}
+                    disabled={isPending}
+                  >
+                    End checkout
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Button
+              className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+              type="submit"
+              disabled={isRedirecting}
+            >
+              {isRedirecting && (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              )}
+              {isRedirecting ? "Redirecting to Xendit…" : "Resume checkout"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (flow.checkout === "UNKNOWN" || flow.checkout === "COMPLETED") {
+    return (
+      <Card>
+        <CardHeader className="border-b border-border/70 pb-4">
+          <CardTitle as="h2">
+            {flow.checkout === "UNKNOWN"
+              ? "Payment status unknown"
+              : "Payment verification in progress"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-2">
+          <p className="text-sm text-muted-foreground">
+            {flow.checkout === "UNKNOWN"
+              ? "We could not confirm whether your online checkout is still active, so your request is locked for now. Refresh the status before trying another payment method — this protects you from paying twice."
+              : "Your online payment completed and is being verified. Refresh the status in a moment — your documents stay locked until verification finishes."}
+          </p>
+          <div className="flex justify-end border-t border-border/70 pt-4">
+            <Button
+              className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+              onClick={() => router.refresh()}
+            >
+              <RefreshCw className="size-3.5" />
+              Refresh status
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const eligible = selected && availableChannel(payment.amount, selected);
 
   const busy = isPending || isRedirecting;
@@ -102,7 +237,7 @@ export function PaymentStep({
 
     startTransition(async () => {
       try {
-        await selectCashPayment(payment.id);
+        await selectCashPayment(payment.id, flow.revision);
         onContinue();
       } catch (error) {
         toast.error(
@@ -134,6 +269,15 @@ export function PaymentStep({
             </AlertDescription>
           </Alert>
         )}
+        {flow.checkout === "INACTIVE" && (
+          <Alert>
+            <AlertDescription>
+              Your previous online checkout is no longer active. You can
+              continue with a new payment method, or go back to edit your
+              documents.
+            </AlertDescription>
+          </Alert>
+        )}
         {payment.status === "Failed" && payment.failureReason && (
           <Alert variant="destructive">
             <AlertDescription>{payment.failureReason}</AlertDescription>
@@ -162,6 +306,7 @@ export function PaymentStep({
           <input type="hidden" name="paymentId" value={payment.id} />
           <input type="hidden" name="requestId" value={flow.request.id} />
           <input type="hidden" name="channel" value={selected ?? ""} />
+          <input type="hidden" name="revision" value={flow.revision} />
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"

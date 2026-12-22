@@ -9,7 +9,18 @@ import {
   isTerminalRequest,
 } from "@/lib/appointment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
-import type { FlowStep, RequestFlowData } from "./flow-types";
+import { checkoutState } from "@/lib/request-confirmation";
+import {
+  canCancelRequest,
+  canEditDocuments,
+  TERMINAL_REQUEST_STATUSES,
+  type CheckoutState,
+} from "@/lib/request-rules";
+import type {
+  FlowDocumentType,
+  FlowStep,
+  RequestFlowData,
+} from "./flow-types";
 
 export const getRequestFlow = cache(async function getRequestFlow(
   requestId: string,
@@ -23,6 +34,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
     select: {
       id: true,
       referenceNumber: true,
+      revision: true,
       totalPrice: true,
       status: true,
       declineReason: true,
@@ -38,7 +50,9 @@ export const getRequestFlow = cache(async function getRequestFlow(
       payment: {
         select: {
           id: true, amount: true, status: true, channel: true, method: true,
-          failureReason: true, paidAt: true,
+          failureReason: true, paidAt: true, cashConfirmed: true,
+          currentAttemptId: true, providerCheckoutId: true,
+          currentAttempt: { select: { state: true } },
         },
       },
       appointment: {
@@ -75,6 +89,50 @@ export const getRequestFlow = cache(async function getRequestFlow(
     : !paymentDone
       ? "payment"
       : "appointment";
+
+  const checkout: CheckoutState = request.payment
+    ? checkoutState({
+        currentAttemptId: request.payment.currentAttemptId,
+        providerCheckoutId: request.payment.providerCheckoutId,
+        currentAttempt: request.payment.currentAttempt,
+      })
+    : "NONE";
+  const canEdit = canEditDocuments({
+    requestStatus: request.status,
+    paymentStatus: paymentStatus,
+    appointmentStatus: appointment?.status ?? null,
+    cashConfirmed: request.payment?.cashConfirmed ?? false,
+    checkout,
+  });
+  const canCancel =
+    (checkout === "NONE" || checkout === "INACTIVE") &&
+    canCancelRequest({
+      requestStatus: request.status,
+      paymentStatus,
+      appointmentStatus: appointment?.status ?? null,
+    });
+  // The edit form needs the live catalog and the documents blocked by
+  // *other* requests; this request's own saved items stay editable.
+  const [documentTypes, blocked] = canEdit
+    ? await Promise.all([
+        prisma.documentType.findMany({
+          where: { isActive: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, description: true, price: true },
+        }),
+        prisma.documentRequest.findMany({
+          where: {
+            userId: session.user.id,
+            id: { not: request.id },
+            status: { notIn: [...TERMINAL_REQUEST_STATUSES] },
+          },
+          select: { items: { select: { documentTypeId: true } } },
+        }),
+      ])
+    : [
+        [] as FlowDocumentType[],
+        [] as { items: { documentTypeId: string }[] }[],
+      ];
 
   const documents = request.items.map((item) => ({
     documentTypeId: item.documentTypeId,
@@ -119,5 +177,18 @@ export const getRequestFlow = cache(async function getRequestFlow(
     steps,
     isTerminal: terminal,
     nextStep,
+    revision: request.revision,
+    canEdit,
+    canCancel,
+    checkout,
+    studentId: session.user.id,
+    documentTypes,
+    blockedDocumentTypeIds: Array.from(
+      new Set(
+        blocked.flatMap((row) =>
+          row.items.map((item) => item.documentTypeId),
+        ),
+      ),
+    ),
   };
 });

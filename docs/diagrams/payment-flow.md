@@ -1,7 +1,8 @@
 # OneClickCredentials — Payment Flow
 
-Scope: the life of one `Payment` row — created with its request, paid by
-cash or Xendit checkout, failed or verified, marked paid or refunded by an
+Scope: the life of one `Payment` row — created only at explicit confirmation
+(never for a browser draft), paid by cash or Xendit checkout, failed or
+verified, marked paid or refunded by an
 admin, or cancelled when its request ends unpaid. Request and pickup states
 are in [`request-lifecycle.md`](request-lifecycle.md) and
 [`student-journey.md`](student-journey.md).
@@ -10,15 +11,16 @@ are in [`request-lifecycle.md`](request-lifecycle.md) and
 flowchart TD
     subgraph Student["Student"]
         dChoice{"Student chooses"}
-        cash["Cash at pickup<br/>cancel any abandoned Xendit session<br/>channel CASH, method Cash<br/>Failed resets to Pending<br/>METHOD_SELECTED event"]
+        cash["Cash at pickup, explicit confirmation<br/>only when checkout NONE/INACTIVE at displayed revision<br/>channel CASH, cashConfirmed locks edits permanently<br/>even after switching online<br/>Failed resets to Pending<br/>METHOD_SELECTED event"]
     end
 
     subgraph System["OneClickCredentials"]
-        start(["Payment created with the request<br/>status Pending, method Cash by default<br/>CREATED event"])
+        start(["Confirmed request creates its Payment<br/>status Pending, chosen channel recorded<br/>cashConfirmed only for explicit CASH<br/>CREATED event<br/>browser drafts have no Payment row"])
         dReq{"Payable right now?<br/>payment Pending or Failed, and request not<br/>Rejected, Cancelled, or Completed"}
         blocked(["No longer payable<br/>checkout and cash switch refused"])
         dChan{"Channel within limit?<br/>GCash PHP 100,000, Maya PHP 100,000, QR Ph PHP 50,000"}
-        startcox["Start or reuse Xendit checkout<br/>ACTIVE session on same channel reused<br/>ACTIVE session on another channel cancelled<br/>provider xendit written, method Online<br/>CHECKOUT_STARTED event"]
+        startcox["Reserve attempt in the confirmation transaction,<br/>then launch outside it<br/>ACTIVE/STARTING on same channel resumed<br/>provider xendit written, method Online<br/>CHECKOUT_STARTED event"]
+        recovery["Recovery by attempt state<br/>ACTIVE/STARTING: resume or explicit end<br/>UNKNOWN: refresh only, locked<br/>explicit end reconciles to INACTIVE, then edits,<br/>method changes and cancellation unlock"]
         webhook["Webhook received<br/>callback token verified timing-safe<br/>unknown sessions acked and ignored"]
         returnpage["Return page fallback<br/>student lands on success page<br/>session re-read server-side"]
         dAmt{"Amount valid?<br/>currency PHP, received equals payment amount"}
@@ -55,7 +57,9 @@ flowchart TD
     xOut -- "Completed, webhook missed: return page" --> returnpage
     returnpage --> dAmt
     xOut -- "Expired: webhook event or return page" --> confirmFailed
-    xOut -- "Abandoned or cancelled by student" --> dChoice
+    xOut -- "Abandoned or cancelled by student" --> recovery
+    recovery -- "ACTIVE/STARTING: resume" --> startcox
+    recovery -- "INACTIVE/NONE after explicit end" --> dChoice
     dAmt -- "No" --> mismatch
     mismatch --> dChoice
     dAmt -- "Yes" --> confirmPaid
@@ -94,8 +98,10 @@ flowchart TD
 | Event | Typical source | Actor |
 | --- | --- | --- |
 | `CREATED` | `request_created` | student (or impersonating staff) |
+| `DOCUMENTS_REVISED` | `student_flow` | Student |
 | `METHOD_SELECTED` | `student_flow` | Student |
-| `CHECKOUT_STARTED` | `student_checkout` | Student |
+| `CHECKOUT_STARTED` / `CHECKOUT_CLAIMED` | `student_checkout` | Student |
+| `CHECKOUT_UNKNOWN` / `CHECKOUT_REVIEW` / `CHECKOUT_INACTIVE` | reconciliation | System |
 | `PAID` | `webhook`, `return_page`, `admin` | Xendit, System, Admin |
 | `FAILED` | `webhook`, `return_page` | Xendit, System |
 | `AMOUNT_MISMATCH` | `webhook`, `return_page` | Xendit, System |
@@ -104,6 +110,14 @@ flowchart TD
 
 ### Details the boxes compress
 
+- **A draft is not a payment.** No `Payment` row, attempt, reference or
+  notice exists before explicit confirmation; `Paid` is reached only by a
+  verified webhook/return-page amount check or an admin mark-paid.
+- **Attempt state, not browser navigation, unlocks recovery.** Abandoning
+  the hosted page changes nothing: `ACTIVE` offers resume or an explicit
+  end, `UNKNOWN` refresh only, and only reconciled `INACTIVE`/`NONE`
+  permits edits, cash switching or cancellation. `endCheckout` runs only
+  from that explicit end action, never implicitly.
 - **Cash can never become `Failed`.** `confirmPaymentFailed` refuses CASH
   payments outright, and is only callable from `Pending`. A `Failed` payment
   is always an expired online checkout, and it can still go `Paid` (retry,
@@ -141,10 +155,13 @@ flowchart TD
   `SESSION_TTL_MS`, `createSession`, `getSession`, `cancelSession`,
   `verifyCallbackToken`
 - `src/app/(student)/dashboard/payments/actions.ts` — `startOnlinePayment`
-  (session reuse/replacement); `src/app/(student)/dashboard/requests/flow-actions.ts` —
-  `selectCashPayment` (abandoned-session cancel, `Failed` reset)
-- `src/app/(student)/dashboard/requests/actions.ts` — payment creation with
-  the request, `CREATED` event, student-cancel `CANCELLED` event
+  (attempt check/resume); `src/app/(student)/dashboard/requests/flow-actions.ts` —
+  `selectCashPayment(paymentId, revision)` (requires `NONE`/`INACTIVE`,
+  `Failed` reset), `endCheckout(requestId)` (explicit end only)
+- `src/lib/request-confirmation.ts` — payment creation at confirmation,
+  `CREATED`/`DOCUMENTS_REVISED` events, `checkoutState`;
+  `src/app/(student)/dashboard/requests/actions.ts` — student-cancel
+  `CANCELLED` event at the displayed revision
 - `src/app/api/xendit/webhook/route.ts` — token check, amount validation,
   completed/expired handling
 - `src/app/(student)/dashboard/payments/success/page.tsx` — return-page

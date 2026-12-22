@@ -23,9 +23,10 @@ interface CancelProps {
   kind: "request" | "pickup appointment";
   id: string;
   reference: string;
+  revision?: number;
 }
 
-export function CancelControl({ kind, id, reference }: CancelProps) {
+export function CancelControl({ kind, id, reference, revision }: CancelProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const isRequest = kind === "request";
@@ -34,7 +35,7 @@ export function CancelControl({ kind, id, reference }: CancelProps) {
   async function confirm() {
     setPending(true);
     try {
-      if (isRequest) await cancelRequest(id);
+      if (isRequest) await cancelRequest(id, revision ?? 0);
       else await cancelAppointment(id);
       toast.success(
         isRequest ? "Request cancelled" : "Pickup appointment cancelled",
