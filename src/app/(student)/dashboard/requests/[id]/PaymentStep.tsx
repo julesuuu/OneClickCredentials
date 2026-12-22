@@ -3,56 +3,22 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Banknote,
-  CheckCircle2,
-  Loader2,
-  QrCode,
-  RefreshCw,
-  Smartphone,
-  Wallet,
-} from "lucide-react";
+import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { cn } from "@/lib/utils";
 import { formatDateOnly } from "@/lib/appointment-rules";
 import { selectCashPayment } from "../flow-actions";
 import type { RequestFlowData } from "./flow-types";
 
-type Channel = "GCASH" | "PAYMAYA" | "QRPH" | "CASH";
+import {
+  PaymentChoices,
+  availableChannel,
+  labelFor,
+} from "../new/PaymentChoices";
+import type { Confirmation } from "../actions";
 
-const CHANNELS: {
-  id: Channel;
-  label: string;
-  description: string;
-  icon: typeof Wallet;
-}[] = [
-  {
-    id: "GCASH",
-    label: "GCash",
-    description: "Pay with your GCash wallet",
-    icon: Smartphone,
-  },
-  {
-    id: "PAYMAYA",
-    label: "Maya",
-    description: "Pay with your Maya wallet",
-    icon: Wallet,
-  },
-  {
-    id: "QRPH",
-    label: "QR Ph",
-    description: "Scan with any PH bank app",
-    icon: QrCode,
-  },
-  {
-    id: "CASH",
-    label: "Cash at pickup",
-    description: "Pay the cashier when you collect",
-    icon: Banknote,
-  },
-];
+type Channel = Confirmation["channel"];
 
 export function PaymentStep({
   flow,
@@ -128,9 +94,7 @@ export function PaymentStep({
     );
   }
 
-  const visibleChannels = CHANNELS.filter(
-    (channel) => channel.id !== "QRPH" || payment.amount <= 50_000,
-  );
+  const eligible = selected && availableChannel(payment.amount, selected);
 
   const busy = isPending || isRedirecting;
   const handleCash = () => {
@@ -165,7 +129,8 @@ export function PaymentStep({
         {checkoutFailed && (
           <Alert variant="destructive">
             <AlertDescription>
-              We couldn’t open Xendit. Refresh your payment status before trying again.
+              We couldn’t open Xendit. Refresh your payment status before trying
+              again.
             </AlertDescription>
           </Alert>
         )}
@@ -175,57 +140,18 @@ export function PaymentStep({
           </Alert>
         )}
 
-        <div
-          role="group"
-          aria-label="Payment methods"
-          className="grid gap-3 sm:grid-cols-2"
-        >
-          {visibleChannels.map((channel) => {
-            const Icon = channel.icon;
-            const isActive = selected === channel.id;
-
-            return (
-              <button
-                key={channel.id}
-                type="button"
-                aria-pressed={isActive}
-                disabled={busy}
-                onClick={() => setSelected(channel.id)}
-                className={cn(
-                  "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                  isActive
-                    ? "border-sidebar-primary bg-sidebar-primary/5 ring-1 ring-sidebar-primary"
-                    : "border-border hover:border-input hover:bg-secondary",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border",
-                    isActive
-                      ? "border-sidebar-primary/20 bg-sidebar-primary/10 text-sidebar-primary"
-                      : "border-border/70 bg-muted/50 text-muted-foreground",
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold">
-                    {channel.label}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    {channel.description}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
+        <fieldset disabled={busy}>
+          <PaymentChoices
+            amount={payment.amount}
+            value={selected}
+            onChange={setSelected}
+          />
+        </fieldset>
         <form
           method="post"
           action="/api/payments/checkout"
           onSubmit={(event) => {
-            if (!selected || busy || selected === "CASH") {
+            if (!eligible || busy || selected === "CASH") {
               event.preventDefault();
               return;
             }
@@ -250,7 +176,7 @@ export function PaymentStep({
             className="min-h-11 w-full sm:min-h-10 sm:w-auto"
             type={selected === "CASH" ? "button" : "submit"}
             onClick={selected === "CASH" ? handleCash : undefined}
-            disabled={!selected || busy}
+            disabled={!eligible || busy}
             aria-live="polite"
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
@@ -275,8 +201,4 @@ export function PaymentStep({
       </CardContent>
     </Card>
   );
-}
-
-function labelFor(channel: string) {
-  return CHANNELS.find((entry) => entry.id === channel)?.label ?? channel;
 }

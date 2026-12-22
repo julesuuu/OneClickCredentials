@@ -1,0 +1,110 @@
+"use client";
+
+import { Banknote, QrCode, Smartphone, Wallet } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Confirmation } from "../actions";
+
+type Channel = Confirmation["channel"];
+
+const CHANNELS: {
+  id: Channel;
+  label: string;
+  description: string;
+  icon: typeof Wallet;
+}[] = [
+  {
+    id: "GCASH",
+    label: "GCash",
+    description: "Pay with your GCash wallet",
+    icon: Smartphone,
+  },
+  {
+    id: "PAYMAYA",
+    label: "Maya",
+    description: "Pay with your Maya wallet",
+    icon: Wallet,
+  },
+  {
+    id: "QRPH",
+    label: "QR Ph",
+    description: "Scan with any PH bank app",
+    icon: QrCode,
+  },
+  {
+    id: "CASH",
+    label: "Cash at pickup",
+    description: "Pay the cashier when you collect",
+    icon: Banknote,
+  },
+];
+
+export function labelFor(channel: string) {
+  return CHANNELS.find((entry) => entry.id === channel)?.label ?? channel;
+}
+
+export function availableChannel(amount: number, channel: Channel) {
+  return (
+    channel === "CASH" ||
+    (amount > 0 && amount <= (channel === "QRPH" ? 50_000 : 100_000))
+  );
+}
+
+export function PaymentChoices({
+  amount,
+  value,
+  onChange,
+}: {
+  amount: number;
+  value: Confirmation["channel"] | null;
+  onChange: (channel: Confirmation["channel"]) => void;
+}) {
+  const visibleChannels = CHANNELS.filter(({ id }) =>
+    availableChannel(amount, id),
+  );
+  return (
+    <div
+      role="group"
+      aria-label="Payment methods"
+      className="grid gap-3 sm:grid-cols-2"
+    >
+      {visibleChannels.map((channel) => {
+        const Icon = channel.icon;
+        const isActive = value === channel.id;
+
+        return (
+          <button
+            key={channel.id}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => onChange(channel.id)}
+            className={cn(
+              "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+              isActive
+                ? "border-sidebar-primary bg-sidebar-primary/5 ring-1 ring-sidebar-primary"
+                : "border-border hover:border-input hover:bg-secondary",
+            )}
+          >
+            <span
+              className={cn(
+                "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border",
+                isActive
+                  ? "border-sidebar-primary/20 bg-sidebar-primary/10 text-sidebar-primary"
+                  : "border-border/70 bg-muted/50 text-muted-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">
+                {channel.label}
+              </span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                {channel.description}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

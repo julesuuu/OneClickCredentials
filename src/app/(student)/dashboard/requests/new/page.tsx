@@ -6,7 +6,10 @@ import {
   resolveAuthDestination,
 } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { getProfileCompletion, requireStudentForRender } from "../../student-render";
+import {
+  getProfileCompletion,
+  requireStudentForRender,
+} from "../../student-render";
 import { NewRequestForm } from "./NewRequestForm";
 import { getBlockedDocumentTypeIds } from "../actions";
 
@@ -38,6 +41,8 @@ export default async function NewRequestPage() {
 
   return (
     <NewRequestForm
+      key={session.user.id}
+      studentId={session.user.id}
       blockedDocumentTypeIds={blockedDocumentTypeIds}
       documentTypes={documentTypes.map((d) => ({
         id: d.id,
