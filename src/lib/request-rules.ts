@@ -42,10 +42,6 @@ export function canEditDocuments({
 }
 
 /**
- * A student may cancel only before money is committed and before an active
- * pickup exists. A previously cancelled appointment does not block.
- */
-/**
  * Cancellation additionally requires a settled checkout: an unresolved
  * (STARTING/ACTIVE/UNKNOWN/COMPLETED) attempt locks it, mirroring the
  * server-side cancel transaction guard. Shared by the request flow and
@@ -60,6 +56,10 @@ export function canCancelRequestWithCheckout(
   );
 }
 
+/**
+ * A student may cancel only before money is committed and before an active
+ * pickup exists. A previously cancelled appointment does not block.
+ */
 export function canCancelRequest({
   requestStatus,
   paymentStatus,
