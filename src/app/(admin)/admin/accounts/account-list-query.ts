@@ -7,8 +7,8 @@ export function readAccountListQuery(
   isSuperadmin: boolean,
 ): Required<Omit<AccountListQuery, "search" | "type">> &
   Pick<AccountListQuery, "search"> {
-  const type = params.get("type");
-  const requestedRole = params.get("role");
+  const type = isSuperadmin ? params.get("type") : null;
+  const requestedRole = isSuperadmin ? params.get("role") : null;
   const legacyRole =
     type === "admin" || type === "superadmin"
       ? type
@@ -21,15 +21,15 @@ export function readAccountListQuery(
     requestedRole === "regular"
       ? requestedRole
       : legacyRole;
-  const profile = params.get("profile");
-  const banned = params.get("banned");
+  const profile = isSuperadmin ? params.get("profile") : null;
+  const banned = isSuperadmin ? params.get("banned") : null;
   const sort = params.get("sort");
   const page = Number.parseInt(params.get("page") ?? "1", 10);
   const pageSize = Number.parseInt(params.get("pageSize") ?? "25", 10);
 
   return {
     search: params.get("q") || undefined,
-    role: !isSuperadmin && (role === "admin" || role === "superadmin") ? "all" : role,
+    role,
     profile:
       profile === "has" || profile === "none"
         ? profile
