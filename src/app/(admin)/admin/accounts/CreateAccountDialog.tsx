@@ -3,6 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,6 +87,7 @@ export function CreateAccountDialog({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
@@ -122,7 +133,7 @@ export function CreateAccountDialog({
       toast.success(
         createdRole === "admin"
           ? "Account created — an admin with no student profile yet."
-          : "Account created — a regular user with no student profile yet.",
+          : "Student account created. The student can complete their profile after signing in.",
         newId
           ? {
               action: {
@@ -165,12 +176,8 @@ export function CreateAccountDialog({
   const handleOpenChange = (next: boolean) => {
     if (isPending) return;
     if (!next && isDirty) {
-      if (
-        !window.confirm(
-          "Discard this new account form? The typed details and password will be lost.",
-        )
-      )
-        return;
+      setDiscardOpen(true);
+      return;
     }
     if (!next) resetForm();
     onOpenChange(next);
@@ -190,11 +197,9 @@ export function CreateAccountDialog({
         <DialogHeader className="pr-12">
           <DialogTitle>Create account</DialogTitle>
           <DialogDescription className="max-w-prose">
-            {isSuperadminViewer
-              ? role === "admin"
-                ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
-                : "This creates a regular user with no student profile. Promote separately if needed; the person completes onboarding after sign-in."
-              : "This creates a regular user only with no student profile. You cannot promote accounts — only superadmins can change roles. The person completes onboarding after sign-in."}
+            {isSuperadminViewer && role === "admin"
+              ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
+              : "The student completes their profile after signing in."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -306,7 +311,7 @@ export function CreateAccountDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper" align="start">
-                      <SelectItem value="user">Regular user</SelectItem>
+                      <SelectItem value="user">Student</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
@@ -442,6 +447,28 @@ export function CreateAccountDialog({
             </Button>
           </DialogFooter>
         </form>
+        <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Discard account details?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You’ll lose the details and password you entered. No account will be created.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep editing</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={() => {
+                  resetForm();
+                  onOpenChange(false);
+                }}
+              >
+                Discard
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );

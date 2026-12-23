@@ -35,8 +35,8 @@ describe("deriveAccountRoleLabel", () => {
   it("role is separate from having a student profile (F4)", () => {
     expect(deriveAccountRoleLabel("admin")).toBe("Admin");
     expect(deriveAccountRoleLabel("superadmin")).toBe("Superadmin");
-    expect(deriveAccountRoleLabel("user")).toBe("Regular user");
-    expect(deriveAccountRoleLabel(null)).toBe("Regular user");
+    expect(deriveAccountRoleLabel("user")).toBe("Student");
+    expect(deriveAccountRoleLabel(null)).toBe("Student");
     expect(deriveAccountRoleLabel("owner")).toBe("Unknown role");
   });
 });

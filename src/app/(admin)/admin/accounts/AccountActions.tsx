@@ -106,7 +106,7 @@ function focusCancelOnOpen(event: {
 
 const pendingLabels: Record<AccountActionKind, string> = {
   promote: "Promoting to admin…",
-  demote: "Demoting to regular user…",
+  demote: "Demoting to student…",
   ban: "Banning account…",
   unban: "Unbanning account…",
   impersonate: "Starting impersonation…",
@@ -349,7 +349,7 @@ export function AccountActions({
                       : undefined
                   }
                 >
-                  {actionLabel("demote", "Demote to regular user")}
+                  {actionLabel("demote", "Demote to student")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
@@ -378,7 +378,7 @@ export function AccountActions({
                       event.preventDefault();
                       mutation.mutate({
                         kind: "demote",
-                        successMessage: "Demoted to regular user.",
+                        successMessage: "Demoted to student.",
                         execute: () =>
                           authClient.admin.setRole({
                             userId: account.id,
@@ -387,7 +387,7 @@ export function AccountActions({
                       });
                     }}
                   >
-                    {actionLabel("demote", "Demote to regular user")}
+                    {actionLabel("demote", "Demote to student")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
