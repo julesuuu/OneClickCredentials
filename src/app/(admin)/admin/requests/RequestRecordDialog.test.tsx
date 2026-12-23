@@ -32,7 +32,6 @@ function renderRecord(paymentView: boolean, status: string | null) {
       createdAt: new Date(),
       amount: 150,
       method: "GCash",
-      uploads: [{ id: "proof", name: "receipt.png", url: "/receipt.png" }],
       events: [],
     },
   });
@@ -58,13 +57,13 @@ describe("admin record actions", () => {
     (status, action) => {
       const request = renderRecord(false, status);
       expect(request).toContain("View payment");
-      expect(request).toContain("receipt.png");
+      expect(request).not.toMatch(/receipt/i);
       expect(request).toContain("Process request");
       expect(request).not.toContain(action);
 
       const payment = renderRecord(true, status);
       expect(payment).toContain("View request");
-      expect(payment).toContain("receipt.png");
+      expect(payment).not.toMatch(/receipt/i);
       expect(payment).toContain(action);
       expect(payment).not.toContain("Process request");
     },

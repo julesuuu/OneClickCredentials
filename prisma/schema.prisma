@@ -221,7 +221,6 @@ model Payment {
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
-  uploads            Upload[]
   events             PaymentEvent[]
 
   @@unique([id, currentAttemptId])
@@ -330,11 +329,8 @@ model Upload {
 
   studentProfileId   String?
   studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
-  paymentId        String?
-  payment         Payment?        @relation(fields: [paymentId], references: [id])
 
   @@index([category])
   @@index([studentProfileId])
-  @@index([paymentId])
   @@map("upload")
 }

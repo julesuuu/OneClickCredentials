@@ -19,7 +19,7 @@ import {
   adminMarkPaymentPaid,
   adminMarkPaymentRefunded,
 } from "../payments/actions";
-import { PaymentDetails, PaymentReceipts } from "../payments/PaymentDetails";
+import { PaymentDetails } from "../payments/PaymentDetails";
 import { recoverCheckout } from "../payments/recovery";
 import {
   getAdminRequestRecord,
@@ -172,14 +172,11 @@ export function RequestRecordDialog({
                     )}
                   </div>
                   {payment ? (
-                    <>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge status={payment.status} />
-                        {payment.method} · ₱
-                        {payment.amount.toLocaleString("en-PH")}
-                      </div>
-                      <PaymentReceipts payment={payment} />
-                    </>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={payment.status} />
+                      {payment.method} · ₱
+                      {payment.amount.toLocaleString("en-PH")}
+                    </div>
                   ) : (
                     <p className="text-muted-foreground">
                       No payment recorded for this request.

@@ -49,29 +49,6 @@ const eventLabels: Record<string, string> = {
   AMOUNT_MISMATCH: "Amount mismatch",
 };
 
-export function PaymentReceipts({ payment }: { payment: Payment }) {
-  if (!payment.uploads.length)
-    return (
-      <p className="text-sm text-muted-foreground">No receipt uploaded.</p>
-    );
-  return (
-    <ul className="space-y-2">
-      {payment.uploads.map((upload) => (
-        <li key={upload.id}>
-          <a
-            href={upload.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-primary-text break-all underline underline-offset-4"
-          >
-            {upload.name}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function PaymentDetails({
   payment,
   hideHeading,
@@ -159,11 +136,6 @@ export function PaymentDetails({
             </p>
           </div>
         )}
-
-        <div>
-          <p className="text-sm text-muted-foreground">Receipts</p>
-          <PaymentReceipts payment={payment} />
-        </div>
 
         <details className="group">
           <summary className="cursor-pointer rounded-md py-3 text-sm font-medium hover:text-primary-text focus-visible:outline-2 focus-visible:outline-ring">
