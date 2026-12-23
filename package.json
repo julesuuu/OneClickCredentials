@@ -77,6 +77,15 @@
     "effect": "^3.21.2",
     "uploadthing": {
       "@effect/platform@0.90.3": "^0.97.2"
+    },
+    "prisma": {
+      "mysql2": "^3.27.0"
+    },
+    "@react-email/components": {
+      "@react-email/render": "^2.3.2"
+    },
+    "html-to-text": {
+      "htmlparser2": "^12.0.0"
     }
   },
   "allowScripts": {
