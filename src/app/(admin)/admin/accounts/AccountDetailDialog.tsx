@@ -17,16 +17,7 @@ import type { AccountActor } from "@/lib/account-permissions";
 import { AccountActions } from "./AccountActions";
 import { AccountSummary } from "./AccountSummary";
 import { getAccountDetail } from "./actions";
-import { deriveAccountType } from "./account-types";
-import type { AccountType } from "./account-types";
-
-const typeBadgeVariants: Record<AccountType, "secondary" | "outline"> = {
-  Admin: "outline",
-  Superadmin: "secondary",
-  Student: "outline",
-  "Regular user": "outline",
-  Unknown: "outline",
-};
+import { deriveAccountRoleLabel } from "./account-types";
 
 export function AccountDetailDialog({
   id,
@@ -50,8 +41,8 @@ export function AccountDetailDialog({
       ? "Loading account details…"
       : "Account details";
 
-  const accountType = account
-    ? deriveAccountType(account.role, Boolean(account.studentProfile))
+  const roleLabel = account && viewer.role === "superadmin"
+    ? deriveAccountRoleLabel(account.role)
     : null;
 
   return (
@@ -67,9 +58,9 @@ export function AccountDetailDialog({
             <DialogTitle className="text-lg">
               {account ? displayName : "Account details"}
             </DialogTitle>
-            {accountType && (
-              <Badge variant={typeBadgeVariants[accountType]}>
-                {accountType}
+            {roleLabel && (
+              <Badge variant={roleLabel === "Superadmin" ? "secondary" : "outline"}>
+                {roleLabel}
               </Badge>
             )}
             {account?.isBanned && <Badge variant="destructive">Banned</Badge>}

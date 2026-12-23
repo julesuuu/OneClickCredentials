@@ -40,7 +40,7 @@ const superadminRoleOptions = [
   { value: "all", label: "All roles" },
   { value: "admin", label: "Admins" },
   { value: "superadmin", label: "Superadmins" },
-  { value: "regular", label: "Regular users" },
+  { value: "regular", label: "Students" },
 ] as const;
 
 const profileOptions = [
@@ -55,9 +55,9 @@ const statusOptions = [
   { value: "banned", label: "Banned" },
 ] as const;
 
-const columns = [
-  { label: "Person", sort: "name" },
-  { label: "Role", className: "hidden @2xl:table-cell" },
+const accountColumns = (isSuperadmin: boolean) => [
+  { label: isSuperadmin ? "Person" : "Student", sort: "name" },
+  ...(isSuperadmin ? [{ label: "Role", className: "hidden @2xl:table-cell" }] : []),
   { label: "Profile", className: "hidden @2xl:table-cell" },
   { label: "Status", className: "hidden @2xl:table-cell" },
   { label: "Joined", sort: "joined", className: "w-[43%] px-1 @2xl:w-auto @2xl:px-2" },
@@ -73,6 +73,7 @@ export default function AccountsManager({
   const client = useQueryClient();
   const params = useSearchParams();
   const isSuperadminViewer = viewer.role === "superadmin";
+  const columns = accountColumns(isSuperadminViewer);
   const accountsQuery = readAccountListQuery(params, isSuperadminViewer);
   const {
     search: searchTerm = "",
@@ -220,7 +221,7 @@ export default function AccountsManager({
           <p className="text-sm text-muted-foreground">
             {viewer.role === "superadmin"
               ? "Find anyone and manage their login, profile, role, and access."
-              : "Find a student or regular user and help with their login, profile, and access."}
+              : "Find a student and help with their login, profile, and access."}
           </p>
         </div>
         <Button
@@ -485,7 +486,7 @@ export default function AccountsManager({
                   ]
                     .filter(Boolean)
                     .join(" · ");
-                  const roleBadge = (
+                  const roleBadge = isSuperadminViewer && (
                     <Badge
                       variant={normalizedRole === "superadmin" ? "secondary" : "outline"}
                       className="max-w-full whitespace-normal"
@@ -558,9 +559,11 @@ export default function AccountsManager({
                           {statusBadge}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden @2xl:table-cell">
-                        {roleBadge}
-                      </TableCell>
+                      {roleBadge && (
+                        <TableCell className="hidden @2xl:table-cell">
+                          {roleBadge}
+                        </TableCell>
+                      )}
                       <TableCell data-account-profile="" className="hidden whitespace-normal wrap-anywhere @2xl:table-cell">
                         {account.studentProfile ? (
                           <>

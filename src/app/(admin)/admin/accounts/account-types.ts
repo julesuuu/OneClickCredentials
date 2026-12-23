@@ -103,12 +103,12 @@ export function deriveAccountType(
 /** Role is a separate fact from having a student profile (F4). */
 export function deriveAccountRoleLabel(
   role: string | null | undefined,
-): "Admin" | "Superadmin" | "Regular user" | "Unknown role" {
+): "Admin" | "Superadmin" | "Student" | "Unknown role" {
   const normalized = normalizeRole(role);
   if (normalized === "superadmin") return "Superadmin";
   if (normalized === "admin") return "Admin";
   if (normalized === null) return "Unknown role";
-  return "Regular user";
+  return "Student";
 }
 
 /** Server-derived capabilities for one actor/target pair, via the centralized policy. */

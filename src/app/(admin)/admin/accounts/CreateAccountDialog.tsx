@@ -122,7 +122,7 @@ export function CreateAccountDialog({
       toast.success(
         createdRole === "admin"
           ? "Account created — an admin with no student profile yet."
-          : "Account created — a regular user with no student profile yet.",
+          : "Student account created. The student can complete their profile after signing in.",
         newId
           ? {
               action: {
@@ -190,11 +190,9 @@ export function CreateAccountDialog({
         <DialogHeader className="pr-12">
           <DialogTitle>Create account</DialogTitle>
           <DialogDescription className="max-w-prose">
-            {isSuperadminViewer
-              ? role === "admin"
-                ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
-                : "This creates a regular user with no student profile. Promote separately if needed; the person completes onboarding after sign-in."
-              : "This creates a regular user only with no student profile. You cannot promote accounts — only superadmins can change roles. The person completes onboarding after sign-in."}
+            {isSuperadminViewer && role === "admin"
+              ? "This creates an admin with no student profile. The person completes onboarding after sign-in."
+              : "The student completes their profile after signing in."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -306,7 +304,7 @@ export function CreateAccountDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper" align="start">
-                      <SelectItem value="user">Regular user</SelectItem>
+                      <SelectItem value="user">Student</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
