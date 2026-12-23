@@ -3,6 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,6 +87,7 @@ export function CreateAccountDialog({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
@@ -165,12 +176,8 @@ export function CreateAccountDialog({
   const handleOpenChange = (next: boolean) => {
     if (isPending) return;
     if (!next && isDirty) {
-      if (
-        !window.confirm(
-          "Discard this new account form? The typed details and password will be lost.",
-        )
-      )
-        return;
+      setDiscardOpen(true);
+      return;
     }
     if (!next) resetForm();
     onOpenChange(next);
@@ -440,6 +447,28 @@ export function CreateAccountDialog({
             </Button>
           </DialogFooter>
         </form>
+        <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Discard account details?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You’ll lose the details and password you entered. No account will be created.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep editing</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={() => {
+                  resetForm();
+                  onOpenChange(false);
+                }}
+              >
+                Discard
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );
