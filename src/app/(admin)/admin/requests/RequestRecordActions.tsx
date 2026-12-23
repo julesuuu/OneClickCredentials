@@ -53,7 +53,7 @@ export function RequestRecordActions({
           Paid or refunded requests cannot be rejected.
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2 sm:ml-auto">
+      <div className="flex flex-wrap justify-end gap-2 sm:ml-auto md:shrink-0">
         <AlertDialog open={rejecting} onOpenChange={setRejecting}>
           <AlertDialogTrigger asChild>
             <Button variant="outline" disabled={isPending || rejectionBlocked}>

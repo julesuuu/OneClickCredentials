@@ -36,11 +36,6 @@ import { listAccounts } from "./actions";
 import { deriveAccountRoleLabel } from "./account-types";
 import { pageSizeOptions, readAccountListQuery } from "./account-list-query";
 
-const adminRoleOptions = [
-  { value: "all", label: "All roles" },
-  { value: "regular", label: "Regular users" },
-] as const;
-
 const superadminRoleOptions = [
   { value: "all", label: "All roles" },
   { value: "admin", label: "Admins" },
@@ -78,9 +73,6 @@ export default function AccountsManager({
   const client = useQueryClient();
   const params = useSearchParams();
   const isSuperadminViewer = viewer.role === "superadmin";
-  const roleOptions = isSuperadminViewer
-    ? superadminRoleOptions
-    : adminRoleOptions;
   const accountsQuery = readAccountListQuery(params, isSuperadminViewer);
   const {
     search: searchTerm = "",
@@ -240,7 +232,12 @@ export default function AccountsManager({
           Create account
         </Button>
       </div>
-      <div data-account-filters="" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div
+        data-account-filters=""
+        className={isSuperadminViewer
+          ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]"
+          : "max-w-md"}
+      >
         <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor="account-search">Search</Label>
           <div className="relative w-full">
@@ -273,86 +270,40 @@ export default function AccountsManager({
             )}
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="filter-role">Role</Label>
-          <Select
-            value={roleFilter}
-            onValueChange={(value) =>
-              updateWorkspaceParams({ role: value, type: null, page: "1" })
-            }
-          >
-            <SelectTrigger
-              id="filter-role"
-              aria-label="Filter by role"
-              className="min-h-11 w-full sm:h-8"
+        {isSuperadminViewer && [
+          { key: "role", label: "Role", value: roleFilter, options: superadminRoleOptions },
+          { key: "profile", label: "Student profile", value: profileFilter, options: profileOptions },
+          { key: "banned", label: "Account status", value: bannedFilter, options: statusOptions },
+        ].map(({ key, label, value, options }) => (
+          <div key={key} className="flex min-w-0 flex-col gap-1">
+            <Label htmlFor={`filter-${key}`}>{label}</Label>
+            <Select
+              value={value}
+              onValueChange={(next) =>
+                updateWorkspaceParams({
+                  [key]: next,
+                  ...(key === "banned" ? {} : { type: null }),
+                  page: "1",
+                })
+              }
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              {roleOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="filter-profile">Student profile</Label>
-          <Select
-            value={profileFilter}
-            onValueChange={(value) =>
-              updateWorkspaceParams(
-                value === "none"
-                  ? {
-                      profile: value,
-                      type: null,
-                      page: "1",
-                    }
-                  : { profile: value, type: null, page: "1" },
-              )
-            }
-          >
-            <SelectTrigger
-              id="filter-profile"
-              aria-label="Filter by student profile"
-              className="min-h-11 w-full sm:h-8"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              {profileOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="filter-status">Account status</Label>
-          <Select
-            value={bannedFilter}
-            onValueChange={(value) =>
-              updateWorkspaceParams({ banned: value, page: "1" })
-            }
-          >
-            <SelectTrigger
-              id="filter-status"
-              aria-label="Filter by account status"
-              className="min-h-11 w-full sm:h-8"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              {statusOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                id={`filter-${key}`}
+                aria-label={`Filter by ${label.toLowerCase()}`}
+                className="min-h-11 w-full sm:h-8"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-sm text-muted-foreground">
