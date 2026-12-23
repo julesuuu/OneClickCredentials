@@ -182,7 +182,7 @@ export default function RequestsManager({
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {paymentView
-              ? "Review payments and verify receipts"
+              ? "Review payments and track their status"
               : "Manage student document requests and track their progress"}
           </p>
         </div>
@@ -448,14 +448,6 @@ export default function RequestsManager({
                         ? r.payment?.referenceNumber || r.referenceNumber
                         : r.referenceNumber}
                     </button>
-                    {paymentView && !!r.payment?._count.uploads && (
-                      <div className="text-xs text-muted-foreground">
-                        {r.payment._count.uploads}{" "}
-                        {r.payment._count.uploads === 1
-                          ? "receipt"
-                          : "receipts"}
-                      </div>
-                    )}
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums max-md:col-start-2 max-md:row-start-3">
                     ₱

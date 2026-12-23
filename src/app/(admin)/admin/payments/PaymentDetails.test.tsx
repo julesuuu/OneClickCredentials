@@ -13,7 +13,6 @@ const payment = {
   createdAt: "2026-12-01T00:00:00.000Z",
   paidAt: null,
   failureReason: null,
-  uploads: [],
   events: [],
 } as unknown as ComponentProps<typeof PaymentDetails>["payment"];
 
@@ -44,21 +43,6 @@ describe("PaymentDetails read-only mode", () => {
     expect(html).toContain("Payment details");
     expect(html).not.toContain("Mark as Paid");
     expect(html).not.toContain("Mark as Refunded");
-  });
-
-  it("renders uploaded receipts", () => {
-    const html = renderToStaticMarkup(
-      <PaymentDetails
-        payment={
-          {
-            ...payment,
-            uploads: [{ id: "proof", name: "receipt.png", url: "/receipt.png" }],
-          } as unknown as ComponentProps<typeof PaymentDetails>["payment"]
-        }
-      />,
-    );
-    expect(html).toContain("Receipts");
-    expect(html).toContain("receipt.png");
   });
 
   it("renders action buttons when handlers are provided", () => {

@@ -63,7 +63,6 @@ export async function getAdminRequestRecord(requestId: string) {
       payment: {
         include: {
           currentAttempt: { select: { state: true, providerSessionId: true } },
-          uploads: { select: { id: true, name: true, url: true } },
           events: {
             select: {
               id: true,
@@ -142,7 +141,6 @@ export async function getRequestPage(input: z.input<typeof requestQuery>) {
           amount: true,
           status: true,
           createdAt: true,
-          _count: { select: { uploads: true } },
         },
       },
     },
