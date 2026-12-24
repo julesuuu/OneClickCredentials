@@ -186,3 +186,45 @@ Revisit only if the project continues after the defense.
   PayMongo rows are historical only.
 - **The admin dashboard is the admin inbox:** stat cards + activity feed +
   “Needs attention”; no separate admin notification system.
+
+---
+## 🎨 Impeccable audit backlog (technical checks via `impeccable audit`)
+Unaudited real pages still need `impeccable audit` runs (accessibility, performance,
+theming, responsive, implementation integrity).
+
+### Student dashboard
+- [ ] `/dashboard/profile` — Edit profile
+- [x] `/dashboard/onboarding` — 3-step setup re-audited (14/20 → 17/20)
+  - [x] Show custom citizenship on Review and fix prompt and error contrast.
+  - [x] Improve citizenship keyboard navigation, required state and mobile target.
+  - [x] Associate LRN errors with the input, align review labels, then re-audit.
+- [ ] `/dashboard/security` — SetPasswordCard + TwoFactorCard
+- [ ] `/dashboard/help` — help center guides
+- [ ] `/dashboard/requests/new` — new request form
+- [ ] `/dashboard/requests/[id]` — request stepper page
+- [ ] `/dashboard/transactions` — transaction tracker
+- [ ] `/dashboard/payments/success` — payment status page
+- [ ] `/dashboard/cookies` — cookie policy (basePath=/dashboard)
+- [ ] `/dashboard/data-protection` — data protection
+- [ ] `/dashboard/privacy-policy` — privacy policy
+- [ ] `/dashboard/terms-of-service` — terms of service
+
+### Admin
+- [ ] `/admin/payments` — RequestsManager payment view
+- [ ] `/admin/requests` — admin requests page
+- [ ] `/admin/document-types` — document types manager *(critiqued only)*
+- [ ] `/admin/accounts` — accounts page *(critiqued only)*
+- [ ] `/admin/cookies` — cookie policy (basePath=/admin)
+- [ ] `/admin/data-protection` — data protection (basePath=/admin)
+- [ ] `/admin/privacy-policy` — privacy policy (basePath=/admin)
+- [ ] `/admin/terms-of-service` — terms of service (basePath=/admin)
+- [ ] `/superadmin/accounts` — superadmin account page
+
+### Public
+- [ ] `/help` — help page
+- [ ] `/account/[path]` — account settings *(student redirects to workspace)*
+
+### Notifications
+- [ ] NotificationBell component (`src/components/notifications/notification-bell.tsx`) rendered in `dashboard-header.tsx`
+
+---
