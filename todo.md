@@ -206,7 +206,9 @@ theming, responsive, implementation integrity).
   - [x] Keep settings and the two-factor dialog usable at 150–200% text.
   - [x] Restore keyboard focus to Enable Two-Factor on close and re-audit.
   - [ ] Verify Set Password with a live passwordless account (isolated UI check passed).
-- [ ] `/dashboard/help` — help center guides
+- [x] `/dashboard/help` — Help Center re-audited (16/20 → 17/20)
+  - [x] Keep guide visuals and the language selector usable at enlarged text sizes.
+  - [x] Verify English/Filipino guides, accordions, and guide deep links, then re-audit.
 - [x] `/dashboard/requests/new` — New Request re-audited (15/20 → 17/20)
   - [x] Keep document cards, totals and payment methods readable at 150–200% text.
   - [x] Wrap or stack actions so checkout stays onscreen with the sidebar open.

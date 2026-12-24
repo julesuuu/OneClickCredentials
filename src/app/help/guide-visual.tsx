@@ -21,11 +21,11 @@ export function GuideVisual({ visual }: { visual: Visual }): React.JSX.Element {
   const Icon = format === 'notification' ? Bell : Mail;
   return (
     <figure className="max-w-[390px] overflow-hidden rounded-lg border bg-background">
-      <figcaption className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
+      <figcaption className="flex items-center gap-2 border-b bg-muted/50 px-2 py-2 text-sm text-muted-foreground @min-[16rem]/help:px-4">
         <Icon aria-hidden className="size-4 shrink-0" />
         {label}
       </figcaption>
-      <div className="space-y-2 p-4 text-base">
+      <div className="space-y-2 p-2 text-base @min-[16rem]/help:p-4">
         {format === 'inbox' && <p className="text-sm text-muted-foreground">{body}</p>}
         <p className="font-semibold">{heading}</p>
         {format !== 'inbox' && <p>{body}</p>}
