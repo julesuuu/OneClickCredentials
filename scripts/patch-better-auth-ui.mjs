@@ -203,6 +203,56 @@ function applyRequiredAttributes(source, fileLabel) {
   return result;
 }
 
+function applySecurityAccessibility(source, fileLabel) {
+  const cjs = fileLabel.endsWith(".cjs");
+  const jsx = cjs ? "_jsxruntime.jsx.call(void 0, " : "jsx33(";
+  const useRef = cjs ? "_react.useRef" : "useRef";
+
+  // Keep matches local to each component: the bundle repeats form and dialog markup.
+  function patchComponent(name, from, to) {
+    const start = source.indexOf(`function ${name}(`);
+    const end = source.indexOf("\n}\n", start);
+    if (start < 0 || end < 0) throw new Error(`${fileLabel}: missing ${name}`);
+    const updated = replaceOnce(source.slice(start, end), {
+      label: `${fileLabel} ${name}`,
+      from,
+      to,
+    });
+    source = source.slice(0, start) + updated + source.slice(end);
+  }
+
+  patchComponent("SettingsCardHeader", "children: title", `role: "heading",
+        "aria-level": 2,
+        children: title`);
+  const emailControl = `${jsx}FormControl, { children:`;
+  patchComponent("ChangeEmailCard", emailControl,
+    `${jsx}FormLabel, { children: localization.EMAIL }),
+                  ${emailControl}`);
+
+  // A controlled dialog without a Radix DialogTrigger needs an explicit return target.
+  const state = "const [showPasswordDialog, setShowPasswordDialog]";
+  patchComponent("TwoFactorCard", state, `const triggerRef = ${useRef}(null);
+  ${state}`);
+  patchComponent("TwoFactorCard", "action: () => setShowPasswordDialog(true)",
+    `action: (event) => {
+          triggerRef.current = event.currentTarget;
+          setShowPasswordDialog(true);
+        }`);
+  patchComponent("TwoFactorCard", "open: showPasswordDialog,",
+    `triggerRef,
+        open: showPasswordDialog,`);
+  patchComponent("TwoFactorPasswordDialog", "  ...props\n})", "  triggerRef,\n  ...props\n})");
+  const dialog = "DialogContent,\n      {";
+  patchComponent("TwoFactorPasswordDialog", dialog, `${dialog}
+        onCloseAutoFocus: (event) => {
+          if (triggerRef.current?.isConnected) {
+            event.preventDefault();
+            triggerRef.current.focus();
+          }
+        },`);
+  return source;
+}
+
 function patchFile(relativePath) {
   const filePath = path.join(packageDir, relativePath);
   const original = fs.readFileSync(filePath, "utf8");
@@ -211,6 +261,7 @@ function patchFile(relativePath) {
   patched = applyPasswordToggle(patched, relativePath);
   patched = applyEmailValidation(patched, relativePath);
   patched = applyRequiredAttributes(patched, relativePath);
+  patched = applySecurityAccessibility(patched, relativePath);
 
   if (patched !== original) {
     fs.writeFileSync(filePath, patched);
