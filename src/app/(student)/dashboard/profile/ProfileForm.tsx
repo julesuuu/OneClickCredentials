@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { Button } from "@/components/ui/button";
 import { useForm } from "@tanstack/react-form";
 import { PersonalContactFields } from "../onboarding/_components/OnboardingStep1";
 import { StudentFields } from "../onboarding/_components/OnboardingStep2";
-import { civilStatuses } from "../onboarding/types";
+import { civilStatuses, profileUpdateSchema } from "../onboarding/types";
 import type { ProfileData } from "./actions";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -21,6 +21,12 @@ interface ProfileFormProps {
 export function ProfileForm({ initialData }: ProfileFormProps) {
   const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const pendingFocus = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    document.getElementById(pendingFocus.current)?.focus();
+    pendingFocus.current = undefined;
+  }, [fieldErrors]);
   const form = useForm({
     defaultValues: {
       firstName: initialData.firstName ?? "",
@@ -46,15 +52,27 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       studentNumber:
         initialData.studentNumber === "N/A" ? "" : initialData.studentNumber,
     },
+    listeners: {
+      onChange: ({ formApi }) => {
+        const fields = Object.keys(fieldErrors);
+        if (!fields.length) return;
+        const result = profileUpdateSchema.safeParse(formApi.state.values);
+        const invalid = new Set(result.error?.issues.map((issue) => String(issue.path[0])));
+        if (fields.some((key) => !invalid.has(key))) {
+          setFieldErrors((previous) =>
+            Object.fromEntries(Object.entries(previous).filter(([key]) => invalid.has(key))),
+          );
+        }
+      },
+    },
     onSubmit: async ({ value }) => {
       setFieldErrors({});
       try {
         const result = await updateProfile(value);
         if (!result.success) {
           if ("fieldErrors" in result && result.fieldErrors) {
+            pendingFocus.current = Object.keys(result.fieldErrors)[0];
             setFieldErrors(result.fieldErrors);
-            const firstInvalidField = Object.keys(result.fieldErrors)[0];
-            document.getElementById(firstInvalidField)?.focus();
             return;
           }
           toast.error(result.error ?? "Failed to update profile");
@@ -71,16 +89,17 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
 
   return (
     <form
+      className="@container/profile wrap-anywhere"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
       <Card>
-        <CardContent className="border-b border-border/70 pt-2 pb-6">
-          <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
+        <CardContent className="border-b border-border/70 pt-2 pb-6 @max-xs/profile:px-1">
+          <div className="flex flex-col items-center gap-4 @lg/profile:flex-row @lg/profile:gap-5">
             <ProfileAvatar image={initialData.image} name={initialData.fullName} />
-            <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
+            <div className="w-full min-w-0 text-center @lg/profile:flex-1 @lg/profile:text-left">
               <p className="wrap-anywhere text-lg font-semibold tracking-tight">
                 {initialData.fullName}
               </p>
@@ -91,7 +110,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
                 initialData.studentNumber !== "N/A" && (
                   <Badge
                     variant="secondary"
-                    className="mt-1.5 font-mono text-xs uppercase tabular-nums"
+                    className="mt-1.5 h-auto max-w-full wrap-anywhere whitespace-normal font-mono text-xs uppercase tabular-nums"
                   >
                     Student no. {initialData.studentNumber}
                   </Badge>
@@ -99,13 +118,13 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             </div>
           </div>
         </CardContent>
-        <CardContent className="student-profile-fields flex flex-col gap-7 pt-2 pb-4">
+        <CardContent className="student-profile-fields flex flex-col gap-7 pt-2 pb-4 @max-xs/profile:px-1">
           {Object.keys(fieldErrors).length > 0 && (
             <div
               role="alert"
               className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
             >
-              <p className="font-medium text-destructive">
+              <p className="font-medium text-foreground">
                 Review these profile fields:
               </p>
               <ul className="mt-2 list-inside list-disc space-y-1">
@@ -132,8 +151,8 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
               Enter it in the separate name fields below.
             </p>
           )}
-          <PersonalContactFields form={form} />
-          <StudentFields form={form} identifiersReadOnly />
+          <PersonalContactFields form={form} errors={fieldErrors} />
+          <StudentFields form={form} identifiersReadOnly errors={fieldErrors} />
         </CardContent>
         <form.Subscribe
           selector={(state) =>
@@ -141,7 +160,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           }
         >
           {([unchanged, saving]) => (
-            <CardFooter className="justify-end gap-2.5 bg-muted/25">
+            <CardFooter className="flex-wrap justify-end gap-2.5 bg-muted/25 @max-xs/profile:px-1 *:h-auto *:max-w-full *:whitespace-normal *:wrap-anywhere">
               <Button
                 type="button"
                 variant="outline"

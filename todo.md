@@ -193,7 +193,10 @@ Unaudited real pages still need `impeccable audit` runs (accessibility, performa
 theming, responsive, implementation integrity).
 
 ### Student dashboard
-- [ ] `/dashboard/profile` — Edit profile
+- [x] `/dashboard/profile` — Edit profile re-audited (14/20 → 17/20)
+  - [x] Keep Cancel, Save changes and personal fields visible at 320px with 200% text.
+  - [x] Show linked errors beside invalid fields and clear stale feedback after correction.
+  - [x] Improve light-mode error summary contrast and re-audit both themes.
 - [x] `/dashboard/onboarding` — 3-step setup re-audited (14/20 → 17/20)
   - [x] Show custom citizenship on Review and fix prompt and error contrast.
   - [x] Improve citizenship keyboard navigation, required state and mobile target.

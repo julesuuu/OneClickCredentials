@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 import { OTHER_CITIZENSHIP } from "../types";
 
 interface CitizenshipPickerProps {
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   id: string;
   value: string;
   onValueChange: (value: string) => void;
@@ -26,6 +28,7 @@ export function CitizenshipPicker({
   id,
   value,
   onValueChange,
+  ...feedback
 }: CitizenshipPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -56,6 +59,7 @@ export function CitizenshipPicker({
     >
       <PopoverTrigger asChild>
         <Button
+          {...feedback}
           id={id}
           type="button"
           variant="outline"

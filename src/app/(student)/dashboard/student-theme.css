@@ -45,6 +45,36 @@ body:has([data-student-theme]) {
     container-type: inline-size;
   }
 
+  /* Leave room for the form when enlarged text widens the desktop sidebar. */
+  #main-content:has(.student-profile-fields) {
+    container-type: inline-size;
+  }
+
+  @container (width < 12rem) {
+    #main-content > div:has(.student-profile-fields) {
+      margin-inline: -0.75rem;
+      width: calc(100% + 1.5rem);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @container (max-width: 24.99rem) {
+    .student-profile-fields [data-slot="field-group"].grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .student-profile-fields :is([data-slot="select-trigger"], [role="combobox"]) {
+      height: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      > span {
+        display: block;
+        white-space: normal;
+      }
+    }
+  }
+
   @container (min-width: 25rem) and (max-width: 34rem) {
     .student-profile-fields fieldset > [data-slot="field-group"].grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
