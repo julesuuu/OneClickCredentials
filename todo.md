@@ -221,7 +221,10 @@ theming, responsive, implementation integrity).
   - [x] Give request links distinct names and re-audit the tracker.
   - [x] Keep the reschedule calendar and cancel confirmation onscreen at 200% text.
   - [ ] Verify pay, schedule, empty, rejected, and paginated states when suitable demo data is available.
-- [ ] `/dashboard/payments/success` — payment status page
+- [x] `/dashboard/payments/success` — Payment status re-audited (16/20 → 17/20)
+  - [x] Stack paid-detail labels and values and wrap actions at enlarged text sizes.
+  - [x] Expose amount, documents, and reference as a definition list and re-audit.
+  - [ ] Verify confirming, failed, expired, and review states when suitable demo payments are available.
 - [ ] `/dashboard/cookies` — cookie policy (basePath=/dashboard)
 - [ ] `/dashboard/data-protection` — data protection
 - [ ] `/dashboard/privacy-policy` — privacy policy

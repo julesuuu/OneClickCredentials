@@ -77,7 +77,7 @@ export default async function PaymentSuccessPage({
   const amount = payment.amount;
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-10rem)] w-full max-w-md items-center justify-center">
+    <div className="student-payment-success @container/payment mx-auto flex min-h-[calc(100dvh-10rem)] w-full max-w-md items-center justify-center wrap-anywhere">
       <Card className="w-full gap-0 py-0">
         <CardHeader className="border-b border-border/70 py-6 text-center">
           {viewState === "paid" && (
@@ -113,32 +113,32 @@ export default async function PaymentSuccessPage({
         </CardHeader>
         <CardContent className="space-y-5 py-6">
           {viewState === "paid" && (
-            <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-4 text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="text-xs font-medium text-muted-foreground">
+            <dl className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-4 text-sm">
+              <div className="flex flex-col gap-0.5 @min-[20rem]/payment:flex-row @min-[20rem]/payment:items-baseline @min-[20rem]/payment:justify-between @min-[20rem]/payment:gap-4">
+                <dt className="text-xs font-medium text-muted-foreground">
                   Amount paid
-                </span>
-                <span className="font-mono text-base font-semibold tabular-nums text-foreground">
+                </dt>
+                <dd className="min-w-0 font-mono text-base font-semibold tabular-nums text-foreground @min-[20rem]/payment:text-right">
                   ₱{amount.toLocaleString()}
-                </span>
+                </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="text-xs font-medium text-muted-foreground">
+              <div className="flex flex-col gap-0.5 @min-[20rem]/payment:flex-row @min-[20rem]/payment:items-baseline @min-[20rem]/payment:justify-between @min-[20rem]/payment:gap-4">
+                <dt className="text-xs font-medium text-muted-foreground">
                   Documents
-                </span>
-                <span className="text-right font-medium text-foreground">
+                </dt>
+                <dd className="min-w-0 font-medium text-foreground @min-[20rem]/payment:text-right">
                   {documentName}
-                </span>
+                </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 border-t border-border/60 pt-2.5">
-                <span className="text-xs font-medium text-muted-foreground">
+              <div className="flex flex-col gap-0.5 border-t border-border/60 pt-2.5 @min-[20rem]/payment:flex-row @min-[20rem]/payment:items-baseline @min-[20rem]/payment:justify-between @min-[20rem]/payment:gap-4">
+                <dt className="text-xs font-medium text-muted-foreground">
                   Reference
-                </span>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                </dt>
+                <dd className="min-w-0 font-mono text-xs tabular-nums text-muted-foreground @min-[20rem]/payment:text-right">
                   {referenceNumber}
-                </span>
+                </dd>
               </div>
-            </div>
+            </dl>
           )}
 
           {viewState === "confirming" && (
