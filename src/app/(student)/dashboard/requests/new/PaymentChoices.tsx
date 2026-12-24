@@ -65,7 +65,7 @@ export function PaymentChoices({
     <div
       role="group"
       aria-label="Payment methods"
-      className="grid gap-3 sm:grid-cols-2"
+      className="@container/payment grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3"
     >
       {visibleChannels.map((channel) => {
         const Icon = channel.icon;
@@ -78,7 +78,8 @@ export function PaymentChoices({
             aria-pressed={isActive}
             onClick={() => onChange(channel.id)}
             className={cn(
-              "flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+              "flex min-w-0 items-start gap-3 rounded-lg border p-4 text-left wrap-anywhere transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+              "@max-[14rem]/payment:flex-col @max-[14rem]/payment:p-2",
               isActive
                 ? "border-sidebar-primary bg-sidebar-primary/5 ring-1 ring-sidebar-primary"
                 : "border-border hover:border-input hover:bg-secondary",

@@ -665,7 +665,7 @@ function StudentForm({
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="student-request @container/request mx-auto max-w-3xl space-y-6 wrap-anywhere">
       <div>
         <h1
           ref={heading}
@@ -715,11 +715,11 @@ function StudentForm({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <fieldset aria-labelledby="document-selection-heading">
+              <fieldset className="min-w-0" aria-labelledby="document-selection-heading">
                 <legend className="sr-only">
                   Documents to include in this request
                 </legend>
-                <div className="grid gap-3 @min-[32rem]:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 @min-[32rem]:grid-cols-2">
                   {documentTypes.map((doc) => {
                     const isSelected = selectedIds.includes(doc.id);
                     const inactive = state.inactive.includes(doc.id);
@@ -737,7 +737,7 @@ function StudentForm({
                         }
                         disabled={!verified || isBlocked || isSubmitting}
                         onClick={() => review.toggle(doc.id)}
-                        className={`group flex min-w-0 flex-col justify-between rounded-lg border p-4 text-left wrap-anywhere transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                        className={`group flex min-w-0 flex-col justify-between rounded-lg border p-4 @max-[16rem]/request:p-2 text-left wrap-anywhere transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                           isBlocked
                             ? "cursor-not-allowed border-dashed border-border bg-secondary text-muted-foreground"
                             : isSelected
@@ -746,8 +746,8 @@ function StudentForm({
                         }`}
                       >
                         <div className="w-full">
-                          <div className="flex items-start justify-between gap-2.5">
-                            <span className="text-[0.9375rem] font-semibold leading-5">
+                          <div className="flex items-start justify-between gap-2.5 @max-[14rem]/request:flex-col-reverse">
+                            <span className="text-base font-semibold leading-5">
                               {doc.name}
                             </span>
                             <span
@@ -771,7 +771,7 @@ function StudentForm({
                             </p>
                           )}
                           {doc.description && (
-                            <p className="mt-1.5 text-[0.8125rem] leading-5 text-muted-foreground">
+                            <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
                               {doc.description}
                             </p>
                           )}
@@ -792,7 +792,7 @@ function StudentForm({
         {selectedDocs.length > 0 && (
           <Card className="border-primary/25">
             <CardHeader className="border-b border-border/70 pb-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle as="h2" className="text-sm font-semibold">
                   Order Summary
                 </CardTitle>
@@ -806,18 +806,18 @@ function StudentForm({
               {selectedDocs.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex items-baseline justify-between gap-4 text-sm"
+                  className="flex items-baseline justify-between gap-4 text-sm @max-[16rem]/request:flex-col @max-[16rem]/request:gap-1"
                 >
                   <span className="wrap-anywhere text-muted-foreground">
                     {doc.name}
                   </span>
-                  <span className="shrink-0 tabular-nums text-foreground">
+                  <span className="max-w-full shrink-0 tabular-nums text-foreground">
                     ₱{doc.price.toLocaleString()}
                   </span>
                 </div>
               ))}
               <Separator />
-              <div className="flex items-baseline justify-between border-t pt-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t pt-3">
                 <span className="text-sm font-semibold">Total due</span>
                 <span className="text-lg font-semibold tabular-nums">
                   ₱{total.toLocaleString()}
@@ -833,7 +833,7 @@ function StudentForm({
               <CardTitle as="h2">How would you like to pay?</CardTitle>
             </CardHeader>
             <CardContent>
-              <fieldset disabled={isSubmitting}>
+              <fieldset className="min-w-0" disabled={isSubmitting}>
                 <PaymentChoices
                   amount={total}
                   value={channel}
@@ -853,12 +853,11 @@ function StudentForm({
               : "Online payments are processed by Xendit."}
           </p>
         )}
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col-reverse gap-3 *:h-auto! *:min-h-11 *:py-2 *:whitespace-normal *:wrap-anywhere @min-[34rem]/request:flex-row @min-[34rem]/request:items-center">
           <Button
             type="button"
             variant="outline"
             disabled={isSubmitting}
-            className="min-h-11 sm:min-h-10"
             onClick={() => {
               review.discard();
               // Edit discard stays on the saved flow (the store navigates
@@ -896,7 +895,7 @@ function StudentForm({
                     heading.current?.focus();
                   }
             }
-            className="min-h-11 flex-1 sm:min-h-10"
+            className="@min-[34rem]/request:flex-1"
             disabled={
               !verified ||
               selectedIds.length === 0 ||
