@@ -52,7 +52,7 @@ const stages = [
 
 function ProgressStrip({ current }: { current: number }) {
   return (
-    <ol aria-label="Request progress" className="grid grid-cols-4 gap-1 max-[360px]:-mx-1 sm:gap-2">
+    <ol aria-label="Request progress" className="grid grid-cols-2 gap-x-1 gap-y-2 @min-[24rem]/transactions:grid-cols-4 @min-[24rem]/transactions:gap-2">
       {stages.map(({ status, label }, i) => {
         const done = i < current || current === stages.length - 1;
         const isCurrent = i === current && !done;
@@ -72,7 +72,7 @@ function ProgressStrip({ current }: { current: number }) {
             <div
               className={cn(
                 "flex flex-wrap items-center gap-1 text-xs leading-4 wrap-anywhere sm:text-[0.8125rem]",
-                done && "max-sm:flex-col max-sm:items-start",
+                done && "@max-[24rem]/transactions:flex-col @max-[24rem]/transactions:items-start",
                 done && "font-medium text-foreground",
                 isCurrent && "font-semibold text-sidebar-primary",
                 !done && !isCurrent && "text-muted-foreground",
@@ -112,8 +112,8 @@ export default async function TransactionsPage({
   const { requests, page, hasNext } = await getTransactionPage(session.user.id, requestedPage);
   if (page > 1 && !requests.length) redirect("/dashboard/transactions");
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="student-transactions @container/transactions mx-auto max-w-3xl space-y-6 wrap-anywhere">
+      <header className="flex flex-col gap-3 @min-[30rem]/transactions:flex-row @min-[30rem]/transactions:items-center @min-[30rem]/transactions:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Track requests
@@ -122,7 +122,7 @@ export default async function TransactionsPage({
             Track your document requests, payments, and scheduled pickups.
           </p>
         </div>
-        <Button asChild className="w-fit min-h-11 sm:min-h-9">
+        <Button asChild className="min-h-11 w-fit max-w-full sm:min-h-9">
           <Link href="/dashboard/requests/new">
             <Plus className="size-4" />
             Request documents
@@ -207,10 +207,11 @@ export default async function TransactionsPage({
               <Card className="gap-0 py-0">
                 <CardHeader className="gap-3 py-4 sm:px-5 sm:py-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 space-y-1">
+                    <div className="min-w-0 flex-1 basis-full space-y-1 @min-[24rem]/transactions:basis-auto">
                       <h2 className="wrap-anywhere text-base font-semibold leading-snug">
                         <Link
                           href={detail}
+                          aria-label={`${documents}, ${request.referenceNumber}`}
                           className="inline-flex min-h-11 max-w-full items-center rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring lg:min-h-8"
                         >
                           {documents}
@@ -247,7 +248,7 @@ export default async function TransactionsPage({
                     </Alert>
                   )}
 
-                  <div className="grid gap-4 rounded-lg bg-secondary p-4 sm:grid-cols-2">
+                  <div className="grid gap-4 rounded-lg bg-secondary p-4 @min-[32rem]/transactions:grid-cols-2">
                     <div className="flex items-start gap-2.5">
                       <CreditCard
                         aria-hidden
@@ -353,7 +354,7 @@ export default async function TransactionsPage({
                       />
                     )}
                     {canCancel && (
-                      <div className="sm:ml-auto">
+                      <div className="@min-[32rem]/transactions:ml-auto">
                         <CancelControl
                           kind="request"
                           id={request.id}
@@ -370,7 +371,7 @@ export default async function TransactionsPage({
         })}
       </ul>
       {(page > 1 || hasNext) && (
-        <nav aria-label="Request history" className="flex items-center justify-between gap-2">
+        <nav aria-label="Request history" className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline" size="sm" className="min-h-11">
             {page > 1 ? (
               <Link href={page === 2 ? "/dashboard/transactions" : `?page=${page - 1}`}

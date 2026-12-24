@@ -216,7 +216,11 @@ theming, responsive, implementation integrity).
   - [x] Keep details, payment and pickup actions visible at 150–200% text.
   - [x] Bring the focused step into view after keyboard navigation and re-audit.
   - [ ] Verify unpaid and unbooked states when suitable demo requests are available.
-- [ ] `/dashboard/transactions` — transaction tracker
+- [x] `/dashboard/transactions` — Transactions tracker re-audited (15/20 → 16/20)
+  - [x] Reflow cards, progress, and actions based on available width at enlarged text sizes.
+  - [x] Give request links distinct names and re-audit the tracker.
+  - [x] Keep the reschedule calendar and cancel confirmation onscreen at 200% text.
+  - [ ] Verify pay, schedule, empty, rejected, and paginated states when suitable demo data is available.
 - [ ] `/dashboard/payments/success` — payment status page
 - [ ] `/dashboard/cookies` — cookie policy (basePath=/dashboard)
 - [ ] `/dashboard/data-protection` — data protection

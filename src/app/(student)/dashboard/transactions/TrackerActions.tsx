@@ -65,7 +65,7 @@ export function CancelControl(props: CancelProps) {
           {pending ? "Cancelling…" : label}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="grid-cols-[minmax(0,1fr)] max-w-[calc(100vw-2rem)] wrap-anywhere">
         <AlertDialogHeader>
           <AlertDialogTitle>
             {label} for {reference}?

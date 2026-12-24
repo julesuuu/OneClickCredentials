@@ -76,7 +76,7 @@ export function RescheduleDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto wrap-anywhere sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Reschedule Appointment</DialogTitle>
           <DialogDescription>
@@ -104,7 +104,7 @@ export function RescheduleDialog({
                     disabled={submitting}
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
+                      "h-auto min-h-11 w-full justify-start whitespace-normal text-left font-normal wrap-anywhere",
                       !date && "text-muted-foreground",
                     )}
                   >
@@ -114,10 +114,11 @@ export function RescheduleDialog({
                 </PopoverTrigger>
                 <PopoverContent
                   aria-label="Choose a new pickup date"
-                  className="w-auto p-0"
+                  className="w-auto max-w-[calc(100vw-1rem)] p-0"
                   align="center"
                 >
                   <CalendarComponent
+                    className="[--cell-size:min(--spacing(7),calc((100vw-4rem)/7))]"
                     mode="single"
                     defaultMonth={
                       busySlots ? date : toLocalCalendarDate(firstDate)
