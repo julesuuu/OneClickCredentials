@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import type { OnboardingFormApi } from "../OnboardingForm";
 import { course, gender, yearLevel } from "../data";
+import { normalizedCitizenship } from "../types";
 
 interface Props {
   form: OnboardingFormApi;
@@ -31,7 +32,10 @@ export function OnboardingStep3({ form, onEdit }: Props) {
         ["Nickname", values.nickname],
         ["Date of birth", values.birthDate],
         ["Gender", gender.find((g) => g.value === values.gender)?.name],
-        ["Citizenship", values.citizenship],
+        [
+          "Citizenship",
+          normalizedCitizenship(values.citizenship, values.otherCitizenship),
+        ],
         ["Civil status", values.civilStatus],
       ],
     },
@@ -85,7 +89,7 @@ export function OnboardingStep3({ form, onEdit }: Props) {
             <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
               {section.rows.map(([label, value]) => (
                 <div key={label} className="text-sm">
-                  <dt className="text-[0.8125rem] leading-5 text-muted-foreground">
+                  <dt className="text-xs leading-5 text-muted-foreground">
                     {label}
                   </dt>
                   <dd

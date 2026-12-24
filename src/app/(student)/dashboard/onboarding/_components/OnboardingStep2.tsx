@@ -124,12 +124,14 @@ export function StudentFields({
                 readOnly={identifiersReadOnly}
                 placeholder={identifiersReadOnly ? "Not provided" : undefined}
                 id={field.name}
+                aria-describedby={identifiersReadOnly ? undefined : "lrn-description"}
+                aria-invalid={!identifiersReadOnly && field.state.meta.errors.length > 0}
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {!identifiersReadOnly && (
-                <FieldDescription>
+                <FieldDescription id="lrn-description">
                   {field.state.meta.errors.length ? (
                     <span className="text-destructive">
                       {field.state.meta.errors}
