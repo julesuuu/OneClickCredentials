@@ -28,7 +28,7 @@ export function DetailsStep({
           {request.documents.map((document) => (
             <div
               key={document.documentTypeId}
-              className="flex items-baseline justify-between gap-4 px-4 py-3"
+              className="flex flex-col gap-1 p-2 @min-[18rem]/flow:flex-row @min-[18rem]/flow:items-baseline @min-[18rem]/flow:justify-between @min-[18rem]/flow:gap-4 @min-[18rem]/flow:px-4 @min-[18rem]/flow:py-3"
             >
               <span className="font-medium text-foreground">
                 {document.name}
@@ -40,7 +40,7 @@ export function DetailsStep({
           ))}
         </div>
 
-        <dl className="grid grid-cols-1 gap-3 rounded-lg border border-border/70 p-4 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 rounded-lg border border-border/70 p-2 text-sm @min-[18rem]/flow:p-4 @min-[32rem]/flow:grid-cols-3">
           <div>
             <dt className="text-xs font-medium text-muted-foreground">
               Reference
@@ -80,8 +80,8 @@ export function DetailsStep({
             </p>
           )}
         {onContinue ? (
-          <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col-reverse gap-3 pt-1 @min-[36rem]/flow:flex-row @min-[36rem]/flow:items-center @min-[36rem]/flow:justify-between">
+            <div className="flex flex-col gap-2 @min-[36rem]/flow:flex-row @min-[36rem]/flow:items-center">
               {onEdit && (
                 <Button
                   type="button"

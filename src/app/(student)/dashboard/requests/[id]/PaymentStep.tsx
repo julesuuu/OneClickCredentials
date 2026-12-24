@@ -232,7 +232,7 @@ export function PaymentStep({
             method="post"
             action="/api/payments/checkout"
             onSubmit={openCheckout}
-            className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 @min-[32rem]/flow:flex-row @min-[32rem]/flow:items-center @min-[32rem]/flow:justify-between"
           >
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="requestId" value={flow.request.id} />
@@ -371,7 +371,7 @@ export function PaymentStep({
           </Alert>
         )}
 
-        <fieldset disabled={busy}>
+        <fieldset className="min-w-0" disabled={busy}>
           <PaymentChoices
             amount={payment.amount}
             value={selected}
@@ -388,7 +388,7 @@ export function PaymentStep({
             }
             void openCheckout(event);
           }}
-          className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col-reverse gap-3 border-t border-border/70 pt-4 @min-[32rem]/flow:flex-row @min-[32rem]/flow:items-center @min-[32rem]/flow:justify-between"
         >
           <input type="hidden" name="paymentId" value={payment.id} />
           <input type="hidden" name="requestId" value={flow.request.id} />

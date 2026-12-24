@@ -32,6 +32,7 @@ export function flowStepFromPath(url: string): FlowStep | null {
 export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowProps) {
   const router = useRouter();
   const activeSectionRef = useRef<HTMLElement>(null);
+  const previousStep = useRef(initialStep);
   const [selectedStep, setActiveStep] = useState<FlowStep>(initialStep);
   // A restored or refreshed request can lose appointment eligibility.
   const activeStep = selectedStep === "appointment" && !flow.steps.payment
@@ -67,7 +68,12 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
   }
 
   useEffect(() => {
-    activeSectionRef.current?.focus({ preventScroll: true });
+    const section = activeSectionRef.current;
+    section?.focus({ preventScroll: true });
+    if (previousStep.current !== activeStep) {
+      section?.scrollIntoView({ block: "start" });
+    }
+    previousStep.current = activeStep;
   }, [activeStep]);
 
   const disabled: FlowStep[] = flow.isTerminal
@@ -82,23 +88,23 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
   return (
     <div
       data-request-flow
-      className="mx-auto flex w-full max-w-4xl flex-col gap-3 sm:gap-4"
+      className="@container/flow mx-auto flex w-full max-w-4xl flex-col gap-3 wrap-anywhere sm:gap-4"
     >
       <Card className="shrink-0 gap-3">
         <CardHeader className="border-b border-border/70 pb-3">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+          <div className="grid grid-cols-1 items-start gap-2 @min-[21rem]/flow:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0 space-y-1">
               <CardTitle as="h1" className="text-base font-semibold">
                 Request progress
               </CardTitle>
-              <p className="line-clamp-2 wrap-anywhere text-sm text-foreground/90">
+              <p className="text-sm text-foreground/90 @min-[21rem]/flow:line-clamp-2">
                 {flow.request.documentSummary}
               </p>
               <p className="wrap-anywhere font-mono text-xs tabular-nums text-muted-foreground">
                 {flow.request.referenceNumber}
               </p>
             </div>
-            <div className="text-right">
+            <div className="@min-[21rem]/flow:text-right">
               <p className="text-xs font-medium text-muted-foreground">Total</p>
               <p className="text-lg font-semibold tabular-nums text-foreground">
                 ₱{flow.request.totalPrice.toLocaleString()}
@@ -155,7 +161,7 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
                 : "Pickup appointment"
         }
         tabIndex={-1}
-        className="rounded-xl bg-card p-px wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
+        className="scroll-mt-3 rounded-xl bg-card p-px wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
       >
         {editing && flow.canEdit ? (
           <NewRequestForm
