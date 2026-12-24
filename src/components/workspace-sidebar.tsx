@@ -65,7 +65,7 @@ interface WorkspaceSidebarProps {
 }
 
 const selectedPage =
-  "data-active:bg-sidebar-primary/12 data-active:text-orange-800 dark:data-active:text-orange-300 data-active:font-semibold data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-primary/20 data-active:[&>svg]:text-primary-text";
+  "data-active:bg-sidebar-primary/12 data-active:text-sidebar-accent-foreground data-active:font-semibold data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-primary/20 data-active:[&>svg]:text-primary-text";
 
 export function WorkspaceSidebar({
   navigation,
