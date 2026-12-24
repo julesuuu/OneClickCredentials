@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { step2Schema } from "../types";
+import { fieldFeedback, type FieldErrors } from "./field-feedback";
 
 import type { OnboardingFormApi } from "../OnboardingForm";
 
@@ -96,11 +97,15 @@ export const OnboardingStep2 = ({
 
 export function StudentFields({
   form,
+  errors,
   identifiersReadOnly = false,
 }: {
   form: OnboardingFormApi;
   identifiersReadOnly?: boolean;
+  errors?: FieldErrors;
 }) {
+  const yearFeedback = fieldFeedback("yearLevel", errors);
+  const courseFeedback = fieldFeedback("course", errors);
   return (
     <FieldSet className="min-w-0">
       {identifiersReadOnly && <FieldLegend>Student details</FieldLegend>}
@@ -179,6 +184,7 @@ export function StudentFields({
                 onValueChange={field.handleChange}
               >
                 <SelectTrigger
+                  {...yearFeedback.attributes}
                   id={field.name}
                   className="w-full min-w-0 uppercase"
                 >
@@ -195,6 +201,7 @@ export function StudentFields({
                   </SelectGroup>
                 </SelectContent>
               </Select>
+              {yearFeedback.message}
             </Field>
           )}
         </form.Field>
@@ -209,6 +216,7 @@ export function StudentFields({
                 onValueChange={field.handleChange}
               >
                 <SelectTrigger
+                  {...courseFeedback.attributes}
                   id={field.name}
                   className="min-h-8 w-full min-w-0 text-left whitespace-normal uppercase data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
                 >
@@ -228,6 +236,7 @@ export function StudentFields({
                   </SelectGroup>
                 </SelectContent>
               </Select>
+              {courseFeedback.message}
             </Field>
           )}
         </form.Field>

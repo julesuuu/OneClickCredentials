@@ -35,6 +35,7 @@ import {
   type Step1Values,
 } from "../types";
 import { CitizenshipPicker } from "./citizenship-picker";
+import { fieldFeedback, type FieldErrors } from "./field-feedback";
 
 interface Props {
   form: OnboardingFormApi;
@@ -102,19 +103,26 @@ export function OnboardingStep1({ form, onNext }: Props) {
   );
 }
 
-export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
+export function PersonalContactFields({
+  form,
+  errors,
+}: { form: OnboardingFormApi; errors?: FieldErrors }) {
+  const citizenship = fieldFeedback("citizenship", errors);
+  const other = fieldFeedback("otherCitizenship", errors);
   function input(
     name: keyof Step1Values,
     label: string,
     type = "text",
     autoComplete?: string,
   ) {
+    const feedback = fieldFeedback(name, errors);
     return (
       <form.Field name={name}>
         {(field) => (
           <Field>
             <FieldLabel htmlFor={name}>{label}</FieldLabel>
             <Input
+              {...feedback.attributes}
               className={name === "contactEmail" ? undefined : "uppercase"}
               id={name}
               type={type}
@@ -123,6 +131,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
+            {feedback.message}
           </Field>
         )}
       </form.Field>
@@ -134,6 +143,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
     label: string,
     options: typeof gender,
   ) {
+    const feedback = fieldFeedback(name, errors);
     return (
       <form.Field name={name}>
         {(field) => (
@@ -144,7 +154,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
               value={field.state.value}
               onValueChange={field.handleChange}
             >
-              <SelectTrigger id={name} className="w-full uppercase">
+              <SelectTrigger {...feedback.attributes} id={name} className="w-full uppercase">
                 <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
               </SelectTrigger>
               <SelectContent className="uppercase">
@@ -157,6 +167,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
                 </SelectGroup>
               </SelectContent>
             </Select>
+            {feedback.message}
           </Field>
         )}
       </form.Field>
@@ -167,7 +178,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
     <>
       <FieldSet>
         <FieldLegend>Personal Information</FieldLegend>
-        <FieldGroup className="grid gap-4 sm:grid-cols-3">
+        <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {input("firstName", "First name", "text", "given-name")}
           {input("middleName", "Middle name", "text", "additional-name")}
           {input("lastName", "Last name", "text", "family-name")}
@@ -179,6 +190,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
               <Field>
                 <FieldLabel htmlFor="citizenship">Citizenship</FieldLabel>
                 <CitizenshipPicker
+                  {...citizenship.attributes}
                   id="citizenship"
                   value={field.state.value}
                   onValueChange={(value) => {
@@ -188,6 +200,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
                     }
                   }}
                 />
+                {citizenship.message}
               </Field>
             )}
           </form.Field>
@@ -205,6 +218,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
                         Specify citizenship
                       </FieldLabel>
                       <Input
+                        {...other.attributes}
                         id="otherCitizenship"
                         required
                         autoComplete="country-name"
@@ -213,6 +227,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
                           field.handleChange(event.target.value)
                         }
                       />
+                      {other.message}
                     </Field>
                   )}
                 </form.Field>
@@ -229,7 +244,7 @@ export function PersonalContactFields({ form }: { form: OnboardingFormApi }) {
       <FieldSet>
         <FieldLegend>Contact details</FieldLegend>
         {input("address", "Address", "text", "street-address")}
-        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {input("phoneNumber", "Mobile number", "tel", "tel-national")}
           {input("contactEmail", "Email", "email", "email")}
         </FieldGroup>
