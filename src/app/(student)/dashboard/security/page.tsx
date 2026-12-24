@@ -21,8 +21,10 @@ async function SecurityCards() {
   return (
     <div className="student-security flex w-full flex-col gap-5">
       {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
-      {hasPassword && <ChangeEmailCard />}
-      {hasPassword && <TwoFactorCard />}
+      {hasPassword && <ChangeEmailCard title="Change sign-in email" />}
+      {hasPassword && (
+        <TwoFactorCard classNames={{ dialog: { header: "student-security-dialog-header" } }} />
+      )}
     </div>
   );
 }

@@ -201,7 +201,11 @@ theming, responsive, implementation integrity).
   - [x] Show custom citizenship on Review and fix prompt and error contrast.
   - [x] Improve citizenship keyboard navigation, required state and mobile target.
   - [x] Associate LRN errors with the input, align review labels, then re-audit.
-- [ ] `/dashboard/security` — SetPasswordCard + TwoFactorCard
+- [x] `/dashboard/security` — Security re-audited (14/20 → 17/20)
+  - [x] Label the sign-in email field and expose the three card titles as headings.
+  - [x] Keep settings and the two-factor dialog usable at 150–200% text.
+  - [x] Restore keyboard focus to Enable Two-Factor on close and re-audit.
+  - [ ] Verify Set Password with a live passwordless account (isolated UI check passed).
 - [ ] `/dashboard/help` — help center guides
 - [ ] `/dashboard/requests/new` — new request form
 - [ ] `/dashboard/requests/[id]` — request stepper page
