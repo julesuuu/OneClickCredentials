@@ -225,10 +225,18 @@ theming, responsive, implementation integrity).
   - [x] Stack paid-detail labels and values and wrap actions at enlarged text sizes.
   - [x] Expose amount, documents, and reference as a definition list and re-audit.
   - [ ] Verify confirming, failed, expired, and review states when suitable demo payments are available.
-- [ ] `/dashboard/cookies` — cookie policy (basePath=/dashboard)
-- [ ] `/dashboard/data-protection` — data protection
-- [ ] `/dashboard/privacy-policy` — privacy policy
-- [ ] `/dashboard/terms-of-service` — terms of service
+- [x] `/dashboard/cookies` — Cookie Policy audited (16/20; no code changes needed)
+  - [x] Verify headings, lists, and mailto link at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone and address with the school's real contact details.
+- [x] `/dashboard/data-protection` — Data Protection audited (16/20; no code changes needed)
+  - [x] Verify headings, lists, and contact links at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone and address with the school's real contact details.
+- [x] `/dashboard/privacy-policy` — Privacy Policy audited (16/20; no code changes needed)
+  - [x] Verify headings, lists, and contact links at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone and address with the school's real contact details.
+- [x] `/dashboard/terms-of-service` — Terms of Service audited (16/20; no code changes needed)
+  - [x] Verify headings, lists, and contact links at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone with the school's real contact details.
 
 ### Admin
 - [ ] `/admin/payments` — RequestsManager payment view
