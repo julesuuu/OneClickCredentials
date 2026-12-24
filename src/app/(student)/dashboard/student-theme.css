@@ -46,15 +46,21 @@ body:has([data-student-theme]) {
   }
 
   /* Leave room for the form when enlarged text widens the desktop sidebar. */
-  #main-content:has(.student-profile-fields, .student-security) {
+  #main-content:has(.student-profile-fields, .student-security, .student-request) {
     container-type: inline-size;
   }
 
   @container (width < 12rem) {
-    #main-content > div:has(.student-profile-fields, .student-security) {
+    #main-content > :is(div:has(.student-profile-fields, .student-security), .student-request) {
       margin-inline: -0.75rem;
       width: calc(100% + 1.5rem);
       overflow-wrap: anywhere;
+    }
+  }
+
+  @container request (width < 16rem) {
+    .student-request :is([data-slot="card-header"], [data-slot="card-content"]) {
+      padding-inline: 0.5rem;
     }
   }
 

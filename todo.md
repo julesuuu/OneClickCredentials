@@ -207,7 +207,10 @@ theming, responsive, implementation integrity).
   - [x] Restore keyboard focus to Enable Two-Factor on close and re-audit.
   - [ ] Verify Set Password with a live passwordless account (isolated UI check passed).
 - [ ] `/dashboard/help` — help center guides
-- [ ] `/dashboard/requests/new` — new request form
+- [x] `/dashboard/requests/new` — New Request re-audited (15/20 → 17/20)
+  - [x] Keep document cards, totals and payment methods readable at 150–200% text.
+  - [x] Wrap or stack actions so checkout stays onscreen with the sidebar open.
+  - [x] Align document typography with DESIGN.md and re-audit both steps.
 - [ ] `/dashboard/requests/[id]` — request stepper page
 - [ ] `/dashboard/transactions` — transaction tracker
 - [ ] `/dashboard/payments/success` — payment status page
