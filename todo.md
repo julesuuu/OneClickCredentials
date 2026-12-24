@@ -211,7 +211,11 @@ theming, responsive, implementation integrity).
   - [x] Keep document cards, totals and payment methods readable at 150–200% text.
   - [x] Wrap or stack actions so checkout stays onscreen with the sidebar open.
   - [x] Align document typography with DESIGN.md and re-audit both steps.
-- [ ] `/dashboard/requests/[id]` — request stepper page
+- [x] `/dashboard/requests/[id]` — Request stepper re-audited (15/20 → 17/20)
+  - [x] Reflow the progress header and step labels at enlarged text sizes.
+  - [x] Keep details, payment and pickup actions visible at 150–200% text.
+  - [x] Bring the focused step into view after keyboard navigation and re-audit.
+  - [ ] Verify unpaid and unbooked states when suitable demo requests are available.
 - [ ] `/dashboard/transactions` — transaction tracker
 - [ ] `/dashboard/payments/success` — payment status page
 - [ ] `/dashboard/cookies` — cookie policy (basePath=/dashboard)
