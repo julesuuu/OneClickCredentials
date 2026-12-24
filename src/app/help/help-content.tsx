@@ -58,7 +58,7 @@ export function HelpContent({
   }
 
   return (
-    <div lang={language} className="mx-auto max-w-2xl [overflow-wrap:anywhere]">
+    <div lang={language} className="student-help @container/help mx-auto max-w-2xl [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-baseline justify-between gap-2 gap-x-5">
         <h1 className="text-balance text-[clamp(1.5rem,3.5vw,2rem)] leading-[1.2] font-semibold tracking-[-0.025em]">
           {copy.heading}
