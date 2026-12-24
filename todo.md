@@ -82,7 +82,7 @@
 | 8 | Monthly report | **Drop.** Dashboard is the reporting surface. Revisit only if the rubric explicitly requires it. |
 | 9 | Automated refunds | **Keep manual.** Admin marks refunded and completes it in Xendit. |
 | 10 | Dedicated notifications page | **Drop.** Bell popover only. |
-| 11 | Admin loading states | **Parked** until page removals are planned. |
+| 11 | Admin loading states | **Resolved 2026-12-24:** per-route skeletons only, no broad fallback (see Resolved below). |
 | 12 | Pickup reminders | **Drop.** Booking and status emails already fire; no cron/scheduler. |
 | 13 | Saved time | **Demo data + rehearsal first**, then polish if time remains. |
 
@@ -131,13 +131,25 @@ Revisit only if the project continues after the defense.
 
 ---
 
-## [~] Parked
+## Resolved 2026-12-24 — page removals & admin loading states
 
-- [~] **Admin loading states** — `/admin/payments` is the only demo-visible
-      admin route with no loading UI. Add `loading.tsx` there only if the page
-      survives the upcoming removals.
-- [~] **Which pages are being removed** — not planned yet. When decided, update
-      the admin sidebar, header route labels, and this file together.
+- **No further page removals.** Every current admin route survives:
+  sidebar-linked Dashboard, Requests, Payments, Appointments, Accounts,
+  Documents (`/admin/document-types`), Availability; the four Legal pages
+  under `/admin` (intentional `basePath` wrappers linked from the sidebar
+  Legal submenu, mirroring the student workspace); and Lookup, which has
+  no route — it is embedded in the dashboard page. `/admin/students` and
+  the legacy student pages (`documents`, `payments`, `requests`,
+  `appointments`, `notifications`, `settings`, `verification`) stay as
+  redirect shims so old bookmarks and deep links keep working.
+  `/superadmin/accounts` also stays: it is the superadmin role-routing
+  destination, reusing `AccountsManager` behind the stricter guard.
+  The admin sidebar (`admin-sidebar.tsx`) and header labels
+  (`admin-header.tsx`) already match this route set — no changes needed.
+- **Admin loading states.** Per-route `loading.tsx` only — no broad admin
+  fallback, which was removed for showing unrelated skeletons during
+  navigation. Payments gained its route skeleton alongside the existing
+  appointments one; other admin routes keep their in-manager skeletons.
 
 ---
 
