@@ -213,6 +213,7 @@ theming, responsive, implementation integrity).
   - [x] Keep document cards, totals and payment methods readable at 150–200% text.
   - [x] Wrap or stack actions so checkout stays onscreen with the sidebar open.
   - [x] Align document typography with DESIGN.md and re-audit both steps.
+  - [x] Show the 3-step progress (Details → Payment → Pickup appointment) on the form itself, not only after saving.
 - [x] `/dashboard/requests/[id]` — Request stepper re-audited (15/20 → 17/20)
   - [x] Reflow the progress header and step labels at enlarged text sizes.
   - [x] Keep details, payment and pickup actions visible at 150–200% text.

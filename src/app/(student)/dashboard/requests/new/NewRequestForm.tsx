@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { FlowStepIndicator } from "@/components/dashboard/flow-step-indicator";
 import { authClient } from "@/lib/auth-client";
 import {
   confirmRequest,
@@ -688,6 +689,21 @@ function StudentForm({
               : "Select one or more documents to request from the registrar."}
         </p>
       </div>
+
+      {!edit && (
+        <div className="@container/flow">
+          <FlowStepIndicator
+            currentStep={reviewing ? "payment" : "details"}
+            completed={{
+              details: reviewing,
+              payment: false,
+              appointment: false,
+            }}
+            disabled={["details", "payment", "appointment"]}
+            onSelect={() => undefined}
+          />
+        </div>
+      )}
 
       <div className="space-y-5">
         <p className="sr-only" role="status" aria-live="polite">
