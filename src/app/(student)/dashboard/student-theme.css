@@ -70,8 +70,7 @@ body:has([data-student-theme]) {
     height: auto;
     min-height: 1.25rem;
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
 
   @container transactions (width < 16rem) {

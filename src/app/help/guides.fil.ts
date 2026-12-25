@@ -160,13 +160,13 @@ export const guides: readonly Guide[] = [
           'Hanapin ang kahilingan mo gamit ang reference number o pangalan ng dokumento.',
         visual: capture(
           'status',
-          'Katabi ng pangalan ng dokumento ang “Ready for pickup”. Nasa ilalim ng “Payment” ang “Paid”.',
+          'Katabi ng pangalan ng dokumento ang “Ready”. Nasa ilalim ng “Payment” ang “Paid”.',
         ),
         note: 'Magkaiba ang status ng kahilingan at ng bayad. Kahit “Paid” na, hindi ibig sabihin na puwede nang kunin ang dokumento.',
       },
       {
         instruction: 'Basahin ang status sa tabi ng pangalan ng dokumento.',
-        note: '“Submitted” ang makikita kapag natanggap na ang kahilingan mo. Ang “Processing” ay nangangahulugang inaasikaso na ito ng registrar. Kapag “Ready for pickup” na, tingnan ang iskedyul ng pagkuha. Kapag “Completed” na, tapos na ang proseso.',
+        note: '“Submitted” ang makikita kapag natanggap na ang kahilingan mo. Ang “Processing” ay nangangahulugang inaasikaso na ito ng registrar. Kapag “Ready” na, tingnan ang iskedyul ng pagkuha. Kapag “Completed” na, tapos na ang proseso.',
       },
       {
         instruction: 'Kung “Rejected” ang status, basahin muna ang dahilan bago muling humiling.',
@@ -242,7 +242,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Tingnan ang mga detalye ng appointment mo. Kapag “Ready for pickup” na ang status, pumunta sa tanggapan ng registrar sa itinakdang petsa at oras.',
+          'Tingnan ang mga detalye ng appointment mo. Kapag “Ready” na ang status, pumunta sa tanggapan ng registrar sa itinakdang petsa at oras.',
         visual: capture(
           'booked',
           'Makikita sa “Appointment booked” ang reference number, petsa, at oras.',

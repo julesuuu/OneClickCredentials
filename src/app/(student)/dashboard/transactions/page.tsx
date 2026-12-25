@@ -46,13 +46,13 @@ export const metadata: Metadata = { title: "Track requests" };
 const stages = [
   { status: "Pending", label: "Submitted" },
   { status: "Processing", label: "Processing" },
-  { status: "Ready", label: "Ready for pickup" },
+  { status: "Ready", label: "Ready" },
   { status: "Completed", label: "Completed" },
 ];
 
 function ProgressStrip({ current }: { current: number }) {
   return (
-    <ol aria-label="Request progress" className="grid grid-cols-2 gap-x-1 gap-y-2 @min-[24rem]/transactions:grid-cols-4 @min-[24rem]/transactions:gap-2">
+    <ol aria-label="Request progress" className="grid grid-cols-2 gap-x-1 gap-y-2 @min-[16rem]/transactions:grid-cols-4 @min-[16rem]/transactions:gap-2">
       {stages.map(({ status, label }, i) => {
         const done = i < current || current === stages.length - 1;
         const isCurrent = i === current && !done;
@@ -72,7 +72,7 @@ function ProgressStrip({ current }: { current: number }) {
             <div
               className={cn(
                 "flex flex-wrap items-center gap-1 text-xs leading-4 wrap-anywhere sm:text-[0.8125rem]",
-                done && "@max-[24rem]/transactions:flex-col @max-[24rem]/transactions:items-start",
+                done && "@max-[16rem]/transactions:flex-col @max-[16rem]/transactions:items-start",
                 done && "font-medium text-foreground",
                 isCurrent && "font-semibold text-sidebar-primary",
                 !done && !isCurrent && "text-muted-foreground",

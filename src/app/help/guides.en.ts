@@ -157,13 +157,13 @@ export const guides: readonly Guide[] = [
         instruction: 'Find your request using the reference number or document name.',
         visual: capture(
           'status',
-          '“Ready for pickup” appears next to the document name. “Paid” appears under “Payment”.',
+          '“Ready” appears next to the document name. “Paid” appears under “Payment”.',
         ),
         note: 'Your request and payment have separate statuses. “Paid” does not mean your document is ready.',
       },
       {
         instruction: 'Check the status next to the document name.',
-        note: '“Submitted” means the registrar received your request. “Processing” means the registrar is working on it. If you see “Ready for pickup”, check your appointment. “Completed” means the registrar has finished your request.',
+        note: '“Submitted” means the registrar received your request. “Processing” means the registrar is working on it. If you see “Ready”, check your appointment. “Completed” means the registrar has finished your request.',
       },
       {
         instruction: 'If your request is marked “Rejected”, read the reason before trying again.',
@@ -234,7 +234,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Check your appointment details. Once your request says “Ready for pickup”, visit the registrar during your scheduled session.',
+          'Check your appointment details. Once your request says “Ready”, visit the registrar during your scheduled session.',
         visual: capture(
           'booked',
           '“Appointment booked” shows the reference number, date, and session.',

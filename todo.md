@@ -223,6 +223,7 @@ theming, responsive, implementation integrity).
   - [x] Reflow cards, progress, and actions based on available width at enlarged text sizes.
   - [x] Give request links distinct names and re-audit the tracker.
   - [x] Keep the reschedule calendar and cancel confirmation onscreen at 200% text.
+  - [x] Keep the status badge on one line at small widths (shortened “Ready for pickup” to “Ready”) and the 4-stage strip in one row when it fits.
   - [ ] Verify pay, schedule, empty, rejected, and paginated states when suitable demo data is available.
 - [x] `/dashboard/payments/success` — Payment status re-audited (16/20 → 17/20)
   - [x] Stack paid-detail labels and values and wrap actions at enlarged text sizes.
