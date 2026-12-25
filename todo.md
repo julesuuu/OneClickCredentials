@@ -249,7 +249,10 @@ theming, responsive, implementation integrity).
   - [x] Show the request reference (OCC-…) as the row link instead of the payment's internal reference; the payment reference stays searchable and in the record dialog.
   - [x] Verify review/history views, status/method/date/search filters, sort, pagination, empty states, and the record dialog (open/close, focus return) at 320–1440px through 200% text, light and dark.
   - [ ] Verify the empty review queue, “Verify checkout” rows, and mark-paid/refund actions when suitable demo payments are available (not exercised to avoid mutating demo data).
-- [ ] `/admin/requests` — admin requests page
+- [x] `/admin/requests` — admin requests page audited (shared RequestsManager; inherits the payments tab/pagination/card fixes)
+  - [x] Fix the record dialog at 320px/200% text: widen it slightly so the title wraps by word, stack the details list to one column in narrow dialogs (status badge no longer overflows; full-width rows use `col-span-full` so they cannot crush the first column to 0px), and stack document rows above their prices.
+  - [x] Verify status filters, search (match/no-match), date filter, sort, pagination, and the record dialog for Pending (Reject confirm dialog opened and cancelled, “Process request” present), Completed, and Cancelled requests, plus the “View payment” cross-link and focus return, at 320–1440px through 200% text, light and dark.
+  - [ ] Verify Processing/Ready/Rejected requests and their dialog states (next-step and completion-blocked messages, rejection reason display) when suitable demo requests exist — demo data has none, and status/reject actions were not submitted to avoid mutating demo data.
 - [ ] `/admin/document-types` — document types manager *(critiqued only)*
 - [ ] `/admin/accounts` — accounts page *(critiqued only)*
 - [ ] `/admin/cookies` — cookie policy (basePath=/admin)
