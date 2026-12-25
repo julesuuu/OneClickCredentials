@@ -17,10 +17,10 @@ export function AccountSummary({
   viewer: AccountActor;
 }) {
   return (
-    <div data-account-summary="" className="space-y-6">
+    <div data-account-summary="" className="@container space-y-6">
       <section>
         <h3 className="text-sm font-medium text-muted-foreground">Account</h3>
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+        <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-4 text-sm @xs:grid-cols-2 [&>*]:min-w-0">
           <div>
             <dt className="text-muted-foreground">Email verified</dt>
             <dd>
@@ -61,7 +61,7 @@ export function AccountSummary({
         </h3>
         {account.studentProfile ? (
           <>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+            <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-4 text-sm @xs:grid-cols-2 [&>*]:min-w-0">
               <div>
                 <dt className="text-muted-foreground">Full name</dt>
                 <dd className="font-medium">

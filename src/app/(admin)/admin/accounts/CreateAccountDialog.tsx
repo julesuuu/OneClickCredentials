@@ -433,7 +433,7 @@ export function CreateAccountDialog({
               Creating account… please wait.
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
             <Button
               type="button"
               variant="outline"
@@ -448,14 +448,14 @@ export function CreateAccountDialog({
           </DialogFooter>
         </form>
         <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent className="grid-cols-[minmax(0,1fr)]">
             <AlertDialogHeader>
               <AlertDialogTitle>Discard account details?</AlertDialogTitle>
               <AlertDialogDescription>
                 You’ll lose the details and password you entered. No account will be created.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
               <AlertDialogCancel>Keep editing</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"

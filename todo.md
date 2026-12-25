@@ -261,7 +261,13 @@ theming, responsive, implementation integrity).
   - [x] Widen the create/edit dialogs on small screens and reduce the header right padding so titles and descriptions wrap by word at 320px/200% text.
   - [x] Verify the table (desktop), cards (below `lg`), create/edit dialog opening and empty-submit validation, delete confirmation (focus lands on Cancel), and edit prefill at 320–1440px through 200% text, light and dark. Create/update/enable/disable/delete actions exercised on a temporary document type and removed afterward.
   - [x] Verify the empty state (“No Document Types — Create your first document type to get started”) via a backup → clear → restore cycle (6 types / 31 request items restored intact).
-- [ ] `/admin/accounts` — accounts page *(critiqued only)*
+- [x] `/admin/accounts` — accounts page audited (shared `AccountsManager`; inherits into `/superadmin/accounts`, whose wrapper/prefetch audit stays separate below)
+  - [x] Let the header title shrink (`min-w-0`) and the “Create account” button shrink/wrap (`max-w-full shrink whitespace-normal`) so it stays onscreen at 768px/200% text, where the expanded admin sidebar squeezes the column to ~192px and the button previously ran to 814px in a 768px viewport.
+  - [x] Cap the ban-expiry select at its column width (`min-w-0` column + `max-w-full` trigger) so it no longer overflows the detail dialog at 320px/200% text (was 384px in a 320px viewport) or 768px/200%.
+  - [x] Stack the account/student-profile definition lists to one column in narrow containers (`@container` on the summary, `@xs:grid-cols-2` with `min-w-0` cells) so values and the Complete/Incomplete badge stop crushing/overflowing at 320px/200% text; two columns return at desktop widths.
+  - [x] Constrain the confirm-alert grid track (`grid-cols-[minmax(0,1fr)]`) and let alert/delete/create footer buttons wrap and cap at small widths (`max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal`) so titles and actions like “Revoke all sessions” stay inside the alert at 320px/200% text.
+  - [x] Verify search (match/no-match + clear), name sort (`aria-sort`), the table (reduced columns below `@2xl` with role/status badges under the name), account detail dialog (summary, ban form, promote/delete disabled reasons), ban/impersonate/revoke confirm alerts (focus lands on Cancel), create dialog (empty-submit validation + focus to first invalid field, discard confirmation, focus return to opener), and pagination controls at 320–1440px through 200% text, light and dark.
+  - [ ] Verify the superadmin variant (role/profile/status filters, Role column, promote/demote and delete dialogs) — no superadmin demo account exists in the seed, so it could not be signed into; the admin variant above shares the same manager code.
 - [ ] `/admin/cookies` — cookie policy (basePath=/admin)
 - [ ] `/admin/data-protection` — data protection (basePath=/admin)
 - [ ] `/admin/privacy-policy` — privacy policy (basePath=/admin)

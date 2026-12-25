@@ -210,7 +210,7 @@ export default function AccountsManager({
   return (
     <div data-accounts-workspace="" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <h1
             ref={heading}
             tabIndex={-1}
@@ -226,10 +226,10 @@ export default function AccountsManager({
         </div>
         <Button
           variant="default"
-          className="min-h-11 sm:h-8"
+          className="min-h-11 max-w-full shrink whitespace-normal sm:h-8"
           onClick={openCreate}
         >
-          <Plus className="size-4" aria-hidden />
+          <Plus className="size-4 shrink-0" aria-hidden />
           Create account
         </Button>
       </div>
