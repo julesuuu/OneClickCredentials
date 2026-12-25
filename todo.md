@@ -218,17 +218,18 @@ theming, responsive, implementation integrity).
   - [x] Reflow the progress header and step labels at enlarged text sizes.
   - [x] Keep details, payment and pickup actions visible at 150–200% text.
   - [x] Bring the focused step into view after keyboard navigation and re-audit.
-  - [ ] Verify unpaid and unbooked states when suitable demo requests are available.
+  - [x] Verify unpaid and unbooked states with demo data (`npm run demo:states`): Pending payment, Ready without a pickup booking, and a no-payment request whose payment step shows “Payment details are unavailable.”
 - [x] `/dashboard/transactions` — Transactions tracker re-audited (15/20 → 16/20)
   - [x] Reflow cards, progress, and actions based on available width at enlarged text sizes.
   - [x] Give request links distinct names and re-audit the tracker.
   - [x] Keep the reschedule calendar and cancel confirmation onscreen at 200% text.
   - [x] Keep the status badge on one line at small widths (shortened “Ready for pickup” to “Ready”) and the 4-stage strip in one row when it fits.
-  - [ ] Verify pay, schedule, empty, rejected, and paginated states when suitable demo data is available.
+  - [x] Verify empty (sample student with no requests: “No requests yet”), rejected (rejection-reason flow page), and paginated states with demo data (`npm run demo:states`).
+  - [ ] Verify the pay and schedule actions end-to-end when suitable demo data is available (demo data now exists; student checkout/booking submission still not exercised).
 - [x] `/dashboard/payments/success` — Payment status re-audited (16/20 → 17/20)
   - [x] Stack paid-detail labels and values and wrap actions at enlarged text sizes.
   - [x] Expose amount, documents, and reference as a definition list and re-audit.
-  - [ ] Verify confirming, failed, expired, and review states when suitable demo payments are available.
+  - [ ] Verify confirming, failed, expired, and review states on this success page when suitable demo payments are available (demo data now exists via `npm run demo:states`; the equivalent PaymentStep states on the request flow — in-progress, failed reason, inactive checkout, needs-verification — are verified, but the post-return success-page variants are not yet).
 - [x] `/dashboard/cookies` — Cookie Policy audited (16/20; no code changes needed)
   - [x] Verify headings, lists, and mailto link at enlarged text sizes and re-audit.
   - [ ] Replace placeholder phone and address with the school's real contact details.
@@ -248,11 +249,11 @@ theming, responsive, implementation integrity).
   - [x] Stack the mobile record card to one column when the table container is narrow, so student names no longer break per character at 320px/200% text.
   - [x] Show the request reference (OCC-…) as the row link instead of the payment's internal reference; the payment reference stays searchable and in the record dialog.
   - [x] Verify review/history views, status/method/date/search filters, sort, pagination, empty states, and the record dialog (open/close, focus return) at 320–1440px through 200% text, light and dark.
-  - [ ] Verify the empty review queue, “Verify checkout” rows, and mark-paid/refund actions when suitable demo payments are available (not exercised to avoid mutating demo data).
+  - [x] Verify the empty review queue (“No payments waiting for review”), “Verify checkout” rows/dialog, and mark-paid/refund actions with demo data (`npm run demo:states`); actions exercised on demo records and reset afterward.
 - [x] `/admin/requests` — admin requests page audited (shared RequestsManager; inherits the payments tab/pagination/card fixes)
   - [x] Fix the record dialog at 320px/200% text: widen it slightly so the title wraps by word, stack the details list to one column in narrow dialogs (status badge no longer overflows; full-width rows use `col-span-full` so they cannot crush the first column to 0px), and stack document rows above their prices.
   - [x] Verify status filters, search (match/no-match), date filter, sort, pagination, and the record dialog for Pending (Reject confirm dialog opened and cancelled, “Process request” present), Completed, and Cancelled requests, plus the “View payment” cross-link and focus return, at 320–1440px through 200% text, light and dark.
-  - [ ] Verify Processing/Ready/Rejected requests and their dialog states (next-step and completion-blocked messages, rejection reason display) when suitable demo requests exist — demo data has none, and status/reject actions were not submitted to avoid mutating demo data.
+  - [x] Verify Processing/Ready/Rejected requests and their dialog states with demo data (`npm run demo:states`): next-step buttons, paid/refunded rejection block, completion-blocked message for unpaid Ready requests, and rejection reason display. “Mark ready for pickup” was submitted once on a demo record (reset afterward); reject submission itself was not exercised.
 - [ ] `/admin/document-types` — document types manager *(critiqued only)*
 - [ ] `/admin/accounts` — accounts page *(critiqued only)*
 - [ ] `/admin/cookies` — cookie policy (basePath=/admin)

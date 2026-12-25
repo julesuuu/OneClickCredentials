@@ -12,6 +12,7 @@
     "email:preview": "tsx scripts/preview-emails.ts",
     "postinstall": "node scripts/patch-better-auth-ui.mjs && prisma generate",
     "seed": "dotenv -e .env.local -- tsx prisma/seed.ts",
+    "demo:states": "dotenv -e .env.local -- tsx prisma/demo-states.ts",
     "bootstrap:superadmin": "dotenv -e .env.local -- tsx scripts/bootstrap-superadmin.ts"
   },
   "dependencies": {
