@@ -97,6 +97,11 @@ const demoAdmin = {
   email: "admin@oneclick.edu",
 };
 
+const demoSuperadmin = {
+  name: "Super Admin",
+  email: "superadmin@oneclick.edu",
+};
+
 const documentTypes = [
   {
     name: "Transcript of Records (TOR)",
@@ -139,7 +144,7 @@ const documentTypes = [
 async function upsertCredentialUser(input: {
   name: string;
   email: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "superadmin";
   passwordHash: string;
 }) {
   const user = await prisma.user.upsert({
@@ -207,6 +212,12 @@ async function main() {
   await upsertCredentialUser({
     ...demoAdmin,
     role: "admin",
+    passwordHash,
+  });
+
+  await upsertCredentialUser({
+    ...demoSuperadmin,
+    role: "superadmin",
     passwordHash,
   });
 
@@ -302,6 +313,7 @@ async function main() {
   console.log("");
   console.log("Demo accounts:");
   console.log(`  Admin    ${demoAdmin.email} / ${DEMO_PASSWORD}`);
+  console.log(`  Superadmin ${demoSuperadmin.email} / ${DEMO_PASSWORD}`);
   console.log(`  Student  ${demoStudent.email} / ${DEMO_PASSWORD}`);
   console.log(`  Document types ${documentTypes.length} seeded`);
 }
