@@ -225,11 +225,12 @@ theming, responsive, implementation integrity).
   - [x] Keep the reschedule calendar and cancel confirmation onscreen at 200% text.
   - [x] Keep the status badge on one line at small widths (shortened “Ready for pickup” to “Ready”) and the 4-stage strip in one row when it fits.
   - [x] Verify empty (sample student with no requests: “No requests yet”), rejected (rejection-reason flow page), and paginated states with demo data (`npm run demo:states`).
-  - [ ] Verify the pay and schedule actions end-to-end when suitable demo data is available (demo data now exists; student checkout/booking submission still not exercised).
+  - [x] Verify the pay and schedule actions end-to-end with demo data (`npm run demo:states`): cash-at-pickup submission on the failed-payment request (advanced to booking) and a pickup booking confirmation (Jan 12, 2027 AM); reset afterward. Online checkout launch still not exercised (external Xendit).
 - [x] `/dashboard/payments/success` — Payment status re-audited (16/20 → 17/20)
   - [x] Stack paid-detail labels and values and wrap actions at enlarged text sizes.
   - [x] Expose amount, documents, and reference as a definition list and re-audit.
-  - [ ] Verify confirming, failed, expired, and review states on this success page when suitable demo payments are available (demo data now exists via `npm run demo:states`; the equivalent PaymentStep states on the request flow — in-progress, failed reason, inactive checkout, needs-verification — are verified, but the post-return success-page variants are not yet).
+  - [x] Verify paid, confirming, failed, and expired states on this success page with demo data (`npm run demo:states`).
+  - [ ] Verify the review state on this success page — it requires a Xendit session reconciliation outcome (the API host is hardcoded to api.xendit.co), so local demo data cannot reach it; the equivalent PaymentStep “Payment needs verification” state is verified.
 - [x] `/dashboard/cookies` — Cookie Policy audited (16/20; no code changes needed)
   - [x] Verify headings, lists, and mailto link at enlarged text sizes and re-audit.
   - [ ] Replace placeholder phone and address with the school's real contact details.
@@ -253,8 +254,13 @@ theming, responsive, implementation integrity).
 - [x] `/admin/requests` — admin requests page audited (shared RequestsManager; inherits the payments tab/pagination/card fixes)
   - [x] Fix the record dialog at 320px/200% text: widen it slightly so the title wraps by word, stack the details list to one column in narrow dialogs (status badge no longer overflows; full-width rows use `col-span-full` so they cannot crush the first column to 0px), and stack document rows above their prices.
   - [x] Verify status filters, search (match/no-match), date filter, sort, pagination, and the record dialog for Pending (Reject confirm dialog opened and cancelled, “Process request” present), Completed, and Cancelled requests, plus the “View payment” cross-link and focus return, at 320–1440px through 200% text, light and dark.
-  - [x] Verify Processing/Ready/Rejected requests and their dialog states with demo data (`npm run demo:states`): next-step buttons, paid/refunded rejection block, completion-blocked message for unpaid Ready requests, and rejection reason display. “Mark ready for pickup” was submitted once on a demo record (reset afterward); reject submission itself was not exercised.
-- [ ] `/admin/document-types` — document types manager *(critiqued only)*
+  - [x] Verify Processing/Ready/Rejected requests and their dialog states with demo data (`npm run demo:states`): next-step buttons, paid/refunded rejection block, completion-blocked message for unpaid Ready requests, and rejection reason display. Status-transition and reject submissions were exercised on demo records (reset afterward).
+- [x] `/admin/document-types` — document types manager audited
+  - [x] Let the page header and the “Add Document Type” button wrap/shrink into the content column at enlarged text (button stays reachable at 768px/200%, where the expanded admin sidebar squeezes the column; the single-word “Documents” heading still paints past its box there but remains onscreen).
+  - [x] Wrap card headers and action rows so status badges and action buttons move below the name/price instead of crushing them at narrow widths.
+  - [x] Widen the create/edit dialogs on small screens and reduce the header right padding so titles and descriptions wrap by word at 320px/200% text.
+  - [x] Verify the table (desktop), cards (below `lg`), create/edit dialog opening and empty-submit validation, delete confirmation (focus lands on Cancel), and edit prefill at 320–1440px through 200% text, light and dark. Create/update/enable/disable/delete actions exercised on a temporary document type and removed afterward.
+  - [x] Verify the empty state (“No Document Types — Create your first document type to get started”) via a backup → clear → restore cycle (6 types / 31 request items restored intact).
 - [ ] `/admin/accounts` — accounts page *(critiqued only)*
 - [ ] `/admin/cookies` — cookie policy (basePath=/admin)
 - [ ] `/admin/data-protection` — data protection (basePath=/admin)
