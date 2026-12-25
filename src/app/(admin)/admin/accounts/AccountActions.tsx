@@ -352,7 +352,10 @@ export function AccountActions({
                   {actionLabel("demote", "Demote to student")}
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+              <AlertDialogContent
+                className="grid-cols-[minmax(0,1fr)]"
+                onOpenAutoFocus={focusCancelOnOpen}
+              >
                 <AlertDialogHeader>
                   <AlertDialogTitle>Demote this admin?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -369,7 +372,7 @@ export function AccountActions({
                   </AlertDialogDescription>
                   {confirmError}
                 </AlertDialogHeader>
-                <AlertDialogFooter>
+                <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     variant="outline"
@@ -409,7 +412,10 @@ export function AccountActions({
                   {actionLabel("promote", "Promote to admin")}
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+              <AlertDialogContent
+                className="grid-cols-[minmax(0,1fr)]"
+                onOpenAutoFocus={focusCancelOnOpen}
+              >
                 <AlertDialogHeader>
                   <AlertDialogTitle>
                     Promote this account to admin?
@@ -427,7 +433,7 @@ export function AccountActions({
                   </AlertDialogDescription>
                   {confirmError}
                 </AlertDialogHeader>
-                <AlertDialogFooter>
+                <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     disabled={isPending}
@@ -498,7 +504,10 @@ export function AccountActions({
                   {actionLabel("unban", "Unban account")}
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+              <AlertDialogContent
+                className="grid-cols-[minmax(0,1fr)]"
+                onOpenAutoFocus={focusCancelOnOpen}
+              >
                 <AlertDialogHeader>
                   <AlertDialogTitle>Unban this account?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -506,7 +515,7 @@ export function AccountActions({
                   </AlertDialogDescription>
                   {confirmError}
                 </AlertDialogHeader>
-                <AlertDialogFooter>
+                <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     disabled={isPending}
@@ -559,7 +568,7 @@ export function AccountActions({
                   />
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
-                  <div className="flex flex-col gap-1">
+                  <div className="flex min-w-0 flex-col gap-1">
                     <Label htmlFor="ban-expiry">Ban expiry</Label>
                     <Select
                       value={banExpiry}
@@ -571,7 +580,7 @@ export function AccountActions({
                       <SelectTrigger
                         id="ban-expiry"
                         aria-label="Ban expiry"
-                        className="min-h-11 w-40 sm:h-8"
+                        className="min-h-11 w-40 max-w-full sm:h-8"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -616,7 +625,10 @@ export function AccountActions({
               open={banConfirmOpen}
               onOpenChange={guardedOpenChange(setBanConfirmOpen)}
             >
-              <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+              <AlertDialogContent
+                className="grid-cols-[minmax(0,1fr)]"
+                onOpenAutoFocus={focusCancelOnOpen}
+              >
                 <AlertDialogHeader>
                   <AlertDialogTitle>Ban this account?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -640,7 +652,7 @@ export function AccountActions({
                     </label>
                   )}
                 </AlertDialogHeader>
-                <AlertDialogFooter>
+                <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
@@ -688,7 +700,10 @@ export function AccountActions({
                 {actionLabel("impersonate", "Impersonate")}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+            <AlertDialogContent
+                className="grid-cols-[minmax(0,1fr)]"
+                onOpenAutoFocus={focusCancelOnOpen}
+              >
               <AlertDialogHeader>
                 <AlertDialogTitle>
                   View the app as this person?
@@ -707,7 +722,7 @@ export function AccountActions({
                 </AlertDialogDescription>
                 {confirmError}
               </AlertDialogHeader>
-              <AlertDialogFooter>
+              <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   variant="outline"
@@ -752,7 +767,10 @@ export function AccountActions({
                 {actionLabel("revoke", "Revoke all sessions")}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent onOpenAutoFocus={focusCancelOnOpen}>
+            <AlertDialogContent
+                className="grid-cols-[minmax(0,1fr)]"
+                onOpenAutoFocus={focusCancelOnOpen}
+              >
               <AlertDialogHeader>
                 <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -761,7 +779,7 @@ export function AccountActions({
                 </AlertDialogDescription>
                 {confirmError}
               </AlertDialogHeader>
-              <AlertDialogFooter>
+              <AlertDialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   variant="outline"
@@ -869,7 +887,7 @@ export function AccountActions({
                 </p>
               )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
               <Button
                 variant="outline"
                 disabled={isPending}
