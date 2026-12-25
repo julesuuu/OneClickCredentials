@@ -20,8 +20,8 @@ export function RequestRecord({
 
   return (
     <div className="space-y-4 wrap-anywhere">
-      <dl className="grid grid-cols-2 gap-4 [&_dd]:mt-1">
-        <div className="col-span-2">
+      <dl className="grid grid-cols-2 gap-4 [&_dd]:mt-1 @max-[24rem]:grid-cols-1">
+        <div className="col-span-full">
           <dt className="text-sm text-muted-foreground">Student</dt>
           <dd className="font-medium">
             {student?.fullName ?? request.user.email}
@@ -53,13 +53,13 @@ export function RequestRecord({
             <StatusBadge status={request.status} />
           </dd>
         </div>
-        <div className="col-span-2">
+        <div className="col-span-full">
           <dt className="text-sm text-muted-foreground">Documents</dt>
           <dd className="space-y-2 rounded-md bg-secondary p-3">
             {request.items.map((item) => (
               <div
                 key={item.documentType.name}
-                className="flex justify-between gap-4 text-sm"
+                className="flex justify-between gap-4 text-sm @max-[24rem]:flex-col @max-[24rem]:gap-1"
               >
                 <span>{item.documentType.name}</span>
                 <span className="shrink-0 tabular-nums">

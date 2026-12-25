@@ -87,7 +87,7 @@ export function RequestRecordDialog({
     >
       <DialogContent
         layout="wide-form"
-        className="wrap-anywhere sm:max-w-lg md:max-w-lg"
+        className="wrap-anywhere max-w-[calc(100%-1rem)] @container sm:max-w-lg md:max-w-lg"
       >
         <DialogHeader className="border-b pb-4 pr-10">
           <div className="flex flex-wrap items-center gap-2">
