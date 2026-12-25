@@ -194,7 +194,7 @@ export default function RequestsManager({
         </Button>
       </div>
       {paymentView && (
-        <nav aria-label="Payment views" className="flex gap-4 border-b text-sm sm:gap-6">
+        <nav aria-label="Payment views" className="flex flex-wrap gap-4 border-b text-sm sm:gap-6">
           {Object.entries({
             review: "Needs review",
             history: "Payment history",
@@ -344,7 +344,7 @@ export default function RequestsManager({
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <div className="@container overflow-hidden rounded-lg border bg-card">
           <Table className="max-md:block">
             <TableHeader className="max-md:block">
               <TableRow className="max-md:block">
@@ -403,7 +403,7 @@ export default function RequestsManager({
               {rows.map((r, index) => (
                 <TableRow
                   key={r.id}
-                  className="cursor-pointer focus-within:bg-accent max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:p-2"
+                  className="cursor-pointer focus-within:bg-accent max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:p-2 @max-[20rem]:grid-cols-[minmax(0,1fr)]"
                   onClick={(event) => {
                     if ((event.target as HTMLElement).closest("button")) return;
                     event.currentTarget
@@ -413,7 +413,7 @@ export default function RequestsManager({
                       ?.click();
                   }}
                 >
-                  <TableCell className="font-medium max-md:col-span-2 max-md:text-xs max-md:text-muted-foreground">
+                  <TableCell className="font-medium max-md:col-span-2 max-md:text-xs max-md:text-muted-foreground @max-[20rem]:col-span-1">
                     {displayDate.format(created(r))}
                   </TableCell>
                   <TableCell className="min-w-0 whitespace-normal wrap-anywhere">
@@ -424,7 +424,7 @@ export default function RequestsManager({
                       {r.user.studentProfile?.studentNumber}
                     </div>
                   </TableCell>
-                  <TableCell className="min-w-0 whitespace-normal wrap-anywhere max-md:col-start-1 max-md:row-start-3">
+                  <TableCell className="min-w-0 whitespace-normal wrap-anywhere max-md:col-start-1 max-md:row-start-3 @max-[20rem]:row-start-auto">
                     <div>
                       {paymentView
                         ? r.payment?.method
@@ -444,12 +444,10 @@ export default function RequestsManager({
                         );
                       }}
                     >
-                      {paymentView
-                        ? r.payment?.referenceNumber || r.referenceNumber
-                        : r.referenceNumber}
+                      {r.referenceNumber}
                     </button>
                   </TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums max-md:col-start-2 max-md:row-start-3">
+                  <TableCell className="text-right font-semibold tabular-nums max-md:col-start-2 max-md:row-start-3 @max-[20rem]:col-start-1 @max-[20rem]:row-start-auto">
                     ₱
                     {(r.payment?.amount ?? r.totalPrice).toLocaleString(
                       "en-PH",
@@ -461,7 +459,7 @@ export default function RequestsManager({
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="max-md:col-start-2 max-md:row-start-2 max-md:text-right">
+                  <TableCell className="max-md:col-start-2 max-md:row-start-2 max-md:text-right @max-[20rem]:col-start-1 @max-[20rem]:row-start-auto">
                     <StatusBadge
                       status={
                         (paymentView ? r.payment?.status : r.status) ?? "—"

@@ -44,7 +44,7 @@ export function QueuePagination({
   return (
     <nav
       aria-label="Results pages"
-      className="flex items-center justify-between gap-2"
+      className="flex flex-wrap items-center justify-between gap-2"
     >
       <Button
         variant="outline"
