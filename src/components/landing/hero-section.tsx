@@ -88,12 +88,12 @@ function TrackerPreview() {
               data-stamp=""
               className={cn(
                 styles.stamp,
-                "inline-flex items-center gap-1.5 rounded-sm border-[3px] border-double border-current",
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border-[3px] border-double border-current",
                 "bg-primary/5 px-2 py-1 text-xs font-bold tracking-wide text-primary-text uppercase",
               )}
             >
               <Stamp aria-hidden="true" className="size-4" />
-              Ready for pickup
+              Ready
             </span>
           </div>
           <ol className="grid grid-cols-2 gap-x-2 gap-y-5 pt-4 @xs:grid-cols-4" role="list" aria-label="Request progress stages">
