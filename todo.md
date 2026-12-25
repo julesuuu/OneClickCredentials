@@ -268,10 +268,18 @@ theming, responsive, implementation integrity).
   - [x] Constrain the confirm-alert grid track (`grid-cols-[minmax(0,1fr)]`) and let alert/delete/create footer buttons wrap and cap at small widths (`max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal`) so titles and actions like “Revoke all sessions” stay inside the alert at 320px/200% text.
   - [x] Verify search (match/no-match + clear), name sort (`aria-sort`), the table (reduced columns below `@2xl` with role/status badges under the name), account detail dialog (summary, ban form, promote/delete disabled reasons), ban/impersonate/revoke confirm alerts (focus lands on Cancel), create dialog (empty-submit validation + focus to first invalid field, discard confirmation, focus return to opener), and pagination controls at 320–1440px through 200% text, light and dark.
   - [ ] Verify the superadmin variant (role/profile/status filters, Role column, promote/demote and delete dialogs) — no superadmin demo account exists in the seed, so it could not be signed into; the admin variant above shares the same manager code.
-- [ ] `/admin/cookies` — cookie policy (basePath=/admin)
-- [ ] `/admin/data-protection` — data protection (basePath=/admin)
-- [ ] `/admin/privacy-policy` — privacy policy (basePath=/admin)
-- [ ] `/admin/terms-of-service` — terms of service (basePath=/admin)
+- [x] `/admin/cookies` — cookie policy (basePath=/admin) audited (wrapper into the shared legal component audited at `/dashboard/cookies`; no code changes needed)
+  - [x] Verify headings, lists, and mailto link inside the admin layout at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone and address with the school's real contact details.
+- [x] `/admin/data-protection` — data protection (basePath=/admin) audited (shared component; no code changes needed)
+  - [x] Verify headings, lists, and contact links inside the admin layout at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone and address with the school's real contact details.
+- [x] `/admin/privacy-policy` — privacy policy (basePath=/admin) audited (shared component; no code changes needed)
+  - [x] Verify headings, lists, and contact links inside the admin layout at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone and address with the school's real contact details.
+- [x] `/admin/terms-of-service` — terms of service (basePath=/admin) audited (shared component; no code changes needed)
+  - [x] Verify headings, lists, and contact links inside the admin layout at enlarged text sizes and re-audit.
+  - [ ] Replace placeholder phone with the school's real contact details.
 - [ ] `/superadmin/accounts` — superadmin account page
 
 ### Public
