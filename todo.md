@@ -243,7 +243,12 @@ theming, responsive, implementation integrity).
   - [ ] Replace placeholder phone with the school's real contact details.
 
 ### Admin
-- [ ] `/admin/payments` — RequestsManager payment view
+- [x] `/admin/payments` — RequestsManager payment view audited
+  - [x] Wrap the Needs review / Payment history tabs and the pagination row so they stay onscreen at enlarged text sizes (at 768px/200% the method select label truncates inside its capped width, but the control stays reachable).
+  - [x] Stack the mobile record card to one column when the table container is narrow, so student names no longer break per character at 320px/200% text.
+  - [x] Show the request reference (OCC-…) as the row link instead of the payment's internal reference; the payment reference stays searchable and in the record dialog.
+  - [x] Verify review/history views, status/method/date/search filters, sort, pagination, empty states, and the record dialog (open/close, focus return) at 320–1440px through 200% text, light and dark.
+  - [ ] Verify the empty review queue, “Verify checkout” rows, and mark-paid/refund actions when suitable demo payments are available (not exercised to avoid mutating demo data).
 - [ ] `/admin/requests` — admin requests page
 - [ ] `/admin/document-types` — document types manager *(critiqued only)*
 - [ ] `/admin/accounts` — accounts page *(critiqued only)*
