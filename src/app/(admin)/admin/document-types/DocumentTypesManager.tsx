@@ -212,7 +212,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
   }
 
   const renderActions = (type: DocumentType) => (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -264,7 +264,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Documents
@@ -276,15 +276,15 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button
-              className="w-full sm:w-auto"
+              className="w-full shrink whitespace-normal lg:w-auto"
               onClick={resetForm}
             >
               <Plus className="size-4" />
               Add Document Type
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader className="border-b pb-4 pr-10">
+          <DialogContent className="max-w-[calc(100%-0.5rem)] sm:max-w-md">
+            <DialogHeader className="border-b pb-4 pr-6">
               <DialogTitle>Add Document Type</DialogTitle>
               <DialogDescription>Create a new document type that students can request</DialogDescription>
             </DialogHeader>
@@ -365,7 +365,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
             {documentTypes.map((type) => (
               <Card key={type.id}>
                 <CardContent className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="font-semibold wrap-anywhere">{type.name}</h2>
                       {type.description && (
@@ -424,8 +424,8 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
       )}
 
       <Dialog open={!!editingType} onOpenChange={(open) => !open && setEditingType(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader className="border-b pb-4 pr-10">
+        <DialogContent className="max-w-[calc(100%-0.5rem)] sm:max-w-md">
+          <DialogHeader className="border-b pb-4 pr-6">
             <DialogTitle>Edit Document Type</DialogTitle>
             <DialogDescription>Update the document type details</DialogDescription>
           </DialogHeader>

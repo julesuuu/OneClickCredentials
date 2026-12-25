@@ -254,7 +254,12 @@ theming, responsive, implementation integrity).
   - [x] Fix the record dialog at 320px/200% text: widen it slightly so the title wraps by word, stack the details list to one column in narrow dialogs (status badge no longer overflows; full-width rows use `col-span-full` so they cannot crush the first column to 0px), and stack document rows above their prices.
   - [x] Verify status filters, search (match/no-match), date filter, sort, pagination, and the record dialog for Pending (Reject confirm dialog opened and cancelled, “Process request” present), Completed, and Cancelled requests, plus the “View payment” cross-link and focus return, at 320–1440px through 200% text, light and dark.
   - [x] Verify Processing/Ready/Rejected requests and their dialog states with demo data (`npm run demo:states`): next-step buttons, paid/refunded rejection block, completion-blocked message for unpaid Ready requests, and rejection reason display. “Mark ready for pickup” was submitted once on a demo record (reset afterward); reject submission itself was not exercised.
-- [ ] `/admin/document-types` — document types manager *(critiqued only)*
+- [x] `/admin/document-types` — document types manager audited
+  - [x] Let the page header and the “Add Document Type” button wrap/shrink into the content column at enlarged text (button stays reachable at 768px/200%, where the expanded admin sidebar squeezes the column; the single-word “Documents” heading still paints past its box there but remains onscreen).
+  - [x] Wrap card headers and action rows so status badges and action buttons move below the name/price instead of crushing them at narrow widths.
+  - [x] Widen the create/edit dialogs on small screens and reduce the header right padding so titles and descriptions wrap by word at 320px/200% text.
+  - [x] Verify the table (desktop), cards (below `lg`), create/edit dialog opening and empty-submit validation, delete confirmation (focus lands on Cancel), and edit prefill at 320–1440px through 200% text, light and dark. Create/update/enable/disable/delete actions exercised on a temporary document type and removed afterward.
+  - [x] Verify the empty state (“No Document Types — Create your first document type to get started”) via a backup → clear → restore cycle (6 types / 31 request items restored intact).
 - [ ] `/admin/accounts` — accounts page *(critiqued only)*
 - [ ] `/admin/cookies` — cookie policy (basePath=/admin)
 - [ ] `/admin/data-protection` — data protection (basePath=/admin)
