@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { formatDateOnly, manilaToday } from "@/lib/appointment-rules";
-import { formatRequestReference } from "@/lib/request-reference";
 import { ArrowRight, Calendar, Check, CreditCard, Stamp } from "lucide-react";
 import { TrackerMotion } from "@/components/landing/tracker-motion";
 import styles from "@/components/landing/tracker.module.css";
@@ -58,10 +56,6 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
 }
 
 function TrackerPreview() {
-  const submittedDate = manilaToday();
-  const pickupDate = new Date(submittedDate);
-  pickupDate.setUTCDate(pickupDate.getUTCDate() + 7);
-
   return (
     <TrackerMotion>
       <Card className="@container gap-0 overflow-hidden py-0 shadow-lg">
@@ -80,8 +74,7 @@ function TrackerPreview() {
                 Transcript of Records (TOR)
               </p>
               <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                {formatRequestReference(submittedDate.getUTCFullYear(), 418)}
-                <span className="block">Submitted {formatDateOnly(submittedDate)}</span>
+                OCC-SAMPLE-0001
               </p>
             </div>
             <span
@@ -110,11 +103,8 @@ function TrackerPreview() {
               </div>
               <div className="space-y-0.5">
                 <p className="text-xs font-medium text-muted-foreground">Payment</p>
-                <p className="text-sm font-medium">
-                  <span className="font-mono font-semibold tabular-nums">₱500</span>{" "}
-                  <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-                    · Paid
-                  </span>
+                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                  Paid
                 </p>
               </div>
             </div>
@@ -126,7 +116,7 @@ function TrackerPreview() {
                 <p className="text-xs font-medium text-muted-foreground">Pickup</p>
                 <p className="text-sm">
                   <span className="font-medium tabular-nums">
-                    {formatDateOnly(pickupDate)}
+                    Jan 14 (example)
                   </span>{" "}
                   <span className="text-xs text-muted-foreground">(AM) · Scheduled</span>
                 </p>
@@ -150,18 +140,17 @@ export function HeroSection() {
                 OneClick Credentials
               </p>
               <h1 className="max-w-xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl/none">
-                Request school credentials without the registrar line.
+                Request school documents online.
               </h1>
             </div>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Submit academic document requests online, pay via Xendit or cash
-              at pickup, track every processing stage, and reserve your pickup
-              window.
+              Choose the documents you need, pay online or in cash at pickup,
+              track your request, and book a registrar pickup window.
             </p>
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col flex-wrap gap-3 pt-2 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="group relative h-auto min-h-11 py-2 font-medium whitespace-normal">
-                <Link href="/dashboard">
-                  Get Started
+                <Link href="/dashboard/requests/new" prefetch={false}>
+                  Request documents
                   <ArrowRight
                     data-icon="inline-end"
                     className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
@@ -174,13 +163,13 @@ export function HeroSection() {
                 variant="outline"
                 className="h-auto min-h-11 py-2 font-medium whitespace-normal"
               >
-                <Link href="/auth/sign-in">Log In</Link>
+                <a href="#documents">Browse document examples</a>
               </Button>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground" style={{ animationDelay: "300ms" }}>
               <span className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
-                5–7 business days standard processing
+                Pickup after readiness confirmation
               </span>
               <span aria-hidden className="text-border">/</span>
               <span className="flex items-center gap-1.5">

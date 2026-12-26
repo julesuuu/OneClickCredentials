@@ -10,19 +10,19 @@ const steps = [
   {
     step: "02",
     title: "Select documents",
-    desc: "Choose the credentials you need in one request.",
+    desc: "Choose one or more available documents and review the fees.",
     icon: ClipboardList,
   },
   {
     step: "03",
-    title: "Pay online or cash",
-    desc: "Checkout via Xendit or choose cash at pickup.",
+    title: "Choose how to pay",
+    desc: "Pay online or choose to pay cash when you collect.",
     icon: CreditCard,
   },
   {
     step: "04",
     title: "Book & collect",
-    desc: "Pick an open registrar slot and collect your copy.",
+    desc: "Book an available AM or PM window. Check that your request is Ready before visiting.",
     icon: Calendar,
   },
 ];

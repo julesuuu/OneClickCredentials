@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Accordion,
   AccordionContent,
@@ -8,26 +9,43 @@ import {
 const faqs = [
   {
     question: "How long does it take to process my request?",
-    answer: "Standard processing takes 5–7 business days.",
+    answer:
+      "Processing time varies by document and registrar workload. Check your request status before visiting.",
   },
   {
     question: "Can I request multiple documents at once?",
-    answer: "Yes! You can request up to ten documents in a single transaction.",
+    answer: "Yes. You can select multiple available documents under one request reference.",
   },
   {
     question: "What payment methods are accepted?",
     answer:
-      "We accept online payments via Xendit (GCash, Maya, or QR Ph) or cash on pickup.",
+      "Pay online via GCash, Maya, or QR Ph through Xendit, or choose cash at pickup. Cash remains due until staff confirm receipt.",
+  },
+  {
+    question: "Does a booked pickup mean my documents are ready?",
+    answer:
+      "No. Booking reserves your pickup window. Wait until your request says Ready before visiting.",
   },
   {
     question: "How will I know when my documents are ready?",
-    answer:
-      "You will receive email notifications, and you can track the status in your dashboard anytime.",
+    answer: (
+      <>
+        Look for a readiness notification and check{" "}
+        <Link
+          href="/dashboard/transactions"
+          prefetch={false}
+          className="font-medium text-primary-text underline underline-offset-4"
+        >
+          your requests after signing in
+        </Link>
+        . Your request will show Ready when the documents are ready for pickup.
+      </>
+    ),
   },
   {
     question: "Can I cancel or modify my request?",
     answer:
-      "Yes, you can cancel requests before they are processed. Contact support for modifications after submission.",
+      "Open your request to see the actions available. Whether you can edit or cancel depends on the request, payment, and pickup status.",
   },
 ];
 
@@ -49,6 +67,13 @@ export function FAQSection() {
             <p className="text-base leading-[1.5] text-muted-foreground">
               Common questions about processing times, payments, and pickup
               scheduling.
+            </p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Need more help?{" "}
+              <Link href="/help" className="font-medium text-primary-text underline underline-offset-4">
+                Visit the Help Center
+              </Link>
+              .
             </p>
           </div>
           <div className="border-y border-border">
