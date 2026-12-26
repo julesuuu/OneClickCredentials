@@ -17,17 +17,17 @@ export default function Landing() {
         {/* Hero Section */}
         <HeroSection />
 
-        {/* Document Examples */}
-        <DocumentsSection />
-
         {/* How It Works Section */}
         <HowItWorksSection />
 
-        {/* Features Section */}
-        <FeaturesSection />
+        {/* Document Examples */}
+        <DocumentsSection />
 
         {/* FAQ Section */}
         <FAQSection />
+
+        {/* Features Section */}
+        <FeaturesSection />
         <HelpButton />
       </main>
       <FooterSection />
