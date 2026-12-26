@@ -265,18 +265,18 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <div className="min-w-0 space-y-1">
+          <h1 data-admin-page-heading="" className="text-2xl font-bold tracking-tight sm:text-3xl">
             Documents
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage available document types for requests
+          <p className="text-sm text-muted-foreground">
+            Choose which documents students can request.
           </p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button
-              className="w-full shrink whitespace-normal lg:w-auto"
+              className="w-full shrink whitespace-normal sm:w-auto"
               onClick={resetForm}
             >
               <Plus className="size-4" />

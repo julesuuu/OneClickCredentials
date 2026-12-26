@@ -14,7 +14,6 @@ import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -30,8 +29,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getVisibleAdminPageHeading } from "@/lib/admin-page-heading";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { StatusBadge } from "../status-badge";
+import { AdminTableSkeleton } from "../admin-table-skeleton";
 import { StatusFilter } from "../status-filter";
 import {
   linkedRecordHref,
@@ -91,7 +92,7 @@ export default function RequestsManager({
         const target = opener.current?.isConnected
           ? opener.current
           : links[Math.min(rowIndex.current, links.length - 1)];
-        (target ?? heading.current)?.focus({ preventScroll: true });
+        (target ?? getVisibleAdminPageHeading(heading.current))?.focus({ preventScroll: true });
       });
     }
     previousId.current = id;
@@ -159,28 +160,14 @@ export default function RequestsManager({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-3xl font-bold tracking-tight"
-          >
-            {paymentView ? "Payments" : "Requests"}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {paymentView
-              ? "Review payments and track their status"
-              : "Manage student document requests and track their progress"}
-          </p>
-        </div>
-        <Button variant="outline" asChild>
-          <Link href={paymentView ? "/admin/requests" : "/admin/payments"}>
-            {paymentView ? <ClipboardList /> : <CreditCard />}
-            {paymentView ? "Requests" : "Payments"}
-          </Link>
-        </Button>
-      </div>
+      <h1
+        ref={heading}
+        data-admin-page-heading=""
+        tabIndex={-1}
+        className="text-3xl font-bold tracking-tight"
+      >
+        {paymentView ? "Payments" : "Requests"}
+      </h1>
       {paymentView && (
         <nav aria-label="Payment views" className="flex flex-wrap gap-4 border-b text-sm sm:gap-6">
           {Object.entries({
@@ -228,7 +215,7 @@ export default function RequestsManager({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:max-w-md sm:flex-[1_1_18rem]">
+        <div className="relative w-full sm:max-w-md sm:flex-[1_1_12rem]">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label={paymentView ? "Search payments" : "Search requests"}
@@ -293,23 +280,19 @@ export default function RequestsManager({
             Clear filters
           </Button>
         )}
+        <Button variant="outline" className="min-h-11 sm:ml-auto" asChild>
+          <Link href={paymentView ? "/admin/requests" : "/admin/payments"}>
+            {paymentView ? <ClipboardList /> : <CreditCard />}
+            {paymentView ? "Requests" : "Payments"}
+          </Link>
+        </Button>
       </div>
       {list.isError ? (
         <Button variant="outline" onClick={() => list.refetch()}>
           Could not load queue · Retry
         </Button>
       ) : list.isLoading || queue.searching ? (
-        <div
-          role="status"
-          aria-label="Loading records"
-          className="divide-y rounded-lg border bg-card"
-        >
-          {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="p-4">
-              <Skeleton className="h-6 w-full" />
-            </div>
-          ))}
-        </div>
+        <AdminTableSkeleton label="Loading records…" />
       ) : !rows.length && queue.page > 1 ? (
         <p role="status">No more results on this page.</p>
       ) : !rows.length ? (
