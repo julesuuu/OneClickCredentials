@@ -75,13 +75,13 @@ export function NotificationBell({ userId }: { userId: string }) {
         align="end"
         collisionPadding={8}
       >
-        <div className="flex min-h-11 shrink-0 items-center justify-between border-b px-3">
-          <h4 className="font-medium">Notifications</h4>
+        <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b px-3 py-1">
+          <h4 className="min-w-0 font-medium">Notifications</h4>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
               size="sm"
-              className="min-h-11 px-2 text-xs"
+              className="h-auto min-h-11 max-w-full px-2 text-xs whitespace-normal"
               disabled={markAll.isPending}
               onClick={() => markAll.mutate()}
             >
