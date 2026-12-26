@@ -1,7 +1,7 @@
 "use client";
 
 import "@/lib/browser-validation";
-import { AuthUIProvider } from "@daveyplate/better-auth-ui";
+import { AuthUIProvider } from "@daveyplate/better-auth-ui/workspace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";

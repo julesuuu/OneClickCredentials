@@ -1,15 +1,64 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { RequestStatusBadge } from "@/components/dashboard/request-status-badge";
 import { FlowStepIndicator } from "@/components/dashboard/flow-step-indicator";
 import type { FlowStep, RequestFlowData } from "./flow-types";
-import { NewRequestForm } from "../new/NewRequestForm";
+import { getEditOptions } from "./edit-options";
 import { DetailsStep } from "./DetailsStep";
 import { PaymentStep } from "./PaymentStep";
-import { AppointmentStep } from "./AppointmentStep";
+
+const AppointmentStep = dynamic(() => import("./AppointmentStep").then((m) => m.AppointmentStep), {
+  loading: () => <p role="status" className="p-4">Loading pickup dates…</p>,
+});
+const NewRequestForm = dynamic(() => import("../new/NewRequestForm").then((m) => m.NewRequestForm), {
+  loading: () => <p role="status" className="p-4">Loading editor…</p>,
+});
+
+function EditDocuments({ flow, onExitEdit, onCancel }: {
+  flow: RequestFlowData;
+  onExitEdit: (url: string) => void;
+  onCancel: () => void;
+}) {
+  const { request, revision, studentId } = flow;
+  const options = useQuery({
+    queryKey: ["edit-options", studentId, request.id, revision],
+    queryFn: () => getEditOptions(request.id, revision),
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
+  if (options.isPending) return <p role="status" className="p-4">Loading documents…</p>;
+  if (!options.data) {
+    return (
+      <div className="space-y-3 p-4">
+        <p role="alert">{options.isError
+          ? "Couldn’t load documents. Please try again."
+          : "This request has changed. Return to details to see its current status."}</p>
+        <Button variant="outline" onClick={onCancel}>Return to details</Button>
+      </div>
+    );
+  }
+  return (
+    <NewRequestForm
+      studentId={studentId}
+      {...options.data}
+      edit={{
+        requestId: request.id,
+        revision,
+        items: request.documents.map(({ documentTypeId, unitPrice }) => ({
+          documentTypeId, unitPrice,
+        })),
+      }}
+      onExitEdit={onExitEdit}
+    />
+  );
+}
 
 interface RequestFlowProps {
   flow: RequestFlowData;
@@ -164,17 +213,11 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
         className="scroll-mt-3 rounded-xl bg-card p-px wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-ring [&>[data-slot=card]]:min-h-full"
       >
         {editing && flow.canEdit ? (
-          <NewRequestForm
-            studentId={flow.studentId}
-            documentTypes={flow.documentTypes}
-            blockedDocumentTypeIds={flow.blockedDocumentTypeIds}
-            edit={{
-              requestId: flow.request.id,
-              revision: flow.revision,
-              items: flow.request.documents.map((document) => ({
-                documentTypeId: document.documentTypeId,
-                unitPrice: document.unitPrice,
-              })),
+          <EditDocuments
+            flow={flow}
+            onCancel={() => {
+              setEditing(false);
+              router.refresh();
             }}
             onExitEdit={(url) => {
               setEditing(false);
@@ -191,7 +234,10 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
             onContinue={
               flow.isTerminal ? undefined : () => selectStep("payment")
             }
-            onEdit={flow.canEdit ? () => setEditing(true) : undefined}
+            onEdit={flow.canEdit ? () => {
+              void import("../new/NewRequestForm");
+              setEditing(true);
+            } : undefined}
           />
         ) : null}
         {!editing && activeStep === "payment" && (

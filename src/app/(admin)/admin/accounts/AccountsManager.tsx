@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -30,11 +31,16 @@ import { formatEnumValue } from "@/lib/utils";
 import { accountQueryKeys } from "@/lib/account-query-keys";
 import { normalizeRole, type AccountActor } from "@/lib/account-permissions";
 import { updateWorkspaceParams } from "../workspace-links";
-import { AccountDetailDialog } from "./AccountDetailDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
 import { listAccounts } from "./actions";
 import { deriveAccountRoleLabel } from "./account-types";
 import { pageSizeOptions, readAccountListQuery } from "./account-list-query";
+
+const loadAccount = () => import("./AccountDetailDialog").then((m) => m.AccountDetailDialog);
+const AccountDetailDialog = dynamic(loadAccount, {
+  loading: () => <p role="status">Loading account…</p>,
+});
+const preloadAccount = () => void loadAccount().catch(() => undefined);
 
 const superadminRoleOptions = [
   { value: "all", label: "All roles" },
@@ -530,6 +536,8 @@ export default function AccountsManager({
                         <button
                           type="button"
                           data-account-link
+                          onMouseEnter={preloadAccount}
+                          onFocus={preloadAccount}
                           aria-label={`View account for ${displayName} (${account.email})`}
                           className="flex min-h-11 max-w-full flex-col items-start justify-center rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
                           onClick={(event) => {

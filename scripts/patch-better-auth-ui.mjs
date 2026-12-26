@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const EXPECTED_VERSION = "3.4.0";
 const PACKAGE_NAME = "@daveyplate/better-auth-ui";
@@ -271,6 +272,44 @@ function patchFile(relativePath) {
 }
 
 const changedFiles = DIST_FILES.filter(patchFile);
+
+// The upstream client entry also exports every account, sign-in and security
+// form. Build a narrow entry from the patched package for the workspace shell.
+// Leave the provider's original chunks external: all routes must share the
+// exact same React context, including routes that still use the full entry.
+const workspaceExports = "AuthUIProvider, RedirectToSignIn, UserButton";
+const dist = path.join(packageDir, "dist");
+await build({
+  stdin: {
+    contents: `export { ${workspaceExports} } from "./index.js";`,
+    resolveDir: dist,
+  },
+  banner: { js: '"use client";' },
+  bundle: true,
+  format: "esm",
+  outfile: path.join(dist, "workspace.js"),
+  plugins: [{
+    name: "share-auth-ui-dependencies",
+    setup(builder) {
+      builder.onResolve({ filter: /^(?:[^.]|\.\/chunk-)/ }, ({ path }) => ({
+        path,
+        external: true,
+        sideEffects: false,
+      }));
+    },
+  }],
+});
+fs.writeFileSync(
+  path.join(dist, "workspace.d.ts"),
+  `export { ${workspaceExports} } from "./index.js";\n`,
+);
+manifest.exports["./workspace"] = {
+  types: "./dist/workspace.d.ts",
+  import: "./dist/workspace.js",
+  require: "./dist/index.cjs",
+};
+fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 4)}\n`);
+
 if (changedFiles.length > 0) {
   console.log(
     `Patched ${PACKAGE_NAME}@${EXPECTED_VERSION}: ${changedFiles.join(", ")}`,

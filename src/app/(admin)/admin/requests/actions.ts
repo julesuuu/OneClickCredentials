@@ -10,6 +10,7 @@ import {
   queueQuery,
 } from "../queue-query";
 import { requireAdmin } from "@/lib/auth-guards";
+import { requireAdminForRender } from "../admin-render";
 import {
   canCancelPayment,
   canCompleteRequest,
@@ -89,7 +90,7 @@ const requestQuery = queueQuery.extend({
 });
 
 export async function getRequestPage(input: z.input<typeof requestQuery>) {
-  await requireAdmin();
+  await requireAdminForRender();
   const { view, method, status, date, sort, page, search } =
     requestQuery.parse(input);
   const paymentView = view !== "all";
@@ -160,7 +161,7 @@ export async function getRequestPage(input: z.input<typeof requestQuery>) {
 
 // Keep ledger totals independent of page, search, and filter changes.
 export async function getPaymentSummary() {
-  await requireAdmin();
+  await requireAdminForRender();
   const groups = await prisma.payment.groupBy({
     by: ["status", "method"],
     _sum: { amount: true },

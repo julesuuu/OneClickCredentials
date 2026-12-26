@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RedirectToSignIn, UserButton } from "@daveyplate/better-auth-ui";
+import { RedirectToSignIn, UserButton } from "@daveyplate/better-auth-ui/workspace";
 import { ChevronRight, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {

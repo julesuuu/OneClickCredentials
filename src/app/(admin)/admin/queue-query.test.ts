@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   appointments: vi.fn(),
   booking: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth-guards", () => ({ requireAdmin: mocks.guard }));
 vi.mock("@/lib/prisma", () => ({
   default: {

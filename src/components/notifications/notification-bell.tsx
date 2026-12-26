@@ -25,9 +25,12 @@ export function NotificationBell({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
 
   const queryKey = ["notifications", userId];
-  const { data, isLoading, isError } = useQuery({
-    queryKey,
-    queryFn: fetchNotifications,
+  const { data, isLoading, isError, isPlaceholderData } = useQuery({
+    queryKey: [...queryKey, open ? "feed" : "count"],
+    queryFn: () => fetchNotifications(!open),
+    // Keep the badge stable while switching modes, but never reuse a stale list.
+    placeholderData: (previous) => previous && { unreadCount: previous.unreadCount },
+    gcTime: 0,
     refetchInterval: 30_000,
   });
 
@@ -95,7 +98,7 @@ export function NotificationBell({ userId }: { userId: string }) {
               Couldn’t mark notifications as read. Try again.
             </p>
           )}
-          {isLoading ? (
+          {isLoading || isPlaceholderData ? (
             <div className="p-4 text-center text-muted-foreground text-sm">
               Loading...
             </div>

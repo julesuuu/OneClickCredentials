@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { StatusFilter } from "../status-filter";
@@ -29,7 +30,13 @@ import {
 } from "@/components/ui/table";
 import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
 import { getAdminAppointment, getAppointmentPage, type AppointmentWithRelations } from "./actions";
-import { AppointmentDetailDialog } from "./AppointmentDetailDialog";
+
+const loadAppointment = () =>
+  import("./AppointmentDetailDialog").then((m) => m.AppointmentDetailDialog);
+const AppointmentDetailDialog = dynamic(loadAppointment, {
+  loading: () => <p role="status">Loading appointment…</p>,
+});
+const preloadAppointment = () => void loadAppointment().catch(() => undefined);
 
 type StatusFilter =
   | "all"
@@ -272,6 +279,8 @@ export default function AppointmentsManager() {
                 return (
                   <TableRow
                     key={a.id}
+                    onMouseEnter={preloadAppointment}
+                    onFocus={preloadAppointment}
                     onClick={(event) => {
                       if ((event.target as HTMLElement).closest("button"))
                         return;
@@ -353,14 +362,16 @@ export default function AppointmentsManager() {
       {appointments && !queue.searching && !isError && (
         <QueuePagination page={queue.page} hasNext={appointments.hasNext} empty={!filtered.length} />
       )}
-      <AppointmentDetailDialog
-        key={selected ? `${selected.id}:${new Date(selected.updatedAt).getTime()}` : "closed"}
-        appointment={selected}
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-      />
+      {selected && (
+        <AppointmentDetailDialog
+          key={`${selected.id}:${new Date(selected.updatedAt).getTime()}`}
+          appointment={selected}
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelected(null);
+          }}
+        />
+      )}
     </div>
   );
 }

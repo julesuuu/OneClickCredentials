@@ -8,6 +8,7 @@ import {
   updateRequestStatus,
 } from "./actions";
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({
   default: {
     documentRequest: {

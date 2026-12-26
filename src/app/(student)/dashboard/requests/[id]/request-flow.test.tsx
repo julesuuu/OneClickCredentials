@@ -11,6 +11,7 @@ import { PickupDatesNotice } from "../../pickup-dates";
 import type { RequestFlowData } from "./flow-types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("./edit-options", () => ({ getEditOptions: vi.fn() }));
 vi.mock("../flow-actions", () => ({
   selectCashPayment: vi.fn(),
   endCheckout: vi.fn(),
@@ -50,10 +51,6 @@ const flow: RequestFlowData = {
   canCancel: false,
   checkout: "NONE",
   studentId: "student",
-  documentTypes: [
-    { id: "1", name: "Diploma", description: null, price: 300 },
-  ],
-  blockedDocumentTypeIds: [],
 };
 
 it("distinguishes a failed date lookup from an empty schedule", () => {

@@ -29,7 +29,18 @@ const markOne = () => markRead(new Request("http://localhost:3000/api/notificati
   params: Promise.resolve({ id: "n1" }),
 });
 
-for (const handler of [GET, markOne, markAllRead]) {
+const countUnread = () => GET(new Request("http://localhost/api/notifications?countOnly=1"));
+
+it("polls the owner's unread count without loading messages", async () => {
+  db.notification.count.mockResolvedValue(23);
+  expect(await (await countUnread()).json()).toEqual({ unreadCount: 23 });
+  expect(db.notification.count).toHaveBeenCalledWith({
+    where: { studentProfileId: "profile", isRead: false },
+  });
+  expect(db.notification.findMany).not.toHaveBeenCalled();
+});
+
+for (const handler of [GET, countUnread, markOne, markAllRead]) {
   it(`${handler.name} rejects revoked sessions despite a cached cookie`, async () => {
     getSession.mockImplementation(async ({ query }) =>
       query?.disableCookieCache ? null : { user: { id: "student" } },
@@ -93,6 +104,8 @@ it("counts older unread updates independently of the student's preview", async (
 
 it("returns an empty feed for a student without a profile", async () => {
   db.studentProfile.findUnique.mockResolvedValue(null);
+  expect(await (await countUnread()).json()).toEqual({ unreadCount: 0 });
+  expect(db.notification.count).not.toHaveBeenCalled();
   expect(await (await GET()).json()).toEqual({
     notifications: [],
     unreadCount: 0,

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { updateWorkspaceParams } from "./workspace-links";
+import { queuePageNumber, updateWorkspaceParams } from "./workspace-links";
 
 export function updateFilters(values: Record<string, string | null>) {
   updateWorkspaceParams({ ...values, page: null });
@@ -13,13 +13,12 @@ export function useQueueSearch() {
   const params = useSearchParams();
   const value = params.get("q") ?? "";
   const [search, setSearch] = useState(value);
-  const page = Number(params.get("page"));
   useEffect(() => {
     const timer = setTimeout(() => setSearch(value), 250);
     return () => clearTimeout(timer);
   }, [value]);
   return {
-    page: Number.isInteger(page) && page > 0 && page <= 100_000_000 ? page : 1,
+    page: queuePageNumber(params.get("page")),
     search,
     searching: search !== value,
   };
