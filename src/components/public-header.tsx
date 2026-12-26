@@ -54,7 +54,7 @@ function AccountMenu() {
 export function PublicHeader({ accountMenu }: { accountMenu?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-50 w-full shrink-0 border-b border-border/80 bg-background pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 xl:px-6">
         <Link
           href="/"
           className="flex min-w-28 flex-1 items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2"
