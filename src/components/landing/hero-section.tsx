@@ -163,20 +163,18 @@ export function HeroSection() {
                 variant="outline"
                 className="h-auto min-h-11 py-2 font-medium whitespace-normal"
               >
-                <a href="#documents">See documents you can request</a>
+                <Link href="/auth/sign-in" prefetch={false}>Log in</Link>
               </Button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground" style={{ animationDelay: "300ms" }}>
+            <div className="flex flex-col gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground" style={{ animationDelay: "300ms" }}>
               <span className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
                 Pickup after readiness confirmation
               </span>
-              <span aria-hidden className="text-border">/</span>
               <span className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
                 GCash, Maya, QR Ph, or Cash
               </span>
-              <span aria-hidden className="text-border">/</span>
               <span className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
                 Scheduled AM &amp; PM pickup
