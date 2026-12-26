@@ -16,6 +16,7 @@ import {
 import { scheduleNotificationEmail } from "../notification-email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
+import { pickupReviewFilter, pickupSlots } from "../work-queue-filters";
 
 export interface AppointmentWithRelations {
   id: string;
@@ -74,15 +75,22 @@ export async function getAdminAppointment(id: string) {
   });
 }
 
-export async function getAppointmentPage(input: z.input<typeof queueQuery>) {
+const appointmentQuery = queueQuery.extend({
+  review: z.boolean().default(false),
+  slot: z.enum(["AM", "PM", "Other"]).optional(),
+});
+
+export async function getAppointmentPage(input: z.input<typeof appointmentQuery>) {
   await requireAdmin();
-  const { search, date, page, status, sort } = queueQuery.parse(input);
+  const { search, date, page, status, sort, review, slot } = appointmentQuery.parse(input);
   const text = containsText(search);
   const overdue = status === "Overdue";
   const appointments = await prisma.appointment.findMany({
     ...pageWindow(page),
     where: {
+      AND: review ? [pickupReviewFilter(new Date())] : undefined,
       status: overdue ? "Scheduled" : status === "all" ? undefined : status,
+      timeSlot: slot === "Other" ? { notIn: [...pickupSlots] } : slot,
       date: {
         equals: date ? parseDateOnly(date) : undefined,
         lt: overdue ? earliestBookableDate() : undefined,

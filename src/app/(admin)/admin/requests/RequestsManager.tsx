@@ -68,6 +68,7 @@ export default function RequestsManager({
   const view = paymentView
     ? paymentViewFor(params.get("view"), params.get("status"))
     : "all";
+  const historyView = view === "history";
   const date = params.get("date") ?? "";
   const method = view === "history" ? (params.get("method") ?? "") : "";
   const statuses = paymentView ? paymentStatuses : requestStatuses;
@@ -157,7 +158,7 @@ export default function RequestsManager({
     paymentView ? "Amount" : "Payment",
     "Status",
   ];
-  const filtered = search || date || method || (view !== "review" && status);
+  const filtered = search || date || method || ((historyView || !paymentView) && status);
   const clearFilters = () =>
     updateFilters({
       q: null,
@@ -196,7 +197,8 @@ export default function RequestsManager({
       {paymentView && (
         <nav aria-label="Payment views" className="flex flex-wrap gap-4 border-b text-sm sm:gap-6">
           {Object.entries({
-            review: "Needs review",
+            review: "Pending payments",
+            exceptions: "Checkout exceptions",
             history: "Payment history",
           }).map(([key, label]) => (
             <button
@@ -250,7 +252,7 @@ export default function RequestsManager({
             onChange={(e) => updateFilters({ q: e.target.value })}
           />
         </div>
-        {view !== "review" && (
+        {(historyView || !paymentView) && (
           <StatusFilter
             options={[
               { value: "", label: "All" },
@@ -331,11 +333,13 @@ export default function RequestsManager({
           <h2 className="font-semibold">
             {filtered
               ? "No matching records"
-              : view === "review"
-                ? "No payments waiting for review"
-                : paymentView
-                  ? "No payments yet"
-                  : "No requests yet"}
+               : view === "exceptions"
+                 ? "No checkout exceptions"
+                 : view === "review"
+                   ? "No pending payments"
+                   : paymentView
+                     ? "No payments yet"
+                     : "No requests yet"}
           </h2>
           {filtered && (
             <Button variant="outline" onClick={clearFilters}>
@@ -465,7 +469,10 @@ export default function RequestsManager({
                         (paymentView ? r.payment?.status : r.status) ?? "—"
                       }
                     />
-                    {paymentView && r.payment?.currentAttempt?.state === "UNKNOWN" && (
+                    {paymentView &&
+                      r.payment?.method === "Online" &&
+                      ["Pending", "Failed"].includes(r.payment.status) &&
+                      r.payment.currentAttempt?.state === "UNKNOWN" && (
                       <p className="mt-1 text-xs font-medium text-primary-text">Verify checkout</p>
                     )}
                   </TableCell>

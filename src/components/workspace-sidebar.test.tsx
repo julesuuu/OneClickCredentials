@@ -150,7 +150,7 @@ describe("Transactions sidebar status counts", () => {
     expect(studentHtml).toContain('aria-current="page"');
     expect(adminHtml).toContain("bg-orange-100");
     expect(adminHtml).toContain("dark:bg-orange-950");
-    expect(adminHtml).toContain('aria-label="1 payment needs review"');
+    expect(adminHtml).toContain('aria-label="1 pending payment"');
     expect(adminHtml).not.toContain("bg-orange-500 text-white");
   });
 
@@ -165,7 +165,7 @@ describe("Transactions sidebar status counts", () => {
 
     expect(html).toContain(">6</div>");
     expect(html).toContain(">5</div>");
-    expect(html).toContain('aria-label="5 payments need review"');
+    expect(html).toContain('aria-label="5 pending payments"');
     expect(html).not.toContain(">6 pending</div>");
     expect(html).toContain(">2</div>");
     expect(html).not.toContain(">2 today</div>");

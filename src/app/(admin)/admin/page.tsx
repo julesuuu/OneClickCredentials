@@ -1,21 +1,11 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { DashboardCardsSkeleton } from "./dashboard-cards-skeleton";
-import {
-  ArrowRight,
-  CalendarClock,
-  ClipboardList,
-  CreditCard,
-  Package,
-} from "lucide-react";
-import { upcomingToday } from "./today-pickups";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { todayKeyInManila } from "@/lib/appointment-rules";
 import { AdminActivitySection } from "./AdminActivityFeed";
 import { AdminLookup } from "./lookup/AdminLookup";
 import { getAdminDashboardData } from "./dashboard-data";
-import { NeedsAttention, type AttentionItem } from "./NeedsAttention";
-import { summarizeDocuments } from "@/lib/request-documents";
+import { NeedsAttention } from "./NeedsAttention";
+import { TodayPickups } from "./today-pickups-card";
 
 // Status pipeline in queue order. Bar fills mirror the canonical status hues
 // (DESIGN.md Functional Status); labels and counts in text carry the meaning,
@@ -41,13 +31,13 @@ const statusBarFills: Record<string, string> = {
 };
 
 export default async function AdminDashboardPage() {
-  const { viewer, metrics, recentActivity } = await getAdminDashboardData();
+  const { viewer, ...cards } = await getAdminDashboardData();
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Dashboard</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Registrar dashboard</h1>
       <AdminLookup viewer={viewer} />
       <Suspense fallback={<DashboardCardsSkeleton />}>
-        <DashboardCards metrics={metrics} recentActivity={recentActivity} />
+        <DashboardCards {...cards} />
       </Suspense>
     </div>
   );
@@ -55,46 +45,11 @@ export default async function AdminDashboardPage() {
 
 async function DashboardCards({
   metrics,
+  work,
+  now,
   recentActivity,
 }: Omit<Awaited<ReturnType<typeof getAdminDashboardData>>, "viewer">) {
-  const data = await metrics;
-  const now = new Date();
-  const upcoming = upcomingToday(data.pickups, now);
-  const scheduleHref = `/admin/appointments?status=Scheduled&date=${todayKeyInManila(now)}`;
-  const allAttentionItems: AttentionItem[] = [
-    {
-      key: "pending-requests",
-      label: "Requests to process",
-      description: "New requests waiting to be processed",
-      count: data.pendingRequests,
-      href: "/admin/requests?status=Pending",
-      icon: ClipboardList,
-      tone: "warning",
-    },
-    {
-      key: "pending-payments",
-      label: "Payments to review",
-      description:
-        data.pendingPaymentTotal > 0
-          ? `₱${data.pendingPaymentTotal.toLocaleString()} waiting for confirmation`
-          : "Payments waiting for confirmation",
-      count: data.pendingPayments,
-      href: "/admin/payments?view=review",
-      icon: CreditCard,
-      tone: "warning",
-    },
-    {
-      key: "ready-for-pickup",
-      label: "Ready for pickup",
-      description: "Documents waiting to be collected",
-      count: data.readyForPickup,
-      href: "/admin/requests?status=Ready",
-      icon: Package,
-      tone: "success",
-    },
-  ];
-
-  const attentionItems = allAttentionItems.filter((item) => item.count > 0);
+  const [data, daily] = await Promise.all([metrics, work]);
 
   const knownStages = new Set<string>(statusStageOrder);
   const statusEntries: [string, number][] = [
@@ -114,68 +69,8 @@ async function DashboardCards({
 
   return (
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className="order-1 lg:col-start-1 lg:row-start-1">
-          <NeedsAttention items={attentionItems} />
-        </div>
-        <Card className="order-2 gap-0 pt-3 lg:col-start-2 lg:row-start-1">
-          <CardHeader>
-            <CardTitle as="h2">Today’s pickups</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-2">
-            {upcoming.length ? (
-              <ol className="divide-y">
-                {upcoming.slice(0, 5).map((b) => (
-                  <li key={b.id}>
-                    <Link
-                      href={`${scheduleHref}&booking=${b.id}`}
-                      className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-muted/40 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                    >
-                      <span className="min-w-11 shrink-0 rounded-md bg-muted px-2 py-1 text-center text-sm font-semibold tabular-nums">
-                        {b.timeSlot}
-                      </span>
-                      <span className="min-w-0 text-sm font-medium">
-                        {b.documentRequest.user.studentProfile?.fullName ??
-                          b.documentRequest.user.name}
-                        <small className="block text-muted-foreground">
-                          <span className="font-mono text-xs">
-                            {b.documentRequest.referenceNumber}
-                          </span>{" "}
-                          ·{" "}
-                          {summarizeDocuments(
-                            b.documentRequest.items.map(
-                              (i) => i.documentType.name,
-                            ),
-                          )}
-                        </small>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="flex items-center gap-3 py-1">
-                <span className="shrink-0 rounded-full bg-muted p-2">
-                  <CalendarClock
-                    className="h-4 w-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </span>
-                <p className="text-sm text-muted-foreground">
-                  {data.todaysAppointments > 0
-                    ? "No upcoming pickups left today."
-                    : "No pickups scheduled today."}
-                </p>
-              </div>
-            )}
-            <Link
-              className="inline-flex min-h-11 items-center gap-1.5 py-2 text-sm font-medium underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:min-h-8 sm:py-1"
-              href={scheduleHref}
-            >
-              View today’s schedule ({data.todaysAppointments})
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
+        <NeedsAttention work={daily.work} statusCounts={data.statusBreakdown} date={daily.date} now={now} />
+        <TodayPickups pickups={daily.pickups} date={daily.date} now={now} />
         {/* DOM order matches visual order at every breakpoint (stacked on
             phones, two columns on lg) so screen-reader/keyboard sequence is
             never reordered by the grid. */}

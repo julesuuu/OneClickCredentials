@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import prisma from "../src/lib/prisma";
+import { manilaToday } from "../src/lib/appointment-rules";
 import { formatRequestReference } from "../src/lib/request-reference";
 
 dotenv.config({ path: ".env.local" });
@@ -402,6 +403,60 @@ export const DEMO_STATE_SCENARIOS: Scenario[] = [
     status: "Pending",
     daysAgo: 1,
   },
+  {
+    key: "queue-not-ready-today",
+    documents: ["Transcript of Records (TOR)", "Certificate of Enrollment"],
+    status: "Processing",
+    daysAgo: 2,
+    appointment: { inDays: 0, timeSlot: "AM" },
+    payment: {
+      method: "Online",
+      channel: "GCASH",
+      status: "Paid",
+      paidAtOffsetHours: 1,
+      events: [created(), methodSelected("GCASH"), checkoutStarted(), paid()],
+    },
+  },
+  {
+    key: "queue-cash-due-today",
+    documents: ["Certificate of Grades"],
+    status: "Ready",
+    daysAgo: 2,
+    appointment: { inDays: 0, timeSlot: "PM" },
+    payment: {
+      method: "Cash",
+      channel: "CASH",
+      status: "Pending",
+      events: [created(), methodSelected("Cash")],
+    },
+  },
+  {
+    key: "queue-ready-paid-today",
+    documents: ["Diploma"],
+    status: "Ready",
+    daysAgo: 2,
+    appointment: { inDays: 0, timeSlot: "PM" },
+    payment: {
+      method: "Online",
+      channel: "GCASH",
+      status: "Paid",
+      paidAtOffsetHours: 1,
+      events: [created(), methodSelected("GCASH"), checkoutStarted(), paid()],
+    },
+  },
+  {
+    key: "queue-unresolved-pickup",
+    documents: ["Certificate of Good Moral Character"],
+    status: "Ready",
+    daysAgo: 3,
+    appointment: { inDays: -1, timeSlot: "PM" },
+    payment: {
+      method: "Cash",
+      channel: "CASH",
+      status: "Pending",
+      events: [created(), methodSelected("Cash")],
+    },
+  },
 ];
 
 async function nextReference(): Promise<string> {
@@ -433,6 +488,7 @@ async function main() {
   const actorName =
     student.studentProfile?.fullName ?? student.name ?? "Demo Student";
   const now = Date.now();
+  const today = manilaToday(new Date(now));
 
   for (const scenario of DEMO_STATE_SCENARIOS) {
     const token = `demo-states:${scenario.key}`;
@@ -491,13 +547,10 @@ async function main() {
       where: { documentRequestId: request.id },
     });
     if (scenario.appointment) {
-      const date = new Date(now + scenario.appointment.inDays * DAY);
       await prisma.appointment.create({
         data: {
           documentRequestId: request.id,
-          date: new Date(
-            Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-          ),
+          date: new Date(today.getTime() + scenario.appointment.inDays * DAY),
           timeSlot: scenario.appointment.timeSlot,
           status: "Scheduled",
         },

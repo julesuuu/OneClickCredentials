@@ -25,7 +25,7 @@ export default async function Layout({
     redirect((await resolveAuthDestination()) ?? "/auth/sign-in");
   }
 
-  // Badge counts mirror dashboard-data.ts definitions exactly.
+  // Workspace badges report all pending requests/payments and today's schedule.
   const [pendingRequestsCount, pendingPaymentsCount, todaysAppointmentsCount] = await Promise.all([
     prisma.documentRequest.count({ where: { status: "Pending" } }),
     prisma.payment.count({ where: { status: "Pending" } }),

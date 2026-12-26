@@ -25,6 +25,17 @@ export type CheckoutState =
   | "INACTIVE"
   | "COMPLETED";
 
+export function checkoutState(payment: {
+  currentAttemptId: string | null;
+  currentAttempt: { state: CheckoutState } | null;
+  providerCheckoutId: string | null;
+}): CheckoutState {
+  return (
+    payment.currentAttempt?.state ??
+    (payment.currentAttemptId || payment.providerCheckoutId ? "UNKNOWN" : "NONE")
+  );
+}
+
 export function canEditDocuments({
   requestStatus,
   paymentStatus,
