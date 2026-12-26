@@ -20,13 +20,24 @@ it("selects a bounded TLS-verified pool only when requested", () => {
   expect(config).toMatchObject({
     mode: "postgres",
     pool: {
-      connectionString: env.PG_DATABASE_URL.replace("require", "verify-full"),
+      connectionString: "postgres://user:secret@pooled.db.prisma.io:5432/example?sslmode=verify-full",
       max: 4,
       connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 5000,
     },
   });
 });
+
+it.each(["pooled.db.prisma.io", "db.prisma.io.example.org", "db.example.org"])(
+  "preserves the configured host %s",
+  (host) => {
+    const config = databaseConfig({
+      DATABASE_MODE: "postgres",
+      PG_DATABASE_URL: env.PG_DATABASE_URL.replace("db.prisma.io", host),
+    });
+    expect(config.mode === "postgres" && new URL(config.pool.connectionString).hostname).toBe(host);
+  },
+);
 
 it("rejects unknown modes and never silently changes connections", () => {
   expect(() => databaseConfig({ ...env, DATABASE_MODE: "pg" })).toThrow(/DATABASE_MODE/);

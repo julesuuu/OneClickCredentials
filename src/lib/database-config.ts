@@ -21,6 +21,9 @@ export function databaseConfig(env: DatabaseEnv) {
   if (!url || !["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname) {
     throw new Error("Invalid PG_DATABASE_URL.");
   }
+  // Prisma's direct and pooled endpoints share credentials. Keep CLI URLs
+  // separate so migrations still use their direct connection.
+  if (url.hostname === "db.prisma.io") url.hostname = "pooled.db.prisma.io";
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (!local) {
     const ssl = url.searchParams.get("sslmode");

@@ -124,9 +124,13 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 
 ### Trying PostgreSQL on a preview
 
-Leave production on Accelerate. In Vercel, scope `DATABASE_MODE=postgres` and
+In Vercel, scope `DATABASE_MODE=postgres` and
 `PG_DATABASE_URL` to the preview branch, using a pooled PostgreSQL URL for an
-isolated test database. Keep `DATABASE_URL` available for rollback. Remote
+isolated test database. For production, verify the database identity before
+enabling the same mode. Keep `DATABASE_URL` available for rollback. The runtime
+maps `db.prisma.io` to `pooled.db.prisma.io` using the same credentials.
+Within a transaction, the adapter queues SQL statements per connection because
+Prisma can dispatch nested reads concurrently. Remote
 connections verify the TLS certificate and hostname. Each client pool allows
 four connections, with five-second connection and idle timeouts. Check total
 connection usage across instances before expanding the rollout.
