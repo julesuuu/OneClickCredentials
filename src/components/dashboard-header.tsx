@@ -52,7 +52,7 @@ export function DashboardHeader({ userId }: { userId: string }) {
       : null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-card pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-50 w-full border-b bg-card pt-[env(safe-area-inset-top)] md:mx-2 md:mt-2 md:mb-2 md:w-auto md:rounded-lg md:border-b-0 md:shadow-sm md:ring-1 md:ring-border">
       <div className="flex h-14 items-center justify-between px-1 min-[375px]:px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
           <SidebarTrigger className="size-11 shrink-0 sm:size-8" aria-label="Toggle sidebar" />
