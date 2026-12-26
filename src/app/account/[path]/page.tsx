@@ -59,5 +59,33 @@ export default async function AccountPage({
 
   // hideNav: the account shell provides the header bar and
   // Account/Security navigation; the library keeps the cards.
-  return <AccountView path={path} hideNav />;
+  // Card slot overrides keep the library rows usable at enlarged text:
+  // footers/cells wrap instead of pushing actions offscreen, buttons
+  // cap at the card width and wrap their labels (height grows), and
+  // card dialogs constrain their grid track like our DialogContent.
+  const wrappingButton =
+    "h-auto min-h-11 max-w-full whitespace-normal py-2 sm:min-h-9";
+  return (
+    <AccountView
+      path={path}
+      hideNav
+      classNames={{
+        card: {
+          footer: "flex-wrap",
+          cell: "flex-wrap [&>*]:min-w-0 [&>*]:wrap-anywhere",
+          button: wrappingButton,
+          primaryButton: wrappingButton,
+          secondaryButton: wrappingButton,
+          outlineButton: wrappingButton,
+          destructiveButton: wrappingButton,
+          dialog: {
+            content:
+              "grid-cols-[minmax(0,1fr)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",
+            footer:
+              "max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal",
+          },
+        },
+      }}
+    />
+  );
 }
