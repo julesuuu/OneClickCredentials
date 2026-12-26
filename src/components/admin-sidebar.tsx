@@ -43,7 +43,7 @@ export function AdminSidebar({
           url: "/admin/payments",
           icon: CreditCard,
           badge: pendingPaymentsCount,
-          badgeAriaLabel: `${pendingPaymentsCount} ${pendingPaymentsCount === 1 ? "payment needs" : "payments need"} review`,
+          badgeAriaLabel: `${pendingPaymentsCount} pending ${pendingPaymentsCount === 1 ? "payment" : "payments"}`,
           badgeClassName: countStyle,
         },
         {

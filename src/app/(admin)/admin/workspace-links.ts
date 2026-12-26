@@ -10,13 +10,13 @@ export function legacyPaymentHref(
   // retired combined payment view on the requests page.
   if (params.has("request")) return null;
   const view = params.get("view");
-  return view === "history" || view === "review"
+  return view === "history" || view === "review" || view === "exceptions"
     ? `/admin/payments?${params}`
     : null;
 }
 
 export function paymentViewFor(view: string | null, status: string | null) {
-  if (view === "history" || view === "review") return view;
+  if (view === "history" || view === "review" || view === "exceptions") return view;
   return status && status !== "Pending" ? "history" : "review";
 }
 
@@ -60,9 +60,27 @@ export function updateWorkspaceParams(
 export function scheduleHref(booking: string, context = "") {
   const source = new URLSearchParams(context);
   const params = new URLSearchParams({ booking });
-  for (const key of ["q", "date", "status", "sort", "page"]) {
+  for (const key of ["q", "date", "status", "sort", "page", "review", "slot"]) {
     const value = source.get(key);
     if (value) params.set(key, value);
   }
+  return `/admin/appointments?${params}`;
+}
+
+export function dashboardRequestHref(id: string, checkout = false) {
+  const params = new URLSearchParams({ request: id });
+  if (checkout) params.set("view", "exceptions");
+  return `/admin/${checkout ? "payments" : "requests"}?${params}`;
+}
+
+export function appointmentQueueHref({
+  date,
+  review,
+  slot,
+}: { date?: string; review?: boolean; slot?: string }) {
+  const params = new URLSearchParams({ status: "Scheduled" });
+  if (date) params.set("date", date);
+  if (review) params.set("review", "1");
+  if (slot) params.set("slot", slot);
   return `/admin/appointments?${params}`;
 }

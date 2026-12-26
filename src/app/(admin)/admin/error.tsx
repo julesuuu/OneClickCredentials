@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export default function AdminError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -27,11 +27,11 @@ export default function AdminError({
         Dashboard couldn’t be loaded
       </h1>
       <p>
-        The latest counts, today’s pickups, and recent activity are
+        The work queue, today’s pickups, and recent activity are
         unavailable right now. Try again — if it keeps failing, reload the
         page.
       </p>
-      <Button onClick={reset}>Try again</Button>
+      <Button onClick={retry}>Try again</Button>
     </section>
   );
 }

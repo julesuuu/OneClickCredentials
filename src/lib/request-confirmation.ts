@@ -16,8 +16,8 @@ import { summarizeDocuments } from "@/lib/request-documents";
 import { formatRequestReference } from "@/lib/request-reference";
 import {
   canEditDocuments,
+  checkoutState,
   TERMINAL_REQUEST_STATUSES,
-  type CheckoutState,
 } from "@/lib/request-rules";
 import {
   CHANNEL_MAX_AMOUNT,
@@ -90,18 +90,7 @@ export async function nextReference(tx: Tx) {
   return formatRequestReference(year, counter.lastNumber);
 }
 
-export function checkoutState(payment: {
-  currentAttemptId: string | null;
-  currentAttempt: { state: CheckoutState } | null;
-  providerCheckoutId: string | null;
-}): CheckoutState {
-  return (
-    payment.currentAttempt?.state ??
-    (payment.currentAttemptId || payment.providerCheckoutId
-      ? "UNKNOWN"
-      : "NONE")
-  );
-}
+export { checkoutState } from "@/lib/request-rules";
 
 export const cashSelection = {
   method: "Cash",

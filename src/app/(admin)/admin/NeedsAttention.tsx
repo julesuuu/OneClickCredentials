@@ -1,98 +1,100 @@
-import Link from "next/link";
-import { ArrowRight, CheckCircle2, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { CLINIC_TIME_ZONE, formatDateKey, formatDateOnly } from "@/lib/appointment-rules";
+import type { getDashboardWork } from "./dashboard-work-data";
+import { DashboardRecordLink, QueueLink } from "./dashboard-record-link";
+import { appointmentQueueHref, dashboardRequestHref, scheduleHref } from "./workspace-links";
+import { pickupWindow } from "./work-queue";
 
-export type AttentionTone = "warning" | "info" | "success";
+const reasons = {
+  "not-ready": "Pickup today · Documents not ready",
+  "pickup-review": "Scheduled pickup needs review",
+  "checkout-review": "Checkout needs verification",
+  new: "New request",
+  processing: "In progress",
+} as const;
 
-export interface AttentionItem {
-  key: string;
-  label: string;
-  description: string;
-  count: number;
-  href: string;
-  icon: LucideIcon;
-  tone: AttentionTone;
-}
+const submittedDate = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "medium",
+  timeZone: CLINIC_TIME_ZONE,
+});
 
-// The --tone-* custom properties switch under .dark, so no per-theme
-// duplicate classes are needed.
-const toneClasses: Record<AttentionTone, string> = {
-  warning: "bg-[var(--tone-warning-bg)] text-[var(--tone-warning-text)]",
-  info: "bg-[var(--tone-info-bg)] text-[var(--tone-info-text)]",
-  success: "bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]",
-};
-
-const toneTextClasses: Record<AttentionTone, string> = {
-  warning: "text-[var(--tone-warning-text)]",
-  info: "text-[var(--tone-info-text)]",
-  success: "text-[var(--tone-success-text)]",
-};
-
-export function NeedsAttention({ items }: { items: AttentionItem[] }) {
+export function NeedsAttention({
+  work,
+  statusCounts,
+  date,
+  now,
+}: {
+  work: Awaited<ReturnType<typeof getDashboardWork>>["work"];
+  statusCounts: Record<string, number>;
+  date: string;
+  now: Date;
+}) {
   return (
-    <Card className="gap-0 pt-3">
+    <Card className="min-w-0 gap-0 pt-3">
       <CardHeader>
         <CardTitle as="h2">Needs attention</CardTitle>
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {work.total} {work.total === 1 ? "request" : "requests"} in queue
+          {work.urgent > 0 && ` · ${work.urgent} with pickup issues`}
+        </p>
       </CardHeader>
       <CardContent className="pt-2">
-        {items.length === 0 ? (
-          <div className="flex items-center gap-3 py-4">
-            <span className="shrink-0 rounded-full bg-[var(--tone-success-bg)] p-2.5">
-              <CheckCircle2
-                className="h-5 w-5 text-[var(--tone-success-text)]"
-                aria-hidden="true"
-              />
-            </span>
+        {work.total === 0 ? (
+          <div className="flex items-start gap-3 py-4">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[var(--tone-success-text)]" aria-hidden />
             <div>
-              <p className="text-base font-semibold">You&apos;re all caught up.</p>
+              <p className="font-semibold">You’re all caught up.</p>
               <p className="text-sm text-muted-foreground">
-                No requests, pickups, or payments need you right now.
+                No requests, pickups, or checkouts currently need staff action.
               </p>
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-border">
-            {items.map((item) => {
-              const Icon = item.icon;
-
+          <ol className="divide-y">
+            {work.rows.map(({ kind, request, appointment }) => {
+              const href = kind === "pickup-review" && appointment
+                ? scheduleHref(appointment.id, "status=Scheduled&review=1")
+                : dashboardRequestHref(request.id, kind === "checkout-review");
+              const action = kind === "checkout-review" ? "Verify checkout"
+                : kind === "pickup-review" ? "Review pickup" : "Review request";
+              const urgent = kind === "not-ready" || kind === "pickup-review";
+              const elapsed = appointment && (formatDateKey(appointment.date) < date ||
+                (formatDateKey(appointment.date) === date &&
+                  pickupWindow(appointment.timeSlot, now) === "Slot elapsed"));
               return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  className="-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <span
-                    className={cn(
-                      "shrink-0 rounded-lg p-2",
-                      toneClasses[item.tone],
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{item.label}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                      {item.description}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      "shrink-0 text-2xl font-semibold tabular-nums",
-                      toneTextClasses[item.tone],
-                    )}
-                  >
-                    {item.count}
-                  </span>
-                  <ArrowRight
-                    className="h-4 w-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </Link>
+                <li key={request.id}>
+                  <DashboardRecordLink href={href} action={action} request={request}>
+                    <span className="flex items-start gap-1.5 font-semibold">
+                      {urgent && <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[var(--tone-warning-text)]" aria-hidden />}
+                      {kind === "pickup-review" && elapsed ? "Unresolved after pickup slot" : reasons[kind]}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {appointment && (
+                        <>Pickup {formatDateOnly(appointment.date)} · {appointment.timeSlot || "No slot"} · </>
+                      )}
+                      Submitted {submittedDate.format(request.createdAt)}
+                    </span>
+                  </DashboardRecordLink>
+                </li>
               );
             })}
-          </div>
+          </ol>
         )}
+        <nav aria-label="Full work queues" className="mt-2 flex flex-wrap gap-x-4 border-t pt-2">
+          <QueueLink href="/admin/requests?status=Pending&sort=oldest">
+            Pending requests ({statusCounts.Pending ?? 0})
+          </QueueLink>
+          <QueueLink href="/admin/requests?status=Processing&sort=oldest">
+            Processing ({statusCounts.Processing ?? 0})
+          </QueueLink>
+          <QueueLink href={appointmentQueueHref({ review: true })}>
+            Pickups to review ({work.pickupReviewCount})
+          </QueueLink>
+          <QueueLink href="/admin/payments?view=exceptions">
+            Checkout exceptions ({work.checkoutCount})
+          </QueueLink>
+        </nav>
       </CardContent>
     </Card>
   );

@@ -98,12 +98,16 @@ export default function AppointmentsManager() {
   const params = useSearchParams();
   const search = params.get("q") ?? "";
   const date = params.get("date") ?? "";
+  const review = params.get("review") === "1";
+  const slotParam = params.get("slot");
+  const slot = slotParam === "AM" || slotParam === "PM" || slotParam === "Other"
+    ? slotParam : undefined;
   const sort = params.get("sort") === "earliest" ? "earliest" : "latest";
   const booking = params.get("booking");
   const filter =
     filterOptions.find((o) => o.value === params.get("status"))?.value ?? "all";
   const setSearch = (q: string) => updateFilters({ q });
-  const setFilter = (status: string) => updateFilters({ status });
+  const setFilter = (status: string) => updateFilters({ status, review: null });
   const setSelected = (item: { id: string } | null) =>
     updateWorkspaceParams({ booking: item?.id ?? null }, !booking);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -128,7 +132,7 @@ export default function AppointmentsManager() {
 
   const queue = useQueueSearch();
   const filters = {
-    page: queue.page, search: queue.search, date, status: filter, sort,
+    page: queue.page, search: queue.search, date, status: filter, sort, review, slot,
   } as const;
   const {
     data: appointments,
@@ -196,6 +200,18 @@ export default function AppointmentsManager() {
           value={date}
           onChange={(e) => updateFilters({ date: e.target.value })}
         />
+        <Button
+          variant={review ? "secondary" : "outline"}
+          aria-pressed={review}
+          onClick={() => updateFilters({ review: review ? null : "1", status: "Scheduled" })}
+        >
+          Needs pickup review
+        </Button>
+        {slot && (
+          <Button variant="secondary" onClick={() => updateFilters({ slot: null })}>
+            {slot === "Other" ? "Other slots" : `${slot} only`} · Clear
+          </Button>
+        )}
       </div>
 
       {booking && detail.isError && (
@@ -212,12 +228,12 @@ export default function AppointmentsManager() {
         <AppointmentsTableSkeleton />
       ) : !filtered.length && queue.page > 1 ? (
         <p role="status">No more results on this page.</p>
-      ) : !filtered.length && !search && !date && filter === "all" ? (
+      ) : !filtered.length && !search && !date && !review && !slot && filter === "all" ? (
         <EmptyState />
       ) : filtered.length === 0 ? (
         <NoMatchesState
           onClear={() => {
-            updateFilters({ q: null, status: null, date: null });
+            updateFilters({ q: null, status: null, date: null, review: null, slot: null });
           }}
         />
       ) : (

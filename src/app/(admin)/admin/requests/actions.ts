@@ -20,6 +20,7 @@ import { sendDocumentRequestStatusEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { requestNextAction } from "./request-workflow";
+import { checkoutReview } from "../work-queue-filters";
 
 const STALE_REQUEST = "The request or payment changed. Refresh and try again.";
 
@@ -83,7 +84,7 @@ export async function getAdminRequestRecord(requestId: string) {
 }
 
 const requestQuery = queueQuery.extend({
-  view: z.enum(["all", "review", "history"]),
+  view: z.enum(["all", "review", "exceptions", "history"]),
   method: z.string().max(128),
 });
 
@@ -95,7 +96,9 @@ export async function getRequestPage(input: z.input<typeof requestQuery>) {
   const direction = sort === "oldest" ? "asc" : "desc";
   const text = containsText(search);
   const createdAt = date ? manilaDay(date) : undefined;
-  const filters = paymentView
+  const filters = view === "exceptions"
+    ? { AND: [checkoutReview, { payment: { is: { createdAt } } }] }
+    : paymentView
     ? {
         payment: {
           is: {

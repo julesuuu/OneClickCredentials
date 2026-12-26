@@ -32,12 +32,18 @@ The core idea: **one request, one journey**. Documents, payment, and pickup belo
 
 **For registrar staff (admins)**
 
-- Dashboard inbox: stat cards, activity feed, "needs attention" queue, requests-by-status breakdown
+- Dashboard inbox: global lookup, a five-request work preview ranked by pickup urgency and checkout exceptions, AM/PM readiness and cash-due counts, recent activity, and a status breakdown
 - Process, complete, or reject requests row by row (rejections carry a reason; completion requires payment `Paid`)
 - Manage document types and prices (activate/deactivate)
-- Review payments: mark cash payments paid, mark refunds (completed manually in Xendit) — every transition leaves an audit event
+- Review checkout exceptions separately from routine pending payments; mark cash paid after receipt and record refunds completed manually in Xendit
 - Manage appointments and open/close pickup dates
 - Account management, including a separate superadmin area
+
+On a demo database, run `npm run seed` followed by `npm run demo:states` to
+populate the dashboard with fictional requests, today’s Manila pickup slots,
+an unresolved earlier booking, and checkout examples.
+See the [desktop](docs/screenshots/admin/registrar-work-queue-desktop.png) and
+[narrow-screen](docs/screenshots/admin/registrar-work-queue-mobile.png) previews.
 
 ## Tech stack
 
