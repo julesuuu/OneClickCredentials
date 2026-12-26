@@ -2,15 +2,18 @@ import Link from "next/link";
 
 const examples = [
   "Transcript of Records (TOR)",
+  "Certificate of Grades",
   "Certificate of Enrollment",
   "Diploma",
+  "Certificate of Good Moral Character",
+  "Honorable Dismissal",
 ];
 
 export function DocumentsSection() {
   return (
     <section
       id="documents"
-      className="w-full scroll-mt-20 border-b border-border/70 bg-muted/30 pt-14 pb-16 md:pt-[72px] md:pb-20"
+      className="w-full scroll-mt-20 border-b border-border/70 bg-background pt-14 pb-16 md:pt-[72px] md:pb-20"
       aria-labelledby="documents-heading"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">

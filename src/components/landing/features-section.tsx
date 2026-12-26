@@ -59,7 +59,7 @@ function FeatureCard({ feature }: { feature: typeof features[0] }) {
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="w-full border-b border-border/70 bg-muted/30 py-16 md:py-20" aria-labelledby="features-heading">
+    <section id="features" className="w-full border-b border-border/70 bg-background py-16 md:py-20" aria-labelledby="features-heading">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 max-w-2xl space-y-2">
           <p className="font-mono text-xs font-medium tracking-wider uppercase text-primary-text">

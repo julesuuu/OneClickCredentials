@@ -150,7 +150,7 @@ export function HeroSection() {
             <div className="flex flex-col flex-wrap gap-3 pt-2 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="group relative h-auto min-h-11 py-2 font-medium whitespace-normal">
                 <Link href="/dashboard/requests/new" prefetch={false}>
-                  Request documents
+                  Start a request
                   <ArrowRight
                     data-icon="inline-end"
                     className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
@@ -163,7 +163,7 @@ export function HeroSection() {
                 variant="outline"
                 className="h-auto min-h-11 py-2 font-medium whitespace-normal"
               >
-                <a href="#documents">Browse document examples</a>
+                <a href="#documents">See documents you can request</a>
               </Button>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground" style={{ animationDelay: "300ms" }}>
