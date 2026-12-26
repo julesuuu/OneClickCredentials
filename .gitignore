@@ -46,6 +46,7 @@ openspec*
 
 #opencode
 .opencode*
+opencode.json
 
 #mongodb
 /src/lib/mongodb.ts
