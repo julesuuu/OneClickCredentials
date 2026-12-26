@@ -58,7 +58,7 @@ function ProgressStep({ stage }: { stage: typeof previewStages[0] }) {
 function TrackerPreview() {
   return (
     <TrackerMotion>
-      <Card className="@container gap-0 overflow-hidden py-0 shadow-lg">
+      <Card className="@container/tracker gap-0 overflow-hidden py-0 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border/70 bg-muted/40 px-4 py-2.5">
           <span className="font-mono text-xs font-medium tracking-wider uppercase text-muted-foreground">
             Sample Tracker View
@@ -89,7 +89,7 @@ function TrackerPreview() {
               Ready
             </span>
           </div>
-          <ol className="grid grid-cols-2 gap-x-2 gap-y-5 pt-4 @xs:grid-cols-4" role="list" aria-label="Request progress stages">
+          <ol className="grid grid-cols-2 gap-x-1 gap-y-2 pt-4 @min-[16rem]/tracker:grid-cols-4 @min-[16rem]/tracker:gap-2" role="list" aria-label="Request progress stages">
             {previewStages.map((stage) => (
               <ProgressStep key={stage.label} stage={stage} />
             ))}
