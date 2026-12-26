@@ -6,14 +6,14 @@ export type Notification = Pick<
 >;
 
 export interface NotificationFeed {
-  notifications: Notification[];
+  notifications?: Notification[];
   unreadCount: number;
 }
 
-export async function fetchNotifications(): Promise<NotificationFeed> {
-  const res = await fetch("/api/notifications");
+export async function fetchNotifications(countOnly = false): Promise<NotificationFeed> {
+  const res = await fetch(countOnly ? "/api/notifications?countOnly=1" : "/api/notifications");
   if (!res.ok) throw new Error(`Failed to fetch notifications (${res.status})`);
-  return res.json() as Promise<NotificationFeed>;
+  return res.json();
 }
 
 export async function markAsRead(id: string): Promise<void> {

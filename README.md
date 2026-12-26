@@ -65,7 +65,7 @@ See the [desktop](docs/screenshots/admin/registrar-work-queue-desktop.png) and
 
 - **Node.js ≥ 20.9.0** (22 LTS or 24 LTS recommended — required by Next.js 16)
 - **npm** (bundled with Node; this repo uses `package-lock.json`)
-- **PostgreSQL 15+**, or a hosted database (e.g. Neon) reachable via `DATABASE_URL`
+- **PostgreSQL 15+**, via Prisma Accelerate or the PostgreSQL driver
 - **Git**
 
 > [!TIP]
@@ -111,13 +111,31 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 
 | Variable(s)                                            | Required            | Purpose                                           |
 | ------------------------------------------------------ | ------------------- | ------------------------------------------------- |
-| `DATABASE_URL` (and `DIRECT_URL` for migrations)       | Yes                 | PostgreSQL connection string                      |
+| `DATABASE_MODE`                                        | Optional            | `accelerate` (default) or `postgres`              |
+| `DATABASE_URL`                                         | Accelerate          | Prisma Accelerate URL                             |
+| `PG_DATABASE_URL`                                      | Postgres mode       | PostgreSQL runtime URL; use a pooled endpoint on Vercel |
+| `DIRECT_URL`                                           | Migrations          | Direct PostgreSQL URL for Prisma CLI              |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                | Yes                 | Auth secret and app origin                        |
 | `NEXT_PUBLIC_BASE_URL`                                 | Yes                 | Public app URL (HTTPS origin when testing Xendit) |
 | `RESEND_API_KEY`, `EMAIL_*`                            | For email flows     | Transactional email via Resend                    |
 | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`            | For online payments | Xendit checkout and webhooks                      |
 | `UPLOADTHING_TOKEN`                                    | For photo uploads   | Profile-image uploads                             |
 | `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No                  | Optional social sign-in                           |
+
+### Trying PostgreSQL on a preview
+
+Leave production on Accelerate. In Vercel, scope `DATABASE_MODE=postgres` and
+`PG_DATABASE_URL` to the preview branch, using a pooled PostgreSQL URL for an
+isolated test database. Keep `DATABASE_URL` available for rollback. Remote
+connections verify the TLS certificate and hostname. Each client pool allows
+four connections, with five-second connection and idle timeouts. Check total
+connection usage across instances before expanding the rollout.
+
+Redeploy to apply mode changes. To roll back, set `DATABASE_MODE=accelerate`
+and redeploy. The app never retries a failed operation on another connection.
+For local PostgreSQL, set `DATABASE_MODE=postgres`, `PG_DATABASE_URL` and
+`DIRECT_URL` in your local environment. The Prisma CLI still uses `DIRECT_URL`
+or falls back to `DATABASE_URL`.
 
 ### Testing Xendit checkout
 

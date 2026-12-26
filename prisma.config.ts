@@ -9,8 +9,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    // Migrations need a direct Postgres connection; the runtime client talks
-    // to the Accelerate URL passed as `accelerateUrl` in src/lib/prisma.ts.
+    // Keep migrations independent of the runtime pool and DATABASE_MODE.
     url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });

@@ -1,9 +1,10 @@
 import { expect, it, vi } from "vitest";
 import { getRequestFlow } from "./flow-data";
+import { getEditOptions } from "./edit-options";
 
 const { findFirst, findMany, catalog, completion } = vi.hoisted(() => ({
   findFirst: vi.fn(),
-  findMany: vi.fn(async () => []),
+  findMany: vi.fn(async (): Promise<{ items: { documentTypeId: string }[] }[]> => []),
   catalog: vi.fn(
     async (): Promise<
       { id: string; name: string; description: string | null; price: number }[]
@@ -152,19 +153,48 @@ it("expired checkout unlocks edits and cancellation", async () => {
       },
     }),
   );
-  catalog.mockResolvedValueOnce([
-    { id: "1", name: "Diploma", description: null, price: 300 },
-  ]);
-  findMany.mockResolvedValueOnce([]);
+  catalog.mockClear();
+  findMany.mockClear();
   const flow = await getRequestFlow("r1");
   expect(flow).toMatchObject({
     checkout: "INACTIVE",
     canEdit: true,
     canCancel: true,
     studentId: "student",
-    documentTypes: [{ id: "1", name: "Diploma", price: 300 }],
-    blockedDocumentTypeIds: [],
   });
+  expect(catalog).not.toHaveBeenCalled();
+  expect(findMany).not.toHaveBeenCalled();
+});
+
+it("loads options only for the current editable revision, excluding this request", async () => {
+  completion.mockResolvedValueOnce(true);
+  findFirst.mockResolvedValueOnce(requestRow());
+  catalog.mockResolvedValueOnce([
+    { id: "1", name: "Diploma", description: null, price: 300 },
+  ]);
+  findMany.mockResolvedValueOnce([
+    { items: [{ documentTypeId: "2" }] },
+    { items: [{ documentTypeId: "2" }, { documentTypeId: "3" }] },
+  ]);
+  expect(await getEditOptions("r1", 3)).toMatchObject({
+    documentTypes: [{ id: "1", name: "Diploma", price: 300 }],
+    blockedDocumentTypeIds: ["2", "3"],
+  });
+  expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ userId: "student", id: { not: "r1" } }),
+  }));
+});
+
+it("skips edit reads for missing, stale or locked requests", async () => {
+  catalog.mockClear();
+  findMany.mockClear();
+  for (const row of [null, requestRow({ revision: 4 }), requestRow({ status: "Cancelled" })]) {
+    completion.mockResolvedValueOnce(true);
+    findFirst.mockResolvedValueOnce(row);
+    expect(await getEditOptions("r1", 3)).toBeNull();
+  }
+  expect(catalog).not.toHaveBeenCalled();
+  expect(findMany).not.toHaveBeenCalled();
 });
 
 it("cash switch retains lock", async () => {

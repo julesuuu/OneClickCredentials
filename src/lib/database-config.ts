@@ -1,0 +1,41 @@
+interface DatabaseEnv {
+  DATABASE_MODE?: string;
+  DATABASE_URL?: string;
+  PG_DATABASE_URL?: string;
+}
+
+export function databaseConfig(env: DatabaseEnv) {
+  const mode = env.DATABASE_MODE ?? "accelerate";
+  if (mode === "accelerate") {
+    if (!env.DATABASE_URL || !/^prisma(?:\+postgres)?:\/\//.test(env.DATABASE_URL)) {
+      throw new Error("Accelerate requires a Prisma DATABASE_URL.");
+    }
+    return { mode, url: env.DATABASE_URL } as const;
+  }
+  if (mode !== "postgres") {
+    throw new Error("DATABASE_MODE must be accelerate or postgres.");
+  }
+
+  const value = env.PG_DATABASE_URL;
+  const url = value && URL.canParse(value) ? new URL(value) : null;
+  if (!url || !["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname) {
+    throw new Error("Invalid PG_DATABASE_URL.");
+  }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (!local) {
+    const ssl = url.searchParams.get("sslmode");
+    if (ssl !== null && ssl !== "require" && ssl !== "verify-full") {
+      throw new Error("Invalid PG_DATABASE_URL.");
+    }
+    url.searchParams.set("sslmode", "verify-full");
+  }
+  return {
+    mode,
+    pool: {
+      connectionString: url.href,
+      max: 4,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 5000,
+    },
+  } as const;
+}

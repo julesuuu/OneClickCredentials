@@ -2,13 +2,6 @@ import type { CheckoutState } from "@/lib/request-rules";
 
 export type FlowStep = "details" | "payment" | "appointment";
 
-export interface FlowDocumentType {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-}
-
 export interface FlowPayment {
   id: string;
   amount: number;
@@ -54,6 +47,4 @@ export interface RequestFlowData {
   checkout: CheckoutState;
   canVerifyCheckout?: boolean;
   studentId: string;
-  documentTypes: FlowDocumentType[];
-  blockedDocumentTypeIds: string[];
 }

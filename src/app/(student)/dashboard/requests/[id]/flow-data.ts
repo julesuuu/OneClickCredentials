@@ -13,11 +13,9 @@ import { checkoutState } from "@/lib/request-confirmation";
 import {
   canCancelRequestWithCheckout,
   canEditDocuments,
-  TERMINAL_REQUEST_STATUSES,
   type CheckoutState,
 } from "@/lib/request-rules";
 import type {
-  FlowDocumentType,
   FlowStep,
   RequestFlowData,
 } from "./flow-types";
@@ -110,28 +108,6 @@ export const getRequestFlow = cache(async function getRequestFlow(
     appointmentStatus: appointment?.status ?? null,
     checkout,
   });
-  // The edit form needs the live catalog and the documents blocked by
-  // *other* requests; this request's own saved items stay editable.
-  const [documentTypes, blocked] = canEdit
-    ? await Promise.all([
-        prisma.documentType.findMany({
-          where: { isActive: true },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true, description: true, price: true },
-        }),
-        prisma.documentRequest.findMany({
-          where: {
-            userId: session.user.id,
-            id: { not: request.id },
-            status: { notIn: [...TERMINAL_REQUEST_STATUSES] },
-          },
-          select: { items: { select: { documentTypeId: true } } },
-        }),
-      ])
-    : [
-        [] as FlowDocumentType[],
-        [] as { items: { documentTypeId: string }[] }[],
-      ];
 
   const documents = request.items.map((item) => ({
     documentTypeId: item.documentTypeId,
@@ -182,13 +158,5 @@ export const getRequestFlow = cache(async function getRequestFlow(
     checkout,
     canVerifyCheckout: Boolean(request.payment?.currentAttempt?.providerSessionId),
     studentId: session.user.id,
-    documentTypes,
-    blockedDocumentTypeIds: Array.from(
-      new Set(
-        blocked.flatMap((row) =>
-          row.items.map((item) => item.documentTypeId),
-        ),
-      ),
-    ),
   };
 });
