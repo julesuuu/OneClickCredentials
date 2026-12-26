@@ -267,7 +267,7 @@ theming, responsive, implementation integrity).
   - [x] Stack the account/student-profile definition lists to one column in narrow containers (`@container` on the summary, `@xs:grid-cols-2` with `min-w-0` cells) so values and the Complete/Incomplete badge stop crushing/overflowing at 320px/200% text; two columns return at desktop widths.
   - [x] Constrain the confirm-alert grid track (`grid-cols-[minmax(0,1fr)]`) and let alert/delete/create footer buttons wrap and cap at small widths (`max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal`) so titles and actions like “Revoke all sessions” stay inside the alert at 320px/200% text.
   - [x] Verify search (match/no-match + clear), name sort (`aria-sort`), the table (reduced columns below `@2xl` with role/status badges under the name), account detail dialog (summary, ban form, promote/delete disabled reasons), ban/impersonate/revoke confirm alerts (focus lands on Cancel), create dialog (empty-submit validation + focus to first invalid field, discard confirmation, focus return to opener), and pagination controls at 320–1440px through 200% text, light and dark.
-  - [ ] Verify the superadmin variant (role/profile/status filters, Role column, promote/demote and delete dialogs) — no superadmin demo account exists in the seed, so it could not be signed into; the admin variant above shares the same manager code.
+  - [x] Verify the superadmin variant (role/profile/status filters, Role column, promote/demote and delete dialogs) signed in as the demo superadmin (`superadmin@oneclick.edu`, added to the seed in #132) — see the `/superadmin/accounts` audit below.
 - [x] `/admin/cookies` — cookie policy (basePath=/admin) audited (wrapper into the shared legal component audited at `/dashboard/cookies`; no code changes needed)
   - [x] Verify headings, lists, and mailto link inside the admin layout at enlarged text sizes and re-audit.
   - [ ] Replace placeholder phone and address with the school's real contact details.
@@ -280,7 +280,11 @@ theming, responsive, implementation integrity).
 - [x] `/admin/terms-of-service` — terms of service (basePath=/admin) audited (shared component; no code changes needed)
   - [x] Verify headings, lists, and contact links inside the admin layout at enlarged text sizes and re-audit.
   - [ ] Replace placeholder phone with the school's real contact details.
-- [ ] `/superadmin/accounts` — superadmin account page
+- [x] `/superadmin/accounts` — superadmin account page audited (guard + SSR-prefetch wrapper around the shared `AccountsManager` audited at `/admin/accounts`; no code changes needed)
+  - [x] Verify the superadmin-only surfaces as `superadmin@oneclick.edu`: Person/Role/Profile/Status/Joined columns (role/status badges also render under the name below `@2xl`), Role filter (Admins → 1 account), Student profile filter (No profile yet → superadmins + admin), Account status filter (Banned → “No accounts match…” empty state, clear restores), and link-free request list in the detail dialog.
+  - [x] Verify promote (student), demote (admin), and delete dialogs are enabled for superadmins and stay onscreen at 320px/200% text (delete stays disabled until the typed email matches; alerts focus Cancel), the create dialog shows the account-role select, and self-detail guards read correctly (“Superadmin accounts are not mutable here.” / “This is your own account.”).
+  - [x] Verify the guard: an admin session opening `/superadmin/accounts` redirects to `/admin`; signed-out visits redirect to sign-in. The wrapper server-prefetches the current list query, so rows render without a loading skeleton on first paint.
+  - [x] Verify the list at 320px, 768px, and 1440px through 200% text: no offscreen or clipped controls (at 1440px/200% the `@2xl` columns collapse under the name by design, since the 42rem container threshold doubles with the root font size).
 
 ### Public
 - [ ] `/help` — help page
