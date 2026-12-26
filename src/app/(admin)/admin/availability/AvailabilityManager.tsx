@@ -9,12 +9,12 @@ import {
   type ComponentProps,
 } from "react";
 import { endOfMonth, format, startOfMonth } from "date-fns";
-import { Loader2 } from "lucide-react";
 import type { DayButton } from "react-day-picker";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   APPOINTMENT_MAX_DAYS,
   earliestBookableDate,
@@ -138,7 +138,7 @@ export function AvailabilityManager() {
     <div className="space-y-5">
       <div className="mx-auto w-full max-w-md text-center">
         <h1 className="text-3xl font-bold tracking-tight">Availability</h1>
-        <p className="mx-auto mt-1 max-w-md text-sm text-balance text-muted-foreground">
+        <p className="mt-1 text-sm text-balance text-muted-foreground">
           Select a date to open or close it for pickup. Only dates within the
           next <span className="font-medium">{APPOINTMENT_MAX_DAYS} days</span>{" "}
           can be opened.
@@ -230,18 +230,12 @@ export function AvailabilityManager() {
               </Button>
             </div>
           ) : (
-            <p
-              className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground"
-              aria-busy={isLoading}
-            >
-              {isLoading && (
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-              )}
+            <div className="flex min-h-5 w-full items-center justify-center text-sm text-muted-foreground">
               {isLoading ? (
-                <span>Loading pickup dates…</span>
+                <>
+                  <span className="sr-only" role="status">Loading pickup dates…</span>
+                  <Skeleton aria-hidden="true" className="h-4 w-40" />
+                </>
               ) : (
                 <span>
                   <span className="font-semibold text-foreground tabular-nums">
@@ -253,7 +247,7 @@ export function AvailabilityManager() {
               <span className="sr-only" role="status">
                 {saveMessage}
               </span>
-            </p>
+            </div>
           )}
         </CardContent>
       </Card>

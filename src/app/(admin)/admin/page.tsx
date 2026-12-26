@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DashboardCardsSkeleton } from "./dashboard-cards-skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminActivitySection } from "./AdminActivityFeed";
 import { AdminLookup } from "./lookup/AdminLookup";
 import { getAdminDashboardData } from "./dashboard-data";
@@ -30,16 +31,33 @@ const statusBarFills: Record<string, string> = {
   Cancelled: "var(--status-cancelled)",
 };
 
-export default async function AdminDashboardPage() {
-  const { viewer, ...cards } = await getAdminDashboardData();
+export default function AdminDashboardPage() {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Registrar dashboard</h1>
+      <h1 data-admin-page-heading="" className="text-2xl font-semibold tracking-tight">
+        Dashboard
+      </h1>
+      <Suspense fallback={
+        <>
+          <Skeleton aria-hidden="true" className="h-11 w-full" />
+          <DashboardCardsSkeleton />
+        </>
+      }>
+        <DashboardContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function DashboardContent() {
+  const { viewer, ...cards } = await getAdminDashboardData();
+  return (
+    <>
       <AdminLookup viewer={viewer} />
       <Suspense fallback={<DashboardCardsSkeleton />}>
         <DashboardCards {...cards} />
       </Suspense>
-    </div>
+    </>
   );
 }
 

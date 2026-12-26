@@ -49,12 +49,12 @@ export default async function Layout({
         pendingPaymentsCount={pendingPaymentsCount}
         todaysAppointmentsCount={todaysAppointmentsCount}
       />
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+      <div className="group/admin-shell flex min-w-0 flex-1 flex-col overflow-hidden">
         <AdminHeader />
         <main
           id="admin-main"
           tabIndex={-1}
-          className="flex-1 overflow-auto bg-background p-4 outline-none sm:p-6"
+          className="flex-1 overflow-auto bg-background px-4 pt-3 pb-4 outline-none sm:px-6 sm:pb-6 max-md:[&_[data-admin-page-heading]]:sr-only md:[&_[data-admin-page-heading]]:hidden"
         >
           {children}
         </main>

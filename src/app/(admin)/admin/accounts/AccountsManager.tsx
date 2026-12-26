@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/table";
 import { formatEnumValue } from "@/lib/utils";
 import { accountQueryKeys } from "@/lib/account-query-keys";
+import { getVisibleAdminPageHeading } from "@/lib/admin-page-heading";
 import { normalizeRole, type AccountActor } from "@/lib/account-permissions";
 import { updateWorkspaceParams } from "../workspace-links";
 import { CreateAccountDialog } from "./CreateAccountDialog";
@@ -119,7 +120,7 @@ export default function AccountsManager({
       requestAnimationFrame(() => {
         const target = opener.current?.isConnected
           ? opener.current
-          : heading.current;
+          : getVisibleAdminPageHeading(heading.current);
         target?.focus({ preventScroll: true });
       });
     }
@@ -215,67 +216,48 @@ export default function AccountsManager({
 
   return (
     <div data-accounts-workspace="" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-2xl font-bold tracking-tight"
-          >
-            Accounts
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {viewer.role === "superadmin"
-              ? "Find anyone and manage their login, profile, role, and access."
-              : "Find a student and help with their login, profile, and access."}
-          </p>
-        </div>
-        <Button
-          variant="default"
-          className="min-h-11 max-w-full shrink whitespace-normal sm:h-8"
-          onClick={openCreate}
-        >
-          <Plus className="size-4 shrink-0" aria-hidden />
-          Create account
-        </Button>
-      </div>
+      <h1
+        ref={heading}
+        data-admin-page-heading=""
+        tabIndex={-1}
+        className="text-2xl font-bold tracking-tight"
+      >
+        Accounts
+      </h1>
       <div
         data-account-filters=""
         className={isSuperadminViewer
-          ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]"
-          : "max-w-md"}
+          ? "grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]"
+          : "grid items-end justify-between gap-3 sm:grid-cols-[minmax(0,28rem)_auto]"}
       >
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="account-search">Search</Label>
-          <div className="relative w-full">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              ref={searchRef}
-              id="account-search"
-              aria-label="Search accounts"
-              placeholder="Name, email, or student number"
-              className={`min-h-11 pl-9 sm:h-8 ${searchInput ? "pr-10" : ""}`}
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && searchInput) clearSearch();
-              }}
-            />
-            {searchInput && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={clearSearch}
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            )}
-          </div>
+        <div className="relative min-w-0">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            ref={searchRef}
+            id="account-search"
+            aria-label="Search accounts"
+            placeholder="Name, email, or student number"
+            className={`min-h-11 pl-9 sm:h-8 ${searchInput ? "pr-10" : ""}`}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && searchInput) clearSearch();
+            }}
+          />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={clearSearch}
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
         </div>
         {isSuperadminViewer && [
           { key: "role", label: "Role", value: roleFilter, options: superadminRoleOptions },
@@ -311,16 +293,24 @@ export default function AccountsManager({
             </Select>
           </div>
         ))}
+        <Button
+          variant="default"
+          className="min-h-11 max-w-full justify-self-start whitespace-normal sm:h-8 sm:justify-self-end"
+          onClick={openCreate}
+        >
+          <Plus className="size-4 shrink-0" aria-hidden />
+          Create account
+        </Button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {isLoading
-            ? "Loading accounts…"
-            : isError
-              ? "Could not load accounts"
-              : `${total} ${total === 1 ? "account" : "accounts"}`}
-        </p>
-        {hasActiveFilters && (
+      <p aria-live="polite" className="sr-only">
+        {isLoading
+          ? "Loading accounts…"
+          : isError
+            ? "Could not load accounts"
+            : `${total} ${total === 1 ? "account" : "accounts"}`}
+      </p>
+      {hasActiveFilters && (
+        <div className="flex justify-end">
           <Button
             variant="outline"
             className="min-h-11 sm:h-8"
@@ -328,8 +318,8 @@ export default function AccountsManager({
           >
             Clear all filters
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {isError ? (
         <div className="space-y-3 rounded-md border bg-card p-6 text-center">
           <p className="font-medium">Could not load accounts.</p>
@@ -686,7 +676,7 @@ export default function AccountsManager({
           event.preventDefault();
           const target = createOpener.current?.isConnected
             ? createOpener.current
-            : heading.current;
+            : getVisibleAdminPageHeading(heading.current);
           target?.focus();
         }}
         viewer={viewer}

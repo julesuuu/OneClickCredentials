@@ -13,12 +13,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "../status-badge";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   earliestBookableDate,
   formatDateOnly,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
+import { getVisibleAdminPageHeading } from "@/lib/admin-page-heading";
 import { summarizeDocuments } from "@/lib/request-documents";
 import {
   Table,
@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
+import { AdminTableSkeleton } from "../admin-table-skeleton";
 import { getAdminAppointment, getAppointmentPage, type AppointmentWithRelations } from "./actions";
 
 const loadAppointment = () =>
@@ -60,16 +61,6 @@ function isOverdue(appointment: Pick<AppointmentWithRelations, "date" | "status"
   const today = earliestBookableDate();
   const date = startOfUtcDay(new Date(appointment.date));
   return date < today;
-}
-
-function AppointmentsTableSkeleton() {
-  return (
-    <div className="divide-y overflow-hidden rounded-lg border bg-card">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Skeleton key={i} className="mx-4 my-4 h-6" />
-      ))}
-    </div>
-  );
 }
 
 function EmptyState() {
@@ -131,7 +122,7 @@ export default function AppointmentsManager() {
         const target = opener.current?.isConnected
           ? opener.current
           : links[Math.min(rowIndex.current, links.length - 1)];
-        (target ?? heading.current)?.focus({ preventScroll: true });
+        (target ?? getVisibleAdminPageHeading(heading.current))?.focus({ preventScroll: true });
       });
     }
     previousBooking.current = booking;
@@ -162,29 +153,17 @@ export default function AppointmentsManager() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-3xl font-bold tracking-tight"
-          >
-            Appointments
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage scheduled pickup appointments
-          </p>
-        </div>
-        <Button variant="outline" asChild>
-          <Link href="/admin/availability">
-            <CalendarCog className="h-4 w-4" />
-            Manage availability
-          </Link>
-        </Button>
-      </div>
+      <h1
+        ref={heading}
+        data-admin-page-heading=""
+        tabIndex={-1}
+        className="text-3xl font-bold tracking-tight"
+      >
+        Appointments
+      </h1>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:max-w-md sm:flex-[1_1_18rem]">
+        <div className="relative w-full sm:max-w-md sm:flex-[1_1_12rem]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             aria-label="Search appointments"
@@ -219,6 +198,12 @@ export default function AppointmentsManager() {
             {slot === "Other" ? "Other slots" : `${slot} only`} · Clear
           </Button>
         )}
+        <Button variant="outline" className="min-h-11 sm:ml-auto" asChild>
+          <Link href="/admin/availability">
+            <CalendarCog className="h-4 w-4" />
+            Manage availability
+          </Link>
+        </Button>
       </div>
 
       {booking && detail.isError && (
@@ -232,7 +217,7 @@ export default function AppointmentsManager() {
           Could not load schedule · Retry
         </Button>
       ) : isLoading || queue.searching ? (
-        <AppointmentsTableSkeleton />
+        <AdminTableSkeleton label="Loading appointments…" />
       ) : !filtered.length && queue.page > 1 ? (
         <p role="status">No more results on this page.</p>
       ) : !filtered.length && !search && !date && !review && !slot && filter === "all" ? (
