@@ -166,7 +166,7 @@ export function HeroSection() {
                 <Link href="/auth/sign-in" prefetch={false}>Log in</Link>
               </Button>
             </div>
-            <div className="flex flex-col gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground" style={{ animationDelay: "300ms" }}>
+            <div className="flex flex-col gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5" style={{ animationDelay: "300ms" }}>
               <span className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-primary/50" aria-hidden="true" />
                 Pickup after readiness confirmation
