@@ -3,7 +3,6 @@ import { PublicHeader } from "@/components/public-header";
 import {
   FeaturesSection,
   DocumentsSection,
-  PricingSection,
   HowItWorksSection,
   FAQSection,
   FooterSection,
@@ -13,26 +12,25 @@ import {
 export default function Landing() {
   return (
     <>
-      <PublicHeader />
+      <PublicHeader showMobileHelp />
       <main id="main-content" className="min-h-screen w-full bg-background wrap-anywhere">
         {/* Hero Section */}
         <HeroSection />
 
-        {/* Features Section */}
-        <FeaturesSection />
-
-        {/* Available Documents Section */}
+        {/* Document Examples */}
         <DocumentsSection />
-
-        {/* Pricing Section */}
-        <PricingSection />
 
         {/* How It Works Section */}
         <HowItWorksSection />
 
+        {/* Features Section */}
+        <FeaturesSection />
+
         {/* FAQ Section */}
         <FAQSection />
-        <HelpButton />
+        <div className="hidden lg:block">
+          <HelpButton />
+        </div>
       </main>
       <FooterSection />
     </>

@@ -7,14 +7,14 @@ const features = [
     icon: Zap,
     title: "Multi-document requests",
     description:
-      "Bundle up to ten academic documents in a single submission without standing in registrar queues.",
+      "Group multiple documents under one request reference.",
   },
   {
     code: "02",
     icon: CreditCard,
     title: "Online or cash on pickup",
     description:
-      "Pay instantly via Xendit (GCash, Maya, or QR Ph) or settle in cash at the cashier when collecting.",
+      "Pay online with GCash, Maya, or QR Ph, or pay cash when you collect.",
   },
   {
     code: "03",
@@ -28,7 +28,7 @@ const features = [
     icon: MapPin,
     title: "Scheduled pickup windows",
     description:
-      "Reserve an AM or PM window on open registrar dates, and reschedule if your schedule changes.",
+      "Choose an AM or PM window on a date the registrar has opened.",
   },
 ];
 

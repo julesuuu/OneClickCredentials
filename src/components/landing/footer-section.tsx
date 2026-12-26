@@ -4,7 +4,7 @@ import Link from "next/link";
 const footerLinks = {
   product: [
     { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
+    { label: "Where to see fees", href: "#pricing" },
     { label: "Documents", href: "#documents" },
     { label: "How It Works", href: "#how-it-works" },
   ],
@@ -56,15 +56,6 @@ export function FooterSection() {
               >
                 Help Center
               </Link>
-              <a
-                href="mailto:support@oneclick.edu"
-                className={`w-fit font-medium text-foreground transition-colors hover:text-primary-text ${linkFocus}`}
-              >
-                support@oneclick.edu
-              </a>
-              <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground tabular-nums">
-                Mon–Fri: 8:00 AM – 5:00 PM · Sat: 9:00 AM – 12:00 PM · Sun: Closed
-              </p>
             </div>
           </div>
 
