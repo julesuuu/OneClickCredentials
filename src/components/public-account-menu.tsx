@@ -1,6 +1,6 @@
 "use client";
 
-import { UserButton } from "@daveyplate/better-auth-ui";
+import { UserButton } from "@daveyplate/better-auth-ui/workspace";
 import type { ReactElement } from "react";
 import { Providers } from "@/app/providers";
 

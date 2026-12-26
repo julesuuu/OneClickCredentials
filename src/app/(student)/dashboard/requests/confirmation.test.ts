@@ -33,6 +33,7 @@ const db = vi.hoisted(() => ({
   },
   paymentEvent: { findUnique: vi.fn(), createMany: vi.fn() },
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ default: db }));
 vi.mock("@/lib/auth-guards", () => ({
   isAuthError: () => false,

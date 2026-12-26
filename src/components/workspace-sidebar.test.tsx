@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => pathname.current,
 }));
 
-vi.mock("@daveyplate/better-auth-ui", () => ({
+vi.mock("@daveyplate/better-auth-ui/workspace", () => ({
   RedirectToSignIn: () => null,
   UserButton: ({ trigger, size, disableDefaultLinks, "aria-label": label }: import("react").ComponentProps<
     typeof import("@daveyplate/better-auth-ui").UserButton

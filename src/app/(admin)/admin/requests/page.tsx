@@ -1,5 +1,7 @@
+import { HydrationBoundary } from "@tanstack/react-query";
 import { redirect } from "next/navigation";
 import { legacyPaymentHref } from "../workspace-links";
+import { prefetchQueue } from "./queue-prefetch";
 import RequestsManager from "./RequestsManager";
 
 export default async function RequestsPage({
@@ -7,7 +9,12 @@ export default async function RequestsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const destination = legacyPaymentHref(await searchParams);
+  const params = await searchParams;
+  const destination = legacyPaymentHref(params);
   if (destination) redirect(destination);
-  return <RequestsManager />;
+  return (
+    <HydrationBoundary state={await prefetchQueue(params, false)}>
+      <RequestsManager />
+    </HydrationBoundary>
+  );
 }

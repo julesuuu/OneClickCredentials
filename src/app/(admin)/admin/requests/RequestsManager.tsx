@@ -8,6 +8,7 @@ import {
   CreditCard,
   Search,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -34,13 +35,18 @@ import { StatusBadge } from "../status-badge";
 import { StatusFilter } from "../status-filter";
 import {
   linkedRecordHref,
-  paymentViewFor,
   scheduleHref,
   updateWorkspaceParams,
 } from "../workspace-links";
 import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
-import { getPaymentSummary, getRequestPage } from "./actions";
-import { RequestRecordDialog } from "./RequestRecordDialog";
+import { paymentStatuses, queueFilters, requestStatuses } from "./queue-filters";
+import { requestOptions, summaryOptions } from "./queue-options";
+
+const loadRecord = () => import("./RequestRecordDialog").then((m) => m.RequestRecordDialog);
+const RequestRecordDialog = dynamic(loadRecord, {
+  loading: () => <p role="status">Loading record…</p>,
+});
+const preloadRecord = () => void loadRecord().catch(() => undefined);
 
 const displayDate = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
@@ -48,15 +54,6 @@ const displayDate = new Intl.DateTimeFormat("en-PH", {
   day: "numeric",
   year: "numeric",
 });
-const paymentStatuses = ["Pending", "Paid", "Failed", "Refunded", "Cancelled"];
-const requestStatuses = [
-  "Pending",
-  "Processing",
-  "Ready",
-  "Completed",
-  "Rejected",
-  "Cancelled",
-];
 
 export default function RequestsManager({
   paymentView = false,
@@ -65,16 +62,10 @@ export default function RequestsManager({
 }) {
   const params = useSearchParams();
   const router = useRouter();
-  const view = paymentView
-    ? paymentViewFor(params.get("view"), params.get("status"))
-    : "all";
+  const current = queueFilters(params, paymentView);
+  const { view, date, method, status, sort, search } = current;
   const historyView = view === "history";
-  const date = params.get("date") ?? "";
-  const method = view === "history" ? (params.get("method") ?? "") : "";
   const statuses = paymentView ? paymentStatuses : requestStatuses;
-  const status = statuses.find((s) => s === params.get("status")) ?? "";
-  const sort = params.get("sort") === "oldest" ? "oldest" : "newest";
-  const search = params.get("q") ?? "";
   const id = params.get("request");
   const schedule = params.get("schedule") ?? "";
   const heading = useRef<HTMLHeadingElement>(null);
@@ -82,17 +73,13 @@ export default function RequestsManager({
   const rowIndex = useRef(0);
   const previousId = useRef<string | null>(null);
   const queue = useQueueSearch();
-  const filters = {
-    view, method, status, sort, date, search: queue.search, page: queue.page,
-  } as const;
+  const filters = { ...current, search: queue.search };
   const list = useQuery({
-    queryKey: ["admin-requests", filters],
-    queryFn: () => getRequestPage(filters),
+    ...requestOptions(filters),
     enabled: !queue.searching,
   });
   const summary = useQuery({
-    queryKey: ["admin-requests", "payment-summary"],
-    queryFn: () => getPaymentSummary(),
+    ...summaryOptions,
     enabled: paymentView,
   });
 
@@ -439,6 +426,8 @@ export default function RequestsManager({
                     <button
                       className="min-h-11 max-w-full rounded-sm text-left font-mono text-xs text-primary-text wrap-anywhere underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring lg:min-h-8"
                       data-record-link
+                      onMouseEnter={preloadRecord}
+                      onFocus={preloadRecord}
                       onClick={(event) => {
                         opener.current = event.currentTarget;
                         rowIndex.current = index;

@@ -1,3 +1,8 @@
+export function queuePageNumber(value: string | null) {
+  const page = Number(value);
+  return Number.isInteger(page) && page > 0 && page <= 100_000_000 ? page : 1;
+}
+
 export function legacyPaymentHref(
   query: Record<string, string | string[] | undefined>,
 ) {
