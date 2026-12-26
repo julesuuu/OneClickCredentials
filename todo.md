@@ -299,6 +299,9 @@ theming, responsive, implementation integrity).
   - [x] Verify settings (Name/Email cards), security (Change Password empty-submit validation, Providers, Two-Factor dialog focus-to-password and focus return on Escape, Sessions Sign Out/Revoke rows, Delete Account dialog open/cancel without submitting), `api-keys` view, and the shell header/back/breadcrumb/nav at 320px and 768px through 200% text, light and dark. The `teams` segment renders the shell with an empty view (library teams view disabled), reachable only by direct URL.
 
 ### Notifications
-- [ ] NotificationBell component (`src/components/notifications/notification-bell.tsx`) rendered in `dashboard-header.tsx`
+- [x] NotificationBell component (`src/components/notifications/notification-bell.tsx`) rendered in `dashboard-header.tsx` — audited
+  - [x] Let the popover header wrap (`flex-wrap` + `gap-y-1`, `min-w-0` title) and the “Mark all as read” button cap/wrap (`h-auto max-w-full whitespace-normal`) — with unread notifications at 320px/200% text the button previously overflowed to 411px (popover ends at 296px); it now wraps below the title inside the popover.
+  - [x] Verify trigger + unread badge (aria-label always carries the count; badge caps at “9+”), popover sizing (`w-80` capped by `max-w-[calc(100vw-1rem)]` + collision padding; list scrolls within `35dvh`/`300px`), item layout (unread dot + `sr-only` “Unread:”, `wrap-anywhere` titles, truncated/clamped messages), loading and empty (“No notifications”) states, and Escape closing with focus returned to the trigger, at 320px and 768px through 200% text, light and dark.
+  - [ ] Verify mark-as-read on item click, “Mark all as read” submit/pending/error states, and the load-error state end-to-end — demo notifications were only toggled unread→read in the DB (restored) to reach the unread header state; real submissions were not exercised to avoid irreversibly mutating demo notification read state (error state needs a forced API failure).
 
 ---
