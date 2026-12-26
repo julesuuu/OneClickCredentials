@@ -287,7 +287,11 @@ theming, responsive, implementation integrity).
   - [x] Verify the list at 320px, 768px, and 1440px through 200% text: no offscreen or clipped controls (at 1440px/200% the `@2xl` columns collapse under the name by design, since the 42rem container threshold doubles with the root font size).
 
 ### Public
-- [ ] `/help` — help page
+- [x] `/help` — public help page audited (same `HelpGuides` as `/dashboard/help`; the public wrapper adds `PublicHeader` and the student redirect)
+  - [x] Cap the signed-in account menu (`UserButton` content: `min-w-0 max-w-[calc(100vw-1rem)]`, user name/email `truncate` with `min-w-0` chain) — at 320px/200% text the menu's `min-w-56` made it 448px wide in a 320px viewport, pushing Settings/Sign Out offscreen; it now fits the viewport and ellipsizes the name/email.
+  - [x] Verify signed-out access (8 guides, Sign In/Sign Up account menu), English/Filipino toggle with cookie persistence across reload, `?guide=` deep links opening the matching accordion, invalid guide ids ignored, and keyboard/accordion interaction at enlarged text sizes.
+  - [x] Verify signed-in behavior: students redirect to `/dashboard/help` preserving the guide deep link (and language cookie), while admin sessions stay on the public page with the signed-in account menu.
+  - [x] Verify the public header and guides at 320px and 768px through 200% text, light and dark: no offscreen or clipped controls.
 - [ ] `/account/[path]` — account settings *(student redirects to workspace)*
 
 ### Notifications
