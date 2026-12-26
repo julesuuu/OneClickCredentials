@@ -12,7 +12,7 @@ import {
 export default function Landing() {
   return (
     <>
-      <PublicHeader showMobileHelp />
+      <PublicHeader />
       <main id="main-content" className="min-h-screen w-full bg-background wrap-anywhere">
         {/* Hero Section */}
         <HeroSection />
@@ -28,9 +28,7 @@ export default function Landing() {
 
         {/* FAQ Section */}
         <FAQSection />
-        <div className="hidden lg:block">
-          <HelpButton />
-        </div>
+        <HelpButton />
       </main>
       <FooterSection />
     </>

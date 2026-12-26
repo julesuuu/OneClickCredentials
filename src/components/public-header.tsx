@@ -51,13 +51,7 @@ function AccountMenu() {
   );
 }
 
-export function PublicHeader({
-  accountMenu,
-  showMobileHelp = false,
-}: {
-  accountMenu?: React.ReactNode;
-  showMobileHelp?: boolean;
-}) {
+export function PublicHeader({ accountMenu }: { accountMenu?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-50 w-full shrink-0 border-b border-border/80 bg-background pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-6">
@@ -80,11 +74,6 @@ export function PublicHeader({
           </span>
         </Link>
         <nav className="ml-auto flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
-          {showMobileHelp && (
-            <Button asChild variant="ghost" className="min-h-11 px-2 lg:hidden">
-              <Link href="/help">Help</Link>
-            </Button>
-          )}
           <ThemeToggle className="sm:size-11" />
           {accountMenu ?? <AccountMenu />}
         </nav>
