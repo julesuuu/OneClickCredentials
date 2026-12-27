@@ -31,6 +31,26 @@ body:has([data-student-theme]) {
     font-weight: 600;
   }
 
+  /* iOS can size the native date control wider than its grid column. */
+  .student-profile-fields input[type="date"] {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    inline-size: 100%;
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .student-profile-fields input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .student-profile-fields input[type="date"]::-webkit-date-and-time-value {
+      min-width: 0;
+      text-align: left;
+    }
+  }
+
   .student-profile-fields legend {
     width: 100%;
     margin-bottom: 1rem;
