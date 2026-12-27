@@ -119,11 +119,11 @@ export function PersonalContactFields({
     return (
       <form.Field name={name}>
         {(field) => (
-          <Field>
+          <Field className="min-w-0">
             <FieldLabel htmlFor={name}>{label}</FieldLabel>
             <Input
               {...feedback.attributes}
-              className={name === "contactEmail" ? undefined : "uppercase"}
+              className={type === "text" ? "uppercase" : undefined}
               id={name}
               type={type}
               required={name !== "nickname"}
@@ -176,7 +176,7 @@ export function PersonalContactFields({
 
   return (
     <>
-      <FieldSet>
+      <FieldSet className="min-w-0">
         <FieldLegend>Personal Information</FieldLegend>
         <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {input("firstName", "First name", "text", "given-name")}

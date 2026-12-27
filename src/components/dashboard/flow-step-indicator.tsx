@@ -5,7 +5,7 @@ import type { FlowStep } from "@/app/(student)/dashboard/requests/[id]/flow-type
 const STEPS: { id: FlowStep; label: string }[] = [
   { id: "details", label: "Details" },
   { id: "payment", label: "Payment" },
-  { id: "appointment", label: "Pickup appointment" },
+  { id: "appointment", label: "Pickup" },
 ];
 
 interface FlowStepIndicatorProps {
@@ -24,7 +24,7 @@ export function FlowStepIndicator({
   return (
     <ol
       aria-label="Request steps"
-      className="grid grid-cols-1 items-start gap-2 @min-[21rem]/flow:grid-cols-3"
+      className="grid grid-cols-3 items-start"
     >
       {STEPS.map((step, index) => {
         const isDone = completed[step.id];
@@ -37,7 +37,7 @@ export function FlowStepIndicator({
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute top-[1.125rem] right-1/2 left-[-50%] hidden h-0.5 @min-[21rem]/flow:block",
+                  "pointer-events-none absolute top-[1.125rem] right-1/2 left-[-50%] h-0.5",
                   completed[STEPS[index - 1].id]
                     ? "bg-sidebar-primary"
                     : "bg-border",
@@ -50,7 +50,7 @@ export function FlowStepIndicator({
               disabled={isDisabled}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "relative z-10 flex min-h-11 w-full items-center gap-2 rounded-lg py-1 text-left text-sm leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring @min-[21rem]/flow:flex-col @min-[21rem]/flow:text-center",
+                "relative z-10 flex min-h-11 w-full flex-col items-center gap-2 rounded-lg py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-ring @min-[21rem]/flow:text-sm",
                 isCurrent && "font-semibold text-sidebar-primary",
                 isDone && !isCurrent && "font-medium text-foreground",
                 !isDone && !isCurrent && "text-muted-foreground",
@@ -70,7 +70,12 @@ export function FlowStepIndicator({
               >
                 {isDone ? <Check aria-hidden className="size-3.5" /> : index + 1}
               </span>
-              <span className="max-w-full wrap-anywhere">{step.label}</span>
+              <span className="max-w-full wrap-anywhere">
+                {step.label}
+                {step.id === "appointment" && (
+                  <span className="@max-[26rem]/flow:sr-only"> appointment</span>
+                )}
+              </span>
               {isDone && <span className="sr-only">Complete</span>}
             </button>
           </li>
