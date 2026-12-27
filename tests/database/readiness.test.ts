@@ -1,8 +1,10 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
 import { updateRequestStatus } from "@/app/(admin)/admin/requests/actions";
 import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
 import { manilaToday } from "@/lib/appointment-rules";
-import { reconcileSession } from "@/lib/checkout-attempts";
+import { reconcileSession, reserveAttempt } from "@/lib/checkout-attempts";
+import { databaseConfig } from "@/lib/database-config";
 import { sendDocumentRequestStatusEmail, sendStudentNotificationEmail } from "@/lib/email";
 import { confirmPaymentPaid } from "@/lib/payments";
 import prisma from "@/lib/prisma";
@@ -101,6 +103,84 @@ async function seedCheckout(id: string) {
   };
 }
 
+async function withBusyPool(holdMs: number, run: () => Promise<void>) {
+  const config = databaseConfig({
+    DATABASE_MODE: "postgres",
+    PG_DATABASE_URL: inject("testDatabaseUrl"),
+  });
+  if (config.mode !== "postgres") throw new Error("Expected the PostgreSQL test pool");
+
+  // Start the clock only after every connection has been checked out.
+  const full = Promise.withResolvers<void>();
+  let acquired = 0;
+  const holders = Promise.all(
+    Array.from({ length: config.pool.max }, () =>
+      prisma.$transaction(
+        async () => {
+          if (++acquired === config.pool.max) full.resolve();
+          await full.promise;
+          await delay(holdMs);
+        },
+        { timeout: 10_000 },
+      ),
+    ),
+  );
+  await Promise.race([full.promise, holders]);
+  try {
+    await run();
+  } finally {
+    await holders;
+  }
+}
+
+it("settles once when the PostgreSQL pool stays busy past Prisma's default wait", async () => {
+  const session = await seedCheckout("busy");
+  await withBusyPool(2500, async () => {
+    expect(await reconcileSession(session, "webhook")).toBe("paid");
+  });
+  expect(await reconcileSession(session, "return_page")).toBe("paid");
+  const payment = await prisma.payment.findUniqueOrThrow({
+    where: { id: "pay-busy" },
+    include: { events: true, currentAttempt: true },
+  });
+  expect(payment).toMatchObject({
+    status: "Paid",
+    providerPaymentId: session.payment_id,
+    currentAttempt: { state: "COMPLETED" },
+    events: [{ type: "PAID", source: "webhook" }],
+  });
+  expect(await prisma.notification.count({
+    where: { relatedEntityId: payment.id, type: "PAYMENT_PAID" },
+  })).toBe(1);
+  expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+});
+
+it("leaves no partial settlement after pool timeout and accepts redelivery", async () => {
+  const session = await seedCheckout("timeout");
+  const paymentId = "pay-timeout";
+  await withBusyPool(5600, async () => {
+    await expect(reconcileSession(session, "webhook")).rejects.toThrow(/time/i);
+  });
+  const payment = await prisma.payment.findUniqueOrThrow({
+    where: { id: paymentId },
+    include: { currentAttempt: true, events: true },
+  });
+  expect(payment).toMatchObject({
+    status: "Pending",
+    paidAt: null,
+    providerPaymentId: null,
+    currentAttempt: { state: "ACTIVE" },
+    events: [],
+  });
+  const notices = () => prisma.notification.count({ where: { relatedEntityId: paymentId } });
+  expect(await notices()).toBe(0);
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+  expect(await reconcileSession(session, "webhook")).toBe("paid");
+  expect(await prisma.paymentEvent.count({ where: { paymentId, type: "PAID" } })).toBe(1);
+  expect(await notices()).toBe(1);
+  expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+});
+
 it("settles a simultaneous webhook and return confirmation once", async () => {
   const session = await seedCheckout("online");
   const outcomes = await Promise.all([
@@ -121,6 +201,43 @@ it("settles a simultaneous webhook and return confirmation once", async () => {
   expect(await prisma.notification.count({
     where: { relatedEntityId: payment.id, type: "PAYMENT_PAID" },
   })).toBe(1);
+  expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+});
+
+it("fails an expired session once and holds late success for review after retry", async () => {
+  const session = await seedCheckout("expired");
+  const paymentId = "pay-expired";
+  const expired = { ...session, status: "EXPIRED" as const, payment_id: null };
+  expect(await reconcileSession(expired)).toBe("inactive");
+  expect(await reconcileSession(expired)).toBe("inactive");
+  const failed = await prisma.payment.findUniqueOrThrow({
+    where: { id: paymentId },
+    include: { currentAttempt: true },
+  });
+  expect(failed).toMatchObject({
+    status: "Failed",
+    failureReason: "Checkout session expired",
+    currentAttempt: { state: "INACTIVE" },
+  });
+  const replacement = await prisma.$transaction((tx) =>
+    reserveAttempt(tx, paymentId, "GCASH", 0),
+  );
+  expect(replacement).not.toBe(session.reference_id);
+  expect(await reconcileSession(session)).toBe("review");
+  expect(await reconcileSession(session)).toBe("review");
+  const payment = await prisma.payment.findUniqueOrThrow({
+    where: { id: paymentId },
+    include: { events: true },
+  });
+  expect(payment).toMatchObject({
+    status: "Pending",
+    currentAttemptId: replacement,
+    paidAt: null,
+    providerPaymentId: null,
+  });
+  expect(payment.events.map((event) => event.type).sort()).toEqual(["CHECKOUT_REVIEW", "FAILED"]);
+  const notices = await prisma.notification.findMany({ where: { relatedEntityId: paymentId } });
+  expect(notices).toMatchObject([{ type: "PAYMENT_FAILED" }]);
   expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
 });
 

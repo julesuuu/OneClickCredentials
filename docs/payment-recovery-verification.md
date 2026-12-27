@@ -1,9 +1,55 @@
 # Payment recovery verification — 27 December 2026
 
-**A3: development checks passed; deployed delivery pending.** Application revision
-`1195b49`. See the [release checklist](superpowers/plans/2026-12-27-system-readiness.md).
+**A3: deployed callback verified; automatic retry and deployed return still open.**
+See the [release checklist](superpowers/plans/2026-12-27-system-readiness.md).
 
-## What ran
+## Sandbox follow-up · 27 December 2026 · `bbb83bc`
+
+Three PHP 100 GCash test payments completed in Xendit's hosted simulator.
+The authenticated checkout and browser return ran locally over HTTPS.
+Xendit sent callbacks to the existing Vercel production route. No provider
+settings changed. All identities and requests were synthetic.
+
+| Check | Result |
+| --- | --- |
+| Invalid URL | Xendit rejected a localhost return URL with `400 INVALID_URL`. The app held the attempt as `UNKNOWN` and refused another checkout. Use HTTPS and check provider state before releasing a held attempt. |
+| Interrupted local settlement | Reopening the active checkout returned the same link. A deferred database error at commit left the return page confirming, the payment pending and no paid notice or event. An invalid token returned 401 and an authenticated replay returned 500 during the failure. After removing the fault, concurrent replays returned 200 with one paid event and one notice. The refreshed page showed ₱100 and the student could see the notice. |
+| Cancellation | An early completion callback for an active session returned 503. After Xendit canceled it, two cancellation callbacks returned 200. The attempt became inactive and the request remained unpaid. |
+| Deployed recovery | At 07:55 UTC Vercel recorded a transaction-start timeout on the webhook route. The second payment remained pending. Manual replay to the deployed endpoint returned 200 and settled it. The cause of the timeout is unknown. |
+| Automatic delivery | A third sandbox checkout settled through the deployed webhook without manual replay. Reopening checkout after payment led to the status page. |
+| Expiry and late completion | The [database suite](database-tests.md) simulates expiry twice, reserves a replacement, then delivers late success twice. One failure notice and one review event persisted. The replacement remained pending. This did not exercise a real 24-hour expiry. |
+
+For the first checkout, the deployed handler logged an unknown session:
+only the local database had the attempt. For the next two, a temporary
+matching attempt was present in Development before payment. The local
+return and deployed webhook used separate databases. Both deployed
+payments matched the provider session and payment identifiers, amount and
+currency. Each had one Xendit-attributed paid event and one in-app notice.
+The temporary database fixtures were removed. No external email was sent.
+
+### Transaction-start timeout follow-up
+
+Holding all four PostgreSQL connections for 2.5 seconds reproduced the
+deployed error locally. Prisma's default two-second acquisition limit
+expired before the pool's five-second connection limit. The incident logs
+do not identify whether pool contention or another delay caused the timeout.
+
+Xendit session reconciliation now allows five seconds to acquire a
+transaction. The pool size, transaction execution timeout and retry policy
+are unchanged. The [database tests](database-tests.md) cover both sides
+of the limit. With 2.5 seconds of contention, the webhook settled once.
+At 5.6 seconds the payment stayed pending, without events or notices.
+Redelivery after capacity returned settled once. The route test checks
+that a transaction-start failure returns HTTP 500 to allow redelivery.
+
+**Before live use:** Retest the acquisition change on a deployment. Confirm
+automatic provider redelivery after a non-2xx response from the provider's
+delivery history. Manual replay alone cannot prove that retry behavior.
+Repeat with a staging return page and webhook sharing one isolated database.
+Check the student's view after refresh and test a declined payment with the
+provider. The hosted test screen used here offered only a success action.
+
+## Original local audit · `1195b49`
 
 An isolated PostgreSQL 17.12 database accepted all 31 committed migrations via
 `prisma migrate deploy`. `prisma migrate diff --from-config-datasource --to-schema
@@ -35,7 +81,7 @@ case. The existing targeted suite also passed 33 tests:
 npm test -- recovery.test.ts checkout-attempts.test.ts xendit/webhook/route.test.ts
 ```
 
-## Limits and release follow-up
+## Original audit limits and follow-up
 
 The seven database checks used a temporary harness, separate from the 33
 repeatable tests. No changes to application code or the shared development

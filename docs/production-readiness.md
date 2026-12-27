@@ -15,7 +15,7 @@ deployment and backup metadata. No provider configuration was changed.
 | Runtime | The 24-hour project summary contained three unauthorized errors, two invalid-origin events and one database-client concurrency deprecation warning. All group timestamps preceded the latest production deployment. | The summary spans environments. The origin and warning groups last referenced a non-production deployment. Do not infer current production failures or relax origin checks. |
 | Detailed logs | The production error/fatal count query returned no groups in the most recent 50 minutes. | The service declined a 24-hour detailed query due to one-hour retention. Traffic volume and longer-term reliability remain unknown. |
 | Local routes | Landing, authenticated student dashboard, registrar queue and notification API returned 200 and the four configured response headers. Both authenticated HTML pages returned private, no-store cache directives. | The local notification response lacked an explicit Cache-Control header. Confirm intended private caching behavior in staging. No cross-user response was observed. |
-| Database | Both databases listed under the matching Prisma project were ready. The default is named Development; the other is a preview benchmark database. The backup listing returned zero entries for each. | See the recovery follow-up below. The deployed database binding and any separate backup service remain unverified. |
+| Database | Both databases listed under the matching Prisma project were ready. The default is named Development; the other is a preview benchmark database. The backup listing returned zero entries for each. | See the recovery and webhook follow-ups below. Separate backup services remain unverified. |
 
 ## Recovery follow-up · 27 December 2026
 
@@ -33,8 +33,10 @@ returned no overrides for `fix/readiness-remediation`. The runtime selects
 (`src/lib/database-config.ts`). Variable names alone cannot identify the
 database. No values were decrypted.
 
-Development is the suspected deployment source. The operator authorized
-its use for the drill; the actual Vercel binding remains unverified.
+The [sandbox follow-up](payment-recovery-verification.md) confirmed that
+the deployed webhook wrote to Development. Two synthetic settlements there
+matched Xendit's identifiers. This evidence applies to the tested route and
+deployment. Verify environment separation before live use.
 
 ### Managed restore result
 

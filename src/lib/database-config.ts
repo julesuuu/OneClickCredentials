@@ -1,3 +1,5 @@
+export const DATABASE_CONNECTION_TIMEOUT_MS = 5_000;
+
 interface DatabaseEnv {
   DATABASE_MODE?: string;
   DATABASE_URL?: string;
@@ -37,7 +39,7 @@ export function databaseConfig(env: DatabaseEnv) {
     pool: {
       connectionString: url.href,
       max: 4,
-      connectionTimeoutMillis: 5000,
+      connectionTimeoutMillis: DATABASE_CONNECTION_TIMEOUT_MS,
       idleTimeoutMillis: 5000,
     },
   } as const;
