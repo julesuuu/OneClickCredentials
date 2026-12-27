@@ -49,6 +49,9 @@ cases passed. Keep the staging checks open until deployed delivery is observed.
 
 ### A1, A2 and A4 — Records and release (registrar and QA)
 
+[Development results](../../records-verification.md): server actions and
+database checks passed with simulated identities. The browser checklist remains open.
+
 - [ ] In each student's workspace, compare requests, transactions, photos and
   notices with that student's fixtures. Check the admin and superadmin account
   lists against their assigned roles. Confirm staff-assisted activity records

@@ -10,8 +10,8 @@
 The [payment rehearsal](payment-recovery-verification.md) passed seven database
 scenarios, including a failed commit followed by concurrent reconciliation.
 Before release, verify automatic webhook delivery and the browser return against
-the deployed candidate. The next independent priority is concurrent registrar
-decisions and student record separation (A1/A2).
+the deployed candidate. The [records and pickup rehearsal](records-verification.md)
+also passed locally. Prioritize the A7 upgrade and restore drill next.
 
 ## Reproducible local baseline
 
