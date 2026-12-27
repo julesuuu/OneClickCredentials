@@ -115,7 +115,7 @@ export function AppointmentSummary({
           </p>
           <Link
             href={`/admin/requests?${new URLSearchParams({ request: appointment.documentRequest.id, schedule: scheduleContext })}`}
-            className="mt-2 inline-block text-sm text-primary-text underline"
+            className="inline-flex items-center text-sm text-primary-text underline max-md:min-h-11 md:mt-2"
           >
             Open request
           </Link>

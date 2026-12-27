@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PickupDemandNote } from "@/components/appointments/pickup-demand-note";
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -75,88 +74,86 @@ export function RescheduleDialog({
   }
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto wrap-anywhere sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Reschedule Appointment</DialogTitle>
-          <DialogDescription>
-            {documentSummary}
-            &ensp;&middot;&ensp; Currently{" "}
-            {formatDateOnly(appointment.date, {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })}{" "}
-            · {appointment.timeSlot} session
-          </DialogDescription>
-        </DialogHeader>
+    <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto wrap-anywhere sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle>Reschedule Appointment</DialogTitle>
+        <DialogDescription>
+          {documentSummary}
+          &ensp;&middot;&ensp; Currently{" "}
+          {formatDateOnly(appointment.date, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })}{" "}
+          · {appointment.timeSlot} session
+        </DialogDescription>
+      </DialogHeader>
 
-        {!openDates || !firstDate ? (
-          <PickupDatesNotice query={dates} />
-        ) : (
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="reschedule-date">New Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    id="reschedule-date"
-                    disabled={submitting}
-                    variant="outline"
-                    className={cn(
-                      "h-auto min-h-11 w-full justify-start whitespace-normal text-left font-normal wrap-anywhere",
-                      !date && "text-muted-foreground",
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, "MMMM d, yyyy") : "Pick a date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  aria-label="Choose a new pickup date"
-                  className="w-auto max-w-[calc(100vw-1rem)] p-0"
-                  align="center"
+      {!openDates || !firstDate ? (
+        <PickupDatesNotice query={dates} />
+      ) : (
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <Label htmlFor="reschedule-date">New Date</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  id="reschedule-date"
+                  disabled={submitting}
+                  variant="outline"
+                  className={cn(
+                    "h-auto min-h-11 w-full justify-start whitespace-normal text-left font-normal wrap-anywhere",
+                    !date && "text-muted-foreground",
+                  )}
                 >
-                  <CalendarComponent
-                    className="[--cell-size:min(--spacing(7),calc((100vw-4rem)/7))]"
-                    mode="single"
-                    defaultMonth={
-                      busySlots ? date : toLocalCalendarDate(firstDate)
-                    }
-                    selected={date}
-                    onSelect={setDate}
-                    disabled={(d) => !openDates.has(format(d, "yyyy-MM-dd"))}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm font-medium">New time slot</p>
-              <PickupSlotPicker
-                value={timeSlot}
-                onValueChange={setTimeSlot}
-                disabled={submitting}
-              />
-              <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
-            </div>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {date ? format(date, "MMMM d, yyyy") : "Pick a date"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                aria-label="Choose a new pickup date"
+                className="w-auto max-w-[calc(100vw-1rem)] p-0"
+                align="center"
+              >
+                <CalendarComponent
+                  className="[--cell-size:min(--spacing(7),calc((100vw-4rem)/7))]"
+                  mode="single"
+                  defaultMonth={
+                    busySlots ? date : toLocalCalendarDate(firstDate)
+                  }
+                  selected={date}
+                  onSelect={setDate}
+                  disabled={(d) => !openDates.has(format(d, "yyyy-MM-dd"))}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
           </div>
-        )}
 
-        <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={submitting}
-          >
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={!canSave}>
-            {submitting ? "Saving..." : "Save Changes"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">New time slot</p>
+            <PickupSlotPicker
+              value={timeSlot}
+              onValueChange={setTimeSlot}
+              disabled={submitting}
+            />
+            <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
+          </div>
+        </div>
+      )}
+
+      <DialogFooter className="gap-2">
+        <Button
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+          disabled={submitting}
+        >
+          Cancel
+        </Button>
+        <Button onClick={handleSave} disabled={!canSave}>
+          {submitting ? "Saving..." : "Save Changes"}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
   );
 }

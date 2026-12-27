@@ -68,7 +68,7 @@ function EmptyState() {
     <Card>
       <CardContent className="pt-6 text-center py-10">
         <Calendar className="mx-auto mb-3 size-7 text-muted-foreground" />
-        <h3 className="text-base font-semibold">No appointments yet</h3>
+        <h2 className="text-base font-semibold">No appointments yet</h2>
         <p className="text-muted-foreground mt-2">
           When students book pickup appointments, they&apos;ll appear here.
         </p>

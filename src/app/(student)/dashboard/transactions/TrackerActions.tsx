@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -105,25 +106,25 @@ export function ManagePickup({
   const [rescheduling, setRescheduling] = useState(false);
   return (
     <>
-      <Button
-        className="min-h-11 sm:min-h-9"
-        variant="outline"
-        onClick={() => setRescheduling(true)}
-      >
-        Reschedule pickup
-      </Button>
+      <Dialog open={rescheduling} onOpenChange={setRescheduling}>
+        <DialogTrigger asChild>
+          <Button className="min-h-11 sm:min-h-9" variant="outline">
+            Reschedule pickup
+          </Button>
+        </DialogTrigger>
+        {rescheduling && (
+          <RescheduleDialog
+            appointment={appointment}
+            documentSummary={documents}
+            onOpenChange={setRescheduling}
+          />
+        )}
+      </Dialog>
       <CancelControl
         kind="pickup appointment"
         id={appointment.id}
         reference={reference}
       />
-      {rescheduling && (
-        <RescheduleDialog
-          appointment={appointment}
-          documentSummary={documents}
-          onOpenChange={setRescheduling}
-        />
-      )}
     </>
   );
 }

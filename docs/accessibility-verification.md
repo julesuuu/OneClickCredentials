@@ -12,6 +12,38 @@ horizontal overflow appeared in 48 page and viewport combinations.
 passed in Chromium and Firefox. The findings below describe the original audit.
 Physical keyboard and screen reader checks remain open.
 
+## Claim stub and mobile follow-up (27 December 2026)
+
+On `5947fd5`, Chromium loaded five student routes (dashboard, profile,
+new request, request detail and transactions) and six registrar routes
+(dashboard, requests, payments, appointments, accounts and documents).
+Tested 320 × 700 in light mode and 390 × 700 in dark mode against a local
+production build with synthetic records. All 22 samples fit the viewport
+and returned zero violations in the default agent-browser axe 4.12.1 scan.
+The three scheduled pickup actions measured 256 × 44 and 326 × 44 px
+respectively. The claim stub passed after the opening animation settled.
+The unavailable-camera message was readable in the 320 px scanner dialog.
+
+Additional manual and best-practice checks found three issues:
+
+- Closing Reschedule pickup left focus on the page body. The next Tab
+  reached the skip link. Use a persistent dialog trigger so Escape and
+  Cancel return to Reschedule pickup, then Tab to Cancel pickup appointment.
+- Open booking and Open request measured 18 and 20 px tall. Give both
+  links a 44 px minimum height on narrow screens.
+- With zero appointments, the registrar heading skipped from h1 to h3.
+  Use h2 for “No appointments yet”.
+
+Retested the follow-up build at 320 px. Escape and Cancel both restored
+focus, and Tab after Escape reached the pickup cancellation button.
+Both registrar links measured 44 px tall. The empty appointments view passed
+all 15 applicable axe best-practice rules. Searching for a missing student
+exposed the loading status and then “No matching records” without overflow.
+
+These samples exclude real touch input, the software keyboard, physical
+camera scanning, voice control and screen reader announcements. The
+following sections describe the earlier review.
+
 ## Scope
 
 Chromium, local production build, synthetic verified student and registrar
