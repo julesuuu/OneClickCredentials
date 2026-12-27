@@ -47,7 +47,9 @@ describe("DocumentRequestStatusEmail", () => {
     );
     expect(html).toContain("Book pickup appointment");
     expect(html).toContain("step=appointment");
-    expect(html).not.toContain("Bring a valid ID");
+    expect(html).toContain("Bring a valid ID. Collect within 30 days of this email.");
+    expect(html).toContain("View claim stub");
+    expect(html).not.toContain("Show this email at the registrar counter.");
   });
 
   it("shows the decline reason for a rejected request", async () => {

@@ -189,9 +189,7 @@ export async function createAppointment(
       studentName: session.user.name ?? "Student",
       subject: `Your pickup is booked — ${documentSummary}`,
       title: "Pickup booked",
-      message: existing
-        ? `Your ${documentSummary} pickup has been rescheduled to ${dateLabel}.`
-        : `Your ${documentSummary} will be ready for pickup on ${dateLabel}.`,
+      message: `Your pickup appointment is ${existing ? "rescheduled" : "booked"} for ${dateLabel}. Check that your request is marked Ready in Transactions before you travel. If it is still being prepared on your pickup date, contact the registrar.`,
       tone: "success",
       badgeText: "Scheduled",
       details: [
@@ -205,7 +203,7 @@ export async function createAppointment(
               : "PM Session (1:00 - 5:00)",
         },
       ],
-      actionLabel: "View appointments",
+      actionLabel: "Track requests",
       actionPath: "/dashboard/transactions",
     });
 

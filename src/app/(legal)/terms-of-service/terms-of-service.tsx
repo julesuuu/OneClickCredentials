@@ -12,7 +12,7 @@ export function TermsOfService({
             Terms of Service
           </h1>
           <p className="mt-3 text-muted-foreground">
-            Last updated: March 2026
+            Last updated: December 2026
           </p>
         </div>
 
@@ -91,10 +91,11 @@ export function TermsOfService({
                   Payment
                 </h3>
                 <p>
-                  All document fees must be paid at the time of request
-                  submission. We accept payments via Xendit (GCash, Maya, or
-                  QR Ph) or cash on pickup. Additional fees may apply for
-                  expedited processing.
+                  Pay online through Xendit (GCash, Maya, or QR Ph) before
+                  scheduling pickup, or choose cash at pickup and pay the
+                  cashier when you arrive. The registrar must confirm payment
+                  before releasing your documents. Additional fees may apply
+                  for expedited processing.
                 </p>
               </div>
               <div>
@@ -102,10 +103,11 @@ export function TermsOfService({
                   Document Pickup
                 </h3>
                 <p>
-                  Requested documents must be picked up within 30 days from
-                  the notification date. Unclaimed documents may be returned
-                  to the institution. A valid identification is required for
-                  pickup.
+                  A booking reserves a pickup time. Check that your request
+                  is marked Ready before travelling. Collect your documents
+                  within 30 days of the Ready notification. Bring a valid ID
+                  and show your claim stub or provide your request reference
+                  number. Unclaimed documents may be returned to the institution.
                 </p>
               </div>
               <div>
@@ -113,10 +115,13 @@ export function TermsOfService({
                   Cancellations and Refunds
                 </h3>
                 <p>
-                  Requests may be cancelled before processing begins. Refunds
-                  are subject to the refund policy of the respective
-                  educational institution. Contact support for cancellation
-                  requests.
+                  You can cancel an unpaid request in Transactions only while
+                  it is marked Submitted (Pending) and no online payment is
+                  in progress or awaiting confirmation. Cancel any scheduled
+                  pickup first. Cancelling a pickup does not cancel the request.
+                  Once processing begins, or if cancellation is unavailable,
+                  contact the registrar for assistance. Refunds are subject
+                  to the issuing institution’s refund policy.
                 </p>
               </div>
             </div>

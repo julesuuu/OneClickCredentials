@@ -166,6 +166,10 @@ export const guides: readonly Guide[] = [
         note: '“Submitted” means the registrar received your request. “Processing” means the registrar is working on it. If you see “Ready”, check your appointment. “Completed” means the registrar has finished your request.',
       },
       {
+        instruction: 'To cancel an unpaid request, open Transactions and tap “Cancel request” while the status is “Submitted”.',
+        note: 'Cancel any scheduled pickup first. Wait for any online payment to finish. If the request is paid, processing has started, or the button is unavailable, contact the registrar.',
+      },
+      {
         instruction: 'If your request is marked “Rejected”, read the reason before trying again.',
         note: '“Cancelled” means your request is no longer active. “Refunded” means your payment was returned. Ask the registrar if you’re unsure why your request was rejected or what to do next.',
       },
@@ -240,6 +244,10 @@ export const guides: readonly Guide[] = [
           '“Appointment booked” shows the reference number, date, and session.',
         ),
         note: 'If you chose to pay in cash, pay the cashier at pickup. If your documents aren’t ready by your appointment date, contact the registrar.',
+      },
+      {
+        instruction: 'In Transactions, tap “View claim stub” on the Ready request. Show the QR code and a valid ID at the registrar counter.',
+        note: 'If the code cannot be scanned, give the registrar your request reference number. You still need a valid ID. Collect your documents within 30 days of the Ready notification.',
       },
     ],
   },

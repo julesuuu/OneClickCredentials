@@ -197,7 +197,7 @@ export async function cancelRequest(requestId: string, revision = 0) {
     const cancelledRequest = await tx.documentRequest.updateMany({
       where: {
         id: current.id,
-        status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+        status: "Pending",
       },
       data: { status: "Cancelled" },
     });

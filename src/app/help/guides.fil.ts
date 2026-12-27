@@ -169,6 +169,10 @@ export const guides: readonly Guide[] = [
         note: '“Submitted” ang makikita kapag natanggap na ang kahilingan mo. Ang “Processing” ay nangangahulugang inaasikaso na ito ng registrar. Kapag “Ready” na, tingnan ang iskedyul ng pagkuha. Kapag “Completed” na, tapos na ang proseso.',
       },
       {
+        instruction: 'Para kanselahin ang kahilingang hindi pa bayad, buksan ang “Transactions” at pindutin ang “Cancel request” habang “Submitted” pa ang status.',
+        note: 'Kanselahin muna ang nakatakdang appointment. Kung nagbabayad online, hintayin muna ang resulta. Kung bayad na, sinimulan na ang pagproseso, o walang “Cancel request”, makipag-ugnayan sa registrar.',
+      },
+      {
         instruction: 'Kung “Rejected” ang status, basahin muna ang dahilan bago muling humiling.',
         note: 'Kapag “Cancelled”, hindi na aktibo ang kahilingan. Kapag “Refunded”, naibalik na ang bayad. Magtanong sa registrar kung hindi malinaw ang dahilan o ang susunod na gagawin.',
       },
@@ -248,6 +252,10 @@ export const guides: readonly Guide[] = [
           'Makikita sa “Appointment booked” ang reference number, petsa, at oras.',
         ),
         note: 'Kung cash ang pinili mo, magbayad sa cashier kapag kukunin mo na ang mga dokumento. Kung araw na ng appointment mo at hindi pa handa ang mga dokumento, makipag-ugnayan sa registrar.',
+      },
+      {
+        instruction: 'Sa “Transactions”, pindutin ang “View claim stub” sa kahilingang “Ready” na. Ipakita ang QR code at valid ID sa registrar.',
+        note: 'Kung hindi ma-scan ang QR code, ibigay sa registrar ang reference number ng kahilingan mo. Kailangan pa rin ang valid ID. Kunin ang mga dokumento sa loob ng 30 araw mula sa abisong “Ready” na ang mga ito.',
       },
     ],
   },
