@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { StatusBadge } from "../status-badge";
+import { canCompleteRequest } from "@/lib/payment-rules";
 import {
   AppointmentSummary,
   getTimeSlotLabel,
@@ -76,7 +77,11 @@ export function AppointmentDetailDialog({
         "No-show": "marked as no-show",
         Cancelled: "cancelled",
       };
-      if (result.success) {
+      if ("emailOutcome" in result && result.emailOutcome === "unchanged") {
+        toast.info("Already completed. No email sent.");
+      } else if ("emailOutcome" in result && result.emailOutcome !== "accepted") {
+        toast.warning("Release saved. Check email delivery before resending.");
+      } else if (result.success) {
         toast.success(`Appointment ${labelMap[variables.status]}`);
       } else {
         toast.error("This appointment changed. Reopen it to review the latest details.");
@@ -84,6 +89,7 @@ export function AppointmentDetailDialog({
       queryClient.invalidateQueries({ queryKey: ["admin-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["admin-record"] });
       queryClient.invalidateQueries({ queryKey: ["admin-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-lookup"] });
       onOpenChange(false);
       setCancelDialogOpen(false);
       setCancelReason("");
@@ -99,15 +105,20 @@ export function AppointmentDetailDialog({
   const today = earliestBookableDate();
   const date = startOfUtcDay(new Date(appointment.date));
   const isScheduled = appointment.status === "Scheduled";
-  const canComplete = isScheduled && date <= today;
+  const request = appointment.documentRequest;
+  const ready = request.status === "Ready" || request.status === "Completed";
+  const canComplete = isScheduled && ready && canCompleteRequest(request.payment?.status);
   const canMarkNoShow = isScheduled && date < today;
   const profile = appointment.documentRequest.user.studentProfile;
   const studentName =
     profile?.fullName ?? appointment.documentRequest.user.email;
-  const schedulingHint =
-    isScheduled && date > today
-      ? "You can cancel now, mark completed on the pickup date, or mark a no-show afterward."
-      : null;
+  const schedulingHint = !ready
+    ? "The request must be ready for pickup before release."
+    : !canComplete
+      ? "Record payment before releasing the documents."
+      : request.status === "Completed"
+        ? "The request is complete. Close the remaining pickup after checking the record."
+        : "Check the student’s ID before release. Marking completed also closes the request.";
 
   return (
     <>
@@ -139,7 +150,7 @@ export function AppointmentDetailDialog({
                     {schedulingHint}
                   </p>
                 )}
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end">
                   <Button
                     variant="outline"
                     onClick={() => mutation.mutate({ status: "No-show" })}

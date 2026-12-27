@@ -58,7 +58,7 @@ export function CancelControl(props: CancelProps) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          className="min-h-11 text-muted-foreground hover:text-destructive sm:min-h-9"
+          className="min-h-11 w-full text-muted-foreground hover:text-destructive sm:min-h-9 @min-[38rem]/transactions:w-auto"
           variant="ghost"
           disabled={pending}
         >

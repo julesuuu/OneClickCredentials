@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { sendDocumentRequestStatusEmail } from "@/lib/email";
 import {
+  findClaimRequest,
   getAdminRequestRecord,
   rejectRequest,
   updateRequestStatus,
@@ -11,6 +12,7 @@ import {
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({
   default: {
+    appointment: { updateMany: vi.fn() },
     documentRequest: {
       findUnique: vi.fn(),
       updateMany: vi.fn(),
@@ -70,6 +72,17 @@ beforeEach(() => {
 });
 
 describe("getAdminRequestRecord", () => {
+  it("requires staff access and only looks up exact claim references", async () => {
+    requireAdminMock.mockRejectedValueOnce(new Error("Forbidden"));
+    await expect(findClaimRequest("OCC-2026-0042")).rejects.toThrow("Forbidden");
+    expect(await findClaimRequest("https://example.org")).toBeNull();
+    expect(findUniqueMock).not.toHaveBeenCalled();
+    findUniqueMock.mockResolvedValueOnce({ id: "req_1" });
+    expect(await findClaimRequest("OCC-2026-0042")).toEqual({ id: "req_1" });
+    expect(findUniqueMock).toHaveBeenCalledWith({
+      where: { referenceNumber: "OCC-2026-0042" }, select: { id: true },
+    });
+  });
   it("checks admin access before reading a record", async () => {
     requireAdminMock.mockRejectedValueOnce(new Error("Forbidden"));
     await expect(getAdminRequestRecord("req_1")).rejects.toThrow("Forbidden");

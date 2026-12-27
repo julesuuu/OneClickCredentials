@@ -40,6 +40,7 @@ import {
 import { canStartCheckout } from "@/lib/payment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { CancelControl, ManagePickup } from "./TrackerActions";
+import { ClaimStub } from "./claim-stub";
 
 export const metadata: Metadata = { title: "Track requests" };
 
@@ -195,7 +196,8 @@ export default async function TransactionsPage({
             appointmentStatus: appointment?.status ?? null,
             checkout,
           });
-          const hasActions = pay || book || canManagePickup || canCancel;
+          const ready = request.status === "Ready";
+          const hasActions = ready || pay || book || canManagePickup || canCancel;
           const documents = summarizeDocuments(request.documents);
           const detail = `/dashboard/requests/${request.id}`;
           const statusLabel = stages[current]?.label ?? request.status;
@@ -333,7 +335,20 @@ export default async function TransactionsPage({
                 </CardContent>
 
                 {hasActions && (
-                  <CardFooter className="flex flex-wrap items-center gap-2 bg-card px-4 py-3 sm:px-5">
+                  <CardFooter className="grid grid-cols-1 gap-2 bg-card p-4 @min-[38rem]/transactions:flex @min-[38rem]/transactions:flex-wrap sm:px-5 sm:py-3">
+                    {ready && (
+                      <ClaimStub
+                        reference={request.referenceNumber}
+                        student={request.fullName}
+                        studentNumber={request.studentNumber}
+                        documents={request.documents}
+                        amount={payment?.amount ?? request.totalPrice}
+                        payment={cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
+                        pickup={appointment?.status === "Scheduled"
+                          ? `${formatDateOnly(appointment.date)} · ${appointment.timeSlot}`
+                          : "Not scheduled"}
+                      />
+                    )}
                     {pay && (
                       <Button asChild className="min-h-11 sm:min-h-9">
                         <Link href={`${detail}?step=payment`}>Pay now</Link>
@@ -354,7 +369,7 @@ export default async function TransactionsPage({
                       />
                     )}
                     {canCancel && (
-                      <div className="@min-[32rem]/transactions:ml-auto">
+                      <div className="@min-[38rem]/transactions:ml-auto">
                         <CancelControl
                           kind="request"
                           id={request.id}

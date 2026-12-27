@@ -50,6 +50,8 @@ data directly to reconciliation.
 | Event insert fails after the payment update | No partial update, notice or send; retry succeeds |
 | Book PM, then try to book AM again | Original date and PM remain linked to the request; one notice |
 | Email times out after a registrar update | Status and notice persist; repeating the update sends nothing |
+| Early release from Requests, Appointments or both concurrently | Ready and Paid required; stale pickup rolls back; one completion notice and email, original date retained |
+| Release without a booking or after a cancellation or no-show | No new booking; previous pickup history preserved |
 
 These tests do not exercise browser input, live authentication, provider
 delivery or webhook verification. Keep those checks in the

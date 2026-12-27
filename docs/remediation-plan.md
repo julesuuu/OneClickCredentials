@@ -35,7 +35,7 @@ environments and access are available. Owners are suggested roles.
   before retrying an uncertain send. A retry must never repeat a financial
   action or send obsolete pickup instructions.
 - [x] **Database regression checks** · engineering. Run the
-  [opt-in PostgreSQL suite](database-tests.md) for the nine covered cases.
+  [opt-in PostgreSQL suite](database-tests.md) for the covered cases.
 - [x] **Automated release checks** · engineering. The [Readiness workflow](database-tests.md#github-actions)
   runs lint, type checking, offline tests, clean migrations, database tests
   and a production build on pull requests and pushes to `main`.
