@@ -123,7 +123,7 @@ describe("updateRequestStatus", () => {
 
     const result = await updateRequestStatus("req_1", "Ready", 2);
 
-    expect(result).toEqual({ success: true, emailSent: true });
+    expect(result).toEqual({ success: true, emailSent: true, emailOutcome: "accepted" });
     expect(transactionMock).toHaveBeenCalledTimes(1);
     expect(prisma.documentRequest.updateMany).toHaveBeenCalledWith({
       where: { id: "req_1", revision: 2, status: "Processing" },
@@ -213,16 +213,18 @@ describe("updateRequestStatus", () => {
     );
   });
 
-  it("still succeeds when email delivery returns sent=false", async () => {
+  it.each(["skipped", "failed", "unconfirmed"])("preserves the update when email is %s", async (failure) => {
     findUniqueMock.mockResolvedValue(baseRequest);
     sendDocumentRequestStatusEmailMock.mockResolvedValue({
       sent: false,
-      reason: "Email service is not configured",
+      failure,
+      reason: "Private provider details",
     });
 
     const result = await updateRequestStatus("req_1", "Processing", 2);
 
-    expect(result).toEqual({ success: true, emailSent: false });
+    expect(result).toEqual({ success: true, emailSent: false, emailOutcome: failure });
+    expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledTimes(1);
     expect(transactionMock).toHaveBeenCalledTimes(1);
   });
 
@@ -231,7 +233,7 @@ describe("updateRequestStatus", () => {
 
     const result = await updateRequestStatus("req_1", "Processing", 2);
 
-    expect(result).toEqual({ success: true, emailSent: false });
+    expect(result).toEqual({ success: true, emailSent: false, emailOutcome: "unchanged" });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
   });
@@ -270,6 +272,28 @@ describe("rejectRequest", () => {
     expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
   });
 
+  it("keeps a rejection committed if the email helper throws", async () => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, payment: null });
+    const tx = {
+      documentRequest: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      notification: { create: vi.fn() },
+      appointment: { findUnique: vi.fn().mockResolvedValue(null) },
+    };
+    transactionMock.mockImplementationOnce((run) => run(tx));
+    sendDocumentRequestStatusEmailMock.mockRejectedValueOnce(new Error("Timeout"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(rejectRequest("req_1", "Missing ID", 2)).resolves.toEqual({
+        success: true, emailSent: false, emailOutcome: "unconfirmed",
+      });
+      expect(transactionMock).toHaveBeenCalledTimes(1);
+      expect(tx.documentRequest.updateMany).toHaveBeenCalledTimes(1);
+      expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it.each(["Processing", "Ready"])("allows unpaid rejection from %s", async (status) => {
     findUniqueMock.mockResolvedValue({ ...baseRequest, status, payment: null });
     const tx = {
@@ -279,7 +303,7 @@ describe("rejectRequest", () => {
     };
     transactionMock.mockImplementationOnce((run) => run(tx));
     await expect(rejectRequest("req_1", "Missing ID", 2)).resolves.toEqual({
-      success: true, emailSent: true,
+      success: true, emailSent: true, emailOutcome: "accepted",
     });
   });
 
@@ -338,7 +362,7 @@ describe("rejectRequest", () => {
 
     const result = await rejectRequest("req_1", "  Incomplete clearance  ", 2);
 
-    expect(result).toEqual({ success: true, emailSent: true });
+    expect(result).toEqual({ success: true, emailSent: true, emailOutcome: "accepted" });
     expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
       where: { id: "req_1", revision: 2, status: "Pending", payment: { is: { id: "pay_1", status: "Pending" } } },
       data: { status: "Rejected", declineReason: "Incomplete clearance" },

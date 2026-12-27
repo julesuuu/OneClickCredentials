@@ -15,7 +15,54 @@ deployment and backup metadata. No provider configuration was changed.
 | Runtime | The 24-hour project summary contained three unauthorized errors, two invalid-origin events and one database-client concurrency deprecation warning. All group timestamps preceded the latest production deployment. | The summary spans environments. The origin and warning groups last referenced a non-production deployment. Do not infer current production failures or relax origin checks. |
 | Detailed logs | The production error/fatal count query returned no groups in the most recent 50 minutes. | The service declined a 24-hour detailed query due to one-hour retention. Traffic volume and longer-term reliability remain unknown. |
 | Local routes | Landing, authenticated student dashboard, registrar queue and notification API returned 200 and the four configured response headers. Both authenticated HTML pages returned private, no-store cache directives. | The local notification response lacked an explicit Cache-Control header. Confirm intended private caching behavior in staging. No cross-user response was observed. |
-| Database | Both databases listed under the matching Prisma project were ready. The default is named Development; the other is a preview benchmark database. The backup listing returned zero entries for each. | The deployed database binding, point-in-time recovery and any separate backup service remain unverified. An empty listing cannot establish whether external protection exists. |
+| Database | Both databases listed under the matching Prisma project were ready. The default is named Development; the other is a preview benchmark database. The backup listing returned zero entries for each. | See the recovery follow-up below. The deployed database binding and any separate backup service remain unverified. |
+
+## Recovery follow-up · 27 December 2026
+
+Prisma reported point-in-time recovery on both Development and the preview
+benchmark database. Each had a 12-hour plan window, zero days of backup
+retention and no listed backups. At 07:07 UTC the reported restore range
+was approximately 19:07 UTC on 26 December through 06:57 UTC on 27 December.
+The latest point was about ten minutes behind the check. This observation
+does not guarantee a maximum data loss or prove a successful restore.
+
+Vercel's partial environment inventory showed production-specific database
+settings and a database URL scoped across environments. The branch filter
+returned no overrides for `fix/readiness-remediation`. The runtime selects
+`DATABASE_URL` in Accelerate mode and `PG_DATABASE_URL` in Postgres mode
+(`src/lib/database-config.ts`). Variable names alone cannot identify the
+database. No values were decrypted.
+
+Development is the suspected deployment source. The operator authorized
+its use for the drill; the actual Vercel binding remains unverified.
+
+### Managed restore result
+
+On 27 December, Prisma restored Development to a separate database at
+the latest available point, **07:01:16.997 UTC**. Prisma recorded target
+creation at 07:10:57 UTC. SQL comparisons completed by 07:12:51 UTC,
+roughly two minutes later. These timestamps include verification work
+and come from different service clocks. They do not measure application
+failover time.
+
+- Source and restore had 19 public tables and 31 completed migrations.
+  Counts matched for users, profiles, requests, items, payments, payment
+  events, checkout attempts, appointments, notifications and uploads.
+- All 26 aggregate rows matched across request and payment statuses,
+  event types, appointment statuses and slots, upload sizes and orphan
+  checks. Paid and overall payment amounts matched. Neither database
+  had payments without a matching request.
+- The comparison used the current source, without pausing writes.
+  It cannot prove row-level equivalence or recover external file contents.
+  The temporary target was removed and Development remained ready.
+
+### Remaining checks
+
+Before sending staging writes, confirm the deployed database identity and
+separate preview database, payment callbacks, mail and uploads. Some provider
+settings span production and preview. Compare records and stored files using the
+[recovery runbook](database-recovery.md). Record elapsed time and the last
+recovered write against registrar-approved limits.
 
 ## Release gates
 

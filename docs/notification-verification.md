@@ -3,8 +3,13 @@
 **27 December 2026 · `c164feb` · A5 development results**
 
 The request status and student notice survived every simulated mail failure.
-The registrar sees “Record updated.” even when the mail service refuses the
-message. Repeating the same status does not resend it.
+At the audited revision the registrar saw “Record updated.” even when
+the mail service refused the message. Repeating the same status does not resend it.
+
+**Remediation follow-up:** The request dialog now reports acceptance, refusal,
+skipped sends, uncertain delivery and unchanged status separately. Tests cover
+the action results and registrar messages with simulated provider responses.
+The findings below describe the original audit. Staging delivery remains open.
 
 ## Development checks
 

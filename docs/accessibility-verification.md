@@ -7,6 +7,11 @@ main concern is the pickup time selector: in a fast keyboard sequence the PM
 option gained focus while AM stayed selected. Test this first. No page-wide
 horizontal overflow appeared in 48 page and viewport combinations.
 
+**Remediation follow-up:** The pickup picker now uses native radios. The
+[keyboard retest](superpowers/plans/2026-12-27-pickup-and-email.md#verification-results)
+passed in Chromium and Firefox. The findings below describe the original audit.
+Physical keyboard and screen reader checks remain open.
+
 ## Scope
 
 Chromium, local production build, synthetic verified student and registrar

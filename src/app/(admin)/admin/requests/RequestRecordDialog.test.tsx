@@ -1,7 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
-import { RequestRecordDialog } from "./RequestRecordDialog";
+import { RequestRecordDialog, showRecordUpdate } from "./RequestRecordDialog";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), warning: vi.fn(), info: vi.fn() },
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("./actions", () => ({}));
@@ -49,6 +54,28 @@ function renderRecord(paymentView: boolean, status: string | null) {
 }
 
 describe("admin record actions", () => {
+  it.each([
+    ["accepted", "success", "Record updated. Email accepted for delivery."],
+    ["skipped", "warning", "Record updated. Email was skipped. Check the recipient and email settings."],
+    ["failed", "warning", "Record updated. The email provider rejected the message."],
+    ["unconfirmed", "warning", "Record updated. Check email delivery before resending."],
+    ["unchanged", "info", "Status unchanged. No email sent."],
+  ] as const)("reports %s email outcomes", (emailOutcome, level, message) => {
+    vi.clearAllMocks();
+    showRecordUpdate({ success: true, emailOutcome });
+    expect(toast[level]).toHaveBeenCalledWith(message);
+    if (level !== "success") expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("keeps payment and checkout feedback independent of email", () => {
+    vi.clearAllMocks();
+    showRecordUpdate({ success: true });
+    showRecordUpdate(undefined);
+    expect(toast.success).toHaveBeenCalledTimes(2);
+    expect(toast.success).toHaveBeenCalledWith("Record updated.");
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["Pending", "Mark as Paid"],
     ["Paid", "Mark as Refunded"],

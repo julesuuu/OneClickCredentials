@@ -180,6 +180,24 @@ export async function getPaymentSummary() {
   return { totals, methods: [...methods].sort() };
 }
 
+async function notifyAfterUpdate(
+  input: Parameters<typeof sendDocumentRequestStatusEmail>[0] | null,
+) {
+  if (!input) return { success: true, emailSent: false, emailOutcome: "skipped" } as const;
+  try {
+    const result = await sendDocumentRequestStatusEmail(input);
+    return {
+      success: true,
+      emailSent: result.sent,
+      emailOutcome: result.sent ? "accepted" : result.failure,
+    } as const;
+  } catch {
+    // The transaction already committed. Never invite a second status change.
+    console.error("[requests] Could not confirm status email after saving the request.");
+    return { success: true, emailSent: false, emailOutcome: "unconfirmed" } as const;
+  }
+}
+
 export async function updateRequestStatus(
   requestId: string,
   status: string,
@@ -209,7 +227,7 @@ export async function updateRequestStatus(
   if (request.revision !== displayedRevision) throw new Error(STALE_REQUEST);
 
   if (request.status === status) {
-    return { success: true, emailSent: false };
+    return { success: true, emailSent: false, emailOutcome: "unchanged" } as const;
   }
 
   const action = requestNextAction(request.status);
@@ -266,31 +284,31 @@ export async function updateRequestStatus(
     });
   });
 
-  const emailResult = request.user.email
-    ? await sendDocumentRequestStatusEmail({
-        to: resolveRecipientEmail(
-          request.user.studentProfile?.contactEmail,
-          request.user.email,
-        ),
-        studentName:
-          request.user.studentProfile?.fullName ??
-          request.user.name ??
-          "Student",
-        requestId,
-        documentNames: request.items.map((item) => item.documentType.name),
-        referenceNumber: request.referenceNumber,
-        status,
-        appointment:
-          status === "Ready" && request.appointment?.status === "Scheduled"
-            ? {
-                date: request.appointment.date,
-                timeSlot: request.appointment.timeSlot,
-              }
-            : null,
-      })
-    : { sent: false };
-
-  return { success: true, emailSent: emailResult.sent };
+  return notifyAfterUpdate(
+    request.user.email
+      ? {
+          to: resolveRecipientEmail(
+            request.user.studentProfile?.contactEmail,
+            request.user.email,
+          ),
+          studentName:
+            request.user.studentProfile?.fullName ??
+            request.user.name ??
+            "Student",
+          requestId,
+          documentNames: request.items.map((item) => item.documentType.name),
+          referenceNumber: request.referenceNumber,
+          status,
+          appointment:
+            status === "Ready" && request.appointment?.status === "Scheduled"
+              ? {
+                  date: request.appointment.date,
+                  timeSlot: request.appointment.timeSlot,
+                }
+              : null,
+        }
+      : null,
+  );
 }
 
 export async function rejectRequest(
@@ -458,23 +476,23 @@ export async function rejectRequest(
     }
   });
 
-  const emailResult = request.user.email
-    ? await sendDocumentRequestStatusEmail({
-        to: resolveRecipientEmail(
-          request.user.studentProfile?.contactEmail,
-          request.user.email,
-        ),
-        studentName:
-          request.user.studentProfile?.fullName ??
-          request.user.name ??
-          "Student",
-        requestId,
-        documentNames: request.items.map((item) => item.documentType.name),
-        referenceNumber: request.referenceNumber,
-        status: "Rejected",
-        declineReason: trimmedReason,
-      })
-    : { sent: false };
-
-  return { success: true, emailSent: emailResult.sent };
+  return notifyAfterUpdate(
+    request.user.email
+      ? {
+          to: resolveRecipientEmail(
+            request.user.studentProfile?.contactEmail,
+            request.user.email,
+          ),
+          studentName:
+            request.user.studentProfile?.fullName ??
+            request.user.name ??
+            "Student",
+          requestId,
+          documentNames: request.items.map((item) => item.documentType.name),
+          referenceNumber: request.referenceNumber,
+          status: "Rejected",
+          declineReason: trimmedReason,
+        }
+      : null,
+  );
 }

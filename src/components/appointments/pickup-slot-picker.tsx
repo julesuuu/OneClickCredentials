@@ -1,6 +1,5 @@
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const slots = [
   { value: "AM", label: "AM (8:00 – 12:00)" },
@@ -18,23 +17,30 @@ export function PickupSlotPicker({
 }) {
   const id = useId();
   return (
-    <RadioGroup
+    <div
+      role="radiogroup"
       aria-label="Pickup time slot"
       className="mx-auto grid w-full max-w-md gap-2 sm:grid-cols-2"
-      value={value}
-      disabled={disabled}
-      onValueChange={onValueChange}
     >
       {slots.map((slot) => (
         <Label
           key={slot.value}
           htmlFor={`${id}-${slot.value}`}
-          className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-border p-3 text-sm font-medium transition-colors hover:bg-muted/35 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/[0.04]"
+          className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-border p-3 text-sm font-medium transition-colors hover:bg-muted/35 has-checked:border-primary has-checked:bg-primary/[0.04] has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-not-allowed"
         >
-          <RadioGroupItem value={slot.value} id={`${id}-${slot.value}`} />
+          <input
+            type="radio"
+            name={id}
+            id={`${id}-${slot.value}`}
+            value={slot.value}
+            checked={value === slot.value}
+            disabled={disabled}
+            onChange={() => onValueChange(slot.value)}
+            className="size-4 shrink-0 accent-primary"
+          />
           {slot.label}
         </Label>
       ))}
-    </RadioGroup>
+    </div>
   );
 }

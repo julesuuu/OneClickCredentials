@@ -9,7 +9,7 @@ OneClickCredentials sends transactional email notifications via **Resend** and *
 - **Server-only mailer:** [src/lib/email.ts](../src/lib/email.ts) lazily initializes `Resend` when `RESEND_API_KEY` is configured and exposes `sendEmail`, `sendDocumentRequestStatusEmail`, `sendStudentNotificationEmail`, and `getAppUrl`.
 - **After commit:** Request status updates wait for the mail service response after committing the change and in-app notice. Refunds and registrar appointment updates schedule email with Next.js `after`. Missing configuration, a provider error or a rejected send returns `{ sent: false, reason }` from `sendEmail` and leaves the committed change intact. Provider acceptance does not confirm inbox delivery.
 - **Duplicate protection:** `updateRequestStatus` exits early without creating duplicate in-app notifications or emails if the request is already in the target status.
-- **Admin UI feedback:** [RequestRecordDialog.tsx](../src/app/(admin)/admin/requests/RequestRecordDialog.tsx) shows “Record updated.” on success. It discards the action's `emailSent` result. See the [missed email procedure](notification-verification.md#registrar-procedure-for-a-missed-email).
+- **Admin UI feedback:** [RequestRecordDialog.tsx](../src/app/(admin)/admin/requests/RequestRecordDialog.tsx) reports whether the provider accepted or refused the message, the send was skipped, or acceptance is uncertain. An unchanged status sends no email. Acceptance does not guarantee inbox delivery. If warned, follow the [missed email procedure](notification-verification.md#registrar-procedure-for-a-missed-email) without repeating the record update.
 
 ## Email Templates
 
