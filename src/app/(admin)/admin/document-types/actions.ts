@@ -55,7 +55,7 @@ export async function createDocumentType(formData: FormData) {
       name,
       description,
       price,
-      isActive: true,
+      isActive: (formData.get("isActive") ?? "true") === "true",
     },
   });
 

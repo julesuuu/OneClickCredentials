@@ -99,6 +99,14 @@ describe("document type admin actions", () => {
     });
   });
 
+  it("keeps a new document inactive when the registrar selects Inactive", async () => {
+    await createDocumentType(formDataWith({ name: "TOR", price: "500", isActive: "false" }));
+
+    expect(createMock).toHaveBeenCalledWith({
+      data: { name: "TOR", description: null, price: 500, isActive: false },
+    });
+  });
+
   it("rejects zero and negative prices", async () => {
     await expect(
       createDocumentType(formDataWith({ name: "TOR", price: "0" })),
