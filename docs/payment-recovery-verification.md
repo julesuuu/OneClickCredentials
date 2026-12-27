@@ -1,6 +1,6 @@
 # Payment recovery verification — 27 December 2026
 
-**A3: deployed callback verified; automatic retry and deployed return still open.**
+**A3: deployed callback and return verified; automatic retry still open.**
 See the [release checklist](superpowers/plans/2026-12-27-system-readiness.md).
 
 ## Sandbox follow-up · 27 December 2026 · `bbb83bc`
@@ -42,12 +42,32 @@ At 5.6 seconds the payment stayed pending, without events or notices.
 Redelivery after capacity returned settled once. The route test checks
 that a transaction-start failure returns HTTP 500 to allow redelivery.
 
-**Before live use:** Retest the acquisition change on a deployment. Confirm
-automatic provider redelivery after a non-2xx response from the provider's
-delivery history. Manual replay alone cannot prove that retry behavior.
-Repeat with a staging return page and webhook sharing one isolated database.
-Check the student's view after refresh and test a declined payment with the
-provider. The hosted test screen used here offered only a success action.
+### Deployed retest · 27 December 2026 · `b7d7d71`
+
+One PHP 100 GCash sandbox payment then ran entirely against the production
+deployment serving `oneclickapp.online` (`b7d7d71`, PR #151): a disposable
+student account was created on the deployed site, a synthetic ₱100 request
+and pending payment were seeded in Development, checkout was initiated from
+the deployed app, and the browser returned to the deployed success page.
+The page showed payment confirmed for ₱100, including after refresh.
+
+The single `PAID` event was attributed to source `webhook` and actor
+`Xendit`, so the automatic callback settled the payment before any manual
+replay. Its amount, currency and provider payment, session and attempt
+identifiers matched the payment row; the attempt was `COMPLETED` and
+exactly one payment notice existed. Vercel recorded no runtime errors on
+the webhook route and no transaction-start timeout during the test. The
+synthetic account and records were removed, and the account email was
+blanked before settlement so no notification email was attempted.
+
+This was a single low-traffic test, so it shows no timeout recurred then;
+it does not prove the pool was contended. The original cause remains
+unconfirmed. Contention behaviour rests on the database tests above.
+
+**Before live use:** Confirm automatic provider redelivery after a non-2xx
+response from the provider's delivery history. Manual replay alone cannot
+prove that retry behavior. Test a declined payment with the provider. The
+hosted test screen used here offered only a success action.
 
 ## Original local audit · `1195b49`
 
