@@ -1,0 +1,112 @@
+# Database upgrade and recovery drill
+
+**27 December 2026 · `c164feb` · A7 local results**
+
+Both backups restored exactly. **Keep a verified pre-upgrade backup** if the
+previous release needs to remain available. The final migration removes the
+link from an upload to a payment. Deploying older code alone cannot restore it.
+
+## What was tested
+
+Two disposable PostgreSQL 17.12 clusters on one development machine served as
+source and recovery target. PostgreSQL 18.3 client tools created and restored
+custom-format archives. Prisma 7.10.1 used direct connections. No shared
+database, student data, live payments or external file contents were involved.
+
+| Scenario | Tables | Rows including migration history | Archive | Dump | Restore | Restore through comparison and first ORM read |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before upgrade (`77f2def`, 29 migrations) | 18 | 4,590 | 88,375 bytes | 63 ms | 68 ms | 289 ms |
+| After upgrade (`c164feb`, 31 migrations) | 19 | 5,642 | 103,569 bytes | 60 ms | 75 ms | 392 ms |
+
+These are single runs with pre-created target databases and local storage.
+They exclude provisioning, archive transfer, application startup, reconciliation
+and traffic cutover. They cannot establish production recovery time.
+
+### Migration and data integrity
+
+- Used `77f2def`, the parent of the checkout-attempt migration, as a historical
+  fixture. Its deployment status is unknown. Verified 29 applied migrations
+  before seeding. A separate empty database took all 31 migrations.
+- Seeded 100 students, 1,000 requests with one item and one payment each,
+  1,050 payment events, 200 appointments, 100 notifications and one linked
+  synthetic upload. Five payment statuses had 200 records each.
+- Applied `20261222000100_checkout_attempts` and
+  `20261223000000_remove_payment_uploads`. All existing application row IDs
+  and retained fields matched the original snapshot. The upload row remained;
+  its retired `paymentId` was present only in the old schema and its restore.
+- Verified 1,050 attempts: 200 completed, 750 inactive (including 50 historical
+  sessions) and 100 unknown. Every current attempt matched its payment and
+  provider session. Cash selection matched the seeded channels.
+- Payment amounts summed to PHP 100,000 across all statuses. The paid subset
+  totaled PHP 20,000. Every request joined to its user, item and payment with
+  matching amounts. No unvalidated foreign keys were found.
+- Compared every public table as ordered JSON rows against its own pre-dump
+  snapshot, including migration history. Both restores matched. Prisma reported
+  no schema drift on the clean install, upgrade or either restore.
+- Ran each revision's student transaction query against its matching restored
+  schema using the corresponding generated Prisma client and a local adapter.
+  Each returned 10 correctly assigned requests per student, including two paid
+  requests. This did not exercise the complete deployed builds or Accelerate.
+
+### Recovery boundary and failure test
+
+The latest restored notification was created at 02:24:21.923 UTC. A marker
+written after the new backup at 02:25:28.518 UTC existed only on the source
+(101 notifications versus 100 restored). The marker demonstrates the snapshot
+boundary. The interval between writes does not measure the backup schedule.
+Any later payments must be reconciled before reopening checkout.
+
+Restoring only the first 80% of the archive into another empty database failed
+with an end-of-file error and exit code 1. Single-transaction restore left zero
+public tables. The original archives were untouched during this failure test.
+Temporary databases, test scripts and archives were removed after verification.
+
+## Staging recovery runbook
+
+1. **Set the decision criteria.** Have operations and the registrar agree on
+   maximum downtime and acceptable data loss. Record who can authorize cutover,
+   the incident contact, the release SHA and the last verified restore point.
+   Identify separate recovery sources for uploaded files, database roles,
+   grants, secrets and platform configuration.
+2. **Prepare the backup.** Use a direct connection and the approved backup
+   service. Verify retention, encryption and point-in-time recovery coverage.
+   Record the snapshot time, migration count, row counts and totals by payment
+   status. For an exact comparison use a consistent snapshot or pause writes.
+3. **Rehearse the upgrade.** Restore the previous snapshot into a disposable
+   staging database. Check the active Prisma config and migration directory:
+   changing `--schema` alone may still select the current migration directory.
+   Verify migration history before running `prisma migrate deploy` on the copy.
+   Stop for drift, unapproved data loss or mismatched payment totals.
+4. **Restore separately.** Start timing before provisioning. Keep the source
+   untouched. Use a new empty recovery target, disable outbound jobs and
+   prevent checkout traffic. For a local drill with PostgreSQL service aliases
+   and a protected archive directory, the equivalent commands are:
+
+   ```sh
+   pg_dump --format=custom --file="$ARCHIVE" --dbname="service=drill_source"
+   pg_restore --list "$ARCHIVE"
+   pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
+     --dbname="service=drill_empty_target" "$ARCHIVE"
+   ```
+
+   These flags assume a local test owner. Validate production roles and grants
+   independently. A successful archive listing alone does not verify recovery.
+5. **Validate before cutover.** Compare schema, migration history, row counts,
+   relationships, current checkout attempts, paid and refunded amounts and the
+   latest committed reference. Check the matching release's student transaction
+   page and registrar queue. Confirm file availability independently.
+6. **Reconcile payments.** Compare provider activity since the restore point
+   with payment events. Keep uncertain attempts on hold. Follow the
+   [payment recovery checks](payment-recovery-verification.md) for unmatched
+   settlements. Never initiate a new charge to reconstruct a missing record.
+7. **Decide and record.** Send a synthetic reconciliation alert through the
+   staging channel. Record acknowledgment and escalation times. Reopen writes
+   on one approved target only after validation. If reverting, pair the older
+   release with its compatible snapshot and account for every later write.
+   Retain incident evidence according to policy.
+
+**Open A7 items:** No approved recovery objectives, on-call recipient or
+staging alert destination were supplied for this drill. Managed backup recovery,
+deployed build compatibility, alert acknowledgment and cutover timing remain
+unverified. Keep the [release checklist](superpowers/plans/2026-12-27-system-readiness.md)
+open until those results are recorded.
