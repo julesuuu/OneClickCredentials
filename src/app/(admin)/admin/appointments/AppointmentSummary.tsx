@@ -109,6 +109,10 @@ export function AppointmentSummary({
           <p className="mt-1 font-mono text-sm">
             {appointment.documentRequest.referenceNumber}
           </p>
+          <p className="mt-1 text-sm">
+            {appointment.documentRequest.status} · Payment:{" "}
+            {appointment.documentRequest.payment?.status ?? "Not recorded"}
+          </p>
           <Link
             href={`/admin/requests?${new URLSearchParams({ request: appointment.documentRequest.id, schedule: scheduleContext })}`}
             className="mt-2 inline-block text-sm text-primary-text underline"

@@ -48,12 +48,18 @@ export function RequestRecordActions({
         <p className="text-sm text-muted-foreground sm:mr-auto">
           Mark the payment as paid before completing this request.
         </p>
+      ) : action.nextStatus === "Completed" ? (
+        <p className="text-sm text-muted-foreground sm:mr-auto">
+          Check the student’s ID before releasing the documents.
+          {request.appointment?.status === "Scheduled" &&
+            " Marking completed also closes the pickup."}
+        </p>
       ) : rejectionBlocked ? (
         <p className="text-sm text-muted-foreground sm:mr-auto">
           Paid or refunded requests cannot be rejected.
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2 sm:ml-auto md:shrink-0">
+      <div className="grid grid-cols-1 gap-2 sm:ml-auto sm:flex sm:flex-wrap sm:justify-end md:shrink-0">
         <AlertDialog open={rejecting} onOpenChange={setRejecting}>
           <AlertDialogTrigger asChild>
             <Button variant="outline" disabled={isPending || rejectionBlocked}>

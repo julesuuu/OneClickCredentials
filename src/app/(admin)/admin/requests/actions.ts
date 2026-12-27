@@ -20,6 +20,7 @@ import { recordPaymentEvent } from "@/lib/payment-events";
 import { sendDocumentRequestStatusEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
+import { parseClaimReference } from "@/lib/request-reference";
 import { requestNextAction } from "./request-workflow";
 import { checkoutReview } from "../work-queue-filters";
 
@@ -55,6 +56,13 @@ const recordRelations = {
     },
   },
 } as const;
+
+export async function findClaimRequest(value: string) {
+  await requireAdmin();
+  const referenceNumber = parseClaimReference(value);
+  if (!referenceNumber) return null;
+  return prisma.documentRequest.findUnique({ where: { referenceNumber }, select: { id: true } });
+}
 
 export async function getAdminRequestRecord(requestId: string) {
   await requireAdmin();
@@ -202,6 +210,7 @@ export async function updateRequestStatus(
   requestId: string,
   status: string,
   displayedRevision: number,
+  expectedPickup?: { id: string; updatedAt: string },
 ) {
   await requireAdmin();
 
@@ -272,6 +281,23 @@ export async function updateRequestStatus(
       data: { status },
     });
     if (updated.count !== 1) throw new Error(STALE_REQUEST);
+
+    if (status === "Completed") {
+      // Booking also locks the request first. Include any pickup created
+      // before this update and preserve the original date and session.
+      const pickups = await tx.appointment.updateMany({
+        where: {
+          documentRequestId: requestId,
+          status: "Scheduled",
+          ...(expectedPickup && {
+            id: expectedPickup.id,
+            updatedAt: new Date(expectedPickup.updatedAt),
+          }),
+        },
+        data: { status: "Completed" },
+      });
+      if (expectedPickup && pickups.count !== 1) throw new Error(STALE_REQUEST);
+    }
 
     await tx.notification.create({
       data: {

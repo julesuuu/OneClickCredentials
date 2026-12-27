@@ -42,6 +42,7 @@ import {
 import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
 import { paymentStatuses, queueFilters, requestStatuses } from "./queue-filters";
 import { requestOptions, summaryOptions } from "./queue-options";
+import { ClaimScanner } from "./claim-scanner";
 
 const loadRecord = () => import("./RequestRecordDialog").then((m) => m.RequestRecordDialog);
 const RequestRecordDialog = dynamic(loadRecord, {
@@ -214,7 +215,7 @@ export default function RequestsManager({
           {totals.outstanding.toLocaleString()} outstanding
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <div className="relative w-full sm:max-w-md sm:flex-[1_1_12rem]">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -226,6 +227,7 @@ export default function RequestsManager({
             onChange={(e) => updateFilters({ q: e.target.value })}
           />
         </div>
+        {!paymentView && <ClaimScanner />}
         {(historyView || !paymentView) && (
           <StatusFilter
             options={[
@@ -241,7 +243,7 @@ export default function RequestsManager({
             }
           />
         )}
-        <div className="flex max-w-full flex-wrap items-center gap-3">
+        <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           {view === "history" && (
             <Select
               value={method || "all"}
@@ -269,18 +271,18 @@ export default function RequestsManager({
           )}
           <Input
             type="date"
-            className="w-40"
+            className="w-full sm:w-40"
             aria-label={paymentView ? "Payment date" : "Request date"}
             value={date}
             onChange={(e) => updateFilters({ date: e.target.value })}
           />
         </div>
         {filtered && rows.length > 0 && (
-          <Button variant="ghost" onClick={clearFilters}>
+          <Button variant="ghost" className="w-full sm:w-auto" onClick={clearFilters}>
             Clear filters
           </Button>
         )}
-        <Button variant="outline" className="min-h-11 sm:ml-auto" asChild>
+        <Button variant="outline" className="min-h-11 w-full sm:ml-auto sm:w-auto" asChild>
           <Link href={paymentView ? "/admin/requests" : "/admin/payments"}>
             {paymentView ? <ClipboardList /> : <CreditCard />}
             {paymentView ? "Requests" : "Payments"}

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   email: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth-guards", () => ({ requireAdmin: mocks.requireAdmin }));
 vi.mock("../notification-email", () => ({ scheduleNotificationEmail: mocks.email }));
 vi.mock("@/lib/prisma", () => ({

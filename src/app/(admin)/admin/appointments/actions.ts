@@ -17,6 +17,7 @@ import { scheduleNotificationEmail } from "../notification-email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { pickupReviewFilter, pickupSlots } from "../work-queue-filters";
+import { updateRequestStatus } from "../requests/actions";
 
 export interface AppointmentWithRelations {
   id: string;
@@ -28,6 +29,8 @@ export interface AppointmentWithRelations {
   updatedAt: Date;
   documentRequest: {
     id: string;
+    status: string;
+    payment: { status: string } | null;
     referenceNumber: string;
     items: { documentType: { name: string } }[];
     user: {
@@ -47,6 +50,8 @@ const appointmentRelations = {
   documentRequest: {
     select: {
       id: true,
+      status: true,
+      payment: { select: { status: true } },
       referenceNumber: true,
       items: { select: { documentType: { select: { name: true } } } },
       user: {
@@ -156,6 +161,8 @@ export async function updateAppointmentStatus(
     include: {
       documentRequest: {
         select: {
+          revision: true,
+          status: true,
           referenceNumber: true,
           items: { select: { documentType: { select: { name: true } } } },
           user: {
@@ -180,12 +187,28 @@ export async function updateAppointmentStatus(
     return { success: false };
   }
 
+  if (status === "Completed") {
+    if (appointment.documentRequest.status === "Completed") {
+      // Older releases could leave the appointment open. Close only that
+      // record without sending the student a second completion message.
+      const result = await prisma.appointment.updateMany({
+        where: {
+          id, status: "Scheduled", updatedAt: appointment.updatedAt,
+          documentRequest: { status: "Completed", payment: { is: { status: "Paid" } } },
+        },
+        data: { status: "Completed" },
+      });
+      return { success: result.count === 1 };
+    }
+    return updateRequestStatus(
+      appointment.documentRequestId,
+      "Completed",
+      appointment.documentRequest.revision,
+      { id, updatedAt: options.expectedUpdatedAt },
+    );
+  }
   const today = earliestBookableDate();
   const appointmentDate = startOfUtcDay(appointment.date);
-
-  if (status === "Completed" && appointmentDate > today) {
-    throw new Error("Cannot mark a future appointment as completed");
-  }
   if (status === "No-show" && appointmentDate >= today) {
     throw new Error("No-show can only be marked for past appointments");
   }
@@ -207,14 +230,9 @@ export async function updateAppointmentStatus(
   });
 
   const notificationContent: Record<
-    AppointmentTransitionStatus,
+    "No-show" | "Cancelled",
     { title: string; message: string; type: string }
   > = {
-    Completed: {
-      title: "Appointment Completed",
-      message: `Your appointment for ${documentName} on ${dateLabel} has been marked as completed.`,
-      type: "APPOINTMENT_COMPLETED",
-    },
     "No-show": {
       title: "Missed Appointment",
       message: `You missed your appointment for ${documentName} on ${dateLabel}. Please rebook.`,
@@ -288,7 +306,7 @@ export async function updateAppointmentStatus(
       subject: `${content.title}: ${documentName}`,
       title: content.title,
       message: content.message,
-      tone: status === "Completed" ? "success" : "danger",
+      tone: "danger",
       badgeText: status,
       details: [
         {

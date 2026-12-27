@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
 import { updateRequestStatus } from "@/app/(admin)/admin/requests/actions";
+import { updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
 import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
 import { manilaToday } from "@/lib/appointment-rules";
 import { reconcileSession, reserveAttempt } from "@/lib/checkout-attempts";
@@ -69,6 +70,65 @@ async function seedRequest(id: string) {
 }
 
 const cash = { method: "Cash", expectedAmount: 150 } as const;
+
+it.each(["request", "appointment", "race"])("releases a future pickup once: %s", async (via) => {
+  const id = `release-${via}`;
+  await seedRequest(id);
+  const date = new Date("2099-04-20T00:00:00Z");
+  const booking = await prisma.appointment.create({
+    data: { documentRequestId: id, date, timeSlot: "PM" },
+  });
+  const release = () => updateRequestStatus(id, "Completed", 0);
+  const pickup = (expectedUpdatedAt = booking.updatedAt.toISOString()) =>
+    updateAppointmentStatus(booking.id, "Completed", { expectedUpdatedAt });
+  await expect(pickup()).rejects.toThrow(/transition|ready/i);
+  await prisma.documentRequest.update({
+    where: { id }, data: { status: "Ready", appointmentId: booking.id },
+  });
+  await expect(pickup()).rejects.toThrow(/paid/i);
+  await prisma.payment.update({ where: { documentRequestId: id }, data: { status: "Paid" } });
+  expect(await pickup("2000-01-01T00:00:00.000Z")).toMatchObject({ success: false });
+  await expect(updateRequestStatus(id, "Completed", 0, {
+    id: booking.id, updatedAt: "2000-01-01T00:00:00.000Z",
+  })).rejects.toThrow("Refresh");
+  expect(await prisma.documentRequest.findUniqueOrThrow({ where: { id } }))
+    .toMatchObject({ status: "Ready" });
+  vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValue({ sent: true, id: "release" });
+  if (via === "race") {
+    const results = await Promise.allSettled([release(), pickup()]);
+    expect(results.some((r) => r.status === "fulfilled" && r.value.success)).toBe(true);
+  } else {
+    expect(await (via === "request" ? release() : pickup())).toMatchObject({ success: true });
+  }
+  expect(await release()).toMatchObject({ emailOutcome: "unchanged" });
+  expect(await prisma.documentRequest.findUniqueOrThrow({
+    where: { id }, include: { appointment: true },
+  })).toMatchObject({ status: "Completed", appointment: { status: "Completed", date, timeSlot: "PM" } });
+  expect(await prisma.notification.count({
+    where: { relatedEntityId: { in: [id, booking.id] } },
+  })).toBe(1);
+  expect(sendDocumentRequestStatusEmail).toHaveBeenCalledTimes(1);
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+});
+
+it.each([null, "Cancelled", "No-show"])("preserves pickup history on release: %s", async (status) => {
+  const id = `walk-in-${status}`;
+  await seedRequest(id);
+  await prisma.documentRequest.update({
+    where: { id },
+    data: { status: "Ready", payment: { update: { status: "Paid" } } },
+  });
+  if (status) {
+    await prisma.appointment.create({
+      data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM", status },
+    });
+  }
+  vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValue({ sent: true, id });
+  expect(await updateRequestStatus(id, "Completed", 0)).toMatchObject({ success: true });
+  const booking = await prisma.appointment.findUnique({ where: { documentRequestId: id } });
+  expect(booking?.status ?? null).toBe(status);
+  expect(await prisma.notification.count({ where: { relatedEntityId: id } })).toBe(1);
+});
 
 async function seedCheckout(id: string) {
   await seedRequest(id);
