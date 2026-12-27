@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 const routeLabels: Record<string, string> = {
   onboarding: "Onboarding",
   requests: "Requests",
-  transactions: "Transaction",
+  transactions: "Transactions",
   profile: "Profile",
   new: "Request",
   appointments: "Appointments",
