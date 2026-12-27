@@ -8,11 +8,9 @@ import NotificationUpdateEmail, {
 import { formatDateOnly } from "@/lib/appointment-rules";
 import { documentCountLabel } from "@/lib/request-documents";
 
-export interface SendEmailResult {
-  sent: boolean;
-  id?: string;
-  reason?: string;
-}
+export type SendEmailResult =
+  | { sent: true; id?: string }
+  | { sent: false; failure: "skipped" | "failed" | "unconfirmed"; reason: string };
 
 interface SendEmailInput {
   to: string;
@@ -87,7 +85,7 @@ export async function sendEmail({
 }: SendEmailInput): Promise<SendEmailResult> {
   const recipient = to.trim();
   if (!recipient) {
-    return { sent: false, reason: "Missing recipient email" };
+    return { sent: false, failure: "skipped", reason: "Missing recipient email" };
   }
 
   const resend = getResendClient();
@@ -97,7 +95,7 @@ export async function sendEmail({
     console.warn(
       `[email] Skipping "${subject}" to ${recipient}: RESEND_API_KEY or sender address is not configured.`,
     );
-    return { sent: false, reason: "Email service is not configured" };
+    return { sent: false, failure: "skipped", reason: "Email service is not configured" };
   }
 
   try {
@@ -113,7 +111,13 @@ export async function sendEmail({
         `[email] Failed to send "${subject}" to ${recipient}:`,
         result.error,
       );
-      return { sent: false, reason: result.error.message };
+      // Resend can return a transport error instead of throwing on timeout.
+      const { statusCode, message } = result.error;
+      return {
+        sent: false,
+        failure: statusCode === null || statusCode >= 500 ? "unconfirmed" : "failed",
+        reason: message,
+      };
     }
 
     return { sent: true, id: result.data?.id };
@@ -124,6 +128,7 @@ export async function sendEmail({
     );
     return {
       sent: false,
+      failure: "unconfirmed",
       reason: error instanceof Error ? error.message : "Unknown email error",
     };
   }

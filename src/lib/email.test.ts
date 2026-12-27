@@ -68,6 +68,7 @@ describe("sendEmail", () => {
 
     expect(result).toEqual({
       sent: false,
+      failure: "skipped",
       reason: "Email service is not configured",
     });
     expect(sendMock).not.toHaveBeenCalled();
@@ -83,6 +84,7 @@ describe("sendEmail", () => {
 
     expect(result).toEqual({
       sent: false,
+      failure: "skipped",
       reason: "Missing recipient email",
     });
     expect(sendMock).not.toHaveBeenCalled();
@@ -103,9 +105,25 @@ describe("sendEmail", () => {
 
     expect(result).toEqual({
       sent: false,
+      failure: "failed",
       reason: "Domain not verified",
     });
     errorSpy.mockRestore();
+  });
+
+  it("treats a Resend transport error without a response as unconfirmed", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    sendMock.mockResolvedValue({
+      data: null,
+      error: { name: "application_error", statusCode: null, message: "No response" },
+    });
+    const result = await sendEmail({
+      to: "student@example.com",
+      subject: "Test",
+      react: {} as never,
+    });
+    errorSpy.mockRestore();
+    expect(result).toMatchObject({ sent: false, failure: "unconfirmed" });
   });
 
   it("returns sent=false without throwing when Resend rejects", async () => {
@@ -120,6 +138,7 @@ describe("sendEmail", () => {
 
     expect(result).toEqual({
       sent: false,
+      failure: "unconfirmed",
       reason: "Network timeout",
     });
     errorSpy.mockRestore();

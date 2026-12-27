@@ -30,6 +30,33 @@ import { RequestRecord } from "./RequestRecord";
 import { RequestRecordActions } from "./RequestRecordActions";
 import { requestNextAction } from "./request-workflow";
 
+type RecordUpdate = void | {
+  success: boolean;
+  emailOutcome?: Awaited<ReturnType<typeof updateRequestStatus>>["emailOutcome"];
+};
+
+export function showRecordUpdate(result: RecordUpdate) {
+  switch (result?.emailOutcome) {
+    case "accepted":
+      toast.success("Record updated. Email accepted for delivery.");
+      break;
+    case "skipped":
+      toast.warning("Record updated. Email was skipped. Check the recipient and email settings.");
+      break;
+    case "failed":
+      toast.warning("Record updated. The email provider rejected the message.");
+      break;
+    case "unconfirmed":
+      toast.warning("Record updated. Check email delivery before resending.");
+      break;
+    case "unchanged":
+      toast.info("Status unchanged. No email sent.");
+      break;
+    default:
+      toast.success("Record updated.");
+  }
+}
+
 export function RequestRecordDialog({
   id,
   paymentView,
@@ -51,10 +78,8 @@ export function RequestRecordDialog({
   });
   const request = detail.data;
   const mutation = useMutation({
-    mutationFn: async (action: () => Promise<unknown>) => {
-      await action();
-    },
-    onSuccess: () => toast.success("Record updated."),
+    mutationFn: (action: () => Promise<RecordUpdate>) => action(),
+    onSuccess: showRecordUpdate,
     onError: (error) => toast.error(error.message),
     onSettled: async (_, error) => {
       await Promise.all(
