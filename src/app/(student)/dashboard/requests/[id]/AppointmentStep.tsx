@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { CheckCircle2, Loader2 } from "lucide-react";
@@ -22,6 +22,15 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
     flow.appointment?.status === "Scheduled" ? flow.appointment : null,
   );
   const [isPending, startTransition] = useTransition();
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const focusAfterBooking = useRef(false);
+
+  useEffect(() => {
+    if (booked && focusAfterBooking.current) {
+      focusAfterBooking.current = false;
+      resultHeading.current?.focus();
+    }
+  }, [booked]);
 
   const appointment = flow.appointment;
   const terminal = appointment?.status === "Completed";
@@ -36,7 +45,9 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
             <span className="flex size-8 items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary">
               <CheckCircle2 className="size-4" />
             </span>
-            <CardTitle as="h2">Appointment booked</CardTitle>
+            <CardTitle as="h2" ref={resultHeading} tabIndex={-1}>
+              Appointment booked
+            </CardTitle>
           </div>
         </CardHeader>
         <CardContent className="space-y-5 pt-2">
@@ -108,6 +119,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           format(date, "yyyy-MM-dd"),
           slot,
         );
+        focusAfterBooking.current = true;
         setBooked({
           id: created.id,
           date: format(date, "yyyy-MM-dd"),
