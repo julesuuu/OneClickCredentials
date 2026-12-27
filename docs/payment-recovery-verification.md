@@ -1,6 +1,6 @@
 # Payment recovery verification — 27 December 2026
 
-**A3: deployed callback and return verified; automatic retry still open.**
+**A3: deployed callback, return and automatic redelivery verified.**
 See the [release checklist](superpowers/plans/2026-12-27-system-readiness.md).
 
 ## Sandbox follow-up · 27 December 2026 · `bbb83bc`
@@ -64,10 +64,25 @@ This was a single low-traffic test, so it shows no timeout recurred then;
 it does not prove the pool was contended. The original cause remains
 unconfirmed. Contention behaviour rests on the database tests above.
 
-**Before live use:** Confirm automatic provider redelivery after a non-2xx
-response from the provider's delivery history. Manual replay alone cannot
-prove that retry behavior. Test a declined payment with the provider. The
-hosted test screen used here offered only a success action.
+### Xendit automatic redelivery
+
+Xendit Test Mode's Webhook Logs showed two deliveries for the
+`payment_session.completed` event that hit the original timeout. Both
+listed Xendit as the sender and targeted the deployed webhook:
+
+| Time (UTC, 27 December 2026) | Response |
+| --- | --- |
+| 07:55:08 | HTTP 500, `Webhook handler failed` |
+| 08:10:56 | HTTP 200, `{"received":true}` |
+
+The provider retried 15 minutes 48 seconds after the failure. The earlier
+manual replay had already settled the payment, so the provider history
+confirms automatic redelivery after an HTTP 500 and successful
+acknowledgment. The database tests above verify that redelivery can settle
+a payment that is still pending.
+
+**Before live use:** Test a declined payment with the provider. The hosted
+test screen used here offered only a success action.
 
 ## Original local audit · `1195b49`
 
