@@ -152,12 +152,56 @@ The unread count combined the profile and read-state indexes. The feed fetched
 samples took 0.656 ms and 1.256 ms respectively. These results do not justify
 changing polling or adding notification indexes at this volume.
 
+## Queue index follow-up · `b7d7d71`
+
+The sort index consistently improved the default registrar queue and page
+1,000 at both 50,000 and 100,000 synthetic requests. Search remained the
+slowest case and showed no consistent gain. Keep the index as a staging
+candidate; this experiment did not use the hosted database or its
+connection path.
+
+The same Next.js 16.5.3 production build and disposable PostgreSQL 17.12
+database ran on one machine with the four-connection direct adapter.
+The 100,000-request fixture had 2,000 students, tied timestamps, one item
+and one payment per request, and an 82% completed / 8% processing / 6% ready /
+4% pending status mix. The 50,000-request run kept every other request,
+preserving the status mix. These volumes test scaling; the status mix and
+traffic are synthetic.
+
+At each volume, eight balanced rounds compared the existing schema with
+the same temporary B-tree on `documentRequest(createdAt, id)`. Each round
+used four independently signed-in registrar sessions, four concurrent GETs
+per batch, and two warm-up batches per route variant. The benchmark checked
+HTTP 200 and the expected ten request references in order. The timed reads
+used full response bodies. Batches of 100 committed request inserts were
+interleaved between read batches and timed separately.
+
+| Case | 50k median, no index → index | 50k p95, no index → index | 100k median, no index → index | 100k p95, no index → index |
+| --- | ---: | ---: | ---: | ---: |
+| Default queue | 44.8 → 40.5 ms | 55.1 → 47.7 ms | 58.9 → 46.1 ms | 70.7 → 53.0 ms |
+| Pending filter | 42.6 → 40.5 ms | 51.6 → 47.2 ms | 51.9 → 46.7 ms | 59.3 → 53.6 ms |
+| Student-name search | 140.4 → 139.1 ms | 155.3 → 156.1 ms | 186.7 → 193.0 ms | 227.9 → 232.3 ms |
+| Page 1,000 | 50.1 → 41.0 ms | 62.0 → 45.4 ms | 68.7 → 47.6 ms | 86.6 → 58.0 ms |
+| 100 request inserts | 1.76 → 1.93 ms | 2.12 → 2.14 ms | 1.81 → 1.97 ms | 2.37 → 2.57 ms |
+
+Each table cell summarizes 192 page responses or 48 insert batches per
+configuration. All 3,072 measured page responses passed the status and
+ordering checks. At 100,000 requests, the isolated sort changed from a
+parallel scan and sort (19.3–19.8 ms, up to 1,409 shared buffer hits) to a
+backward index scan (0.013–0.025 ms, four shared buffer hits). The index
+occupied about 3.1–3.2 MiB at that volume. No migration was added.
+
+These runs establish the index's local page-level benefit. A staging check
+still needs to measure the hosted connection path and overlapping user reads
+and writes. The insert timings cover request rows only, rather than complete
+submissions with items and payments.
+
 ## Next decisions
 
-1. Repeat the queue experiment with realistic data distribution, independent
-   sessions, writes, search, status filters and deep pages on the deployment's
-   connection mode. Verify both ordering and latency. Start with the sort
-   index alone; measure index maintenance cost before selecting a migration.
+1. Confirm the queue gains on an isolated staging deployment using its
+   actual database connection mode and overlapping reads and submissions.
+   The local results support testing the sort index alone. Evaluate slow
+   search separately if it shows up in registrar traffic.
 2. Measure a student opening the bell and a registrar changing a status,
    including a delayed mail response. Record interaction latency and the time
    until the UI confirms the update. See [A5 results](notification-verification.md).
