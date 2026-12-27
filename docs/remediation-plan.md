@@ -36,10 +36,9 @@ environments and access are available. Owners are suggested roles.
   action or send obsolete pickup instructions.
 - [x] **Database regression checks** · engineering. Run the
   [opt-in PostgreSQL suite](database-tests.md) for the six initial cases.
-- [ ] **Automated release checks** · engineering. Automate lint,
-  types, offline tests, build and clean migration checks in the existing
-  release system or add a workflow if none exists. Keep synthetic fixtures
-  separate from shared environments.
+- [x] **Automated release checks** · engineering. The [Readiness workflow](database-tests.md#github-actions)
+  runs lint, type checking, offline tests, clean migrations, database tests
+  and a production build on pull requests and pushes to `main`.
 
 ## P2 and P3 — Measure first, then polish
 

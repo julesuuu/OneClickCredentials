@@ -6,7 +6,7 @@ cluster. The usual `npm test` command stays offline.
 ## Requirements
 
 - Use a non-root account on Linux or macOS with `initdb` and `pg_ctl`
-  from the same PostgreSQL installation. Verified on Linux with PostgreSQL 17.12.
+from the same PostgreSQL installation. Verified on Linux with PostgreSQL 16.16 and 17.12.
 - Install project dependencies and generate the client with `npx prisma generate`.
 - Put the PostgreSQL binaries on `PATH`, or set `PG_BIN` to their directory:
 
@@ -19,6 +19,18 @@ a private temporary directory, starts PostgreSQL with TCP disabled, and
 runs `prisma migrate deploy` over a Unix socket. The application uses the
 same socket. Each run starts with empty tables. Vitest stops the server
 and removes the temporary directory on teardown.
+
+## GitHub Actions
+
+The [Readiness workflow](../.github/workflows/readiness.yml) runs on pull
+requests targeting `main` and pushes to `main`. After merging the workflow,
+it can also be started manually from Actions. The job uses Node.js 24 and
+the PostgreSQL binaries bundled with the Ubuntu 24.04 runner. It installs
+locked dependencies, runs lint, generates Next.js route types, checks
+TypeScript, runs both test suites and builds the production application.
+
+No repository secrets are required. The build uses a temporary auth secret
+and a loopback URL with no database listening. The job never deploys.
 
 ## Coverage
 
