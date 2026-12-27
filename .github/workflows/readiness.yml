@@ -1,0 +1,54 @@
+name: Readiness
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readiness-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Application and database checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies and generate Prisma client
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Type-check
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+      - name: Offline tests
+        run: npm test
+      - name: Clean migrations and database tests
+        run: |
+          PG_BIN="$(pg_config --bindir)"
+          export PG_BIN
+          "$PG_BIN/postgres" --version
+          npm run test:db
+      - name: Production build
+        env:
+          DATABASE_MODE: postgres
+          PG_DATABASE_URL: postgresql://occ@127.0.0.1:1/ci
+          BETTER_AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_BASE_URL: http://localhost:3000
+        run: BETTER_AUTH_SECRET="$(openssl rand -hex 32)" npm run build

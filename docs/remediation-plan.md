@@ -34,11 +34,11 @@ environments and access are available. Owners are suggested roles.
   tests. Decide which notices require durable retry. Verify provider status
   before retrying an uncertain send. A retry must never repeat a financial
   action or send obsolete pickup instructions.
-- [ ] **Repeatable release checks** · engineering, 2–3 days. Preserve the
-  highest-risk database cases in an isolated opt-in suite. Automate lint,
-  types, offline tests, build and clean migration checks in the existing
-  release system or add a workflow if none exists. Keep synthetic fixtures
-  separate from shared environments.
+- [x] **Database regression checks** · engineering. Run the
+  [opt-in PostgreSQL suite](database-tests.md) for the six initial cases.
+- [x] **Automated release checks** · engineering. The [Readiness workflow](database-tests.md#github-actions)
+  runs lint, type checking, offline tests, clean migrations, database tests
+  and a production build on pull requests and pushes to `main`.
 
 ## P2 and P3 — Measure first, then polish
 

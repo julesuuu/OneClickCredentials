@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:db": "vitest run --config vitest.database.config.mts",
     "test:watch": "vitest",
     "email:preview": "tsx scripts/preview-emails.ts",
     "postinstall": "node scripts/patch-better-auth-ui.mjs && prisma generate",
