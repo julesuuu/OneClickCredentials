@@ -122,7 +122,7 @@ export function RequestRecord({
               {request.appointment.timeSlot} · {request.appointment.status}
             </p>
             <Link
-              className="text-sm underline"
+              className="inline-flex items-center text-sm text-primary-text underline max-md:min-h-11"
               href={scheduleHref(request.appointment.id, schedule)}
             >
               Open booking
