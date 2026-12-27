@@ -5,13 +5,33 @@
 [Specification](superpowers/specs/2026-12-27-system-readiness-design.md) ·
 [Verification plan and release checklist](superpowers/plans/2026-12-27-system-readiness.md)
 
+**27 December update:** [UI and accessibility](accessibility-verification.md) ·
+[Production readiness decision](production-readiness.md) ·
+[Prioritized remediation plan](remediation-plan.md)
+
+The local reviews are complete. Hold live-use approval until the deployed
+database and managed recovery are confirmed and the staging workflows pass.
+The remediation plan supersedes the initial priority estimates below.
+
 ## Recommendation
 
 The [payment rehearsal](payment-recovery-verification.md) passed seven database
 scenarios, including a failed commit followed by concurrent reconciliation.
 Before release, verify automatic webhook delivery and the browser return against
 the deployed candidate. The [records and pickup rehearsal](records-verification.md)
-also passed locally. Prioritize the A7 upgrade and restore drill next.
+also passed locally. The [database recovery drill](database-recovery.md)
+verified the upgrade and both restores. A7 still needs operational sign-off,
+including a timed staging recovery and an acknowledged alert.
+
+The [notification rehearsal](notification-verification.md) confirmed that
+request updates survive mail failure. The registrar dialog drops the send
+result. Prioritize clear feedback for failed sends before relying on email
+for pickup coordination.
+
+The [performance baseline](performance-baseline.md) found that all four
+measured routes met the proposed local p95 target. A temporary queue index
+eliminated a 50,000-row scan. Whole-page gains varied across runs. Retest
+under representative staging load before changing the schema.
 
 ## Reproducible local baseline
 
@@ -60,6 +80,10 @@ Paths and line numbers refer to the revision above. `admin/` below abbreviates
    format in a focused tooling change before upgrading Vite. Preserve test discovery.
 
 ### Performance and user experience
+
+The following observations are from the initial review. See the
+[production build measurements](performance-baseline.md) for the subsequent
+browser, HTTP and PostgreSQL experiments.
 
 The production landing HTML references **19 distinct local scripts, 265,971
 bytes combined** when each is compressed separately with gzip level 9. This

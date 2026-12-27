@@ -71,6 +71,10 @@ database checks passed with simulated identities. The browser checklist remains 
 
 ### A7 — Release and recovery (operations)
 
+[Development drill and runbook](../../database-recovery.md): both schema
+versions restored successfully on a second local PostgreSQL cluster.
+Complete the following against the staging deployment and its managed backups.
+
 - [ ] Agree on maximum data loss and recovery time with the registrar before
   the drill. Identify the on-call owner, backup scope and rollback candidate.
 - [ ] Apply committed migrations to an empty disposable database and a copy
@@ -84,6 +88,14 @@ database checks passed with simulated identities. The browser checklist remains 
   recovery misses the agreed limits or the owner cannot be reached.
 
 ### A5 and A6 — Delivery and usability (QA)
+
+[A5 local results and registrar procedure](../../notification-verification.md):
+provider failures were simulated. Verify deployed mail handling and the
+student and registrar views in staging.
+
+[A6 performance baseline](../../performance-baseline.md): compare staging
+results with the local build using the same route, sample size, cache state
+and concurrency. Record the deployment's connection mode and network latency.
 
 - [ ] Make the mail sink reject one status email. Refresh the request and
   notification list. Confirm the committed state and one in-app notice remain.
@@ -101,6 +113,11 @@ database checks passed with simulated identities. The browser checklist remains 
   slowest reads. Treat these thresholds as proposed targets.
 
 ## Decision record
+
+Local [accessibility checks](../../accessibility-verification.md) and the
+[production readiness review](../../production-readiness.md) are complete.
+The [remediation plan](../../remediation-plan.md) lists the open release gates.
+Leave staging items unchecked until their evidence is recorded.
 
 For each case record `ID | SHA | environment | date | owner | expected | observed |
 pass/fail/blocked | redacted evidence | follow-up`. Attach aggregate results

@@ -7,9 +7,9 @@ OneClickCredentials sends transactional email notifications via **Resend** and *
 ## Architecture & Delivery Guarantees
 
 - **Server-only mailer:** [src/lib/email.ts](../src/lib/email.ts) lazily initializes `Resend` when `RESEND_API_KEY` is configured and exposes `sendEmail`, `sendDocumentRequestStatusEmail`, `sendStudentNotificationEmail`, and `getAppUrl`.
-- **Post-transaction & non-blocking:** Emails are always sent *after* the Prisma transaction commits. If `RESEND_API_KEY` or a sender address is missing, or if Resend returns an error / rejects, `sendEmail` logs the failure and returns `{ sent: false, reason }` without throwing or rolling back the database update.
+- **After commit:** Request status updates wait for the mail service response after committing the change and in-app notice. Refunds and registrar appointment updates schedule email with Next.js `after`. Missing configuration, a provider error or a rejected send returns `{ sent: false, reason }` from `sendEmail` and leaves the committed change intact. Provider acceptance does not confirm inbox delivery.
 - **Duplicate protection:** `updateRequestStatus` exits early without creating duplicate in-app notifications or emails if the request is already in the target status.
-- **Admin UI feedback:** [RequestsManager.tsx](../src/app/(admin)/admin/requests/RequestsManager.tsx) shows whether the request update succeeded and whether its email was sent.
+- **Admin UI feedback:** [RequestRecordDialog.tsx](../src/app/(admin)/admin/requests/RequestRecordDialog.tsx) shows “Record updated.” on success. It discards the action's `emailSent` result. See the [missed email procedure](notification-verification.md#registrar-procedure-for-a-missed-email).
 
 ## Email Templates
 
@@ -31,7 +31,7 @@ Render every template to HTML with `npm run email:preview`, which writes them to
 
 | Domain | Function & File | Events / Statuses | CTA Destination |
 |---|---|---|---|
-| **Request receipt** | `createDocumentRequest` in [student requests](../src/app/(student)/dashboard/requests/actions.ts) | Request received | `/dashboard/requests/<id>` |
+| **Request receipt** | `confirmRequest` calls [`saveConfirmation`](../src/lib/request-confirmation.ts) | Request received | `/dashboard/requests/<id>` |
 | **Document requests** | `updateRequestStatus`, `rejectRequest` in [admin/requests/actions.ts](../src/app/(admin)/admin/requests/actions.ts) | `Processing`, `Ready`, `Completed`, `Rejected` | `/dashboard/transactions`, except `Ready` without a `Scheduled` appointment: `/dashboard/requests/<id>?step=appointment` |
 | **Appointments** | `createAppointment` in [student appointments](../src/app/(student)/dashboard/appointments/actions.ts); `updateAppointmentStatus` in [admin appointments](../src/app/(admin)/admin/appointments/actions.ts) | Booked, `Completed`, `No-show`, admin cancellation | `/dashboard/transactions` |
 | **Payments** | `confirmPaymentPaid`, `confirmPaymentFailed` in [src/lib/payments.ts](../src/lib/payments.ts); `adminMarkPaymentRefunded` in [admin/payments/actions.ts](../src/app/(admin)/admin/payments/actions.ts) | `Paid`, `Failed`, `Refunded` | `/dashboard/transactions` |
