@@ -76,7 +76,7 @@ export function RescheduleDialog({
   return (
     <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto wrap-anywhere sm:max-w-md">
       <DialogHeader>
-        <DialogTitle>Reschedule Appointment</DialogTitle>
+        <DialogTitle>Reschedule pickup</DialogTitle>
         <DialogDescription>
           {documentSummary}
           &ensp;&middot;&ensp; Currently{" "}
@@ -94,7 +94,7 @@ export function RescheduleDialog({
       ) : (
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="reschedule-date">New Date</Label>
+            <Label htmlFor="reschedule-date">New date</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -151,7 +151,7 @@ export function RescheduleDialog({
           Cancel
         </Button>
         <Button onClick={handleSave} disabled={!canSave}>
-          {submitting ? "Saving..." : "Save Changes"}
+          {submitting ? "Saving…" : "Save changes"}
         </Button>
       </DialogFooter>
     </DialogContent>

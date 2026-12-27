@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -100,7 +99,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
     isActive: true,
   });
 
-  const { data: documentTypes, isLoading } = useQuery({
+  const { data: documentTypes, isLoading, isError, refetch } = useQuery({
     queryKey: ["documentTypes"],
     queryFn: async () => {
       const data = await getDocumentTypes();
@@ -211,6 +210,24 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
     );
   }
 
+  const renderStatusField = (id: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={id}>Status</Label>
+      <Select
+        value={formData.isActive ? "active" : "inactive"}
+        onValueChange={(value) => setFormData({ ...formData, isActive: value === "active" })}
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="active">Active</SelectItem>
+          <SelectItem value="inactive">Inactive</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
   const renderActions = (type: DocumentType) => (
     <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
       <Tooltip>
@@ -280,13 +297,13 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
               onClick={resetForm}
             >
               <Plus className="size-4" />
-              Add Document Type
+              Add document type
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-[calc(100%-0.5rem)] sm:max-w-md">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader className="border-b pb-4 pr-6">
-              <DialogTitle>Add Document Type</DialogTitle>
-              <DialogDescription>Create a new document type that students can request</DialogDescription>
+              <DialogTitle>Add document type</DialogTitle>
+              <DialogDescription>Active documents appear in the student request form.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -305,7 +322,7 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Optional description..."
+                  placeholder="Optional description"
                   rows={3}
                 />
               </div>
@@ -315,35 +332,20 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                   id="price"
                   type="number"
                   step="0.01"
-                  min="0"
+                  min="0.01"
                   value={formData.price}
                   onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                   placeholder="0.00"
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="isActive">Status</Label>
-                <Select
-                  value={formData.isActive ? "active" : "inactive"}
-                  onValueChange={(val) => setFormData({ ...formData, isActive: val === "active" })}
-                >
-                  <SelectTrigger id="isActive" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+              {renderStatusField("isActive")}
+              <div className="grid grid-cols-2 gap-2 border-t pt-4 sm:flex sm:justify-end">
                 <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isPending}>
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Create
+                  {isPending ? "Creating…" : "Create"}
                 </Button>
               </div>
             </form>
@@ -351,15 +353,22 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
         </Dialog>
       </div>
 
-      {documentTypes.length === 0 ? (
+      {isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          Could not refresh document types.
+          <Button variant="outline" onClick={() => refetch()}>Retry</Button>
+        </div>
+      )}
+      {!isError && documentTypes.length === 0 && (
         <Card>
           <CardContent className="pt-6 text-center py-10">
             <FileText className="mx-auto mb-3 size-7 text-muted-foreground" />
-            <h3 className="text-base font-semibold">No Document Types</h3>
-            <p className="text-muted-foreground mt-2">Create your first document type to get started.</p>
+            <h2 className="text-base font-semibold">No document types yet</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Add a document type to start accepting requests.</p>
           </CardContent>
         </Card>
-      ) : (
+      )}
+      {documentTypes.length > 0 && (
         <TooltipProvider delayDuration={300}>
           <div className="space-y-3 lg:hidden">
             {documentTypes.map((type) => (
@@ -424,10 +433,10 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
       )}
 
       <Dialog open={!!editingType} onOpenChange={(open) => !open && setEditingType(null)}>
-        <DialogContent className="max-w-[calc(100%-0.5rem)] sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader className="border-b pb-4 pr-6">
-            <DialogTitle>Edit Document Type</DialogTitle>
-            <DialogDescription>Update the document type details</DialogDescription>
+            <DialogTitle>Edit document type</DialogTitle>
+            <DialogDescription>Active documents appear in the student request form.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -454,27 +463,19 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
                 id="edit-price"
                 type="number"
                 step="0.01"
-                min="0"
+                min="0.01"
                 value={formData.price}
                 onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                 required
               />
             </div>
-            <div className="flex min-h-9 items-center justify-between rounded-md bg-secondary px-3">
-              <Label htmlFor="edit-isActive">Active</Label>
-              <Switch
-                id="edit-isActive"
-                checked={formData.isActive}
-                onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
-              />
-            </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+            {renderStatusField("edit-isActive")}
+            <div className="grid grid-cols-2 gap-2 border-t pt-4 sm:flex sm:justify-end">
               <Button type="button" variant="outline" onClick={() => setEditingType(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Changes
+              <Button type="submit" disabled={isPending} className="whitespace-normal">
+                {isPending ? "Saving…" : "Save changes"}
               </Button>
             </div>
           </form>

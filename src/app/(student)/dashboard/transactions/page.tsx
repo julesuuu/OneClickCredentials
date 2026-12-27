@@ -123,12 +123,14 @@ export default async function TransactionsPage({
             Track your document requests, payments, and scheduled pickups.
           </p>
         </div>
-        <Button asChild className="min-h-11 w-fit max-w-full sm:min-h-9">
-          <Link href="/dashboard/requests/new">
-            <Plus className="size-4" />
-            Request documents
-          </Link>
-        </Button>
+        {requests.length > 0 && (
+          <Button asChild variant="outline" className="w-full @min-[30rem]/transactions:w-auto">
+            <Link href="/dashboard/requests/new">
+              <Plus className="size-4" />
+              Request documents
+            </Link>
+          </Button>
+        )}
       </header>
 
       {canceled === "1" && (
@@ -148,8 +150,7 @@ export default async function TransactionsPage({
             </div>
             <h2 className="text-base font-semibold">No requests yet</h2>
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              Request a Transcript of Records, Diploma, or certificate to track
-              its processing and pickup schedule here.
+              Choose a document to start a request. You can track its progress here.
             </p>
             <Button asChild className="mt-5 min-h-11 sm:min-h-9">
               <Link href="/dashboard/requests/new">Request documents</Link>
@@ -350,12 +351,12 @@ export default async function TransactionsPage({
                       />
                     )}
                     {pay && (
-                      <Button asChild className="min-h-11 sm:min-h-9">
+                      <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
                         <Link href={`${detail}?step=payment`}>Pay now</Link>
                       </Button>
                     )}
                     {book && (
-                      <Button asChild className="min-h-11 sm:min-h-9">
+                      <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
                         <Link href={`${detail}?step=appointment`}>
                           Schedule pickup
                         </Link>
