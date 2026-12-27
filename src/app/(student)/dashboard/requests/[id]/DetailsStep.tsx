@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateOnly } from "@/lib/appointment-rules";
+import { canCancelRequestWithCheckout } from "@/lib/request-rules";
 import { CancelControl } from "../../transactions/TrackerActions";
 import type { RequestFlowData } from "./flow-types";
 
@@ -17,6 +18,13 @@ export function DetailsStep({
   onEdit?: () => void;
 }) {
   const { request } = flow;
+  const blockedByPickup = flow.appointment?.status === "Scheduled" &&
+    canCancelRequestWithCheckout({
+      requestStatus: request.status,
+      paymentStatus: flow.payment?.status,
+      appointmentStatus: null,
+      checkout: flow.checkout,
+    });
 
   return (
     <Card>
@@ -68,17 +76,14 @@ export function DetailsStep({
             </dd>
           </div>
         </dl>
-        {!flow.canCancel &&
-          !flow.isTerminal &&
-          ["Scheduled", "Completed", "No-show"].includes(
-            flow.appointment?.status ?? "",
-          ) && (
-            <p className="text-sm text-muted-foreground">
-              This request cannot be cancelled while a pickup appointment is{" "}
-              {flow.appointment?.status?.toLowerCase()}. Cancel or reschedule
-              the pickup first.
-            </p>
-          )}
+        {!flow.isTerminal && !flow.canCancel && (blockedByPickup ||
+          ["Processing", "Ready"].includes(request.status)) && (
+          <p className="text-sm text-muted-foreground">
+            {blockedByPickup
+              ? "This request cannot be cancelled while pickup is scheduled. Cancel the pickup appointment in Transactions first."
+              : "Processing has started. Contact the registrar if you need to cancel this request."}
+          </p>
+        )}
         {onContinue ? (
           <div className="flex flex-col-reverse gap-3 pt-1 @min-[36rem]/flow:flex-row @min-[36rem]/flow:items-center @min-[36rem]/flow:justify-between">
             <div className="flex flex-col gap-2 @min-[36rem]/flow:flex-row @min-[36rem]/flow:items-center">

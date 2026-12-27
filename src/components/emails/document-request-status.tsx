@@ -147,9 +147,12 @@ const DocumentRequestStatusEmail = ({
 
       <EmailDetails items={details} />
 
-      {isClaimPass ? (
+      {status === "Ready" ? (
         <EmailNotice tone="neutral">
           Bring a valid ID. Collect within 30 days of this email.
+          {" "}In Transactions, select “View claim stub” and show the QR code
+          at the counter. If it cannot be scanned, give the registrar your
+          reference number.
         </EmailNotice>
       ) : null}
 

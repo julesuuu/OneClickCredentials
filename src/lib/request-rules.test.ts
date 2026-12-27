@@ -128,7 +128,7 @@ describe("canCancelRequest", () => {
     },
   );
 
-  it.each(["Completed", "Rejected", "Cancelled"])(
+  it.each(["Processing", "Ready", "Completed", "Rejected", "Cancelled", "FutureStatus"])(
     "rejects a %s request",
     (requestStatus) => {
       expect(canCancelRequest({ ...base, requestStatus })).toBe(false);
@@ -145,6 +145,9 @@ describe("canCancelRequestWithCheckout", () => {
 
   it.each(["NONE", "INACTIVE"] as const)("allows cancellation with checkout %s", (checkout) => {
     expect(canCancelRequestWithCheckout({ ...base, checkout })).toBe(true);
+    for (const requestStatus of ["Processing", "Ready"]) {
+      expect(canCancelRequestWithCheckout({ ...base, requestStatus, checkout })).toBe(false);
+    }
   });
 
   it.each(["ACTIVE", "STARTING", "UNKNOWN", "COMPLETED"] as const)(

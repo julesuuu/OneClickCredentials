@@ -110,7 +110,7 @@ describe("cancelRequest", () => {
     expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
       where: {
         id: "req_1",
-        status: { notIn: ["Completed", "Rejected", "Cancelled"] },
+        status: "Pending",
       },
       data: { status: "Cancelled" },
     });

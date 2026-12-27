@@ -1,8 +1,19 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
-import { updateRequestStatus } from "@/app/(admin)/admin/requests/actions";
+import {
+  findClaimRequest,
+  rejectRequest,
+  updateRequestStatus,
+} from "@/app/(admin)/admin/requests/actions";
 import { updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
-import { createAppointment } from "@/app/(student)/dashboard/appointments/actions";
+import { cancelAppointment, createAppointment } from "@/app/(student)/dashboard/appointments/actions";
+import {
+  cancelRequest,
+  confirmRequest,
+  getMyDocumentRequests,
+} from "@/app/(student)/dashboard/requests/actions";
+import { GET as notifications } from "@/app/api/notifications/route";
+import { PATCH as readNotice } from "@/app/api/notifications/[id]/route";
 import { manilaToday } from "@/lib/appointment-rules";
 import { reconcileSession, reserveAttempt } from "@/lib/checkout-attempts";
 import { databaseConfig } from "@/lib/database-config";
@@ -22,10 +33,17 @@ vi.hoisted(() => {
 });
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auth-guards", () => ({
-  requireStudent: async () => ({ user: { id: "student", email: "student@example.org" } }),
-  requireAdmin: async () => ({ user: { id: "registrar", name: "Registrar" } }),
-}));
+const getSession = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } } }));
+
+function signIn(id: string, role = "user") {
+  getSession.mockResolvedValue({
+    session: { userId: id, impersonatedBy: null },
+    user: { id, role, name: id, email: `${id}@example.org` },
+  });
+}
 vi.mock("@/lib/email", () => ({
   sendStudentNotificationEmail: vi.fn(),
   sendDocumentRequestStatusEmail: vi.fn(),
@@ -33,27 +51,37 @@ vi.mock("@/lib/email", () => ({
 
 beforeAll(async () => {
   await prisma.user.create({
-    data: {
-      id: "student",
-      name: "Test Student",
-      email: "student@example.org",
-      studentProfile: {
-        create: {
-          fullName: "Test Student",
-          studentNumber: "TEST-1",
-          gender: "X",
-          birthDate: new Date("2000-01-01"),
-          phoneNumber: "0",
-          course: "Test",
-          yearLevel: "1",
+    data: { id: "registrar", role: "admin", name: "Registrar", email: "registrar@example.org" },
+  });
+  for (const id of ["student", "other"]) {
+    await prisma.user.create({
+      data: {
+        id,
+        role: "user",
+        name: id,
+        email: `${id}@example.org`,
+        studentProfile: {
+          create: {
+            fullName: "Test Student",
+            studentNumber: `TEST-${id}`,
+            isProfileComplete: true,
+            gender: "X",
+            birthDate: new Date("2000-01-01"),
+            phoneNumber: "0",
+            course: "Test",
+            yearLevel: "1",
+          },
         },
       },
-    },
-  });
+    });
+  }
   await prisma.documentType.create({ data: { id: "doc", name: "Transcript", price: 150 } });
 });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  signIn("registrar", "admin");
+});
 afterAll(async () => prisma.$disconnect());
 
 async function seedRequest(id: string) {
@@ -70,6 +98,21 @@ async function seedRequest(id: string) {
 }
 
 const cash = { method: "Cash", expectedAmount: 150 } as const;
+
+it.each(["Processing", "Ready"])("blocks unpaid cash cancellation at %s without pickup", async (status) => {
+  const id = `policy-${status}`;
+  await seedRequest(id);
+  await prisma.documentRequest.update({
+    where: { id },
+    data: { status, payment: { update: { cashConfirmed: true, method: "Cash" } } },
+  });
+  signIn("student");
+  await expect(cancelRequest(id)).rejects.toThrow("no longer be cancelled");
+  expect(await prisma.documentRequest.findUniqueOrThrow({
+    where: { id }, include: { payment: { include: { events: true } } },
+  })).toMatchObject({ status, payment: { status: "Pending", events: [] } });
+  expect(await prisma.notification.count({ where: { relatedEntityId: id } })).toBe(0);
+});
 
 it.each(["request", "appointment", "race"])("releases a future pickup once: %s", async (via) => {
   const id = `release-${via}`;
@@ -356,12 +399,16 @@ it("rolls back the payment and notice when event persistence fails", async () =>
 });
 
 it("saves the selected PM slot and prevents duplicate bookings", async () => {
+  signIn("student");
   await seedRequest("pickup");
   const date = manilaToday();
   date.setUTCDate(date.getUTCDate() + 1);
   const key = date.toISOString().slice(0, 10);
   await prisma.appointmentDate.create({ data: { date } });
   const booked = await createAppointment("pickup", key, "PM");
+  expect(sendStudentNotificationEmail).toHaveBeenCalledWith(expect.objectContaining({
+    message: expect.stringContaining("Check that your request is marked Ready"),
+  }));
   await expect(createAppointment("pickup", key, "AM")).rejects.toThrow(/already/);
   const request = await prisma.documentRequest.findUniqueOrThrow({
     where: { id: "pickup" },
@@ -372,6 +419,136 @@ it("saves the selected PM slot and prevents duplicate bookings", async () => {
   expect(await prisma.notification.count({
     where: { relatedEntityId: booked.id, type: "APPOINTMENT_SCHEDULED" },
   })).toBe(1);
+});
+
+it("uses persisted permissions even when the session still reports admin", async () => {
+  await seedRequest("role");
+  signIn("student", "admin");
+  await expect(findClaimRequest("OCC-2026-0001")).rejects.toThrow("Forbidden");
+  await expect(updateRequestStatus("role", "Processing", 0)).rejects.toThrow("Forbidden");
+  signIn("registrar", "admin");
+  await expect(cancelRequest("role")).rejects.toThrow("Forbidden");
+  expect(await prisma.documentRequest.findUniqueOrThrow({ where: { id: "role" } }))
+    .toMatchObject({ status: "Pending" });
+});
+
+it("keeps another student's requests, pickup and notifications private", async () => {
+  await seedRequest("owner");
+  const booking = await prisma.appointment.create({
+    data: { documentRequestId: "owner", date: manilaToday(), timeSlot: "PM" },
+  });
+  vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValueOnce({ sent: true, id: "owner" });
+  await updateRequestStatus("owner", "Processing", 0);
+  const notice = await prisma.notification.findFirstOrThrow({ where: { relatedEntityId: "owner" } });
+  const read = () => readNotice(new Request("http://localhost/api/notifications/" + notice.id), {
+    params: Promise.resolve({ id: notice.id }),
+  });
+  signIn("other");
+  expect(await getMyDocumentRequests()).toEqual([]);
+  await expect(cancelRequest("owner")).rejects.toThrow("Request not found");
+  await expect(cancelAppointment(booking.id)).rejects.toThrow("Appointment not found");
+  expect(await (await notifications()).json()).toEqual({ notifications: [], unreadCount: 0 });
+  expect((await read()).status).toBe(404);
+  expect(await prisma.notification.findUniqueOrThrow({ where: { id: notice.id } }))
+    .toMatchObject({ isRead: false });
+  signIn("student");
+  expect((await read()).status).toBe(200);
+  expect(await prisma.notification.findUniqueOrThrow({ where: { id: notice.id } }))
+    .toMatchObject({ isRead: true });
+});
+
+it("checks current prices and availability before accepting concurrent submissions once", async () => {
+  signIn("student");
+  await prisma.documentType.create({
+    data: { id: "grades", name: "Grades", price: 125, isActive: false },
+  });
+  const input = {
+    expectedStudentId: "student", documentIds: ["grades"], prices: { grades: 125 },
+    channel: "CASH" as const, submitToken: "grades-submit",
+  };
+  expect(await confirmRequest(input)).toMatchObject({ rejected: "documents", inactive: ["grades"] });
+  await prisma.documentType.update({ where: { id: "grades" }, data: { isActive: true } });
+  expect(await confirmRequest({ ...input, prices: { grades: 1 } })).toEqual({ review: { grades: 125 } });
+  expect(await confirmRequest({ ...input, documentIds: ["grades", "grades"] }))
+    .toEqual({ rejected: "invalid" });
+  expect(await confirmRequest({ ...input, expectedStudentId: "other" }))
+    .toEqual({ rejected: "account" });
+  expect(await prisma.documentRequest.count({ where: { submitToken: input.submitToken } })).toBe(0);
+  const [first, second] = await Promise.all([confirmRequest(input), confirmRequest(input)]);
+  expect(first).toEqual(second);
+  expect(first).toMatchObject({ requestId: expect.any(String), nextStep: "appointment" });
+  expect(await confirmRequest({ ...input, submitToken: "another-tab" }))
+    .toMatchObject({ rejected: "documents", overlap: ["grades"] });
+  expect(await prisma.documentRequest.findMany({
+    where: { items: { some: { documentTypeId: "grades" } } },
+    include: { payment: true },
+  })).toMatchObject([{ totalPrice: 125, payment: { amount: 125, status: "Pending" } }]);
+  expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+});
+
+it("blocks cancellation and rejection during online checkout and after settlement", async () => {
+  const session = await seedCheckout("locked");
+  for (const status of ["Pending", "Paid"]) {
+    signIn("student");
+    await expect(cancelRequest("locked")).rejects.toThrow(/no longer be cancelled/);
+    signIn("registrar", "admin");
+    await expect(rejectRequest("locked", "Missing record", 0)).rejects.toThrow(/Refresh|paid/);
+    expect(await prisma.documentRequest.findUniqueOrThrow({
+      where: { id: "locked" }, include: { payment: true },
+    })).toMatchObject({ status: "Pending", payment: { status } });
+    if (status === "Pending") expect(await reconcileSession(session, "webhook")).toBe("paid");
+  }
+  expect(await prisma.notification.count({ where: { relatedEntityId: "locked" } })).toBe(0);
+});
+
+it("requires the student to release a scheduled slot before cancelling an unpaid request", async () => {
+  signIn("student");
+  await seedRequest("withdraw");
+  const date = manilaToday();
+  date.setUTCDate(date.getUTCDate() + 2);
+  await prisma.appointmentDate.create({ data: { date } });
+  const slot = await createAppointment("withdraw", date.toISOString().slice(0, 10), "AM");
+  await expect(cancelRequest("withdraw")).rejects.toThrow("no longer be cancelled");
+  await cancelAppointment(slot.id);
+  await expect(cancelRequest("withdraw", 1)).rejects.toThrow("Refresh");
+  expect(await cancelRequest("withdraw")).toEqual({ success: true });
+  await expect(cancelRequest("withdraw")).rejects.toThrow("no longer be cancelled");
+  expect(await prisma.documentRequest.findUniqueOrThrow({
+    where: { id: "withdraw" },
+    include: { appointment: true, payment: { include: { events: true } } },
+  })).toMatchObject({
+    status: "Cancelled",
+    appointmentId: null,
+    appointment: { status: "Cancelled" },
+    payment: { status: "Cancelled", events: [{ type: "CANCELLED" }] },
+  });
+  expect(await prisma.notification.count({
+    where: { relatedEntityId: "withdraw", type: "CANCELLED" },
+  })).toBe(1);
+});
+
+it("rejects an unpaid request only with a reason and releases the booking", async () => {
+  const id = "decline";
+  await seedRequest(id);
+  const booking = await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
+  });
+  await prisma.documentRequest.update({ where: { id }, data: { appointmentId: booking.id } });
+  await expect(rejectRequest(id, "   ", 0)).rejects.toThrow("reason");
+  vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValueOnce({ sent: true, id });
+  await rejectRequest(id, "  Missing record  ", 0);
+  expect(await prisma.documentRequest.findUniqueOrThrow({
+    where: { id }, include: { appointment: true, payment: true },
+  })).toMatchObject({
+    status: "Rejected", declineReason: "Missing record", appointmentId: null,
+    payment: { status: "Cancelled" }, appointment: { status: "Cancelled" },
+  });
+  const notices = await prisma.notification.findMany({
+    where: { relatedEntityId: { in: [id, booking.id] } },
+    select: { type: true }, orderBy: { type: "asc" },
+  });
+  expect(notices).toEqual([{ type: "APPOINTMENT_CANCELLED" }, { type: "REJECTED" }]);
+  expect(sendDocumentRequestStatusEmail).toHaveBeenCalledTimes(1);
 });
 
 it("preserves a status change after an email timeout without sending twice", async () => {

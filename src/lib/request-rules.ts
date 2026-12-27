@@ -68,15 +68,15 @@ export function canCancelRequestWithCheckout(
 }
 
 /**
- * A student may cancel only before money is committed and before an active
- * pickup exists. A previously cancelled appointment does not block.
+ * Self-service cancellation ends when processing starts. Payment and
+ * pickup restrictions still apply to Pending requests (shown as Submitted).
  */
 export function canCancelRequest({
   requestStatus,
   paymentStatus,
   appointmentStatus,
 }: CancelRequestInput): boolean {
-  if (TERMINAL_REQUEST_STATUSES.includes(requestStatus)) return false;
+  if (requestStatus !== "Pending") return false;
   if (paymentStatus && BLOCKING_PAYMENT_STATUSES.includes(paymentStatus)) {
     return false;
   }

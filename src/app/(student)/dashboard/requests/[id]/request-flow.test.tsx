@@ -226,7 +226,14 @@ it("expired checkout unlocks edits", () => {
 });
 
 it("legacy cancellation is exposed with the appointment restriction", () => {
-  const legacy = { ...flow, revision: 0, canCancel: true, checkout: "NONE" as const, payment: pendingPayment };
+  const legacy = {
+    ...flow,
+    request: { ...flow.request, status: "Pending" },
+    revision: 0,
+    canCancel: true,
+    checkout: "NONE" as const,
+    payment: pendingPayment,
+  };
   const html = renderToStaticMarkup(
     <RequestFlow flow={legacy} initialStep="details" />,
   );
@@ -241,6 +248,12 @@ it("legacy cancellation is exposed with the appointment restriction", () => {
   );
   expect(blocked).not.toContain("Cancel request");
   expect(blocked).toContain("cannot be cancelled while");
+  for (const status of ["Processing", "Ready"]) {
+    const started = { ...booked, request: { ...booked.request, status } };
+    const details = renderToStaticMarkup(<RequestFlow flow={started} initialStep="details" />);
+    expect(details).toContain("Contact the registrar");
+    expect(details).not.toContain("Cancel the pickup appointment");
+  }
 });
 
 it("parses the destination step from edit-confirmation saved paths", () => {
