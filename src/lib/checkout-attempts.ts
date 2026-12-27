@@ -1,4 +1,5 @@
 import type { CheckoutAttempt, Prisma } from "@/generated/prisma/client";
+import { DATABASE_CONNECTION_TIMEOUT_MS } from "@/lib/database-config";
 import { recordPaymentEvent } from "@/lib/payment-events";
 import { canStartCheckout, validatePaymentAmount } from "@/lib/payment-rules";
 import {
@@ -479,8 +480,11 @@ export async function reconcileSession(
   session: XenditSession,
   source: Source = "webhook",
 ): Promise<Outcome> {
+  // Allow the pool's full connection wait without extending an open transaction.
   const reconcile = () =>
-    prisma.$transaction((tx) => applySession(tx, session, source));
+    prisma.$transaction((tx) => applySession(tx, session, source), {
+      maxWait: DATABASE_CONNECTION_TIMEOUT_MS,
+    });
   let result: Transition;
   try {
     result = await reconcile();

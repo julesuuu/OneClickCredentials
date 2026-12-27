@@ -42,6 +42,9 @@ data directly to reconciliation.
 | Scenario | Expected result |
 | --- | --- |
 | Webhook and return page confirm the same checkout concurrently | One paid event, notice and email attempt; both callers see paid |
+| Pool occupied for 2.5 seconds | Webhook waits for a connection, settles once and agrees with the return page |
+| Pool occupied for 5.6 seconds | Reconciliation fails cleanly; redelivery after capacity returns settles once |
+| Expiry followed by a retry and late success | One failure notice, one review event and no payment applied to the replacement |
 | Checkout amount differs from the local price | Review event; no settlement or cash override |
 | Two concurrent cash confirmations | One winning transition, one event and one notice |
 | Event insert fails after the payment update | No partial update, notice or send; retry succeeds |
