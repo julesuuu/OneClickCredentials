@@ -36,11 +36,20 @@ and a loopback URL with no database listening. The job never deploys.
 
 The [suite](../tests/database/readiness.test.ts) runs the application
 actions and payment logic against real database constraints and row locks.
-It supplies synthetic identities, stubs email and passes synthetic session
-data directly to reconciliation.
+It supplies synthetic sessions at the authentication provider boundary.
+The application guards read roles and profiles from PostgreSQL. Email and
+Next.js cache invalidation are stubbed. Payment reconciliation receives
+synthetic provider data.
 
 | Scenario | Expected result |
 | --- | --- |
+| Stale admin role in the session | The stored student role blocks registrar lookup and status changes; a registrar cannot use student cancellation |
+| Another student’s records | No request or notice in their feed, no cancellation of the other student’s request or pickup, and no read receipt on the other student’s notice |
+| Concurrent confirmations, stale prices and unavailable documents | One request, payment and receipt attempt; stale prices require review and unavailable or overlapping selections are rejected |
+| Active checkout or paid request | Neither student cancellation nor registrar rejection succeeds |
+| Cancel an unpaid request with a scheduled pickup | Cancel the booking first; stale and repeated cancellations fail, with one payment cancellation event and one request notice |
+| Unpaid cash request without pickup in Processing or Ready | Student cancellation fails; request and payment remain unchanged, with no cancellation event or notice |
+| Reject an unpaid request with a booking | A reason is required; cancel payment and booking, save the reason and notify the student |
 | Webhook and return page confirm the same checkout concurrently | One paid event, notice and email attempt; both callers see paid |
 | Pool occupied for 2.5 seconds | Webhook waits for a connection, settles once and agrees with the return page |
 | Pool occupied for 5.6 seconds | Reconciliation fails cleanly; redelivery after capacity returns settles once |
