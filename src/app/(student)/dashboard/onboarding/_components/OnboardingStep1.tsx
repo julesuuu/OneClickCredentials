@@ -126,7 +126,7 @@ export function PersonalContactFields({
               className={type === "text" ? "uppercase" : undefined}
               id={name}
               type={type}
-              required={name !== "nickname"}
+              required={name !== "nickname" && name !== "middleName"}
               autoComplete={autoComplete}
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
@@ -180,7 +180,7 @@ export function PersonalContactFields({
         <FieldLegend>Personal Information</FieldLegend>
         <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {input("firstName", "First name", "text", "given-name")}
-          {input("middleName", "Middle name", "text", "additional-name")}
+          {input("middleName", "Middle name (optional)", "text", "additional-name")}
           {input("lastName", "Last name", "text", "family-name")}
           {input("nickname", "Nickname (optional)", "text", "nickname")}
           {input("birthDate", "Date of birth", "date", "bday")}

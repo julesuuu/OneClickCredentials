@@ -113,7 +113,9 @@ export async function updateProfile(formData: unknown) {
       profileValues.firstName,
       profileValues.middleName,
       profileValues.lastName,
-    ].join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     await prisma.$transaction(async (tx) => {
       await tx.studentProfile.update({
@@ -125,6 +127,7 @@ export async function updateProfile(formData: unknown) {
             otherCitizenship,
           ),
           nickname: profileValues.nickname || null,
+          middleName: profileValues.middleName || null,
           fullName,
           birthDate: new Date(validated.data.birthDate),
         },

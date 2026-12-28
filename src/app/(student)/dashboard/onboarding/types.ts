@@ -42,7 +42,7 @@ const requiredText = (label: string) =>
 
 const step1Shape = {
   firstName: requiredText("First name"),
-  middleName: requiredText("Middle name"),
+  middleName: z.string().trim().toUpperCase().optional(),
   lastName: requiredText("Last name"),
   nickname: z.string().trim().toUpperCase().optional(),
   citizenship: requiredText("Citizenship"),
