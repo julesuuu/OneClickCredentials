@@ -59,8 +59,8 @@ Gmail run.
 
 Complete one full request cycle first, preferably on iCloud given the
 [previous rejections](physical-device-test.md#icloud-delivery-tests--2026-12-28-utc).
-Mark any untested combinations explicitly. Check the profile contact address
-for request notices if it differs from the login address.
+Mark any untested combinations explicitly. Confirm that only the verified
+account address receives notices, even if a different profile address is stored.
 
 For each message, record UTC time, Resend event, actual folder (Inbox, Junk
 or missing) and whether the action worked. Verify `auth@notify.oneclickapp.online`

@@ -27,7 +27,7 @@ manually. No external mail was sent.
 | Cash payment and refund | Simulated mail exceptions left the payment refunded and the request and appointment cancelled. Three notices remained: paid, refunded and appointment cancelled. A duplicate refund scheduled no further email. |
 | Registrar cancels pickup | The student notice existed before the deferred callback ran. Refusal preserved `APPOINTMENT_CANCELLED_BY_ADMIN`. A repeated cancellation scheduled no new job. Refund cancellation uses `APPOINTMENT_CANCELLED`. |
 | Provider recovers | A failed processing email was not replayed on a duplicate action. The next valid transition sent the ready notice. Both notices remained in the feed. |
-| Contact preference | The configured contact address was used in the status tests. Removing it selected the account address. |
+| Contact preference (historical) | The audited revision preferred a separate contact address. The [current policy](system-audit-follow-up.md#2-contact-email-privacy) requires a verified account address. |
 | Feed and read state | With 25 unread notices, the feed returned 20 and reported 25 unread. Reading one twice left 24. Marking all twice changed 24 then zero. The other profile's count stayed unchanged. |
 
 The six existing test files below passed 50 tests separately. They remain

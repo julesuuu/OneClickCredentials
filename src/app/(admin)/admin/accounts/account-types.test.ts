@@ -49,7 +49,6 @@ describe("deriveMissingProfileFields", () => {
     citizenship: "Filipino",
     civilStatus: "SINGLE",
     address: "Manila",
-    contactEmail: "juan@example.com",
     gender: "MALE",
     birthDate: new Date("2004-01-01"),
     phoneNumber: "09171234567",
@@ -65,11 +64,10 @@ describe("deriveMissingProfileFields", () => {
       deriveMissingProfileFields({
         ...complete,
         firstName: " ",
-        contactEmail: "not-an-email",
         phoneNumber: "123",
         birthDate: null,
       }),
-    ).toEqual(["First name", "Contact email", "Birth date", "Phone number"]);
+    ).toEqual(["First name", "Birth date", "Phone number"]);
   });
 });
 

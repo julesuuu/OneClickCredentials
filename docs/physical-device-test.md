@@ -52,7 +52,7 @@ verified Xendit Test Mode only. Stop if a real payment is requested.
 
 ## 5. Optional email regression checks · real inboxes only
 
-- [ ] Use a Gmail inbox you control. Optionally repeat with a real iCloud inbox. Check registration OTP at the account address. For later notices, check the profile contact address if different. Do not send to the fictitious student address.
+- [ ] Use a Gmail inbox you control. Optionally repeat with a real iCloud inbox. Check registration OTP at the account address. Confirm later notices go only to the verified account address. Do not send to the fictitious student address.
 - [ ] Check request receipt, booking, Processing, Ready, payment and completion messages. Verify reference, amount, dates and mobile layout. For icloud.com, me.com and mac.com, check for Transactions instructions instead of dashboard links. For other providers, verify the dashboard links.
 - [ ] Booking confirms a slot. Ready includes the valid ID, claim stub, fallback reference and 30-day reminder. Confirm completion arrives once.
 - [ ] Compare inbox and spam folders with [Resend delivery events](https://resend.com/emails). Record the UTC time, message ID and delivery outcome privately. Provider acceptance alone does not prove inbox delivery.

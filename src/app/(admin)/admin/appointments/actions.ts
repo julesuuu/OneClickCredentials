@@ -168,9 +168,10 @@ export async function updateAppointmentStatus(
           user: {
             select: {
               email: true,
+              emailVerified: true,
               name: true,
               studentProfile: {
-                select: { id: true, fullName: true, contactEmail: true },
+                select: { id: true, fullName: true },
               },
             },
           },
@@ -285,10 +286,7 @@ export async function updateAppointmentStatus(
   });
   if (!changed) return { success: false };
 
-  const recipientEmail = resolveRecipientEmail(
-    appointment.documentRequest.user.studentProfile?.contactEmail,
-    appointment.documentRequest.user.email,
-  );
+  const recipientEmail = resolveRecipientEmail(appointment.documentRequest.user);
   const studentName =
     appointment.documentRequest.user.studentProfile?.fullName ??
     appointment.documentRequest.user.name ??

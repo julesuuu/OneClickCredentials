@@ -35,6 +35,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   process.env = { ...originalEnv };
 });
 
@@ -84,6 +85,9 @@ describe("sendEmail", () => {
       reason: "Email service is not configured",
     });
     expect(sendMock).not.toHaveBeenCalled();
+    expect(warnSpy.mock.calls).toEqual([
+      ["[email] Notification skipped: missing configuration."],
+    ]);
     warnSpy.mockRestore();
   });
 
@@ -106,7 +110,11 @@ describe("sendEmail", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     sendMock.mockResolvedValue({
       data: null,
-      error: { message: "Domain not verified", name: "validation_error" },
+      error: {
+        statusCode: 422,
+        message: "Rejected student@example.com?token=private",
+        name: "validation_error",
+      },
     });
 
     const result = await sendEmail({
@@ -118,41 +126,49 @@ describe("sendEmail", () => {
     expect(result).toEqual({
       sent: false,
       failure: "failed",
-      reason: "Domain not verified",
+      reason: "Provider rejected notification",
     });
+    expect(errorSpy.mock.calls).toEqual([["[email] Notification rejected by provider."]]);
     errorSpy.mockRestore();
   });
 
-  it("treats a Resend transport error without a response as unconfirmed", async () => {
+  it.each([null, 503])("keeps provider failures private (status %s)", async (statusCode) => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     sendMock.mockResolvedValue({
       data: null,
-      error: { name: "application_error", statusCode: null, message: "No response" },
+      error: { name: "application_error", statusCode, message: "No response: token=private" },
     });
     const result = await sendEmail({
       to: "student@example.com",
       subject: "Test",
       react: {} as never,
     });
-    errorSpy.mockRestore();
-    expect(result).toMatchObject({ sent: false, failure: "unconfirmed" });
+    expect(errorSpy.mock.calls).toEqual([
+      ["[email] Notification unconfirmed: provider unavailable."],
+    ]);
+    expect(result).toEqual({
+      sent: false, failure: "unconfirmed", reason: "Provider unavailable",
+    });
   });
 
   it("returns sent=false without throwing when Resend rejects", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    sendMock.mockRejectedValue(new Error("Network timeout"));
+    sendMock.mockRejectedValue(new Error("Network timeout for student@example.com?token=private"));
 
     const result = await sendEmail({
       to: "student@example.com",
-      subject: "Test",
+      subject: "Your Transcript of Records is ready",
       react: {} as never,
     });
 
     expect(result).toEqual({
       sent: false,
       failure: "unconfirmed",
-      reason: "Network timeout",
+      reason: "Submission exception",
     });
+    expect(errorSpy.mock.calls).toEqual([
+      ["[email] Notification unconfirmed: submission exception."],
+    ]);
     errorSpy.mockRestore();
   });
 });

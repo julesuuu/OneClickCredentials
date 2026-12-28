@@ -36,7 +36,7 @@ const appointment = {
   documentRequest: {
     referenceNumber: "OCC-01",
     items: [{ documentType: { name: "Diploma" } }],
-    user: { email: "student@example.com", studentProfile: { id: "student" } },
+    user: { email: "student@example.com", emailVerified: true, studentProfile: { id: "student" } },
   },
 };
 

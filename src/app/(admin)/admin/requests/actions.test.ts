@@ -50,6 +50,7 @@ const baseRequest = {
   items: [{ documentType: { name: "Transcript of Records" } }],
   user: {
     email: "student@example.com",
+    emailVerified: true,
     name: "Juan Dela Cruz",
     studentProfile: {
       id: "sp_1",
@@ -96,6 +97,18 @@ describe("getAdminRequestRecord", () => {
 });
 
 describe("updateRequestStatus", () => {
+  it("saves the status and in-app notice but skips unverified email", async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      ...baseRequest,
+      user: { ...baseRequest.user, emailVerified: false },
+    });
+    expect(await updateRequestStatus("req_1", "Processing", 2)).toEqual({
+      success: true, emailSent: false, emailOutcome: "skipped",
+    });
+    expect(prisma.notification.create).toHaveBeenCalledOnce();
+    expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
+  });
+
   it("rejects processing when documents changed since staff opened the record", async () => {
     findUniqueMock.mockResolvedValue(baseRequest);
     await expect(updateRequestStatus("req_1", "Processing", 1)).rejects.toThrow("Refresh");

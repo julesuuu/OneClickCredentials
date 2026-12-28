@@ -48,11 +48,12 @@ const basePayment = {
     items: [{ documentType: { name: "Transcript of Records" } }],
     user: {
       email: "student@example.com",
+      emailVerified: true,
       name: "Juan Dela Cruz",
       studentProfile: {
         id: "sp_1",
         fullName: "Juan Dela Cruz",
-        contactEmail: null,
+        contactEmail: "unverified@example.com",
       },
     },
   },
@@ -150,10 +151,26 @@ describe("adminMarkPaymentRefunded", () => {
       expect(sendEmailMock).toHaveBeenCalledWith(
         expect.objectContaining({
           subject: "Payment Refunded: Transcript of Records",
+          to: "student@example.com",
         }),
       );
     },
   );
+
+  it("records a refund without scheduling mail for an unverified account", async () => {
+    paymentFindUniqueMock.mockResolvedValue({
+      ...basePayment,
+      documentRequest: {
+        ...basePayment.documentRequest,
+        user: { ...basePayment.documentRequest.user, emailVerified: false },
+      },
+    });
+    const tx = makeTx();
+    useTx(tx);
+    await adminMarkPaymentRefunded("pay_1");
+    expect(tx.notification.create).toHaveBeenCalledOnce();
+    expect(after).not.toHaveBeenCalled();
+  });
 
   it("excludes Completed, Rejected, and Cancelled from the cancel update", async () => {
     paymentFindUniqueMock.mockResolvedValue(basePayment);

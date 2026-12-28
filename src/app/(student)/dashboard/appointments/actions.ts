@@ -42,6 +42,14 @@ export async function getMyAppointments() {
   return appointments;
 }
 
+async function lockOpenDate(tx: Prisma.TransactionClient, date: string) {
+  // Allow other bookings, but block a registrar's date update until commit.
+  const [open] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "appointmentDate"
+    WHERE date = ${date}::date AND "isOpen" FOR SHARE`;
+  if (!open) throw new Error("That date is not open for pickup");
+}
+
 export async function createAppointment(
   documentRequestId: string,
   date: string,
@@ -95,22 +103,13 @@ export async function createAppointment(
     );
   }
 
-  const openDate = await prisma.appointmentDate.findUnique({
-    where: { date: appointmentDate },
-    select: { isOpen: true },
-  });
-
-  if (!openDate?.isOpen) {
-    throw new Error("That date is not open for pickup");
-  }
-
   const documentSummary = summarizeDocuments(
     request.items.map((item) => item.documentType.name),
   );
 
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true, contactEmail: true },
+    select: { id: true },
   });
 
   if (!profile) throw new Error("Student profile not found");
@@ -147,6 +146,7 @@ export async function createAppointment(
         })
       )
         throw new Error("Refresh this request before booking.");
+      await lockOpenDate(tx, date);
       const booked = existing
         ? await tx.appointment.update({
             where: { id: existing.id, status: existing.status },
@@ -184,8 +184,11 @@ export async function createAppointment(
       return booked;
     });
 
+    const to = resolveRecipientEmail(session.user);
+    if (!to) return appointment;
+
     await sendStudentNotificationEmail({
-      to: resolveRecipientEmail(profile.contactEmail, session.user.email),
+      to,
       studentName: session.user.name ?? "Student",
       subject: `Your pickup is booked — ${documentSummary}`,
       title: "Pickup booked",
@@ -331,15 +334,6 @@ export async function rescheduleAppointment(
     );
   }
 
-  const openDate = await prisma.appointmentDate.findUnique({
-    where: { date: newDate },
-    select: { isOpen: true },
-  });
-
-  if (!openDate?.isOpen) {
-    throw new Error("That date is not open for pickup");
-  }
-
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
     select: { id: true },
@@ -363,9 +357,10 @@ export async function rescheduleAppointment(
     appointment.documentRequest.items.map((item) => item.documentType.name),
   );
 
-  const [, updated] = await prisma.$transaction([
-    prisma.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${appointment.documentRequestId} FOR UPDATE`,
-    prisma.appointment.update({
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${appointment.documentRequestId} FOR UPDATE`;
+    await lockOpenDate(tx, date);
+    const updated = await tx.appointment.update({
       where: {
         id: appointmentId,
         status: "Scheduled",
@@ -380,8 +375,8 @@ export async function rescheduleAppointment(
           },
         },
       },
-    }),
-    prisma.notification.create({
+    });
+    await tx.notification.create({
       data: {
         studentProfileId: profile.id,
         title: "Appointment Rescheduled",
@@ -390,8 +385,7 @@ export async function rescheduleAppointment(
         relatedEntityType: "appointment",
         relatedEntityId: appointment.id,
       },
-    }),
-  ]);
-
-  return updated;
+    });
+    return updated;
+  });
 }

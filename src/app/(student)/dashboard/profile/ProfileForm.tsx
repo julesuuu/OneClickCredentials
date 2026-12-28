@@ -42,7 +42,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       citizenship: initialData.citizenship ?? "",
       otherCitizenship: "",
       address: initialData.address ?? "",
-      contactEmail: initialData.email,
       birthDate: initialData.birthDate,
       gender: initialData.gender,
       phoneNumber: initialData.phoneNumber,
@@ -151,7 +150,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
               Enter it in the separate name fields below.
             </p>
           )}
-          <PersonalContactFields form={form} errors={fieldErrors} />
+          <PersonalContactFields form={form} errors={fieldErrors} email={initialData.email} />
           <StudentFields form={form} identifiersReadOnly errors={fieldErrors} />
         </CardContent>
         <form.Subscribe

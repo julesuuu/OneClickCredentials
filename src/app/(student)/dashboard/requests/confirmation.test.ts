@@ -23,7 +23,6 @@ const db = vi.hoisted(() => ({
     updateMany: vi.fn(),
   },
   appointment: { findUnique: vi.fn(), create: vi.fn() },
-  appointmentDate: { findUnique: vi.fn() },
   studentProfile: { findUnique: vi.fn() },
   payment: {
     create: vi.fn(),
@@ -41,8 +40,7 @@ vi.mock("@/lib/auth-guards", () => ({
   requireStudent: async () => ({ user: { id: "u" } }),
   requireAdmin: async () => ({ user: { id: "staff" } }),
   requireCompleteStudentProfile: async () => ({
-    session: { user: { id: "u", email: "u@example.com" } },
-    profile: { contactEmail: null },
+    session: { user: { id: "u", email: "u@example.com", emailVerified: true } },
   }),
 }));
 vi.mock("@/lib/request-actor", () => ({
@@ -221,7 +219,6 @@ it("booking rechecks request revision under lock", async () => {
   db.documentRequest.findFirst.mockResolvedValue(request);
   db.documentRequest.findUnique.mockResolvedValue({ ...request, revision: 2 });
   db.appointment.findUnique.mockResolvedValue(null);
-  db.appointmentDate.findUnique.mockResolvedValue({ isOpen: true });
   db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
   await expect(
     createAppointment("r", formatDateKey(earliestBookableDate()), "AM"),

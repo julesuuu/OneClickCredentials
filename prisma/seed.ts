@@ -238,7 +238,6 @@ async function main() {
       citizenship: demoStudent.citizenship,
       civilStatus: demoStudent.civilStatus,
       address: demoStudent.address,
-      contactEmail: demoStudent.email,
       gender: demoStudent.gender,
       birthDate: demoStudent.birthDate,
       phoneNumber: demoStudent.phoneNumber,
@@ -258,7 +257,6 @@ async function main() {
       citizenship: demoStudent.citizenship,
       civilStatus: demoStudent.civilStatus,
       address: demoStudent.address,
-      contactEmail: demoStudent.email,
       gender: demoStudent.gender,
       birthDate: demoStudent.birthDate,
       phoneNumber: demoStudent.phoneNumber,
@@ -282,7 +280,6 @@ async function main() {
       where: { userId: user.id },
       update: {
         fullName: student.name,
-        contactEmail: student.email,
         lrn: student.lrn,
         studentNumber: student.studentNumber,
         course: student.course,
@@ -292,7 +289,6 @@ async function main() {
       create: {
         userId: user.id,
         fullName: student.name,
-        contactEmail: student.email,
         gender: "FEMALE",
         birthDate: new Date("2000-01-01"),
         phoneNumber: "09123456789",

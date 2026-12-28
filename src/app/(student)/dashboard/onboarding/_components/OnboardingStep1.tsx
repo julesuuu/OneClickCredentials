@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,11 +39,12 @@ import { CitizenshipPicker } from "./citizenship-picker";
 import { fieldFeedback, type FieldErrors } from "./field-feedback";
 
 interface Props {
+  email: string;
   form: OnboardingFormApi;
   onNext: () => void;
 }
 
-export function OnboardingStep1({ form, onNext }: Props) {
+export function OnboardingStep1({ form, email, onNext }: Props) {
   const [showErrors, setShowErrors] = useState(false);
 
   return (
@@ -68,7 +70,7 @@ export function OnboardingStep1({ form, onNext }: Props) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-7 pt-2">
-          <PersonalContactFields form={form} />
+          <PersonalContactFields form={form} email={email} onboarding />
           {showErrors && (
             <form.Subscribe
               selector={(state) =>
@@ -106,7 +108,14 @@ export function OnboardingStep1({ form, onNext }: Props) {
 export function PersonalContactFields({
   form,
   errors,
-}: { form: OnboardingFormApi; errors?: FieldErrors }) {
+  email,
+  onboarding,
+}: {
+  form: OnboardingFormApi;
+  errors?: FieldErrors;
+  email: string;
+  onboarding?: boolean;
+}) {
   const citizenship = fieldFeedback("citizenship", errors);
   const other = fieldFeedback("otherCitizenship", errors);
   function input(
@@ -246,7 +255,20 @@ export function PersonalContactFields({
         {input("address", "Address", "text", "street-address")}
         <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {input("phoneNumber", "Mobile number", "tel", "tel-national")}
-          {input("contactEmail", "Email", "email", "email")}
+          <Field className="min-w-0">
+            <FieldLabel htmlFor="account-email">Account email</FieldLabel>
+            <Input id="account-email" value={email} readOnly aria-describedby="email-help" />
+            <p id="email-help" className="text-sm text-muted-foreground">
+              We send updates to your verified account email.{" "}
+              {onboarding ? (
+                "You can manage it in Security after setup."
+              ) : (
+                <Link href="/dashboard/security" className="underline underline-offset-4">
+                  Manage email in Security
+                </Link>
+              )}
+            </p>
+          </Field>
         </FieldGroup>
       </FieldSet>
     </>

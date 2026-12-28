@@ -5,8 +5,12 @@ import {
   rejectRequest,
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
-import { updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
-import { cancelAppointment, createAppointment } from "@/app/(student)/dashboard/appointments/actions";
+import { setAppointmentDate, updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
+import {
+  cancelAppointment,
+  createAppointment,
+  rescheduleAppointment,
+} from "@/app/(student)/dashboard/appointments/actions";
 import {
   cancelRequest,
   confirmRequest,
@@ -41,7 +45,7 @@ vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } } }));
 function signIn(id: string, role = "user") {
   getSession.mockResolvedValue({
     session: { userId: id, impersonatedBy: null },
-    user: { id, role, name: id, email: `${id}@example.org` },
+    user: { id, role, name: id, email: `${id}@example.org`, emailVerified: true },
   });
 }
 vi.mock("@/lib/email", () => ({
@@ -60,8 +64,10 @@ beforeAll(async () => {
         role: "user",
         name: id,
         email: `${id}@example.org`,
+        emailVerified: true,
         studentProfile: {
           create: {
+            contactEmail: "unverified@example.org",
             fullName: "Test Student",
             studentNumber: `TEST-${id}`,
             isProfileComplete: true,
@@ -256,6 +262,9 @@ it("settles once when the PostgreSQL pool stays busy past Prisma's default wait"
     where: { relatedEntityId: payment.id, type: "PAYMENT_PAID" },
   })).toBe(1);
   expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+  expect(sendStudentNotificationEmail).toHaveBeenCalledWith(
+    expect.objectContaining({ to: "student@example.org" }),
+  );
 });
 
 it("leaves no partial settlement after pool timeout and accepts redelivery", async () => {
@@ -398,6 +407,54 @@ it("rolls back the payment and notice when event persistence fails", async () =>
   expect(await confirmPaymentPaid(paymentId, cash)).toBe(true);
 });
 
+it.each(["book", "reschedule"])("rejects %s if the registrar closes the date first", async (mode) => {
+  const id = `closure-${mode}`;
+  await seedRequest(id);
+  const target = manilaToday();
+  target.setUTCDate(target.getUTCDate() + (mode === "book" ? 3 : 4));
+  const key = target.toISOString().slice(0, 10);
+  await setAppointmentDate(key, true);
+  const original = mode === "reschedule"
+    ? await prisma.appointment.create({
+        data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
+      })
+    : null;
+  const notices = await prisma.notification.count();
+  signIn("student");
+
+  // Pause the student at the request lock, after the initial reads. Close the
+  // date on a separate connection before releasing the student transaction.
+  const { pending } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id = ${id} FOR UPDATE`;
+    const action = original
+      ? rescheduleAppointment(original.id, key, "PM")
+      : createAppointment(id, key, "PM");
+    const pending = action.catch((error: unknown) => error);
+    await vi.waitFor(async () => {
+      const blocked = await tx.$queryRaw`
+        SELECT DISTINCT pid FROM pg_locks
+        WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
+      expect(blocked).toHaveLength(1);
+    }, { timeout: 2000, interval: 15 });
+    signIn("registrar", "admin");
+    await setAppointmentDate(key, false);
+    return { pending };
+  });
+
+  expect(await pending).toEqual(new Error("That date is not open for pickup"));
+  expect(await prisma.appointment.findUnique({ where: { documentRequestId: id } })).toEqual(original);
+  expect(await prisma.notification.count()).toBe(notices);
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+
+  await setAppointmentDate(key, true);
+  signIn("student");
+  const saved = original
+    ? await rescheduleAppointment(original.id, key, "PM")
+    : await createAppointment(id, key, "PM");
+  expect(saved).toMatchObject({ date: target, timeSlot: "PM", status: "Scheduled" });
+  expect(await prisma.notification.count()).toBe(notices + 1);
+});
+
 it("saves the selected PM slot and prevents duplicate bookings", async () => {
   signIn("student");
   await seedRequest("pickup");
@@ -407,6 +464,7 @@ it("saves the selected PM slot and prevents duplicate bookings", async () => {
   await prisma.appointmentDate.create({ data: { date } });
   const booked = await createAppointment("pickup", key, "PM");
   expect(sendStudentNotificationEmail).toHaveBeenCalledWith(expect.objectContaining({
+    to: "student@example.org",
     message: expect.stringContaining("Check that your request is marked Ready"),
   }));
   await expect(createAppointment("pickup", key, "AM")).rejects.toThrow(/already/);
@@ -484,6 +542,9 @@ it("checks current prices and availability before accepting concurrent submissio
     include: { payment: true },
   })).toMatchObject([{ totalPrice: 125, payment: { amount: 125, status: "Pending" } }]);
   expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+  expect(sendStudentNotificationEmail).toHaveBeenCalledWith(
+    expect.objectContaining({ to: "student@example.org" }),
+  );
 });
 
 it("blocks cancellation and rejection during online checkout and after settlement", async () => {
@@ -560,6 +621,9 @@ it("preserves a status change after an email timeout without sending twice", asy
   expect(await update()).toEqual({ success: true, emailSent: false, emailOutcome: "unconfirmed" });
   expect(await update()).toMatchObject({ emailOutcome: "unchanged" });
   expect(sendDocumentRequestStatusEmail).toHaveBeenCalledTimes(1);
+  expect(sendDocumentRequestStatusEmail).toHaveBeenCalledWith(
+    expect.objectContaining({ to: "student@example.org" }),
+  );
   expect(await prisma.notification.count({
     where: { relatedEntityId: "mail", type: "PROCESSING" },
   })).toBe(1);

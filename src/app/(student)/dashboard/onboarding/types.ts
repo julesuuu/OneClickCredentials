@@ -50,7 +50,6 @@ const step1Shape = {
   civilStatus: z.enum(civilStatuses, { message: "Select your civil status" })
     .transform((value) => value.toUpperCase()),
   address: requiredText("Address"),
-  contactEmail: z.string().trim().email("Enter a valid contact email"),
   gender: z.enum(genderOptions),
   birthDate: z.iso.date("Enter a valid birth date"),
   phoneNumber: z
