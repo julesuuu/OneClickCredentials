@@ -43,6 +43,7 @@ synthetic provider data.
 
 | Scenario | Expected result |
 | --- | --- |
+| Registrar closes a date while a booking or reschedule waits for the request lock | No booking change, notice or email. After reopening, a retry succeeds with one notice. |
 | Stale admin role in the session | The stored student role blocks registrar lookup and status changes; a registrar cannot use student cancellation |
 | Another student’s records | No request or notice in their feed, no cancellation of the other student’s request or pickup, and no read receipt on the other student’s notice |
 | Concurrent confirmations, stale prices and unavailable documents | One request, payment and receipt attempt; stale prices require review and unavailable or overlapping selections are rejected |

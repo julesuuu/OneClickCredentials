@@ -195,11 +195,19 @@ reasons, including simulated errors containing an address and token.
 This change applies to future application logs. It leaves historical logs
 and provider retention settings unchanged.
 
-## 4–5. Remaining audit work
+## 4. Appointment consistency
+
+Disposable PostgreSQL tests reproduced both booking and rescheduling on a
+date the registrar had just closed. Both actions now check the target date
+under a shared row lock inside the write transaction. If closure commits
+first, the action leaves existing appointments untouched and sends no notice
+or email. If the booking locks the date first, closure waits for it to finish.
+Closing a date preserves confirmed pickups. Slot capacity remains out of scope.
+
+## 5. Remaining audit work
 
 | Priority | Finding | Acceptance check |
 | --- | --- | --- |
-| 4. Appointment consistency | [Booking and rescheduling](../src/app/(student)/dashboard/appointments/actions.ts) check availability before the write transaction. A concurrent date closure could make that decision stale. This was not reproduced live. | In an isolated database, run closure alongside booking and rescheduling. If closure commits first, neither operation may reserve that date or send a confirmation. Per-slot capacity limits remain out of scope. |
 | 5. Recovery and sign-off | The earlier restore matched database aggregates. External file recovery, acceptable downtime and data-loss limits still need evidence. | Verify stored files, time an isolated restore, confirm alert receipt and record registrar approval against the [release gates](production-readiness.md#release-gates). |
 
 ## Evidence and remaining limits

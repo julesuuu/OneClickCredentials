@@ -23,7 +23,6 @@ const db = vi.hoisted(() => ({
     updateMany: vi.fn(),
   },
   appointment: { findUnique: vi.fn(), create: vi.fn() },
-  appointmentDate: { findUnique: vi.fn() },
   studentProfile: { findUnique: vi.fn() },
   payment: {
     create: vi.fn(),
@@ -220,7 +219,6 @@ it("booking rechecks request revision under lock", async () => {
   db.documentRequest.findFirst.mockResolvedValue(request);
   db.documentRequest.findUnique.mockResolvedValue({ ...request, revision: 2 });
   db.appointment.findUnique.mockResolvedValue(null);
-  db.appointmentDate.findUnique.mockResolvedValue({ isOpen: true });
   db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
   await expect(
     createAppointment("r", formatDateKey(earliestBookableDate()), "AM"),

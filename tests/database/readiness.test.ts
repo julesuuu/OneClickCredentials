@@ -5,8 +5,12 @@ import {
   rejectRequest,
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
-import { updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
-import { cancelAppointment, createAppointment } from "@/app/(student)/dashboard/appointments/actions";
+import { setAppointmentDate, updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
+import {
+  cancelAppointment,
+  createAppointment,
+  rescheduleAppointment,
+} from "@/app/(student)/dashboard/appointments/actions";
 import {
   cancelRequest,
   confirmRequest,
@@ -401,6 +405,54 @@ it("rolls back the payment and notice when event persistence fails", async () =>
   expect(await prisma.notification.count({ where: { relatedEntityId: paymentId } })).toBe(0);
   expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
   expect(await confirmPaymentPaid(paymentId, cash)).toBe(true);
+});
+
+it.each(["book", "reschedule"])("rejects %s if the registrar closes the date first", async (mode) => {
+  const id = `closure-${mode}`;
+  await seedRequest(id);
+  const target = manilaToday();
+  target.setUTCDate(target.getUTCDate() + (mode === "book" ? 3 : 4));
+  const key = target.toISOString().slice(0, 10);
+  await setAppointmentDate(key, true);
+  const original = mode === "reschedule"
+    ? await prisma.appointment.create({
+        data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
+      })
+    : null;
+  const notices = await prisma.notification.count();
+  signIn("student");
+
+  // Pause the student at the request lock, after the initial reads. Close the
+  // date on a separate connection before releasing the student transaction.
+  const { pending } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id = ${id} FOR UPDATE`;
+    const action = original
+      ? rescheduleAppointment(original.id, key, "PM")
+      : createAppointment(id, key, "PM");
+    const pending = action.catch((error: unknown) => error);
+    await vi.waitFor(async () => {
+      const blocked = await tx.$queryRaw`
+        SELECT DISTINCT pid FROM pg_locks
+        WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
+      expect(blocked).toHaveLength(1);
+    }, { timeout: 2000, interval: 15 });
+    signIn("registrar", "admin");
+    await setAppointmentDate(key, false);
+    return { pending };
+  });
+
+  expect(await pending).toEqual(new Error("That date is not open for pickup"));
+  expect(await prisma.appointment.findUnique({ where: { documentRequestId: id } })).toEqual(original);
+  expect(await prisma.notification.count()).toBe(notices);
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+
+  await setAppointmentDate(key, true);
+  signIn("student");
+  const saved = original
+    ? await rescheduleAppointment(original.id, key, "PM")
+    : await createAppointment(id, key, "PM");
+  expect(saved).toMatchObject({ date: target, timeSlot: "PM", status: "Scheduled" });
+  expect(await prisma.notification.count()).toBe(notices + 1);
 });
 
 it("saves the selected PM slot and prevents duplicate bookings", async () => {
