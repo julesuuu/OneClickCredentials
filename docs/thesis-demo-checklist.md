@@ -46,6 +46,27 @@ the same deployment. Never copy a payment or a login between environments.
 - Network unavailable: use a prepared, redacted walkthrough and label it
   as recorded. Do not claim live payment or webhook success.
 
+## Hosted rehearsal · 28–29 December 2026
+
+On `oneclickapp.online` (`3f5e85d`), the student and registrar signed in
+with email and password. The registrar dashboard rendered the queue, today's
+pickups and recent activity. In a separate [iPhone Safari retest](physical-device-test.md#hosted-retest--29-december-2026),
+the tester confirmed Google sign-in, the completed student view and registrar
+QR lookup using a different demo student's stub.
+
+- The student requested a ₱100 Certificate of Good Moral Character. The
+  [Xendit sandbox webhook](payment-recovery-verification.md#hosted-rehearsal--2829-december-2026)
+  settled it while the browser return was blocked. After signing back in,
+  the student resumed the paid request from **Track requests**.
+- Both roles showed January 4, 2027 PM, then AM after rescheduling. The
+  registrar processed the request and marked it ready. The student opened
+  the claim stub with a QR code. Identity, reference, document, slot and
+  payment matched the registrar view. This request's QR code was not scanned.
+- After simulated early release, both roles showed a completed request,
+  completed AM pickup and paid payment. The student feed showed one notice
+  each for payment, booking, rescheduling, processing, readiness and completion.
+  Both browsers returned to sign-in. The synthetic records remain available.
+
 ## Rehearsal evidence · 28 December 2026
 
 Local HTTPS on `5d35a8d`, with the dashboard timeout change retested on

@@ -20,6 +20,21 @@ verified Xendit Test Mode only. Stop if a real payment is requested.
 | iCloud inbox placement | The original registration code landed in Junk. | Failed across the new account test: the tester found verification, OTP, 2FA and student request updates in Junk. |
 | Optional email checks | Message content, links, layout and delivery events are still under review. | In progress |
 
+## Hosted retest · 29 December 2026
+
+The tester reported these results on a physical iPhone in Safari at
+`oneclickapp.online`:
+
+- Google sign-in returned to the student dashboard. Transactions showed
+  the rehearsal request as Paid and Completed with January 4 AM pickup. The claim
+  stub was gone and there was no horizontal scrolling.
+- Signed in as admin, the tester scanned a different demo student's claim
+  stub. The request details opened with the matching reference.
+  This retest covered lookup only. Camera shutdown and release
+  safeguards were not independently rechecked during this scan.
+
+The Android results below are from the earlier checklist.
+
 ## 1. iPhone 11 · Safari
 
 - [x] Onboarding → Personal information: compare the empty Date of birth field with the fields above and below. Both edges align and the page does not scroll sideways.

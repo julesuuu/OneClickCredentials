@@ -73,15 +73,23 @@ record. An accepted message alone does not establish inbox placement.
 
 - [x] [Thesis demo browser rehearsal and presentation checklist](thesis-demo-checklist.md):
   student and registrar flow, GCash sandbox return, local callback replays,
-  rescheduling and simulated release. Physical devices and hosted callback
-  settlement on the same database remain separate checks.
+  rescheduling and simulated release.
+- [x] [Hosted rehearsal](thesis-demo-checklist.md#hosted-rehearsal--2829-december-2026):
+  automatic sandbox settlement before browser return, one paid event and
+  payment notice, rescheduling, claim stub and simulated release.
+- [x] [iPhone Safari retest](physical-device-test.md#hosted-retest--29-december-2026):
+  tester confirmed Google sign-in, completed transaction layout and registrar
+  QR lookup against a separate demo request.
+- [ ] Recheck the current Android layout and visually confirm the sandbox
+  return page during the next planned checkout.
 
 See the [audit findings and database separation checklist](system-audit-follow-up.md)
 before running any staging checks that write records.
 
-- [x] Automated baseline for `6d6a1a7`: 1,101 offline tests passed locally.
-  The [Readiness run](https://github.com/julesuuu/OneClickCredentials/actions/runs/52225732817)
-  also passed all 23 database tests after clean migrations. Live checks remain open.
+- [x] Baseline for `3f5e85d00f`: 1,111 offline tests, lint, TypeScript and
+  Prisma validation passed locally. The [Readiness run](https://github.com/julesuuu/OneClickCredentials/actions/runs/52299821403)
+  applied 31 migrations, passed 25 disposable PostgreSQL tests and built the app.
+  See the [demo decision](system-audit-follow-up.md#thesis-demo-decision--29-december-2026).
 - [x] [Local cash request rehearsal](system-audit-follow-up.md#shared-testing-database-rehearsal--28-december)
   passed with three signed-in test accounts. The [preview sign-in retest](system-audit-follow-up.md#preview-sign-in-retest--28-december)
   passed after the initial `403 INVALID_ORIGIN` on the earlier build.
@@ -100,7 +108,8 @@ before running any staging checks that write records.
   payment callbacks, outbound mail and upload access before live use.
 - [x] [Restore synthetic testing data locally](database-recovery.md#shared-testing-database-rehearsal--28-december-2026)
   and check separately archived sample file contents.
-- [ ] Verify managed backup coverage, external file recovery and agreed recovery limits using the
+- [x] Restore the encrypted demo snapshot and verify the referenced file against its checksum.
+- [ ] Verify the next scheduled backup, managed recovery coverage and agreed recovery limits using the
   [recovery runbook](database-recovery.md).
 - [ ] Review error handling, alerts, logs, performance, keyboard and screen-reader
   results, mobile layouts, deployment instructions and maintenance ownership.

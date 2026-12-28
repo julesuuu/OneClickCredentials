@@ -64,6 +64,22 @@ This was a single low-traffic test, so it shows no timeout recurred then;
 it does not prove the pool was contended. The original cause remains
 unconfirmed. Contention behaviour rests on the database tests above.
 
+### Hosted rehearsal · 28–29 December 2026
+
+On `oneclickapp.online` (`3f5e85d`), the student created a ₱100 request
+through the UI and used the Xendit GCash test simulator once. Firefox
+blocked the success URL during settlement. Vercel recorded a webhook POST
+with HTTP 200 before any success-page request. The registrar saw the
+previously unpaid request as **Paid**, with one **Payment paid** event
+attributed to Xendit. No manual payment or callback replay was needed.
+
+After removing the block, the original return URL was reopened. Vercel
+logged HTTP 200 for the success route, but the browser session ended before
+the confirmation text could be checked. After sign-in and simulated release,
+the history still showed one paid event and the student feed contained one
+payment notice. This checks in-app notices only; mailbox delivery was not
+verified.
+
 ### Xendit automatic redelivery
 
 Xendit Test Mode's Webhook Logs showed two deliveries for the
