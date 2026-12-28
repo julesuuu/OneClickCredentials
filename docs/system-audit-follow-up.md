@@ -208,7 +208,40 @@ Closing a date preserves confirmed pickups. Slot capacity remains out of scope.
 
 | Priority | Finding | Acceptance check |
 | --- | --- | --- |
-| 5. Recovery and sign-off | The earlier restore matched database aggregates. External file recovery, acceptable downtime and data-loss limits still need evidence. | Verify stored files, time an isolated restore, confirm alert receipt and record registrar approval against the [release gates](production-readiness.md#release-gates). |
+| 5. Recovery and sign-off | The demo restore matched database rows and the referenced file. Recovery limits and operational approval remain open. | Verify the next scheduled backup, time recovery, confirm alert receipt and record registrar approval against the [release gates](production-readiness.md#release-gates). |
+
+## Thesis demo decision · 29 December 2026
+
+**Proceed with synthetic records and Xendit Test Mode.** Keep `3f5e85d00f`
+as the presentation candidate. Defer feature work and retest any necessary
+fixes. Real school use remains on hold pending the release gates above.
+
+- **Deployment and access:** Vercel reported `READY` for `oneclickapp.online`
+  at the candidate SHA. Anonymous `/admin` returned 307 to sign-in with
+  `no-store`, HSTS and framing denied. Both full and production-only npm
+  audits reported zero known advisories. These are focused checks; the
+  multi-role session and file-access exercises remain outstanding.
+- **Database and payments:** [CI](https://github.com/julesuuu/OneClickCredentials/actions/runs/52299821403)
+  passed 25 database tests after 31 clean migrations, including competing
+  confirmations, late success after retry, amount mismatch, rollback,
+  persisted permissions and student isolation. The [hosted rehearsal](thesis-demo-checklist.md)
+  confirmed automatic sandbox settlement and simulated release. No live
+  database migration or write was performed during this audit.
+- **Performance:** The hour sampled around 01:58 Manila time included 951
+  production requests, zero 5xx, one auth 401 and one 404. Sign-in returned
+  200 in 0.33 seconds. `/api/auth/ok` took 5.41 seconds initially and
+  0.10–0.27 seconds on three repeats. The cause of the slow response is
+  unknown. Open both dashboards before presenting and keep Requests handy.
+  These timings do not establish capacity under load.
+- **Recovery:** The earlier isolated restore matched 544 rows across 19
+  tables and one referenced 46,484-byte file by SHA-256. The latest
+  successful manual run at audit time had two unexpired artifacts with
+  seven-day retention. It preceded the hosted rehearsal. Confirm a newer
+  successful run before relying on recovery of the completed request.
+  The failure drill created an issue; human receipt still needs confirmation.
+- **Presentation limits:** Use the in-app feed if email is delayed or
+  filtered. Recheck Android and the payment confirmation screen at the
+  next planned rehearsal. See the [final checklist](final-readiness-checklist.md).
 
 ## Evidence and remaining limits
 
