@@ -1,0 +1,71 @@
+# Thesis demonstration checklist
+
+Use synthetic records and Xendit Test Mode only. The hosted thesis demo and
+local development use different databases. Keep both browser sessions on
+the same deployment. Never copy a payment or a login between environments.
+
+## Before presenting
+
+- [ ] Confirm the build and database. Sign in with separate student and
+  registrar browser profiles. Keep credentials, provider logs and keys off screen.
+- [ ] Confirm the registrar dashboard finishes loading, including **Needs
+  attention** and **Today’s pickups**. Keep **Requests** open in a second tab.
+- [ ] In **Availability**, open a future school day within the booking window.
+  Confirm a document is active and the student has no pending request for it.
+- [ ] Verify the test key, return address and callback destination. If uncertain,
+  use **Cash at pickup** on a fresh synthetic request. Never enter a real wallet.
+- [ ] Confirm a recent matching database and file backup exists. Use test
+  mailboxes or disable outbound mail. Explain that in-app notices remain available.
+
+## Walkthrough
+
+1. **Student:** Show the read-only account email and the Security link. Choose
+   **Request documents**, select one document and explain the total.
+2. **Payment:** Select GCash only with the sandbox confirmed. Show the test
+   payment page, complete it once and return to **Payment confirmed**.
+   For cash, explain that the registrar records payment at pickup.
+3. **Pickup:** Select an open date and PM. Confirm, then use **Manage pickup**
+   to reschedule to AM. Show the updated appointment in **Track requests**.
+4. **Registrar:** Find the same reference in **Requests**. Compare the student,
+   document, amount and pickup. Select **Process request**, then **Mark ready
+   for pickup**. Refresh the student view and show the claim stub.
+5. **Simulated release:** Match the stub against the synthetic identity. For
+   cash, record receipt once. Confirm the payment reads **Paid** before
+   selecting **Mark completed**. Show the completed request and pickup in the
+   student view. Check the notification feed and sign out on both devices.
+
+## If something goes wrong
+
+- Slow dashboard: open **Requests** directly at `/admin/requests` and use the
+  reference. Check the rendered page even if the server returned HTTP 200.
+- Uncertain payment: stop. Check the existing transaction and the provider
+  record. Do not pay again or mark it as cash. Follow the
+  [payment recovery procedure](payment-recovery-verification.md).
+- Missing email: use the in-app notice and **Track requests**. Do not repeat a
+  status change to resend a message.
+- Network unavailable: use a prepared, redacted walkthrough and label it
+  as recorded. Do not claim live payment or webhook success.
+
+## Rehearsal evidence · 28 December 2026
+
+Local HTTPS on `5d35a8d`, with the dashboard timeout change retested on
+`fix/thesis-demo-readiness`. Chromium emulated an iPhone 14 at 390 × 844;
+desktop was 1440 × 900. This was a browser rehearsal, not a physical phone test.
+
+- The student requested a ₱100 Certificate of Good Moral Character and used
+  Xendit's GCash simulator. The return page settled the payment. Two authenticated
+  local callback replays returned 200 with one paid event and one payment notice.
+  A deployed webhook POST returned 200 in the same window, but the deployment
+  uses a different database. Automatic settlement on a matching hosted database
+  remains unverified for this run.
+- PM booking, AM rescheduling, processing, ready status, claim stub and simulated
+  release passed. Both roles saw the completed pickup. Six in-app notices covered
+  payment, booking, rescheduling, processing, readiness and completion. Local
+  outbound email was disabled. The completed synthetic record remains for review.
+- The student was redirected away from the registrar queue. Both sessions
+  signed out and zero QA sessions remained. The student dashboard and transaction
+  list, registrar dashboard and request list fit both tested viewport widths.
+- The original registrar dashboard repeatedly hit Prisma's five-second timeout.
+  A 15-second limit scoped to its consistent read allowed both layouts to load;
+  the first desktop retest took about 7.4 seconds. Recheck the deployed build
+  on the presentation network. This change allows more time for the same queries.

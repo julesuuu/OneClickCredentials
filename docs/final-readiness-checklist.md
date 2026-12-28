@@ -71,6 +71,11 @@ record. An accepted message alone does not establish inbox placement.
 
 ## 2. Final system audit
 
+- [x] [Thesis demo browser rehearsal and presentation checklist](thesis-demo-checklist.md):
+  student and registrar flow, GCash sandbox return, local callback replays,
+  rescheduling and simulated release. Physical devices and hosted callback
+  settlement on the same database remain separate checks.
+
 See the [audit findings and database separation checklist](system-audit-follow-up.md)
 before running any staging checks that write records.
 
