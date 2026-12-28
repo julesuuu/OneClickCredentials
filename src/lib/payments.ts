@@ -53,9 +53,10 @@ const paymentContextSelect = {
       user: {
         select: {
           email: true,
+          emailVerified: true,
           name: true,
           studentProfile: {
-            select: { id: true, fullName: true, contactEmail: true },
+            select: { id: true, fullName: true },
           },
         },
       },
@@ -165,10 +166,7 @@ export async function markPaid(
 
   return {
     transitioned: true as const,
-    email: resolveRecipientEmail(
-      payment.documentRequest.user.studentProfile?.contactEmail,
-      payment.documentRequest.user.email,
-    ),
+    email: resolveRecipientEmail(payment.documentRequest.user),
     studentName:
       payment.documentRequest.user.studentProfile?.fullName ??
       payment.documentRequest.user.name ??
@@ -282,10 +280,7 @@ export async function markFailed(
 
   return {
     transitioned: true as const,
-    email: resolveRecipientEmail(
-      payment.documentRequest.user.studentProfile?.contactEmail,
-      payment.documentRequest.user.email,
-    ),
+    email: resolveRecipientEmail(payment.documentRequest.user),
     studentName:
       payment.documentRequest.user.studentProfile?.fullName ??
       payment.documentRequest.user.name ??

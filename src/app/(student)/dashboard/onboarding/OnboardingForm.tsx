@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 const steps = ["Personal", "Student", "Review"];
 
 function useOnboardingForm(
-  email: string,
   onServerError: (message: string) => void,
   onServerErrorField: (field: string) => void,
 ) {
@@ -29,7 +28,6 @@ function useOnboardingForm(
       otherCitizenship: "",
       civilStatus: "",
       address: "",
-      contactEmail: email,
       gender: "",
       birthDate: "",
       phoneNumber: "",
@@ -63,7 +61,7 @@ export function OnboardingForm({ email }: { email: string }) {
   const [serverError, setServerError] = React.useState("");
   const [serverErrorField, setServerErrorField] = React.useState("");
   const heading = React.useRef<HTMLHeadingElement>(null);
-  const form = useOnboardingForm(email, setServerError, (field) => {
+  const form = useOnboardingForm(setServerError, (field) => {
     setCurrentStep(2);
     setServerErrorField(field);
   });
@@ -127,11 +125,11 @@ export function OnboardingForm({ email }: { email: string }) {
           {serverError}
         </p>
       )}
-      {currentStep === 1 && <OnboardingStep1 form={form} onNext={nextStep} />}
+      {currentStep === 1 && <OnboardingStep1 form={form} email={email} onNext={nextStep} />}
       {currentStep === 2 && (
         <OnboardingStep2 form={form} onNext={nextStep} onBack={prevStep} />
       )}
-      {currentStep === 3 && <OnboardingStep3 form={form} onEdit={goToStep} />}
+      {currentStep === 3 && <OnboardingStep3 form={form} email={email} onEdit={goToStep} />}
     </div>
   );
 }

@@ -184,14 +184,13 @@ async function replay(
 
 async function lockProfile(tx: Tx, userId: string) {
   // Serialize student mutations while allowing notification foreign-key checks.
-  const [profile] = await tx.$queryRaw<{ contactEmail: string | null }[]>`
-    SELECT "contactEmail" FROM "studentProfile"
+  const [profile] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "studentProfile"
     WHERE "userId"=${userId} AND "isProfileComplete" FOR NO KEY UPDATE`;
   if (!profile)
     throw new IncompleteStudentProfileError(
       "Complete your profile before requesting documents.",
     );
-  return profile;
 }
 
 // Wait for an in-flight confirmation under the same lock. Looking up a draft
@@ -262,7 +261,6 @@ interface Saved extends SavedDestination {
     names: string[];
     reference: string;
     total: number;
-    contactEmail: string | null;
   };
 }
 
@@ -292,7 +290,7 @@ export async function saveConfirmation(input: Confirmation) {
     ): Promise<
       Saved | ConfirmationRejection | { review: Record<string, number> }
     > => {
-      const profile = await lockProfile(tx, user.id);
+      await lockProfile(tx, user.id);
       const existing = await replay(tx, user.id, input, externalEventId);
       if (existing) return existing;
       const previous = edit
@@ -443,7 +441,6 @@ export async function saveConfirmation(input: Confirmation) {
               names: ordered.map((doc) => doc.name),
               reference: request.referenceNumber,
               total: totalPrice,
-              contactEmail: profile.contactEmail,
             },
       };
     },
@@ -456,10 +453,11 @@ export async function saveConfirmation(input: Confirmation) {
   } catch (error) {
     console.error("Could not launch saved checkout", error);
   }
-  if (notice) {
+  const to = resolveRecipientEmail(user);
+  if (notice && to) {
     try {
       await sendStudentNotificationEmail({
-        to: resolveRecipientEmail(notice.contactEmail, user.email),
+        to,
         studentName: user.name ?? "Student",
         subject: `We received your ${summarizeDocuments(notice.names)} request`,
         title: "Request received",

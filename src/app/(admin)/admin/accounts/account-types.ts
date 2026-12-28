@@ -136,7 +136,6 @@ export interface AccountProfileFields {
   citizenship?: string | null;
   civilStatus?: string | null;
   address?: string | null;
-  contactEmail?: string | null;
   gender?: string | null;
   birthDate?: Date | string | null;
   phoneNumber?: string | null;
@@ -161,11 +160,6 @@ export function deriveMissingProfileFields(
   if (blank(profile.citizenship)) missing.push("Citizenship");
   if (blank(profile.civilStatus)) missing.push("Civil status");
   if (blank(profile.address)) missing.push("Address");
-  if (
-    blank(profile.contactEmail) ||
-    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(profile.contactEmail ?? "")
-  )
-    missing.push("Contact email");
   if (blank(profile.gender)) missing.push("Gender");
   if (
     profile.birthDate == null ||

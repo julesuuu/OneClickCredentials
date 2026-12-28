@@ -55,9 +55,10 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
           user: {
             select: {
               email: true,
+              emailVerified: true,
               name: true,
               studentProfile: {
-                select: { id: true, fullName: true, contactEmail: true },
+                select: { id: true, fullName: true },
               },
             },
           },
@@ -156,13 +157,11 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
     }
   });
 
-  if (payment.documentRequest.user.email) {
+  const to = resolveRecipientEmail(payment.documentRequest.user);
+  if (to) {
     const documentName = documentSummary;
     scheduleNotificationEmail({
-      to: resolveRecipientEmail(
-        payment.documentRequest.user.studentProfile?.contactEmail,
-        payment.documentRequest.user.email,
-      ),
+      to,
       studentName:
         payment.documentRequest.user.studentProfile?.fullName ??
         payment.documentRequest.user.name ??

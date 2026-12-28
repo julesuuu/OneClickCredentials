@@ -221,9 +221,10 @@ export async function updateRequestStatus(
       user: {
         select: {
           email: true,
+          emailVerified: true,
           name: true,
           studentProfile: {
-            select: { id: true, fullName: true, contactEmail: true },
+            select: { id: true, fullName: true },
           },
         },
       },
@@ -310,13 +311,11 @@ export async function updateRequestStatus(
     });
   });
 
+  const to = resolveRecipientEmail(request.user);
   return notifyAfterUpdate(
-    request.user.email
+    to
       ? {
-          to: resolveRecipientEmail(
-            request.user.studentProfile?.contactEmail,
-            request.user.email,
-          ),
+          to,
           studentName:
             request.user.studentProfile?.fullName ??
             request.user.name ??
@@ -362,9 +361,10 @@ export async function rejectRequest(
       user: {
         select: {
           email: true,
+          emailVerified: true,
           name: true,
           studentProfile: {
-            select: { id: true, fullName: true, contactEmail: true },
+            select: { id: true, fullName: true },
           },
         },
       },
@@ -502,13 +502,11 @@ export async function rejectRequest(
     }
   });
 
+  const to = resolveRecipientEmail(request.user);
   return notifyAfterUpdate(
-    request.user.email
+    to
       ? {
-          to: resolveRecipientEmail(
-            request.user.studentProfile?.contactEmail,
-            request.user.email,
-          ),
+          to,
           studentName:
             request.user.studentProfile?.fullName ??
             request.user.name ??

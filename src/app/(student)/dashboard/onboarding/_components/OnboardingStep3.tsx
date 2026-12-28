@@ -15,11 +15,12 @@ import { course, gender, yearLevel } from "../data";
 import { normalizedCitizenship } from "../types";
 
 interface Props {
+  email: string;
   form: OnboardingFormApi;
   onEdit: (step: number) => void;
 }
 
-export function OnboardingStep3({ form, onEdit }: Props) {
+export function OnboardingStep3({ form, email, onEdit }: Props) {
   const values = form.state.values;
   const sections = [
     {
@@ -45,7 +46,7 @@ export function OnboardingStep3({ form, onEdit }: Props) {
       rows: [
         ["Address", values.address],
         ["Mobile number", values.phoneNumber],
-        ["Email", values.contactEmail],
+        ["Email", email],
       ],
     },
     {

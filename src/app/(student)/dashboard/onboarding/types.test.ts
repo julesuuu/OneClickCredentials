@@ -11,7 +11,6 @@ const profile = {
   citizenship: "Filipino",
   civilStatus: "Single",
   address: "Quezon City",
-  contactEmail: "alex@example.com",
   gender: "OTHER",
   birthDate: "2003-08-04",
   phoneNumber: "09123456789",
@@ -26,7 +25,7 @@ describe("onboarding without enrollment documents", () => {
     expect(studentFormSchema.safeParse(profile).success).toBe(true);
   });
 
-  it("capitalizes student records while preserving the contact mailbox", () => {
+  it("capitalizes student records and discards submitted contact addresses", () => {
     const saved = studentFormSchema.parse({
       ...profile,
       nickname: " Lex ",
@@ -42,8 +41,8 @@ describe("onboarding without enrollment documents", () => {
       civilStatus: "SINGLE",
       address: "QUEZON CITY",
       studentNumber: "AB-123",
-      contactEmail: "Alex.Santos@example.com",
     });
+    expect(saved).not.toHaveProperty("contactEmail");
   });
 
   it("accepts citizenship values selected from the standard options", () => {
@@ -83,7 +82,7 @@ describe("onboarding without enrollment documents", () => {
     ).toBe(true);
   });
 
-  it.each(["lrn", "course", "yearLevel", "contactEmail", "birthDate"])(
+  it.each(["lrn", "course", "yearLevel", "birthDate"])(
     "rejects an invalid %s",
     (field) => {
       expect(

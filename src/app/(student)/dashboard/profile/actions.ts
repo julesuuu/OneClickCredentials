@@ -32,7 +32,6 @@ async function fetchProfile(userId: string, email: string, name: string) {
         gender: true,
         birthDate: true,
         phoneNumber: true,
-        contactEmail: true,
         lrn: true,
         studentNumber: true,
         course: true,
@@ -51,7 +50,7 @@ async function fetchProfile(userId: string, email: string, name: string) {
   return {
     ...profile,
     birthDate: profile.birthDate.toISOString().split("T")[0],
-    email: profile.contactEmail ?? email,
+    email,
     name: user?.name ?? name,
     image: user?.image ?? null,
   };

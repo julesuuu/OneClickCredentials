@@ -110,7 +110,7 @@ export async function createAppointment(
 
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true, contactEmail: true },
+    select: { id: true },
   });
 
   if (!profile) throw new Error("Student profile not found");
@@ -184,8 +184,11 @@ export async function createAppointment(
       return booked;
     });
 
+    const to = resolveRecipientEmail(session.user);
+    if (!to) return appointment;
+
     await sendStudentNotificationEmail({
-      to: resolveRecipientEmail(profile.contactEmail, session.user.email),
+      to,
       studentName: session.user.name ?? "Student",
       subject: `Your pickup is booked — ${documentSummary}`,
       title: "Pickup booked",

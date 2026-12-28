@@ -1,19 +1,7 @@
-/**
- * Students can set a contact email that differs from the address they sign in
- * with. Deliver notifications there when it is present, and fall back to the
- * account email otherwise.
- */
-export function resolveRecipientEmail(
-  contactEmail: string | null | undefined,
-  fallback: string,
-): string;
-export function resolveRecipientEmail(
-  contactEmail: string | null | undefined,
-  fallback: string | null | undefined,
-): string | null;
-export function resolveRecipientEmail(
-  contactEmail: string | null | undefined,
-  fallback: string | null | undefined,
-): string | null {
-  return contactEmail?.trim() || fallback?.trim() || null;
+// Profile contact addresses have no ownership check. Only trust the account.
+export function resolveRecipientEmail(account: {
+  email: string;
+  emailVerified: boolean;
+}): string | null {
+  return account.emailVerified === true ? account.email.trim() || null : null;
 }

@@ -41,8 +41,7 @@ vi.mock("@/lib/auth-guards", () => ({
   requireStudent: async () => ({ user: { id: "u" } }),
   requireAdmin: async () => ({ user: { id: "staff" } }),
   requireCompleteStudentProfile: async () => ({
-    session: { user: { id: "u", email: "u@example.com" } },
-    profile: { contactEmail: null },
+    session: { user: { id: "u", email: "u@example.com", emailVerified: true } },
   }),
 }));
 vi.mock("@/lib/request-actor", () => ({

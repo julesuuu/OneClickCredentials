@@ -43,7 +43,7 @@ const payload = {
   civilStatus: "Single",
   citizenship: "Filipino",
   address: "Quezon City",
-  contactEmail: "alex@example.com",
+  contactEmail: "unverified@example.com",
   gender: "OTHER",
   birthDate: "2003-08-04",
   phoneNumber: "09123456789",
@@ -71,6 +71,9 @@ describe("updateProfile", () => {
     const result = await updateProfile(payload);
 
     expect(result).toEqual({ success: true });
+    expect(profileWriteMock).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.not.objectContaining({ contactEmail: expect.anything() }),
+    }));
     expect(userUpdateMock).toHaveBeenCalledWith({
       where: { id: "user_1" },
       data: { name: "ALEX CRUZ SANTOS" },

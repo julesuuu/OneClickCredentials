@@ -91,6 +91,7 @@ function mockImpersonatedSession(impersonatedBy = "staff_1") {
   sessionMock.mockResolvedValue({
     user: {
       id: "user_1",
+      emailVerified: true,
       email: "student@example.com",
       name: "Juan Dela Cruz",
     },
@@ -154,6 +155,7 @@ beforeEach(() => {
   sessionMock.mockResolvedValue({
     user: {
       id: "user_1",
+      emailVerified: true,
       email: "student@example.com",
       name: "Juan Dela Cruz",
     },
@@ -270,7 +272,18 @@ describe("confirmRequest", () => {
     );
   });
 
-  it("sends the confirmation to the contact email when one is set", async () => {
+  it("saves a request without emailing an unverified student", async () => {
+    sessionMock.mockResolvedValue({
+      user: { id: "user_1", email: "student@example.com", emailVerified: false },
+    });
+    findManyMock.mockResolvedValue([documents[0]]);
+    expect(await confirmRequest(makeConfirmation(["doc_1"]))).toMatchObject({
+      requestId: "req_1",
+    });
+    expect(emailMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores a legacy profile address when sending a confirmation", async () => {
     findManyMock.mockResolvedValue([documents[0]]);
     const tx = makeTransaction();
     tx.$queryRaw.mockResolvedValueOnce([
@@ -283,7 +296,7 @@ describe("confirmRequest", () => {
     await confirmRequest(makeConfirmation(["doc_1"]));
 
     expect(emailMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "backup@example.com" }),
+      expect.objectContaining({ to: "student@example.com" }),
     );
   });
 
