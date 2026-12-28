@@ -46,6 +46,8 @@ vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
 vi.stubEnv("BETTER_AUTH_SECRET", "offline-test-secret-with-at-least-32-characters");
 vi.stubEnv("RESEND_API_KEY", "offline-test-key");
 vi.stubEnv("EMAIL_SENDER_ADDRESS", "support@oneclickapp.online");
+vi.stubEnv("EMAIL_SENDER_NAME", "OneClickCredentials");
+vi.stubEnv("EMAIL_TRANSACTIONAL_DOMAIN", "notify.oneclickapp.online");
 vi.stubEnv("GOOGLE_CLIENT_ID", "offline");
 vi.stubEnv("GOOGLE_CLIENT_SECRET", "offline");
 const { auth } = await import("./auth");
@@ -462,6 +464,10 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     expect(sendMock).toHaveBeenCalledTimes(1);
     const payload = sendMock.mock.calls[0][0];
     expect(payload.to).toBe("newbie@example.com");
+    expect(payload).toMatchObject({
+      from: "OneClickCredentials <auth@notify.oneclickapp.online>",
+      replyTo: "support@oneclickapp.online",
+    });
     expect(payload.subject).not.toBe("Confirm your new email");
     const html = await render(payload.react);
     expect(html).toMatch(/\b\d{6}\b/);

@@ -6,6 +6,7 @@ import NotificationUpdateEmail, {
   type NotificationTone,
 } from "@/components/emails/notification-update";
 import { formatDateOnly } from "@/lib/appointment-rules";
+import { getEmailSender } from "@/lib/email-sender";
 import { documentCountLabel } from "@/lib/request-documents";
 
 export type SendEmailResult =
@@ -55,18 +56,6 @@ function getResendClient(): Resend | null {
   return cachedResend.client;
 }
 
-function getEmailSender(): string | null {
-  const address =
-    process.env.EMAIL_SENDER_ADDRESS?.trim() ||
-    process.env.EMAIL_DEFAULT_SENDER?.trim();
-
-  if (!address) return null;
-
-  const name = process.env.EMAIL_SENDER_NAME?.trim() || "OneClickCredentials";
-
-  return `${name} <${address}>`;
-}
-
 export function getAppUrl(path: string): string {
   const baseUrl =
     process.env.NEXT_PUBLIC_BASE_URL?.trim() ||
@@ -94,9 +83,9 @@ export async function sendEmail({
   }
 
   const resend = getResendClient();
-  const from = getEmailSender();
+  const sender = getEmailSender("updates");
 
-  if (!resend || !from) {
+  if (!resend || !sender) {
     console.warn(
       `[email] Skipping "${subject}" to ${recipient}: RESEND_API_KEY or sender address is not configured.`,
     );
@@ -105,7 +94,7 @@ export async function sendEmail({
 
   try {
     const result = await resend.emails.send({
-      from,
+      ...sender,
       to: recipient,
       subject,
       react,

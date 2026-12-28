@@ -45,12 +45,17 @@ Configure the following variables in `.env.local` (see [.env.example](../.env.ex
 ```env
 RESEND_API_KEY="re_..."
 EMAIL_SENDER_NAME="OneClickCredentials"
-EMAIL_SENDER_ADDRESS="noreply@yourdomain.com"
-EMAIL_DEFAULT_SENDER="noreply@yourdomain.com" # fallback if EMAIL_SENDER_ADDRESS is unset
+EMAIL_SENDER_ADDRESS="support@yourdomain.com"
+EMAIL_DEFAULT_SENDER="support@yourdomain.com" # fallback if EMAIL_SENDER_ADDRESS is unset
+EMAIL_TRANSACTIONAL_DOMAIN="notify.yourdomain.com" # optional, verify in Resend first
 NEXT_PUBLIC_BASE_URL="http://localhost:3000"   # used for CTA links; falls back to BETTER_AUTH_URL
 ```
 
-- `EMAIL_SENDER_ADDRESS` (or `EMAIL_DEFAULT_SENDER`) must belong to a verified domain in Resend for production delivery.
+- With `EMAIL_TRANSACTIONAL_DOMAIN` configured, authentication messages use
+  `auth@notify.yourdomain.com` and student notifications use `updates@notify.yourdomain.com`.
+  Both set `Reply-To` to the support mailbox in `EMAIL_SENDER_ADDRESS` (or `EMAIL_DEFAULT_SENDER`).
+- To switch back, clear `EMAIL_TRANSACTIONAL_DOMAIN` and redeploy. Both flows then send
+  directly from the support mailbox, whose domain must also be verified in Resend.
 - In local environments without `RESEND_API_KEY`, email delivery is safely skipped with a console warning while in-app notifications and status updates still succeed.
 
 ## Testing
