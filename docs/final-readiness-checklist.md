@@ -93,7 +93,9 @@ before running any staging checks that write records.
   See [configuration evidence](system-audit-follow-up.md).
 - [ ] Review older preview access, production migration target, secrets,
   payment callbacks, outbound mail and upload access before live use.
-- [ ] Verify backup coverage, recovery limits and an isolated restore using the
+- [x] [Restore synthetic testing data locally](database-recovery.md#shared-testing-database-rehearsal--28-december-2026)
+  and check separately archived sample file contents.
+- [ ] Verify managed backup coverage, external file recovery and agreed recovery limits using the
   [recovery runbook](database-recovery.md).
 - [ ] Review error handling, alerts, logs, performance, keyboard and screen-reader
   results, mobile layouts, deployment instructions and maintenance ownership.

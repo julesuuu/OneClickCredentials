@@ -61,6 +61,38 @@ with an end-of-file error and exit code 1. Single-transaction restore left zero
 public tables. The original archives were untouched during this failure test.
 Temporary databases, test scripts and archives were removed after verification.
 
+## Shared testing database rehearsal · 28 December 2026
+
+At 07:59 UTC, a read-only dump of the synthetic testing database (PostgreSQL
+17.2) restored into a disposable PostgreSQL 17.12 container with networking
+disabled. The demo was untouched. The source comparison used a separate
+read-only snapshot; all ordered JSON rows matched the restored copy.
+
+- All 19 public tables and 67 rows matched, including 31 migrations, three
+  test users and zero sessions. The completed request joined to its completed
+  pickup and paid payment, with both amounts equal to ₱150.
+- The 49,103-byte custom archive took 7.073 seconds to create. Provisioning
+  took 1.244 seconds, restore took 134 ms and the total from provisioning
+  through SQL verification was 1.645 seconds. This excludes application
+  startup, traffic changes, payment reconciliation and file recovery.
+- The first restore encountered a schema conflict. `pg_restore --list`
+  showed a `SCHEMA - public` entry. On a **new disposable target only**,
+  verify the schema is empty and remove that empty schema with `RESTRICT`
+  before restoring an archive that creates it. Never clear a shared target.
+- The source contained zero uploads and zero avatars. A separate local drill
+  restored synthetic upload metadata into another database and extracted a
+  separately archived file into an empty directory. The restored key, size
+  and bytes matched. This does not establish UploadThing recovery coverage.
+  The disposable databases and temporary archives were removed.
+
+Prisma reported zero retained daily backups and zero days of daily retention
+for both Development and the testing database. Both offered point-in-time
+recovery from approximately 19:57 UTC on 27 December to 07:47 UTC on
+28 December. These were observed windows, not guaranteed recovery limits.
+No managed restore was run. Before school use, verify the production resource,
+test managed recovery and external storage, agree on downtime and data loss
+limits, and record alert acknowledgment and registrar approval.
+
 ## Staging recovery runbook
 
 1. **Set the decision criteria.** Have operations and the registrar agree on
