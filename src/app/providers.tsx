@@ -37,6 +37,10 @@ export function Providers({ children }: { children: ReactNode }) {
         emailVerification={{
           otp: true,
         }}
+        localization={{
+          EMAIL_VERIFICATION_DESCRIPTION:
+            "Enter the 6-digit code we emailed you. If you don’t see it, check your spam or junk folder.",
+        }}
         twoFactor={["otp", "totp"]}
         Link={Link}
         deleteUser={{
