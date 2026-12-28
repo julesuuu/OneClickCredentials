@@ -35,7 +35,8 @@ const sendMock = vi.hoisted(() =>
     to: string;
     subject: string;
     react: Parameters<typeof render>[0];
-  }) => ({ data: { id: "offline" } })),
+  }): Promise<{ data: { id: string } | null; error?: { name: string; message: string } }> =>
+    ({ data: { id: "offline" } })),
 );
 vi.mock("resend", () => ({ Resend: class {
   emails = { send: sendMock };
@@ -44,6 +45,7 @@ vi.mock("resend", () => ({ Resend: class {
 vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
 vi.stubEnv("BETTER_AUTH_SECRET", "offline-test-secret-with-at-least-32-characters");
 vi.stubEnv("RESEND_API_KEY", "offline-test-key");
+vi.stubEnv("EMAIL_SENDER_ADDRESS", "support@oneclickapp.online");
 vi.stubEnv("GOOGLE_CLIENT_ID", "offline");
 vi.stubEnv("GOOGLE_CLIENT_SECRET", "offline");
 const { auth } = await import("./auth");
@@ -464,6 +466,28 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     const html = await render(payload.react);
     expect(html).toMatch(/\b\d{6}\b/);
     expect(html).not.toContain("/verify-email?token=");
+  });
+  it("records a Resend rejection without exposing address or provider diagnostics", async () => {
+    sendMock.mockResolvedValueOnce({
+      data: null,
+      error: { name: "validation_error", message: "Private provider diagnostic" },
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      // Better Auth catches background task failures and keeps its generic response.
+      await invoke("/change-email", "student", {
+        newEmail: "newmail@example.com",
+        callbackURL: "/dashboard/security",
+      });
+      expect(log).toHaveBeenCalledWith("Authentication email rejected", expect.objectContaining({
+        type: "Confirm your new email",
+        code: "validation_error",
+      }));
+      expect(JSON.stringify(log.mock.calls)).not.toMatch(/Private provider diagnostic|newmail@/);
+      expect(store.db.user.find((u) => u.id === "student")?.email).not.toBe("newmail@example.com");
+    } finally {
+      log.mockRestore();
+    }
   });
   it("change-email sends a confirm link to the new address and completing it changes the email", async () => {
     await invoke("/change-email", "student", {
