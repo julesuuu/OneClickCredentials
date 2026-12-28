@@ -1,6 +1,6 @@
 import * as React from "react";
 import {
-  EmailButton,
+  DashboardAction,
   EmailDetails,
   EmailHeading,
   EmailLayout,
@@ -21,7 +21,7 @@ export interface DocumentRequestStatusEmailProps {
   referenceNumber: string;
   status: string;
   declineReason?: string | null;
-  actionUrl: string;
+  actionUrl: string | null;
   appointment?: DocumentRequestAppointment | null;
 }
 
@@ -160,7 +160,7 @@ const DocumentRequestStatusEmail = ({
         <EmailNotice title="Reason">{declineReason}</EmailNotice>
       ) : null}
 
-      <EmailButton href={actionUrl}>{copy.ctaLabel}</EmailButton>
+      <DashboardAction href={actionUrl}>{copy.ctaLabel}</DashboardAction>
     </EmailLayout>
   );
 };

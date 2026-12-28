@@ -230,6 +230,22 @@ export function EmailDetails({ items }: { items: EmailDetailItem[] }) {
   );
 }
 
+export function DashboardAction({
+  href,
+  children,
+}: {
+  href: string | null;
+  children: React.ReactNode;
+}) {
+  return href === null ? (
+    <EmailParagraph>
+      Sign in to OneClickCredentials and open Transactions to find your request.
+    </EmailParagraph>
+  ) : (
+    <EmailButton href={href}>{children}</EmailButton>
+  );
+}
+
 export function EmailButton({
   href,
   tone = "brand",

@@ -1,5 +1,5 @@
 import {
-  EmailButton,
+  DashboardAction,
   EmailDetails,
   EmailHeading,
   EmailLayout,
@@ -24,7 +24,7 @@ export interface NotificationUpdateEmailProps {
   details?: NotificationEmailDetail[];
   reason?: string | null;
   actionLabel?: string;
-  actionUrl: string;
+  actionUrl: string | null;
 }
 
 const toneToLayoutTone: Record<NotificationTone, EmailTone> = {
@@ -61,7 +61,7 @@ const NotificationUpdateEmail = ({
 
       {reason ? <EmailNotice title="Reason">{reason}</EmailNotice> : null}
 
-      <EmailButton href={actionUrl}>{actionLabel}</EmailButton>
+      <DashboardAction href={actionUrl}>{actionLabel}</DashboardAction>
     </EmailLayout>
   );
 };

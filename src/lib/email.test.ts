@@ -286,6 +286,42 @@ describe("sendDocumentRequestStatusEmail", () => {
   });
 });
 
+describe("Apple mailbox notifications", () => {
+  it.each(["iCloud.com ", "me.com", "mac.com"])(
+    "replaces dashboard links with directions for %s",
+    async (domain) => {
+      sendMock.mockResolvedValue({ data: { id: "email_test" }, error: null });
+      const recipient = { to: `student@${domain}`, studentName: "Maria" };
+      await sendStudentNotificationEmail({
+        ...recipient,
+        subject: "Request received",
+        title: "Request received",
+        message: "Reference: TEST-001",
+        actionPath: "/dashboard/requests/123",
+      });
+      await sendDocumentRequestStatusEmail({
+        ...recipient,
+        requestId: "123",
+        referenceNumber: "TEST-001",
+        documentNames: ["Transcript"],
+        status: "Ready",
+      });
+
+      expect(sendMock).toHaveBeenCalledTimes(2);
+      for (const [{ react }] of sendMock.mock.calls) {
+        const html = await render(react);
+        const text = await render(react, { plainText: true });
+        for (const body of [html, text]) {
+          expect(body).toContain("TEST-001");
+          expect(body).toContain("Transactions");
+          expect(body).toContain("Sign in to OneClickCredentials");
+          expect(body).not.toMatch(/href=|oneclickapp\.online|\/dashboard/i);
+        }
+      }
+    },
+  );
+});
+
 describe("sendStudentNotificationEmail", () => {
   it("renders title, details, and CTA link", async () => {
     sendMock.mockResolvedValue({ data: { id: "email_456" }, error: null });
