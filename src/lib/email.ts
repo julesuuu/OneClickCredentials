@@ -82,17 +82,16 @@ export async function sendEmail({
     return { sent: false, failure: "skipped", reason: "Missing recipient email" };
   }
 
-  const resend = getResendClient();
-  const sender = getEmailSender("updates");
-
-  if (!resend || !sender) {
-    console.warn(
-      `[email] Skipping "${subject}" to ${recipient}: RESEND_API_KEY or sender address is not configured.`,
-    );
-    return { sent: false, failure: "skipped", reason: "Email service is not configured" };
-  }
-
+  // Provider errors can echo recipients, document names and signed URLs.
+  // Keep logs and failure reasons limited to application-defined messages.
   try {
+    const resend = getResendClient();
+    const sender = getEmailSender("updates");
+    if (!resend || !sender) {
+      console.warn("[email] Notification skipped: missing configuration.");
+      return { sent: false, failure: "skipped", reason: "Email service is not configured" };
+    }
+
     const result = await resend.emails.send({
       ...sender,
       to: recipient,
@@ -101,30 +100,19 @@ export async function sendEmail({
     });
 
     if (result.error) {
-      console.error(
-        `[email] Failed to send "${subject}" to ${recipient}:`,
-        result.error,
-      );
-      // Resend can return a transport error instead of throwing on timeout.
-      const { statusCode, message } = result.error;
-      return {
-        sent: false,
-        failure: statusCode === null || statusCode >= 500 ? "unconfirmed" : "failed",
-        reason: message,
-      };
+      const { statusCode } = result.error;
+      if (statusCode === null || statusCode >= 500) {
+        console.error("[email] Notification unconfirmed: provider unavailable.");
+        return { sent: false, failure: "unconfirmed", reason: "Provider unavailable" };
+      }
+      console.error("[email] Notification rejected by provider.");
+      return { sent: false, failure: "failed", reason: "Provider rejected notification" };
     }
 
     return { sent: true, id: result.data?.id };
-  } catch (error) {
-    console.error(
-      `[email] Unexpected error sending "${subject}" to ${recipient}:`,
-      error,
-    );
-    return {
-      sent: false,
-      failure: "unconfirmed",
-      reason: error instanceof Error ? error.message : "Unknown email error",
-    };
+  } catch {
+    console.error("[email] Notification unconfirmed: submission exception.");
+    return { sent: false, failure: "unconfirmed", reason: "Submission exception" };
   }
 }
 

@@ -186,11 +186,19 @@ recipient for request submission, status changes, booking and payment. Offline
 tests also confirmed that unverified accounts receive no status or refund
 email while the in-app notices are saved. Live delivery remains to be checked.
 
-## 3–5. Remaining audit work
+## 3. Notification logs
+
+The [notification mailer](../src/lib/email.ts) uses fixed messages for missing
+configuration, provider rejection, provider unavailability and submission
+exceptions. Offline tests check the full log arguments and returned failure
+reasons, including simulated errors containing an address and token.
+This change applies to future application logs. It leaves historical logs
+and provider retention settings unchanged.
+
+## 4–5. Remaining audit work
 
 | Priority | Finding | Acceptance check |
 | --- | --- | --- |
-| 3. Notification logs | The [notification mailer](../src/lib/email.ts) logs recipients, subjects and provider errors on failure. | Simulate missing configuration, rejection and timeout. Confirm logs keep useful error categories without addresses, document titles, tokens or raw payloads. |
 | 4. Appointment consistency | [Booking and rescheduling](../src/app/(student)/dashboard/appointments/actions.ts) check availability before the write transaction. A concurrent date closure could make that decision stale. This was not reproduced live. | In an isolated database, run closure alongside booking and rescheduling. If closure commits first, neither operation may reserve that date or send a confirmation. Per-slot capacity limits remain out of scope. |
 | 5. Recovery and sign-off | The earlier restore matched database aggregates. External file recovery, acceptable downtime and data-loss limits still need evidence. | Verify stored files, time an isolated restore, confirm alert receipt and record registrar approval against the [release gates](production-readiness.md#release-gates). |
 

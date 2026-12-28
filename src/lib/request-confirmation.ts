@@ -472,8 +472,8 @@ export async function saveConfirmation(input: Confirmation) {
         actionLabel: "Continue your request",
         actionPath: `/dashboard/requests/${requestId}`,
       });
-    } catch (error) {
-      console.error("Could not notify student about saved request", error);
+    } catch {
+      console.error("[email] Could not notify student about saved request.");
     }
   }
   return { requestId, checkoutUrl, nextStep: result.nextStep };
