@@ -78,6 +78,11 @@ export function getAppUrl(path: string): string {
   return `${normalizedBase}${normalizedPath}`;
 }
 
+// Apple rejected linked student notices with HM08. Keep auth links separate.
+function notificationUrl(to: string, path: string): string | null {
+  return /@(?:icloud|me|mac)\.com$/i.test(to.trim()) ? null : getAppUrl(path);
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -202,7 +207,7 @@ export async function sendDocumentRequestStatusEmail({
       status,
       declineReason,
       appointment,
-      actionUrl: getAppUrl(actionPath),
+      actionUrl: notificationUrl(to, actionPath),
     }),
   });
 }
@@ -232,7 +237,7 @@ export async function sendStudentNotificationEmail({
       details,
       reason,
       actionLabel,
-      actionUrl: getAppUrl(actionPath),
+      actionUrl: notificationUrl(to, actionPath),
     }),
   });
 }
