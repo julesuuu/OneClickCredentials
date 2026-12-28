@@ -23,6 +23,35 @@ export function getResendClient(): Resend {
   return resend;
 }
 
+async function sendAuthEmail(message: {
+  to: string;
+  subject: string;
+  react: React.ReactElement;
+}) {
+  const sender = process.env.EMAIL_SENDER_ADDRESS?.trim();
+  const name = process.env.EMAIL_SENDER_NAME?.trim() || "OneClickCredentials";
+  if (!sender) throw new Error("EMAIL_SENDER_ADDRESS is not configured");
+
+  let result;
+  try {
+    result = await getResendClient().emails.send({
+      from: `${name} <${sender}>`,
+      ...message,
+    });
+  } catch {
+    console.error("Authentication email submission failed", { type: message.subject });
+    throw new Error("Unable to send authentication email");
+  }
+  if (result.error || !result.data?.id) {
+    console.error("Authentication email rejected", {
+      type: message.subject,
+      code: result.error?.name ?? "missing_message_id",
+      status: result.error?.statusCode,
+    });
+    throw new Error("Unable to send authentication email");
+  }
+}
+
 function verificationTokenPayload(
   token: string,
 ): { updateTo?: string } | null {
@@ -62,21 +91,15 @@ export const auth = betterAuth({
     // to signup/resend and stays with the plugin's OTP flow.
     sendVerificationEmail: async ({ user, url, token }) => {
       if (verificationTokenPayload(token)?.updateTo) {
-        try {
-          await getResendClient().emails.send({
-            from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-            to: user.email,
-            subject: "Confirm your new email",
-            react: ChangeEmailEmail({
-              username: user.name || user.email.split("@")[0],
-              newEmail: user.email,
-              verifyUrl: url,
-            }),
-          });
-        } catch (error) {
-          console.error("Failed to send change email verification email:", error);
-          throw error;
-        }
+        await sendAuthEmail({
+          to: user.email,
+          subject: "Confirm your new email",
+          react: ChangeEmailEmail({
+            username: user.name || user.email.split("@")[0],
+            newEmail: user.email,
+            verifyUrl: url,
+          }),
+        });
         return;
       }
       await auth.api.sendVerificationOTP({
@@ -99,22 +122,15 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     sendResetPassword: async ({ user, url }) => {
-      try {
-        await getResendClient().emails.send({
-          from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-          to: user.email,
-          subject: "Reset your password",
-          react: ForgotPasswordEmail({
-            username: user.name,
-            userEmail: user.email,
-            resetUrl: url,
-          }),
-        });
-        console.log(`Password reset email sent to ${user.email}`);
-      } catch (error) {
-        console.error("Failed to send password reset email:", error);
-        throw error;
-      }
+      await sendAuthEmail({
+        to: user.email,
+        subject: "Reset your password",
+        react: ForgotPasswordEmail({
+          username: user.name,
+          userEmail: user.email,
+          resetUrl: url,
+        }),
+      });
     },
     requireEmailVerification: true,
   },
@@ -125,22 +141,15 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       async sendDeleteAccountVerification({ user, url }) {
-        try {
-          await getResendClient().emails.send({
-            from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-            to: user.email,
-            subject: "Confirm Account Deletion",
-            react: DeleteAccountEmail({
-              userEmail: user.email,
-              username: user.name || user.email.split("@")[0],
-              deleteUrl: url,
-            }),
-          });
-          console.log(`Account deletion verification sent to ${user.email}`);
-        } catch (error) {
-          console.error("Failed to send deletion verification email:", error);
-          throw error;
-        }
+        await sendAuthEmail({
+          to: user.email,
+          subject: "Confirm Account Deletion",
+          react: DeleteAccountEmail({
+            userEmail: user.email,
+            username: user.name || user.email.split("@")[0],
+            deleteUrl: url,
+          }),
+        });
       },
     },
   },
@@ -188,48 +197,34 @@ export const auth = betterAuth({
       sendVerificationOnSignUp: true,
       otpLength: 6,
       async sendVerificationOTP({ email, otp, type }) {
-        try {
-          await getResendClient().emails.send({
-            from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-            to: email,
-            subject:
-              type === "sign-in"
-                ? "Your Sign-In Code"
-                : type === "email-verification"
-                  ? "Verify Your Email Address"
-                  : "Password Reset Code",
-            react: OTPVerificationEmail({
-              username: email.split("@")[0],
-              otp,
-              type,
-            }),
-          });
-          console.log(`OTP ${type} email sent to ${email}`);
-        } catch (error) {
-          console.error(`Failed to send OTP ${type} email:`, error);
-          throw error;
-        }
+        await sendAuthEmail({
+          to: email,
+          subject:
+            type === "sign-in"
+              ? "Your Sign-In Code"
+              : type === "email-verification"
+                ? "Verify Your Email Address"
+                : "Password Reset Code",
+          react: OTPVerificationEmail({
+            username: email.split("@")[0],
+            otp,
+            type,
+          }),
+        });
       },
     }),
     twoFactor({
       otpOptions: {
         async sendOTP({ user, otp }) {
-          try {
-            await getResendClient().emails.send({
-              from: `${process.env.EMAIL_SENDER_NAME} <${process.env.EMAIL_SENDER_ADDRESS}>`,
-              to: user.email,
-              subject: "Your 2FA Code",
-              react: OTPVerificationEmail({
-                username: user.name || user.email.split("@")[0],
-                otp,
-                type: "two-factor",
-              }),
-            });
-            console.log(`2FA OTP sent to ${user.email}`);
-          } catch (error) {
-            console.error("Failed to send 2FA OTP:", error);
-            throw error;
-          }
+          await sendAuthEmail({
+            to: user.email,
+            subject: "Your 2FA Code",
+            react: OTPVerificationEmail({
+              username: user.name || user.email.split("@")[0],
+              otp,
+              type: "two-factor",
+            }),
+          });
         },
       },
     }),

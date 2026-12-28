@@ -7,52 +7,86 @@ deployed before retesting. Use synthetic records, a mailbox you control and
 separate student and registrar sessions. Use cash with a test record or
 verified Xendit Test Mode only. Stop if a real payment is requested.
 
-## Test results and pending retests
+## Test results
 
 | Device or service | Reported symptom | Retest result |
 | --- | --- | --- |
-| iPhone 11 | Date of birth extends past the right edge | Pending |
-| Small Android phone | Request progress stacks vertically | Pending |
-| Student header | Unread count is too large and clips at the top | Pending |
+| iPhone 11 | Date of birth extends past the right edge | Passed |
+| Small Android phone | Request progress stacks vertically | Passed |
+| Student header | Unread count is too large and clips at the top | Passed |
 | Test student notification | The test address was not a real mailbox. Resend recorded a bounce. | Excluded from delivery results |
 | Real mailboxes, including Gmail | The tester confirmed delivery to the real addresses tested. | Passed |
+| iCloud delivery | Apple initially rejected linked notifications with `554 5.7.1 [HM08]`. | Mixed after PR #158: the first run had no bounces, but a link-free pickup confirmation bounced in the second run. |
+| iCloud inbox placement | The original registration code landed in Junk. | Failed across the new account test: the tester found verification, OTP, 2FA and student request updates in Junk. |
+| Optional email checks | Message content, links, layout and delivery events are still under review. | In progress |
 
 ## 1. iPhone 11 · Safari
 
-- [ ] Onboarding → Personal information: compare the empty Date of birth field with the fields above and below. Both edges align and the page does not scroll sideways.
-- [ ] Tap the field, choose a date, change it and continue. Confirm the review shows the selected day, month and year.
-- [ ] Open Edit profile and repeat. Save, reload and check the date again.
-- [ ] Rotate the phone, open the keyboard and try larger text. Check that labels, controls and Continue remain reachable.
+- [x] Onboarding → Personal information: compare the empty Date of birth field with the fields above and below. Both edges align and the page does not scroll sideways.
+- [x] Tap the field, choose a date, change it and continue. Confirm the review shows the selected day, month and year.
+- [x] Open Edit profile and repeat. Save, reload and check the date again.
+- [x] Rotate the phone, open the keyboard and try larger text. Check that labels, controls and Continue remain reachable.
 
 ## 2. Small Android phone · Chrome
 
-- [ ] Start a new request in portrait. Details, Payment and Pickup appear in one horizontal row with aligned circles and connecting lines.
-- [ ] Select a document, continue to payment and open the saved request from Transactions. Check both progress indicators for clipping, sideways scroll and the correct current step.
-- [ ] Check that completed steps show a check mark and unavailable steps cannot be selected.
+- [x] Start a new request in portrait. Details, Payment and Pickup appear in one horizontal row with aligned circles and connecting lines.
+- [x] Select a document, continue to payment and open the saved request from Transactions. Check both progress indicators for clipping, sideways scroll and the correct current step.
+- [x] Check that completed steps show a check mark and unavailable steps cannot be selected.
 
 ## 3. Notifications · both phones
 
-- [ ] With no unread messages, the bell has no count.
-- [ ] Generate an update from the registrar session. Check the count with one and several unread notices, and `9+` if available. The badge stays inside the header when scrolled to the top and farther down.
-- [ ] Tap the bell, open a notice, then mark all as read. Confirm the count disappears after refresh.
-- [ ] Repeat in dark mode. With VoiceOver or TalkBack, check that the bell announces the full unread count once.
+- [x] With no unread messages, the bell has no count.
+- [x] Generate an update from the registrar session. Check the count with one and several unread notices, and `9+` if available. The badge stays inside the header when scrolled to the top and farther down.
+- [x] Tap the bell, open a notice, then mark all as read. Confirm the count disappears after refresh.
+- [x] Repeat in dark mode. With VoiceOver or TalkBack, check that the bell announces the full unread count once.
 
 ## 4. Request and pickup · phone and registrar camera
 
-- [ ] Submit a cash request. Before booking, confirm an unpaid Submitted request offers cancellation. Do not cancel the record used for the rest of this test.
-- [ ] Book a future date and session. Reschedule, then confirm the new slot persists. Cancelling the pickup alone should leave the request active.
-- [ ] Move the request to Processing. Check that the student cannot cancel the request. Mark it Ready and open Transactions → View claim stub on the phone.
-- [ ] In registrar Requests, deny camera access and look up the reference manually. Then allow camera access in browser settings and scan the phone QR. Confirm the correct record opens, the camera stops and scanning does not release documents.
-- [ ] Verify ID and document details. Confirm release is blocked before payment. Record only the test payment and mark completed before the scheduled date.
-- [ ] Refresh both sessions. Request and scheduled pickup show Completed, original pickup date remains, the stub disappears and only one completion notice appears.
-- [ ] With a keyboard, verify Tab order, Enter, Escape and focus return from dialogs. Check AM/PM selection with arrow keys.
+- [x] Submit a cash request. Before booking, confirm an unpaid Submitted request offers cancellation. Do not cancel the record used for the rest of this test.
+- [x] Book a future date and session. Reschedule, then confirm the new slot persists. Cancelling the pickup alone should leave the request active.
+- [x] Move the request to Processing. Check that the student cannot cancel the request. Mark it Ready and open Transactions → View claim stub on the phone.
+- [x] In registrar Requests, deny camera access and look up the reference manually. Then allow camera access in browser settings and scan the phone QR. Confirm the correct record opens, the camera stops and scanning does not release documents.
+- [x] Verify ID and document details. Confirm release is blocked before payment. Record only the test payment and mark completed before the scheduled date.
+- [x] Refresh both sessions. Request and scheduled pickup show Completed, original pickup date remains, the stub disappears and only one completion notice appears.
+- [x] With a keyboard, verify Tab order, Enter, Escape and focus return from dialogs. Check AM/PM selection with arrow keys.
 
 ## 5. Optional email regression checks · real inboxes only
 
 - [ ] Use a Gmail inbox you control. Optionally repeat with a real iCloud inbox. Check registration OTP at the account address. For later notices, check the profile contact address if different. Do not send to the fictitious student address.
-- [ ] Check request receipt, booking, Processing, Ready, payment and completion messages. Verify links, reference, amount, dates and mobile layout.
+- [ ] Check request receipt, booking, Processing, Ready, payment and completion messages. Verify reference, amount, dates and mobile layout. For icloud.com, me.com and mac.com, check for Transactions instructions instead of dashboard links. For other providers, verify the dashboard links.
 - [ ] Booking confirms a slot. Ready includes the valid ID, claim stub, fallback reference and 30-day reminder. Confirm completion arrives once.
 - [ ] Compare inbox and spam folders with [Resend delivery events](https://resend.com/emails). Record the UTC time, message ID and delivery outcome privately. Provider acceptance alone does not prove inbox delivery.
+
+### iCloud delivery tests · 2026-12-28 UTC
+
+All four tests used the same sender, mailbox, subject and synthetic reference.
+Results reflect Resend events; inbox versus Junk placement is unconfirmed.
+
+| Time | Message | Result |
+| --- | --- | --- |
+| 03:26:26 | A: Plain text without links | Delivered |
+| 03:26:32 | B: A with `https://oneclickapp.online/dashboard/transactions` added | Bounced: `554 5.7.1 [HM08]`, `ContentRejected` |
+| 03:26:51 | C: Branded notification without the dashboard button or links | Delivered |
+| 03:30:53 | D: B with the URL changed to `https://oneclickapp.online` | Bounced: `554 5.7.1 [HM08]`, `ContentRejected` |
+
+Both linked notifications bounced. The tester separately confirmed delivery
+of a password reset email with a link. The exact filtering rule is unknown.
+
+**Live retest after PR #158 (03:40–03:44 UTC):** Resend recorded eight
+deliveries and zero bounces for iCloud: password reset, request receipt, two
+pickup confirmations, Processing, Ready, payment receipt and completion.
+The tester confirmed receipt. This run did not include a registration OTP.
+
+**New account retest (03:46–03:49 UTC):** Resend recorded seven deliveries:
+verification, request receipt, payment, Processing, Ready, completion and 2FA.
+The tester reported Junk placement throughout the flow. The pickup confirmation
+at 03:48:21 UTC used the link-free fallback but bounced with `554 5.7.1 Command
+rejected` (General). No specific cause was provided.
+
+**Email change (03:52:16 UTC):** Apple rejected “Confirm your new email”
+with `554 5.7.1 [HM08]` (Resend: `Transient / ContentRejected`). The tester
+could not confirm the new address through that message. Resend recorded
+delivery of the same email type to a non-Apple mailbox at 03:50:43 UTC.
 
 ### Only if Apple rejects a message to a confirmed real mailbox
 
