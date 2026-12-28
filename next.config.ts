@@ -3,6 +3,9 @@ import path from "path";
 import { contentSecurityPolicy } from "./src/lib/content-security-policy";
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_PREVIEW_AUTH: String(process.env.VERCEL_ENV === "preview"),
+  },
   async headers() {
     return [{
       source: "/:path*",

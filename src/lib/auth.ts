@@ -10,6 +10,7 @@ import ChangeEmailEmail from "@/components/emails/change-email";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
 import { ac, roles } from "@/lib/auth-access-control";
+import { authOrigins } from "@/lib/auth-origin";
 import { getEmailSender } from "@/lib/email-sender";
 import { enforceAdminEndpointPolicy, guardUserDeletion } from "@/lib/auth-admin-policy";
 
@@ -71,7 +72,12 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  baseURL: process.env.BETTER_AUTH_URL,
+  ...authOrigins({
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_URL: process.env.VERCEL_URL,
+    VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
+    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+  }),
   secret: process.env.BETTER_AUTH_SECRET,
   socialProviders: {
     google: {
@@ -167,11 +173,6 @@ export const auth = betterAuth({
       ipAddressHeaders: ["x-forwarded-for", "x-real-ip"],
     },
   },
-  trustedOrigins: [
-    "http://localhost:3000",
-    "https://oneclickapp.online",
-    "https://one-click-credentials.vercel.app",
-  ],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       await enforceAdminEndpointPolicy({
