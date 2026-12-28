@@ -28,6 +28,7 @@ beforeEach(() => {
     ...originalEnv,
     RESEND_API_KEY: "re_test_key_1",
     EMAIL_SENDER_NAME: "OneClickCredentials",
+    EMAIL_TRANSACTIONAL_DOMAIN: "",
     EMAIL_SENDER_ADDRESS: "noreply@oneclickapp.online",
     NEXT_PUBLIC_BASE_URL: "https://oneclickapp.online",
   };
@@ -56,6 +57,17 @@ describe("getAppUrl", () => {
 });
 
 describe("sendEmail", () => {
+  it("routes notification replies to support when using a sending subdomain", async () => {
+    process.env.EMAIL_TRANSACTIONAL_DOMAIN = "notify.oneclickapp.online";
+    process.env.EMAIL_SENDER_ADDRESS = "support@oneclickapp.online";
+    sendMock.mockResolvedValue({ data: { id: "email_test" }, error: null });
+    await sendEmail({ to: "student@example.com", subject: "Test", react: {} as never });
+    expect(sendMock.mock.calls[0][0]).toMatchObject({
+      from: "OneClickCredentials <updates@notify.oneclickapp.online>",
+      replyTo: "support@oneclickapp.online",
+    });
+  });
+
   it("skips sending when RESEND_API_KEY is missing", async () => {
     delete process.env.RESEND_API_KEY;
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});

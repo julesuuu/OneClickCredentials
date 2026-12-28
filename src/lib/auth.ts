@@ -10,6 +10,7 @@ import ChangeEmailEmail from "@/components/emails/change-email";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
 import { ac, roles } from "@/lib/auth-access-control";
+import { getEmailSender } from "@/lib/email-sender";
 import { enforceAdminEndpointPolicy, guardUserDeletion } from "@/lib/auth-admin-policy";
 
 let resend: Resend | null = null;
@@ -28,14 +29,13 @@ async function sendAuthEmail(message: {
   subject: string;
   react: React.ReactElement;
 }) {
-  const sender = process.env.EMAIL_SENDER_ADDRESS?.trim();
-  const name = process.env.EMAIL_SENDER_NAME?.trim() || "OneClickCredentials";
+  const sender = getEmailSender("auth");
   if (!sender) throw new Error("EMAIL_SENDER_ADDRESS is not configured");
 
   let result;
   try {
     result = await getResendClient().emails.send({
-      from: `${name} <${sender}>`,
+      ...sender,
       ...message,
     });
   } catch {
