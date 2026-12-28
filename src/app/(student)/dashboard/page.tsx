@@ -139,7 +139,7 @@ async function DashboardContent() {
             }
             rows={[
               { label: "First name", value: data.firstName },
-              { label: "Middle name", value: data.middleName },
+              { label: "Middle name", value: data.middleName, optional: true },
               { label: "Last name", value: data.lastName },
               { label: "Nickname", value: data.nickname, optional: true },
               {

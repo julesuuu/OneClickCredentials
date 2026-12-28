@@ -37,8 +37,11 @@ export async function submitOnboardingAction(formData: unknown) {
         validatedData.firstName,
         validatedData.middleName,
         validatedData.lastName,
-      ].join(" "),
+      ]
+        .filter(Boolean)
+        .join(" "),
       nickname: validatedData.nickname || null,
+      middleName: validatedData.middleName || null,
       birthDate: new Date(validatedData.birthDate),
       lrn: validatedData.lrn || null,
       isProfileComplete: true,

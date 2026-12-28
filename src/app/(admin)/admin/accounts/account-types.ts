@@ -146,8 +146,8 @@ export interface AccountProfileFields {
 
 /**
  * Required onboarding fields still missing (new F4). Mirrors the required
- * fields in the student onboarding schema; optional fields (nickname, LRN,
- * student number) never count as missing.
+ * fields in the student onboarding schema; optional fields (nickname,
+ * middle name, LRN, student number) never count as missing.
  */
 export function deriveMissingProfileFields(
   profile: AccountProfileFields | null | undefined,
@@ -157,7 +157,6 @@ export function deriveMissingProfileFields(
   const blank = (value: string | null | undefined) =>
     value == null || value.trim() === "";
   if (blank(profile.firstName)) missing.push("First name");
-  if (blank(profile.middleName)) missing.push("Middle name");
   if (blank(profile.lastName)) missing.push("Last name");
   if (blank(profile.citizenship)) missing.push("Citizenship");
   if (blank(profile.civilStatus)) missing.push("Civil status");
