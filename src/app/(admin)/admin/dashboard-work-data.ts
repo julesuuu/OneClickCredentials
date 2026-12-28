@@ -103,7 +103,12 @@ export async function getDashboardWork(now: Date) {
     prisma.appointment.count({ where: review }),
     ...groups.map(({ where }) => prisma.documentRequest.count({ where })),
     ...requestWindows,
-  ], { isolationLevel: "RepeatableRead" });
+  ], {
+    isolationLevel: "RepeatableRead",
+    // The queue's sequential reads can exceed five seconds over remote Postgres.
+    // Limit the extra time to this read-only dashboard snapshot.
+    timeout: 15_000,
+  });
 
   const preview = workPreview(groups.map(({ kind }, index) => {
     const count = groupResults[index];
