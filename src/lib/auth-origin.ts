@@ -1,5 +1,6 @@
-interface AuthEnvironment {
-  VERCEL_ENV?: string;
+import { isTestingPreview, type PreviewEnvironment } from "./testing-preview";
+
+interface AuthEnvironment extends PreviewEnvironment {
   VERCEL_URL?: string;
   VERCEL_BRANCH_URL?: string;
   BETTER_AUTH_URL?: string;
@@ -17,7 +18,7 @@ export function authOrigins(env: AuthEnvironment) {
     };
   }
 
-  // Only Vercel's exact deployment and branch hosts, never a shared wildcard.
+  // Only exact hosts, never a shared wildcard.
   const deployment = env.VERCEL_URL;
   const branch = env.VERCEL_BRANCH_URL;
   const host = /^[a-z0-9-]+\.vercel\.app$/i;
@@ -25,12 +26,15 @@ export function authOrigins(env: AuthEnvironment) {
     throw new Error("Invalid Vercel preview authentication host");
   }
 
+  const allowedHosts = branch ? [deployment, branch] : [deployment];
+  const testing = isTestingPreview(env);
+  if (testing) allowedHosts.push("testing.oneclickapp.online");
   return {
     baseURL: {
-      allowedHosts: branch ? [deployment, branch] : [deployment],
+      allowedHosts,
       protocol: "https" as const,
       // Internal calls such as sending an OTP may have no request headers.
-      fallback: `https://${deployment}`,
+      fallback: testing ? "https://testing.oneclickapp.online" : `https://${deployment}`,
     },
     trustedOrigins: [],
   };

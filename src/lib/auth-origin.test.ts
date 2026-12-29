@@ -10,6 +10,22 @@ const preview = {
 };
 
 describe("authentication origins", () => {
+  it("accepts the testing domain only on its dedicated preview branch", async () => {
+    const origin = "https://testing.oneclickapp.online";
+    const env = { ...preview, BETTER_AUTH_URL: origin, VERCEL_GIT_COMMIT_REF: "testing" };
+    const config = authOrigins(env);
+    const ctx = await betterAuth({
+      ...config,
+      secret: "test-only-preview-secret-for-origin-validation",
+    }).$context;
+    expect(config.baseURL).toMatchObject({ fallback: origin });
+    expect(ctx.isTrustedOrigin(origin)).toBe(true);
+    expect(ctx.isTrustedOrigin("http://testing.oneclickapp.online")).toBe(false);
+    expect(ctx.isTrustedOrigin("https://oneclickapp.online")).toBe(false);
+    expect(authOrigins({ ...env, VERCEL_GIT_COMMIT_REF: "other" }).baseURL)
+      .toMatchObject({ allowedHosts: [preview.VERCEL_URL, preview.VERCEL_BRANCH_URL] });
+  });
+
   it("limits preview trust to its two HTTPS hosts", async () => {
     const auth = betterAuth({
       ...authOrigins(preview),

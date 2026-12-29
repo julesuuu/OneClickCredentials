@@ -74,6 +74,7 @@ export const auth = betterAuth({
   }),
   ...authOrigins({
     VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF,
     VERCEL_URL: process.env.VERCEL_URL,
     VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,

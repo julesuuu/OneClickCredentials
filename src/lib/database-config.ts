@@ -1,13 +1,16 @@
+import { isTestingPreview, neonUrl, type PreviewEnvironment } from "./testing-preview";
+
 export const DATABASE_CONNECTION_TIMEOUT_MS = 5_000;
 
-interface DatabaseEnv {
+interface DatabaseEnv extends PreviewEnvironment {
   DATABASE_MODE?: string;
   DATABASE_URL?: string;
   PG_DATABASE_URL?: string;
 }
 
 export function databaseConfig(env: DatabaseEnv) {
-  const mode = env.DATABASE_MODE ?? "accelerate";
+  const testing = isTestingPreview(env);
+  const mode = testing ? "postgres" : env.DATABASE_MODE ?? "accelerate";
   if (mode === "accelerate") {
     if (!env.DATABASE_URL || !/^prisma(?:\+postgres)?:\/\//.test(env.DATABASE_URL)) {
       throw new Error("Accelerate requires a Prisma DATABASE_URL.");
@@ -18,7 +21,7 @@ export function databaseConfig(env: DatabaseEnv) {
     throw new Error("DATABASE_MODE must be accelerate or postgres.");
   }
 
-  const value = env.PG_DATABASE_URL;
+  const value = testing ? neonUrl(env.DATABASE_URL, true) : env.PG_DATABASE_URL;
   const url = value && URL.canParse(value) ? new URL(value) : null;
   if (!url || !["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname) {
     throw new Error("Invalid PG_DATABASE_URL.");

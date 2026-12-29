@@ -2,6 +2,7 @@
 // npm install --save-dev prisma dotenv
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { isTestingPreview, neonUrl } from "./src/lib/testing-preview";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -10,6 +11,11 @@ export default defineConfig({
   },
   datasource: {
     // Keep migrations independent of the runtime pool and DATABASE_MODE.
-    url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
+    url: isTestingPreview({
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      VERCEL_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF,
+    })
+      ? neonUrl(process.env.DATABASE_URL_UNPOOLED, false)
+      : process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });

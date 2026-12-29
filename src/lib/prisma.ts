@@ -7,6 +7,8 @@ import { PostgresAdapter } from "./postgres-adapter";
 
 function createClient() {
   const config = databaseConfig({
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF,
     DATABASE_MODE: process.env.DATABASE_MODE,
     DATABASE_URL: process.env.DATABASE_URL,
     PG_DATABASE_URL: process.env.PG_DATABASE_URL,
