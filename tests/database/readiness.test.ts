@@ -1,4 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { render } from "@react-email/render";
+import jsQR from "jsqr";
+import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
 import { getDashboardWork } from "@/app/(admin)/admin/dashboard-work-data";
 import {
@@ -20,7 +23,7 @@ import {
 } from "@/app/(student)/dashboard/requests/actions";
 import { GET as notifications } from "@/app/api/notifications/route";
 import { PATCH as readNotice } from "@/app/api/notifications/[id]/route";
-import { manilaToday } from "@/lib/appointment-rules";
+import { formatDateOnly, manilaToday } from "@/lib/appointment-rules";
 import { reconcileSession, reserveAttempt } from "@/lib/checkout-attempts";
 import { databaseConfig } from "@/lib/database-config";
 import { sendDocumentRequestStatusEmail, sendStudentNotificationEmail } from "@/lib/email";
@@ -39,6 +42,13 @@ vi.hoisted(() => {
 });
 
 vi.mock("server-only", () => ({}));
+const transport = vi.hoisted(() => ({ single: vi.fn(), batch: vi.fn() }));
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = { send: transport.single };
+    batch = { send: transport.batch };
+  },
+}));
 const getSession = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -596,6 +606,77 @@ it("rolls back the whole closure if a notice cannot be created, then groups by s
   expect(emails.map((mail) => [mail.to, mail.details?.length])).toEqual([
     ["student@example.org", 2], ["classmate@example.org", 1],
   ]);
+});
+
+it("reissues a scannable Ready pass after a suspension without changing a paid request", async () => {
+  const id = "paid-suspension";
+  const referenceNumber = "OCC-2026-8842";
+  await seedRequest(id);
+  await prisma.documentRequest.update({
+    where: { id },
+    data: { referenceNumber, status: "Ready", payment: { update: { status: "Paid" } } },
+  });
+  const payment = await prisma.payment.findUniqueOrThrow({ where: { documentRequestId: id } });
+  const first = manilaToday();
+  first.setUTCDate(first.getUTCDate() + 16);
+  const next = new Date(first);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const original = first.toISOString().slice(0, 10);
+  const replacement = next.toISOString().slice(0, 10);
+  await setAppointmentDate(original, true);
+  await setAppointmentDate(replacement, true);
+  signIn("student");
+  const booking = await createAppointment(id, original, "AM");
+  signIn("registrar", "admin");
+  const review = await setAppointmentDate(original, false);
+  if (review.success) throw new Error("Expected review");
+  const reason = "Classes suspended due to flooding";
+  await setAppointmentDate(original, false, { mode: "cancel", version: review.version, reason });
+  const [notices] = vi.mocked(scheduleClosureEmails).mock.calls[0];
+  signIn("student");
+  await expect(createAppointment(id, original, "PM")).rejects.toThrow("not open");
+  const updated = await createAppointment(id, replacement, "PM");
+  expect(updated.id).toBe(booking.id);
+  expect(await prisma.payment.findUnique({ where: { documentRequestId: id } })).toEqual(payment);
+  expect(await prisma.documentRequest.findUnique({ where: { id } })).toMatchObject({
+    status: "Ready", appointmentId: updated.id,
+  });
+
+  // Render the actual action payloads and intercept the provider before any network I/O.
+  const email = await vi.importActual<typeof import("@/lib/email")>("@/lib/email");
+  vi.stubEnv("RESEND_API_KEY", "test-only");
+  vi.stubEnv("EMAIL_SENDER_ADDRESS", "registrar@example.org");
+  transport.single.mockResolvedValue({ data: { id: "test" } });
+  transport.batch.mockResolvedValue({ data: { errors: [] } });
+  try {
+    await email.sendClosureEmails(notices);
+    const [[cancelled]] = transport.batch.mock.calls[0];
+    const notice = await render(cancelled.react, { plainText: true });
+    expect(notice).toContain(reason);
+    expect(notice).toContain(referenceNumber);
+    expect(notice).toContain("Track requests");
+    const passes = vi.mocked(sendDocumentRequestStatusEmail).mock.calls;
+    expect(passes).toHaveLength(2);
+    await email.sendDocumentRequestStatusEmail(passes[1][0]);
+    const [pass] = transport.single.mock.calls[0];
+    expect(pass.to).toEqual(cancelled.to);
+    const html = await render(pass.react);
+    expect(html).toContain(formatDateOnly(next, {
+      weekday: "long", month: "long", day: "numeric", year: "numeric",
+    }));
+    expect(html).toContain("PM Session");
+    const [file] = pass.attachments;
+    expect(html).toContain(`cid:${file.contentId}`);
+    const { data, info } = await sharp(file.content).ensureAlpha().raw()
+      .toBuffer({ resolveWithObject: true });
+    const code = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+    expect(code).not.toBeNull();
+    signIn("registrar", "admin");
+    expect(await findClaimRequest(code!.data)).toEqual({ id });
+  } finally {
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("EMAIL_SENDER_ADDRESS", "");
+  }
 });
 
 it("saves the selected PM slot and prevents duplicate bookings", async () => {
