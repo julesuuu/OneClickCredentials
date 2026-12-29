@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { schedulePush } from "@/lib/web-push";
 import { containsText, pageWindow, queuePage, queueQuery } from "../queue-query";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
@@ -272,7 +273,7 @@ export async function updateAppointmentStatus(
       });
     }
 
-    await tx.notification.create({
+    schedulePush(await tx.notification.create({
       data: {
         studentProfileId,
         title: content.title,
@@ -281,7 +282,7 @@ export async function updateAppointmentStatus(
         relatedEntityType: "appointment",
         relatedEntityId: id,
       },
-    });
+    }));
     return true;
   });
   if (!changed) return { success: false };

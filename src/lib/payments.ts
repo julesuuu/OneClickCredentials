@@ -1,3 +1,4 @@
+import { schedulePush } from "@/lib/web-push";
 import type { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import {
@@ -139,7 +140,7 @@ export async function markPaid(
   );
 
   if (studentProfileId) {
-    await tx.notification.create({
+    schedulePush(await tx.notification.create({
       data: {
         studentProfileId,
         title: "Payment Received",
@@ -148,7 +149,7 @@ export async function markPaid(
         relatedEntityType: "payment",
         relatedEntityId: paymentId,
       },
-    });
+    }));
   }
 
   await recordPaymentEvent(tx, {
@@ -253,7 +254,7 @@ export async function markFailed(
   );
 
   if (studentProfileId) {
-    await tx.notification.create({
+    schedulePush(await tx.notification.create({
       data: {
         studentProfileId,
         title: "Payment Failed",
@@ -262,7 +263,7 @@ export async function markFailed(
         relatedEntityType: "payment",
         relatedEntityId: paymentId,
       },
-    });
+    }));
   }
 
   await recordPaymentEvent(tx, {

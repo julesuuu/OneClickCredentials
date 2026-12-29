@@ -214,6 +214,7 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'Tap the bell at the top right of your dashboard.',
         visual: capture('bell', 'The bell is beside the account button.'),
+        note: 'To get alerts while the app is closed, turn on “Push on this device” and allow notifications. On iPhone or iPad, open the app from your Home Screen first. After signing out, turn alerts on again the next time you sign in.',
       },
       {
         instruction: 'Read the latest update for your document.',

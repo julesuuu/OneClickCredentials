@@ -3,6 +3,24 @@ const PREFIX = 'oneclick-offline-';
 const CACHE = `${PREFIX}v1`;
 const OFFLINE = '/offline.html';
 
+self.addEventListener('push', (event) => {
+  event.waitUntil(self.registration.showNotification('OneClickCredentials', {
+    body: event.data?.text() || 'You have a new update.',
+    icon: '/pwa/192.png',
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const url = new URL('/dashboard/transactions', self.location.origin).href;
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const tracker = windows.find((client) => client.url === url);
+    if (tracker) return tracker.focus();
+    return self.clients.openWindow(url);
+  })());
+});
+
 self.addEventListener('install', (event) => {
   const page = new Request(new URL(OFFLINE, self.location.origin), {
     credentials: 'omit',
