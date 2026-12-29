@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
+import { getDashboardWork } from "@/app/(admin)/admin/dashboard-work-data";
 import {
   findClaimRequest,
   rejectRequest,
@@ -104,6 +105,29 @@ async function seedRequest(id: string) {
 }
 
 const cash = { method: "Cash", expectedAmount: 150 } as const;
+
+it("keeps urgent pickup details and counts consistent across dashboard previews", async () => {
+  const now = new Date("2099-05-02T01:00:00Z");
+  const empty = await getDashboardWork(now);
+  expect(empty.pickups.rows).toEqual([]);
+  const id = "dashboard-pickup";
+  await seedRequest(id);
+  await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(now), timeSlot: "PM" },
+  });
+  const { work, pickups } = await getDashboardWork(now);
+  const request = {
+    id, student: "Test Student", documents: ["Transcript"], payment: "₱150 due at pickup",
+  };
+  expect(work.rows.filter((row) => row.request.id === id)).toMatchObject([
+    { kind: "not-ready", request, appointment: { timeSlot: "PM" } },
+  ]);
+  expect(pickups.rows).toMatchObject([{ request, booking: { timeSlot: "PM" }, review: true }]);
+  expect(pickups.slots.find(({ slot }) => slot === "PM")).toMatchObject({
+    scheduled: 1, notReady: 1, cash: 1,
+  });
+  await prisma.documentRequest.delete({ where: { id } });
+});
 
 it.each(["Processing", "Ready"])("blocks unpaid cash cancellation at %s without pickup", async (status) => {
   const id = `policy-${status}`;
