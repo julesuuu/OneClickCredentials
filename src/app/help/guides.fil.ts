@@ -256,7 +256,7 @@ export const guides: readonly Guide[] = [
         instruction:
           'Buksan ang “Track requests” at tingnan ang “Pickup”. Kung “Scheduled” ang nakalagay, dumiretso sa hakbang 5.',
         visual: capture('scheduled', 'Kasunod ng petsa at oras ng pagkuha ang “Scheduled”.'),
-        note: 'Kung “Cancelled” ang nakalagay, hindi na tuloy ang dati mong appointment.',
+        note: 'Kung kinansela ng registrar ang appointment mo, tingnan ang dahilan sa mga abiso. Pumili ng bagong petsa para sa parehong kahilingan. Hindi mo kailangang magbayad ulit.',
       },
       {
         instruction:
@@ -267,7 +267,7 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'Pumili ng petsa sa kalendaryo.',
         visual: capture('calendar', 'Nakamarka sa kalendaryo ang napiling petsa ng pagkuha.'),
-        note: 'Hindi mapipili ang mga petsang kulay abo. Kung wala pang mapili, tingnan ulit sa ibang oras.',
+        note: 'Puwede kang pumili ng petsa hanggang 30 araw mula ngayon. Para sa araw na ito, magsasara ang AM sa tanghali at ang PM sa alas-5 ng hapon (oras sa Maynila). Kung wala pang mapili, tingnan ulit sa ibang oras.',
       },
       {
         instruction:
@@ -288,7 +288,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction: 'Kapag “Ready” na ang kahilingan mo at may iskedyul ka na, ipakita sa registrar ang QR code mula sa pinakabagong email tungkol sa pagkuha at ang valid ID mo. Maaari mo ring pindutin ang “View claim stub” sa “Transactions”.',
-        note: 'Kung hindi ma-scan ang QR code, ibigay sa registrar ang reference number ng kahilingan mo. Kailangan pa rin ang valid ID. Kunin ang mga dokumento sa loob ng 30 araw mula sa abisong “Ready” na ang mga ito.',
+        note: 'Kung hindi ma-scan ang QR code, ibigay sa registrar ang reference number ng kahilingan mo. Kailangan pa rin ang valid ID. Sikaping kunin ang mga dokumento sa loob ng 30 araw mula sa abisong “Ready”. Hindi awtomatikong mawawalan ng bisa ang kahilingan mo.',
       },
     ],
   },

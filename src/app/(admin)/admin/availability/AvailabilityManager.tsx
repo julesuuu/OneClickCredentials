@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { ClosureDecision, ClosureReview } from "../appointments/close-date";
+import { ClosureDialog } from "./ClosureDialog";
 import {
   APPOINTMENT_MAX_DAYS,
   earliestBookableDate,
@@ -66,6 +68,7 @@ export function AvailabilityManager() {
   const unavailable = isLoading || loadFailed;
   const [pendingDates, setPendingDates] = useState<Set<string>>(new Set());
   const [saveMessage, setSaveMessage] = useState("");
+  const [review, setReview] = useState<ClosureReview & { day: Date; changed: boolean }>();
   const loadSequence = useRef(0);
 
   const loadMonth = useCallback(async (target: Date) => {
@@ -99,29 +102,37 @@ export function AvailabilityManager() {
     [dates],
   );
 
-  const toggleDate = async (day: Date) => {
+  const toggleDate = async (day: Date, decision?: ClosureDecision) => {
     const key = format(day, "yyyy-MM-dd");
     const selectedDate = parseDateOnly(key);
 
     if (pendingDates.has(key) || unavailable) return;
 
-    const current = dates.get(key) ?? false;
-    const next = !current;
+    const next = !decision && !dates.get(key);
 
     if (next && (selectedDate < bookableFrom || selectedDate > bookableTo)) {
       return;
     }
 
-    setDates((previous) => new Map(previous).set(key, next));
+    const sequence = loadSequence.current;
     setPendingDates((previous) => new Set(previous).add(key));
 
     try {
-      await setAppointmentDate(key, next);
+      const result = await setAppointmentDate(key, next, decision);
+      if (sequence !== loadSequence.current) return;
+      if (!result.success) {
+        setReview({ ...result, day, changed: !!decision });
+        return;
+      }
+      if (decision) {
+        setReview(undefined);
+        toast.success(result.cancelled
+          ? `Closed ${format(day, "PPP")}. Cancelled ${result.cancelled} pickup${result.cancelled === 1 ? "" : "s"}.`
+          : `Closed ${format(day, "PPP")} to new bookings.`);
+      }
+      setDates((previous) => new Map(previous).set(key, next));
       setSaveMessage(`${format(day, "PPP")} ${next ? "opened" : "closed"}`);
     } catch (error) {
-      setDates((previous) =>
-        previous.has(key) ? new Map(previous).set(key, current) : previous,
-      );
       toast.error(
         error instanceof Error ? error.message : "Could not update that date",
       );
@@ -251,6 +262,15 @@ export function AvailabilityManager() {
           )}
         </CardContent>
       </Card>
+      {review && (
+        <ClosureDialog
+          key={review.version}
+          review={review}
+          pending={pendingDates.has(format(review.day, "yyyy-MM-dd"))}
+          dismiss={() => setReview(undefined)}
+          confirm={(choice) => void toggleDate(review.day, choice)}
+        />
+      )}
     </div>
   );
 }

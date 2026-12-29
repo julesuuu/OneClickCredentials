@@ -13,7 +13,8 @@ import {
   parseDateOnly,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
-import { scheduleNotificationEmail } from "../notification-email";
+import { scheduleClosureEmails, scheduleNotificationEmail } from "../notification-email";
+import { closeDate, type ClosureDecision } from "./close-date";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { pickupReviewFilter, pickupSlots } from "../work-queue-filters";
@@ -256,6 +257,11 @@ export async function updateAppointmentStatus(
       : undefined;
 
   const changed = await prisma.$transaction(async (tx) => {
+    if (status === "Cancelled") {
+      // Match student and bulk cancellation lock order: request, then appointment.
+      await tx.$queryRaw`
+        SELECT id FROM "documentRequest" WHERE id = ${appointment.documentRequestId} FOR UPDATE`;
+    }
     const result = await tx.appointment.updateMany({
       where: { id, status: "Scheduled", updatedAt: appointment.updatedAt },
       data: {
@@ -344,25 +350,31 @@ export async function getAppointmentDates(from: string, to: string) {
   }));
 }
 
-export async function setAppointmentDate(date: string, isOpen: boolean) {
+export async function setAppointmentDate(date: string, isOpen: boolean, choice?: ClosureDecision) {
   await requireAdmin();
-
-  const target = parseDateOnly(date);
+  const target = parseDateOnly(z.string().parse(date));
+  z.boolean().parse(isOpen);
+  let cancelled = 0;
 
   if (isOpen) {
     if (target < earliestBookableDate() || target > latestBookableDate()) {
       throw new Error("That date is outside the booking window.");
     }
+    await prisma.appointmentDate.upsert({
+      where: { date: target },
+      update: { isOpen },
+      create: { date: target, isOpen },
+    });
+  } else {
+    const result = await closeDate(target, choice);
+    if (!result.success) return result;
+    cancelled = result.cancelled;
+    if (result.emails.length) scheduleClosureEmails(result.emails);
   }
 
-  await prisma.appointmentDate.upsert({
-    where: { date: target },
-    update: { isOpen },
-    create: { date: target, isOpen },
-  });
-
+  revalidatePath("/admin/availability");
   revalidatePath("/admin/appointments");
   revalidatePath("/dashboard/transactions");
 
-  return { success: true };
+  return { success: true, cancelled } as const;
 }

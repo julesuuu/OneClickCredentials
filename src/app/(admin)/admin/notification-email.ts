@@ -1,5 +1,13 @@
 import { after } from "next/server";
-import { sendStudentNotificationEmail } from "@/lib/email";
+import {
+  sendClosureEmails,
+  sendStudentNotificationEmail,
+  type StudentNotificationEmailInput,
+} from "@/lib/email";
+
+export function scheduleClosureEmails(inputs: StudentNotificationEmailInput[]) {
+  after(() => sendClosureEmails(inputs));
+}
 
 // Only for committed changes whose response doesn't report delivery status.
 export function scheduleNotificationEmail(
