@@ -168,11 +168,11 @@ const DocumentRequestStatusEmail = ({
       {isClaimPass ? (
         <EmailNotice tone="neutral">
           Show {qrSrc ? "this QR code or the reference number" : "the reference number"} and a valid ID at the registrar counter.
-          {" "}Collect within 30 days of the original Ready notice.
+          {" "}Please aim to collect within 30 days of the original Ready notice.
         </EmailNotice>
       ) : status === "Ready" ? (
         <EmailNotice tone="neutral">
-          Bring a valid ID. Collect within 30 days of this email.
+          Bring a valid ID. Please aim to collect within 30 days of this email.
           {" "}We’ll email your pickup QR code once you book an appointment.
         </EmailNotice>
       ) : null}

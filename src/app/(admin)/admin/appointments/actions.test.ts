@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { updateAppointmentStatus } from "./actions";
+import { setAppointmentDate, updateAppointmentStatus } from "./actions";
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
     appointment: { findUnique: mocks.findUnique },
     $transaction: (run: (tx: unknown) => Promise<boolean>) =>
       run({
+        $queryRaw: vi.fn(),
         appointment: { updateMany: mocks.updateMany },
         documentRequest: { update: mocks.unlink },
         notification: { create: mocks.notify },
@@ -44,6 +45,11 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.findUnique.mockResolvedValue(appointment);
   mocks.updateMany.mockResolvedValue({ count: 1 });
+});
+
+it("requires admin access before reviewing a date", async () => {
+  mocks.requireAdmin.mockRejectedValueOnce(new Error("Forbidden"));
+  await expect(setAppointmentDate("2026-01-02", false)).rejects.toThrow("Forbidden");
 });
 
 it("checks admin access before looking up a booking", async () => {

@@ -18,6 +18,16 @@ describe("pickup slot selection", () => {
     }
   });
 
+  it("disables only the elapsed session at noon", () => {
+    const html = renderToStaticMarkup(
+      <PickupSlotPicker value="PM" available={["PM"]} onValueChange={vi.fn()} />,
+    );
+    const inputs = html.match(/<input\b[^>]*>/g) ?? [];
+    expect(inputs[0]).toContain("disabled=");
+    expect(inputs[1]).not.toContain("disabled=");
+    expect(html).toContain("Ended");
+  });
+
   it("disables both slots during submission", () => {
     const html = renderToStaticMarkup(
       <PickupSlotPicker value="AM" onValueChange={vi.fn()} disabled />,

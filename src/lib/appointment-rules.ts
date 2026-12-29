@@ -8,7 +8,19 @@
  */
 
 export const CLINIC_TIME_ZONE = "Asia/Manila";
-export const APPOINTMENT_MAX_DAYS = 90;
+export const APPOINTMENT_MAX_DAYS = 30;
+
+/** A session remains selectable until its end in Philippine time. */
+export function availablePickupSlots(key: string, now = new Date()): string[] {
+  const today = todayKeyInManila(now);
+  if (key < today) return [];
+  if (key > today) return ["AM", "PM"];
+  const hour = Number(new Intl.DateTimeFormat("en-US", {
+    timeZone: CLINIC_TIME_ZONE, hourCycle: "h23", hour: "numeric",
+  }).format(now));
+  if (hour >= 17) return [];
+  return hour >= 12 ? ["PM"] : ["AM", "PM"];
+}
 
 const TERMINAL_REQUEST_STATUSES: readonly string[] = [
   "Rejected",

@@ -9,6 +9,7 @@ import { cashSelection, checkoutState } from "@/lib/request-confirmation";
 import { checkCheckout } from "@/lib/checkout-attempts";
 import type { CheckoutState } from "@/lib/request-rules";
 import {
+  availablePickupSlots,
   earliestBookableDate,
   formatDateKey,
   latestBookableDate,
@@ -135,8 +136,10 @@ export async function getAvailableAppointmentDates() {
     const key = formatDateKey(date);
     busySlotsByDate.set(key, [...(busySlotsByDate.get(key) ?? []), timeSlot]);
   }
-  return dates.map(({ date }) => {
+  const now = new Date();
+  return dates.flatMap(({ date }) => {
     const key = formatDateKey(date);
-    return { date: key, busySlots: busySlotsByDate.get(key) ?? [] };
+    const slots = availablePickupSlots(key, now);
+    return slots.length ? [{ date: key, slots, busySlots: busySlotsByDate.get(key) ?? [] }] : [];
   });
 }

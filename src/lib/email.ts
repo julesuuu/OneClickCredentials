@@ -211,7 +211,7 @@ export async function sendDocumentRequestStatusEmail({
   });
 }
 
-export async function sendStudentNotificationEmail({
+function notificationMessage({
   to,
   studentName,
   subject,
@@ -223,8 +223,8 @@ export async function sendStudentNotificationEmail({
   reason,
   actionLabel,
   actionPath,
-}: StudentNotificationEmailInput): Promise<SendEmailResult> {
-  return sendEmail({
+}: StudentNotificationEmailInput): SendEmailInput {
+  return {
     to,
     subject,
     react: NotificationUpdateEmail({
@@ -238,5 +238,31 @@ export async function sendStudentNotificationEmail({
       actionLabel,
       actionUrl: notificationUrl(to, actionPath),
     }),
-  });
+  };
+}
+
+export function sendStudentNotificationEmail(input: StudentNotificationEmailInput) {
+  return sendEmail(notificationMessage(input));
+}
+
+export async function sendClosureEmails(inputs: StudentNotificationEmailInput[]) {
+  const resend = getResendClient();
+  const sender = getEmailSender("updates");
+  if (!resend || !sender) {
+    console.warn("[email] Closure notices skipped: missing configuration.");
+    return;
+  }
+  for (let i = 0; i < inputs.length; i += 100) {
+    try {
+      const messages = inputs.slice(i, i + 100).map((input) => ({
+        ...sender, ...notificationMessage(input),
+      }));
+      const result = await resend.batch.send(messages, { batchValidation: "permissive" });
+      if (result.error || result.data?.errors?.length) {
+        console.error("[email] Some closure notices were rejected.");
+      }
+    } catch {
+      console.error("[email] Closure notice submission unconfirmed.");
+    }
+  }
 }

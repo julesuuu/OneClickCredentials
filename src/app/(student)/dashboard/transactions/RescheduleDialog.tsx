@@ -43,18 +43,19 @@ export function RescheduleDialog({
   const [date, setDate] = useState<Date | undefined>(() =>
     toLocalCalendarDate(appointment.date),
   );
-  const [timeSlot, setTimeSlot] = useState(appointment.timeSlot);
+  const [preferredSlot, setTimeSlot] = useState(appointment.timeSlot);
   const [submitting, setSubmitting] = useState(false);
   const dates = usePickupDates();
   const openDates = dates.isError ? undefined : dates.data;
   const firstDate = openDates?.keys().next().value;
 
   const dateKey = date ? format(date, "yyyy-MM-dd") : "";
-  const busySlots = openDates?.get(dateKey);
+  const day = openDates?.get(dateKey);
+  const timeSlot = day && !day.slots.includes(preferredSlot) ? day.slots[0] : preferredSlot;
   const changed =
     dateKey !== formatDateKey(appointment.date) ||
     timeSlot !== appointment.timeSlot;
-  const canSave = !!busySlots && !!timeSlot && changed && !submitting;
+  const canSave = !!day && !!timeSlot && changed && !submitting;
 
   async function handleSave() {
     if (!canSave) return;
@@ -65,6 +66,7 @@ export function RescheduleDialog({
       onOpenChange(false);
       router.refresh();
     } catch (err) {
+      void dates.refetch();
       toast.error(
         err instanceof Error ? err.message : "Failed to reschedule appointment",
       );
@@ -119,7 +121,7 @@ export function RescheduleDialog({
                   className="[--cell-size:min(--spacing(7),calc((100vw-4rem)/7))]"
                   mode="single"
                   defaultMonth={
-                    busySlots ? date : toLocalCalendarDate(firstDate)
+                    day ? date : toLocalCalendarDate(firstDate)
                   }
                   selected={date}
                   onSelect={setDate}
@@ -135,9 +137,10 @@ export function RescheduleDialog({
             <PickupSlotPicker
               value={timeSlot}
               onValueChange={setTimeSlot}
-              disabled={submitting}
+              available={day?.slots}
+              disabled={submitting || !day}
             />
-            <PickupDemandNote busy={busySlots?.includes(timeSlot) ?? false} />
+            <PickupDemandNote busy={day?.busySlots.includes(timeSlot) ?? false} />
           </div>
         </div>
       )}

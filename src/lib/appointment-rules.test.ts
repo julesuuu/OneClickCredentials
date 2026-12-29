@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   APPOINTMENT_MAX_DAYS,
   canBookAppointment,
+  availablePickupSlots,
   earliestBookableDate,
   formatDateKey,
   formatDateOnly,
@@ -61,13 +62,25 @@ describe("booking window", () => {
     );
   });
 
-  it("ends exactly 90 days out", () => {
-    expect(APPOINTMENT_MAX_DAYS).toBe(90);
-    expect(latestBookableDate(today).getUTCDate()).toBe(15);
-    expect(isWithinBookingWindow(parseDateOnly("2026-04-15"), today)).toBe(true);
-    expect(isWithinBookingWindow(parseDateOnly("2026-04-16"), today)).toBe(
+  it("ends exactly 30 days out", () => {
+    expect(APPOINTMENT_MAX_DAYS).toBe(30);
+    expect(formatDateKey(latestBookableDate(today))).toBe("2026-02-14");
+    expect(isWithinBookingWindow(parseDateOnly("2026-02-14"), today)).toBe(true);
+    expect(isWithinBookingWindow(parseDateOnly("2026-02-15"), today)).toBe(
       false,
     );
+  });
+
+  it.each([
+    ["03:59:59", ["AM", "PM"]],
+    ["04:00:00", ["PM"]],
+    ["08:59:59", ["PM"]],
+    ["09:00:00", []],
+    ["16:00:00", []],
+  ])("offers only unexpired Manila sessions at %s UTC", (time, slots) => {
+    const now = new Date(`2026-01-15T${time}Z`);
+    expect(availablePickupSlots("2026-01-15", now)).toEqual(slots);
+    expect(availablePickupSlots("2026-01-17", now)).toEqual(["AM", "PM"]);
   });
 });
 

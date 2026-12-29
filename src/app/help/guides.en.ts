@@ -253,7 +253,7 @@ export const guides: readonly Guide[] = [
         instruction:
           'Open “Track requests” and look under “Pickup”. If you see “Scheduled”, skip to step 5.',
         visual: capture('scheduled', '“Scheduled” appears after the pickup date and session.'),
-        note: 'If you see “Cancelled”, your previous appointment is no longer valid.',
+        note: 'If the registrar cancels your pickup, check your notifications for the reason. Choose a new date for the same request. You do not need to pay again.',
       },
       {
         instruction: 'To book an appointment, tap “Schedule pickup” when it becomes available.',
@@ -263,7 +263,7 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'Tap an available date on the calendar.',
         visual: capture('calendar', 'The calendar highlights the selected pickup date.'),
-        note: 'Dates shown in gray are unavailable. If no dates are available, check again later.',
+        note: 'You can book up to 30 days ahead. For today, AM closes at noon and PM at 5 PM (Manila time). If no dates are available, check again later.',
       },
       {
         instruction: 'Choose AM or PM. Check the date and session, then tap “Confirm appointment”.',
@@ -280,7 +280,7 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction: 'Once your request is Ready and your pickup is booked, show the QR code from your latest pickup email and a valid ID at the registrar counter. You can also tap “View claim stub” in Transactions.',
-        note: 'If the code cannot be scanned, give the registrar your request reference number. You still need a valid ID. Collect your documents within 30 days of the Ready notification.',
+        note: 'If the code cannot be scanned, give the registrar your request reference number. You still need a valid ID. Aim to collect within 30 days of the Ready notification. Your request does not expire automatically.',
       },
     ],
   },

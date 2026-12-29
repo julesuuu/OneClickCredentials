@@ -104,7 +104,7 @@ export function TermsOfService({
                 </h3>
                 <p>
                   A booking reserves a pickup time. Check that your request
-                  is marked Ready before travelling. Collect your documents
+                  is marked Ready before travelling. Aim to collect your documents
                   within 30 days of the Ready notification. Bring a valid ID
                   and show your claim stub or provide your request reference
                   number. Unclaimed documents may be returned to the institution.

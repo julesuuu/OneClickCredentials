@@ -91,7 +91,7 @@ it("cash requires verified inactivity and permanently records confirmation", asy
 });
 
 it("flags scheduled pickups by open date and time slot on each load", async () => {
-  const dates = ["2026-12-07", "2026-12-08", "2026-12-09"];
+  const dates = ["2099-12-07", "2099-12-08", "2099-12-09"];
   const rows = dates.map((key) => ({ date: new Date(key) }));
   findMany.mockResolvedValue(rows);
   const counts = [
@@ -101,9 +101,9 @@ it("flags scheduled pickups by open date and time slot on each load", async () =
   ];
   groupBy.mockResolvedValueOnce(counts);
   expect(await getAvailableAppointmentDates()).toEqual([
-    { date: dates[0], busySlots: ["AM"] },
-    { date: dates[1], busySlots: ["PM"] },
-    { date: dates[2], busySlots: [] },
+    { date: dates[0], slots: ["AM", "PM"], busySlots: ["AM"] },
+    { date: dates[1], slots: ["AM", "PM"], busySlots: ["PM"] },
+    { date: dates[2], slots: ["AM", "PM"], busySlots: [] },
   ]);
   expect(groupBy).toHaveBeenCalledWith({
     by: ["date", "timeSlot"],

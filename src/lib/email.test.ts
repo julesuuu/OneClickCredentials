@@ -5,11 +5,13 @@ import sharp from "sharp";
 import { parseClaimReference } from "./request-reference";
 
 const sendMock = vi.fn();
+const batchMock = vi.fn();
 const resendConstructorMock = vi.fn();
 
 vi.mock("resend", () => ({
   Resend: class MockResend {
     emails = { send: sendMock };
+    batch = { send: batchMock };
     constructor(apiKey: string) {
       resendConstructorMock(apiKey);
     }
@@ -20,6 +22,7 @@ import {
   getAppUrl,
   sendDocumentRequestStatusEmail,
   sendEmail,
+  sendClosureEmails,
   sendStudentNotificationEmail,
 } from "./email";
 
@@ -40,6 +43,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   process.env = { ...originalEnv };
+});
+
+it("sends separate closure messages in batches of at most 100", async () => {
+  batchMock.mockResolvedValue({ data: { errors: [] } });
+  const inputs = Array.from({ length: 101 }, (_, i) => ({
+    to: `student${i}@example.org`, studentName: "Student", title: "Pickup cancelled",
+    subject: "Pickup cancelled", message: "Rebook", reason: "Suspension",
+    actionPath: "/dashboard/transactions",
+  }));
+  inputs[0].to = "student@icloud.com";
+  await sendClosureEmails(inputs);
+  expect(batchMock).toHaveBeenCalledTimes(2);
+  const [messages, options] = batchMock.mock.calls[0];
+  expect(options.batchValidation).toBe("permissive");
+  expect(messages).toHaveLength(100);
+  expect(batchMock.mock.calls[1][0]).toHaveLength(1);
+  expect(messages[0].to).toBe(inputs[0].to);
+  expect(await render(messages[0].react)).not.toContain("/dashboard/transactions");
+  expect(await render(messages[1].react)).toContain("/dashboard/transactions");
 });
 
 describe("getAppUrl", () => {
