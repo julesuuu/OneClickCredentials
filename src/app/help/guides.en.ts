@@ -7,7 +7,7 @@ const trackRequests = capture(
   'transactions',
   'The “Track requests” button is in your dashboard profile card.',
 );
-const profile = capture('profile', 'The “Complete Profile” button is under “Student profile”.');
+const profile = capture('profile', 'The “Complete Profile” button is under “Complete your profile”.');
 const forgot = capture('forgot', 'The “Forgot your password?” link is next to “Password”.');
 
 export const guides: readonly Guide[] = [
@@ -136,15 +136,15 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Review the documents and total under “Order Summary”. Tap “Submit Request” once.',
-        visual: capture('submit', 'The “Submit Request” button shows the total amount due.'),
+          'Review the documents and total under “Order Summary”. Tap “Continue to payment”.',
+        visual: capture('submit', '“Continue to payment” appears below the total due.'),
       },
       {
         instruction:
-          'Save the reference number under “Request details”. If you see “Continue to payment”, tap it.',
+          'Choose a payment method and confirm your request. Save the reference number under “Request details”.',
         visual: capture(
           'details',
-          'The reference number and total appear above “Continue to payment”.',
+          '“Request details” shows the reference number, total, and submission date.',
         ),
         note: 'If you’re unsure whether the registrar received your request, check “Track requests” before submitting it again.',
       },
@@ -161,12 +161,12 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'To pay online, tap “Continue to GCash”, “Continue to Maya”, or “Show QR code”. Follow the checkout instructions.',
+          'For a new online payment, tap “Proceed to online checkout” and follow the instructions.',
         visual: capture(
           'checkout',
-          '“Continue to GCash” and “Refresh status” appear below the payment methods.',
+          '“Proceed to online checkout” appears above “Edit documents”.',
         ),
-        note: 'To pay in cash, tap “Pay in cash at pickup”. Pay the cashier when you collect your documents. Your payment stays pending until a staff member confirms it.',
+        note: 'For cash, tap “Confirm cash at pickup”. Pay the cashier when you collect your documents. Your payment stays pending until a staff member confirms it.',
       },
       {
         instruction:
@@ -189,12 +189,12 @@ export const guides: readonly Guide[] = [
         instruction: 'Find your request using the reference number or document name.',
         visual: capture(
           'status',
-          '“Ready” appears next to the document name. “Paid” appears under “Payment”.',
+          '“Ready” appears below the reference number. “Paid” appears under “Payment”.',
         ),
         note: 'Your request and payment have separate statuses. “Paid” does not mean your document is ready.',
       },
       {
-        instruction: 'Check the status next to the document name.',
+        instruction: 'Check the status on your request card.',
         note: '“Submitted” means the registrar received your request. “Processing” means the registrar is working on it. If you see “Ready”, check your appointment. “Completed” means the registrar has finished your request.',
       },
       {
