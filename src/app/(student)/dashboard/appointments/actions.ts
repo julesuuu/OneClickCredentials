@@ -1,6 +1,5 @@
 "use server";
 
-import { schedulePush } from "@/lib/web-push";
 import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
@@ -167,7 +166,7 @@ export async function createAppointment(
         data: { appointmentId: booked.id },
       });
 
-      schedulePush(await tx.notification.create({
+      await tx.notification.create({
         data: {
           studentProfileId: profile.id,
           title: "Appointment Confirmed",
@@ -180,7 +179,7 @@ export async function createAppointment(
           relatedEntityType: "appointment",
           relatedEntityId: booked.id,
         },
-      }));
+      });
 
       return { appointment: booked, requestStatus: current.status };
     });
@@ -264,7 +263,7 @@ export async function cancelAppointment(appointmentId: string) {
     appointment.documentRequest.items.map((item) => item.documentType.name),
   );
 
-  const [, updatedAppointment, notice] = await prisma.$transaction([
+  const [, updatedAppointment] = await prisma.$transaction([
     prisma.documentRequest.update({
       where: { id: appointment.documentRequestId, userId: session.user.id },
       data: { appointmentId: null },
@@ -297,7 +296,6 @@ export async function cancelAppointment(appointmentId: string) {
     }),
   ]);
 
-  schedulePush(notice);
   return updatedAppointment;
 }
 
@@ -410,7 +408,7 @@ export async function rescheduleAppointment(
         },
       },
     });
-    schedulePush(await tx.notification.create({
+    await tx.notification.create({
       data: {
         studentProfileId: profile.id,
         title: "Appointment Rescheduled",
@@ -419,7 +417,7 @@ export async function rescheduleAppointment(
         relatedEntityType: "appointment",
         relatedEntityId: appointment.id,
       },
-    }));
+    });
     return updated;
   });
   const { status, ...documentRequest } = saved.documentRequest;

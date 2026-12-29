@@ -11,7 +11,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { NotificationItem } from "@/components/notifications/notification-item";
-import { PushToggle } from "@/components/notifications/push-toggle";
 import {
   notificationQuery,
   markAsRead,
@@ -94,7 +93,6 @@ export function NotificationBell({ userId }: { userId: string }) {
             </Button>
           )}
         </div>
-        <PushToggle />
         <div className="min-h-0 max-h-[min(12rem,35dvh)] overflow-y-auto overscroll-contain sm:max-h-[300px]">
           {markAll.isError && unreadCount > 0 && (
             <p role="alert" className="px-3 py-2 text-xs text-destructive">

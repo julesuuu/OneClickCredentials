@@ -17,8 +17,7 @@ function worker() {
   const fetch = vi.fn();
   const self = {
     location: { origin },
-    registration: { showNotification: vi.fn() },
-    clients: { claim: vi.fn(), openWindow: vi.fn(), matchAll: async () => [] },
+    clients: { claim: vi.fn() },
     addEventListener: (name: string, handler: (event: object) => void) => {
       handlers[name] = handler;
     },
@@ -29,22 +28,8 @@ function worker() {
     handlers.fetch({ request: { url: new URL(path, origin).href, method, mode }, respondWith });
     return respondWith.mock.calls[0]?.[0];
   }
-  return { handlers, navigate, fetch, caches, cache, fallback, self };
+  return { handlers, navigate, fetch, caches, cache, fallback };
 }
-
-it('displays push messages and only opens the local tracker', async () => {
-  const { handlers, self } = worker();
-  const waitUntil = vi.fn();
-  handlers.push({ data: { text: () => 'Pickup booked' }, waitUntil });
-  expect(self.registration.showNotification).toHaveBeenCalledWith(
-    'OneClickCredentials', expect.objectContaining({ body: 'Pickup booked' }),
-  );
-  handlers.notificationclick({
-    notification: { close: vi.fn(), data: { url: 'https://example.net' } }, waitUntil,
-  });
-  await waitUntil.mock.calls.at(-1)?.[0];
-  expect(self.clients.openWindow).toHaveBeenCalledWith(`${origin}/dashboard/transactions`);
-});
 
 it('stores only the public offline page and removes only obsolete offline caches', async () => {
   const { handlers, caches, cache } = worker();

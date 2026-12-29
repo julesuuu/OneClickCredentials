@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { schedulePush } from "@/lib/web-push";
 import prisma from "@/lib/prisma";
 import {
   containsText,
@@ -300,7 +299,7 @@ export async function updateRequestStatus(
       if (expectedPickup && pickups.count !== 1) throw new Error(STALE_REQUEST);
     }
 
-    schedulePush(await tx.notification.create({
+    await tx.notification.create({
       data: {
         studentProfileId,
         ...notificationData[action.nextStatus],
@@ -308,7 +307,7 @@ export async function updateRequestStatus(
         relatedEntityType: "document_request",
         relatedEntityId: requestId,
       },
-    }));
+    });
     // Read the schedule while the status update holds the request lock.
     if (status !== "Ready") return null;
     return tx.appointment.findUnique({
@@ -465,7 +464,7 @@ export async function rejectRequest(
       }
     }
 
-    schedulePush(await tx.notification.create({
+    await tx.notification.create({
       data: {
         studentProfileId,
         title: "Request Rejected",
@@ -474,7 +473,7 @@ export async function rejectRequest(
         relatedEntityType: "document_request",
         relatedEntityId: requestId,
       },
-    }));
+    });
 
     const scheduled = await tx.appointment.findUnique({
       where: { documentRequestId: requestId },
@@ -492,7 +491,7 @@ export async function rejectRequest(
         data: { appointmentId: null },
       });
 
-      schedulePush(await tx.notification.create({
+      await tx.notification.create({
         data: {
           studentProfileId,
           title: "Appointment Cancelled",
@@ -501,7 +500,7 @@ export async function rejectRequest(
           relatedEntityType: "appointment",
           relatedEntityId: scheduled.id,
         },
-      }));
+      });
     }
   });
 
