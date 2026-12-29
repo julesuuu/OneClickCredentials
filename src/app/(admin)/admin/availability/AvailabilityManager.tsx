@@ -15,11 +15,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ClosureDecision, ClosureReview } from "../appointments/close-date";
+import type {
+  ClosureDecision,
+  ClosureReview,
+} from "../appointments/close-date";
 import { ClosureDialog } from "./ClosureDialog";
 import {
   APPOINTMENT_MAX_DAYS,
   earliestBookableDate,
+  isWithinBookingWindow,
   latestBookableDate,
   parseDateOnly,
   todayKeyInManila,
@@ -36,14 +40,17 @@ function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
   const isOpen = states.open === true;
   const beyond = states.beyond === true;
   const pending = states.pending === true;
+  const retained = states.retained === true;
   const baseLabel = rest["aria-label"] ?? format(day.date, "PPP");
   const stateLabel = pending
     ? "saving"
-    : beyond || rest.disabled
-      ? "not bookable"
-      : isOpen
-        ? "open, activate to close"
-        : "closed, activate to open";
+    : retained
+      ? "closed with scheduled pickups, activate to review"
+      : beyond || rest.disabled
+        ? "not bookable"
+        : isOpen
+          ? "open, activate to close"
+          : "closed, activate to open";
 
   return (
     <CalendarDayButton
@@ -53,7 +60,8 @@ function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
       aria-label={`${baseLabel}, ${stateLabel}`}
       aria-pressed={isOpen}
       aria-disabled={pending || undefined}
-      className="rounded-md tabular-nums aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:text-primary-foreground"
+      data-retained={retained || undefined}
+      className="relative rounded-md tabular-nums aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:text-primary-foreground data-retained:after:absolute data-retained:after:bottom-0.5 data-retained:after:size-1.5 data-retained:after:rounded-full data-retained:after:bg-primary"
     />
   );
 }
@@ -62,13 +70,17 @@ export function AvailabilityManager() {
   const [month, setMonth] = useState(() =>
     startOfMonth(toLocalCalendarDate(todayKeyInManila())),
   );
-  const [dates, setDates] = useState<Map<string, boolean>>(new Map());
+  const [dates, setDates] = useState<
+    Map<string, "open" | "closed" | "retained">
+  >(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const unavailable = isLoading || loadFailed;
   const [pendingDates, setPendingDates] = useState<Set<string>>(new Set());
   const [saveMessage, setSaveMessage] = useState("");
-  const [review, setReview] = useState<ClosureReview & { day: Date; changed: boolean }>();
+  const [review, setReview] = useState<
+    ClosureReview & { day: Date; changed: boolean }
+  >();
   const loadSequence = useRef(0);
 
   const loadMonth = useCallback(async (target: Date) => {
@@ -81,7 +93,14 @@ export function AvailabilityManager() {
         format(endOfMonth(target), "yyyy-MM-dd"),
       );
       if (sequence !== loadSequence.current) return;
-      setDates(new Map(rows.map((row) => [row.date, row.isOpen])));
+      setDates(
+        new Map(
+          rows.map((row) => [
+            row.date,
+            row.isOpen ? "open" : row.hasPickups ? "retained" : "closed",
+          ]),
+        ),
+      );
     } catch {
       if (sequence !== loadSequence.current) return;
       setLoadFailed(true);
@@ -98,7 +117,7 @@ export function AvailabilityManager() {
   const bookableTo = useMemo(() => latestBookableDate(), []);
 
   const openCount = useMemo(
-    () => Array.from(dates.values()).filter(Boolean).length,
+    () => Array.from(dates.values()).filter((state) => state === "open").length,
     [dates],
   );
 
@@ -108,9 +127,17 @@ export function AvailabilityManager() {
 
     if (pendingDates.has(key) || unavailable) return;
 
-    const next = !decision && !dates.get(key);
+    const state = dates.get(key);
+    const next = decision
+      ? decision.mode === "reopen"
+      : state === "retained"
+        ? "review"
+        : state !== "open";
 
-    if (next && (selectedDate < bookableFrom || selectedDate > bookableTo)) {
+    if (
+      next === true &&
+      (selectedDate < bookableFrom || selectedDate > bookableTo)
+    ) {
       return;
     }
 
@@ -124,14 +151,25 @@ export function AvailabilityManager() {
         setReview({ ...result, day, changed: !!decision });
         return;
       }
-      if (decision) {
-        setReview(undefined);
-        toast.success(result.cancelled
-          ? `Closed ${format(day, "PPP")}. Cancelled ${result.cancelled} pickup${result.cancelled === 1 ? "" : "s"}.`
-          : `Closed ${format(day, "PPP")} to new bookings.`);
-      }
-      setDates((previous) => new Map(previous).set(key, next));
-      setSaveMessage(`${format(day, "PPP")} ${next ? "opened" : "closed"}`);
+      const label = format(day, "PPP");
+      const message = result.cancelled
+        ? `Cancelled ${result.cancelled} pickup${result.cancelled === 1 ? "" : "s"} for ${label}.`
+        : `${label} is ${result.isOpen ? "open" : "closed"} to new bookings.`;
+      if (decision) setReview(undefined);
+      if (
+        (decision || next === "review") &&
+        !result.cancelled &&
+        !result.hasPickups
+      ) {
+        toast.info(`No scheduled pickups remain. ${message}`);
+      } else if (decision) toast.success(message);
+      setDates((previous) =>
+        new Map(previous).set(
+          key,
+          result.isOpen ? "open" : result.hasPickups ? "retained" : "closed",
+        ),
+      );
+      setSaveMessage(message);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Could not update that date",
@@ -175,7 +213,8 @@ export function AvailabilityManager() {
                     const current = parseDateOnly(key);
                     return (
                       (current < bookableFrom || current > bookableTo) &&
-                      dates.get(key) !== true
+                      dates.get(key) !== "open" &&
+                      dates.get(key) !== "retained"
                     );
                   }
             }
@@ -186,7 +225,10 @@ export function AvailabilityManager() {
             }}
             modifiers={{
               open: (day) =>
-                !unavailable && dates.get(format(day, "yyyy-MM-dd")) === true,
+                !unavailable && dates.get(format(day, "yyyy-MM-dd")) === "open",
+              retained: (day) =>
+                !unavailable &&
+                dates.get(format(day, "yyyy-MM-dd")) === "retained",
               closed: (day) => {
                 if (unavailable) return false;
                 const key = format(day, "yyyy-MM-dd");
@@ -194,7 +236,8 @@ export function AvailabilityManager() {
                 return (
                   current >= bookableFrom &&
                   current <= bookableTo &&
-                  dates.get(key) !== true
+                  dates.get(key) !== "open" &&
+                  dates.get(key) !== "retained"
                 );
               },
               beyond: (day) => {
@@ -203,7 +246,8 @@ export function AvailabilityManager() {
                 const current = parseDateOnly(key);
                 return (
                   (current < bookableFrom || current > bookableTo) &&
-                  dates.get(key) !== true
+                  dates.get(key) !== "open" &&
+                  dates.get(key) !== "retained"
                 );
               },
               pending: (day) => pendingDates.has(format(day, "yyyy-MM-dd")),
@@ -211,6 +255,7 @@ export function AvailabilityManager() {
             modifiersClassNames={{
               open: "rounded-md bg-primary text-primary-foreground",
               closed: "rounded-md bg-muted text-foreground line-through",
+              retained: "rounded-md bg-muted text-foreground",
               beyond: "rounded-md border border-dashed text-muted-foreground",
               pending: "opacity-50",
             }}
@@ -225,6 +270,13 @@ export function AvailabilityManager() {
               <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-muted" />{" "}
               Closed
             </span>
+            {!unavailable &&
+              Array.from(dates.values()).includes("retained") && (
+                <span className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-primary" />
+                  Closed with pickups
+                </span>
+              )}
             <span className="flex items-center gap-2">
               <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-dashed" />{" "}
               Not bookable
@@ -244,7 +296,9 @@ export function AvailabilityManager() {
             <div className="flex min-h-5 w-full items-center justify-center text-sm text-muted-foreground">
               {isLoading ? (
                 <>
-                  <span className="sr-only" role="status">Loading pickup dates…</span>
+                  <span className="sr-only" role="status">
+                    Loading pickup dates…
+                  </span>
                   <Skeleton aria-hidden="true" className="h-4 w-40" />
                 </>
               ) : (
@@ -266,6 +320,9 @@ export function AvailabilityManager() {
         <ClosureDialog
           key={review.version}
           review={review}
+          canReopen={isWithinBookingWindow(
+            parseDateOnly(format(review.day, "yyyy-MM-dd")),
+          )}
           pending={pendingDates.has(format(review.day, "yyyy-MM-dd"))}
           dismiss={() => setReview(undefined)}
           confirm={(choice) => void toggleDate(review.day, choice)}

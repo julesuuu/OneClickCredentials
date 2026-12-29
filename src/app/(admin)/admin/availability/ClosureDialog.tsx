@@ -22,6 +22,7 @@ import type {
 interface ClosureDialogProps {
   review: ClosureReview & { day: Date; changed: boolean };
   pending: boolean;
+  canReopen: boolean;
   dismiss: () => void;
   confirm: (choice: ClosureDecision) => void;
 }
@@ -29,11 +30,13 @@ interface ClosureDialogProps {
 export function ClosureDialog({
   review,
   pending,
+  canReopen,
   dismiss,
   confirm,
 }: ClosureDialogProps) {
-  const { day, changed, count, students, version } = review;
-  const [cancel, setCancel] = useState(false);
+  const { day, changed, count, students, version, closed } = review;
+  const [mode, setMode] = useState(closed ? "" : "keep");
+  const cancel = mode === "cancel";
   const [reason, setReason] = useState("");
   return (
     <Dialog
@@ -47,8 +50,13 @@ export function ClosureDialog({
         showCloseButton={!pending}
       >
         <DialogHeader>
-          <DialogTitle>Close {format(day, "PPP")}?</DialogTitle>
+          <DialogTitle>
+            {closed
+              ? `Pickups on ${format(day, "PPP")}`
+              : `Close ${format(day, "PPP")}?`}
+          </DialogTitle>
           <DialogDescription>
+            {closed && "Closed to new bookings. "}
             {count} scheduled {count === 1 ? "pickup" : "pickups"} for{" "}
             {students} {students === 1 ? "student" : "students"}.
           </DialogDescription>
@@ -61,23 +69,30 @@ export function ClosureDialog({
         <RadioGroup
           aria-label="Existing appointments"
           disabled={pending}
-          value={cancel ? "cancel" : "keep"}
-          onValueChange={(value) => setCancel(value === "cancel")}
+          value={mode}
+          onValueChange={setMode}
         >
-          <Label className="items-start rounded-lg border p-3 has-checked:border-primary">
-            <RadioGroupItem value="keep" />
-            <span>
-              Close to new bookings only
-              <span className="mt-1 block font-normal leading-snug text-muted-foreground">
-                Students can still come for their scheduled pickups.
+          {(!closed || canReopen) && (
+            <Label className="items-start rounded-lg border p-3 has-checked:border-primary">
+              <RadioGroupItem value={closed ? "reopen" : "keep"} />
+              <span>
+                {closed
+                  ? "Reopen for new bookings"
+                  : "Close to new bookings only"}
+                <span className="mt-1 block font-normal leading-snug text-muted-foreground">
+                  Students can still come for their scheduled pickups.
+                </span>
               </span>
-            </span>
-          </Label>
+            </Label>
+          )}
           <Label className="items-start rounded-lg border p-3 has-checked:border-destructive">
             <RadioGroupItem value="cancel" />
             <span>
-              Close and cancel scheduled pickups
+              {closed
+                ? "Cancel remaining pickups"
+                : "Close and cancel scheduled pickups"}
               <span className="mt-1 block font-normal leading-snug text-muted-foreground">
+                {closed && "The date stays closed. "}
                 Notify students to rebook. Requests and payments stay unchanged.
               </span>
             </span>
@@ -102,20 +117,24 @@ export function ClosureDialog({
           </Button>
           <Button
             variant={cancel ? "destructive" : "default"}
-            disabled={pending || (cancel && !reason.trim())}
+            disabled={pending || !mode || (cancel && !reason.trim())}
             onClick={() =>
               confirm(
                 cancel
                   ? { mode: "cancel", version, reason: reason.trim() }
-                  : { mode: "keep", version },
+                  : { mode: closed ? "reopen" : "keep", version },
               )
             }
           >
             {pending
-              ? "Closing…"
+              ? "Saving…"
               : cancel
-                ? `Close and cancel ${count} pickup${count === 1 ? "" : "s"}`
-                : "Close date"}
+                ? `${closed ? "Cancel" : "Close and cancel"} ${count} pickup${count === 1 ? "" : "s"}`
+                : closed
+                  ? mode
+                    ? "Reopen date"
+                    : "Confirm"
+                  : "Close date"}
           </Button>
         </DialogFooter>
       </DialogContent>

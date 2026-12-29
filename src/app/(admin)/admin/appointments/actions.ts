@@ -14,7 +14,7 @@ import {
   startOfUtcDay,
 } from "@/lib/appointment-rules";
 import { scheduleClosureEmails, scheduleNotificationEmail } from "../notification-email";
-import { closeDate, type ClosureDecision } from "./close-date";
+import { changeDate, type ClosureDecision } from "./close-date";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { pickupReviewFilter, pickupSlots } from "../work-queue-filters";
@@ -333,48 +333,48 @@ export async function updateAppointmentStatus(
 export async function getAppointmentDates(from: string, to: string) {
   await requireAdmin();
 
-  const dates = await prisma.appointmentDate.findMany({
-    where: {
-      date: {
-        gte: parseDateOnly(from),
-        lte: parseDateOnly(to),
-      },
-    },
-    orderBy: { date: "asc" },
-    select: { date: true, isOpen: true },
-  });
+  const date = { gte: parseDateOnly(from), lte: parseDateOnly(to) };
+  const [dates, booked] = await Promise.all([
+    prisma.appointmentDate.findMany({
+      where: { date },
+      orderBy: { date: "asc" },
+      select: { date: true, isOpen: true },
+    }),
+    prisma.appointment.groupBy({ by: ["date"], where: { date, status: "Scheduled" } }),
+  ]);
+  const pickups = new Set(booked.map((row) => formatDateKey(row.date)));
 
   return dates.map((row) => ({
     date: formatDateKey(row.date),
     isOpen: row.isOpen,
+    hasPickups: pickups.has(formatDateKey(row.date)),
   }));
 }
 
-export async function setAppointmentDate(date: string, isOpen: boolean, choice?: ClosureDecision) {
+export async function setAppointmentDate(
+  date: string,
+  isOpen: boolean | "review",
+  choice?: ClosureDecision,
+) {
   await requireAdmin();
   const target = parseDateOnly(z.string().parse(date));
-  z.boolean().parse(isOpen);
-  let cancelled = 0;
+  z.union([z.boolean(), z.literal("review")]).parse(isOpen);
 
-  if (isOpen) {
+  if (isOpen === true) {
     if (target < earliestBookableDate() || target > latestBookableDate()) {
       throw new Error("That date is outside the booking window.");
     }
-    await prisma.appointmentDate.upsert({
-      where: { date: target },
-      update: { isOpen },
-      create: { date: target, isOpen },
-    });
-  } else {
-    const result = await closeDate(target, choice);
-    if (!result.success) return result;
-    cancelled = result.cancelled;
-    if (result.emails.length) scheduleClosureEmails(result.emails);
   }
+  const result = await changeDate(target, isOpen, choice);
+  if (!result.success) return result;
+  if (result.emails.length) scheduleClosureEmails(result.emails);
 
   revalidatePath("/admin/availability");
   revalidatePath("/admin/appointments");
   revalidatePath("/dashboard/transactions");
 
-  return { success: true, cancelled } as const;
+  return {
+    success: true, cancelled: result.cancelled, isOpen: result.isOpen,
+    hasPickups: result.hasPickups,
+  } as const;
 }
