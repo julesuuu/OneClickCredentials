@@ -5,6 +5,7 @@ import { GraduationCap, Mail, Pencil, User } from "lucide-react";
 import { getProfile } from "./profile/actions";
 import { ProfileSection } from "@/components/dashboard/profile-section";
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
+import { InstallPrompt } from "@/components/install-prompt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -81,6 +82,7 @@ async function DashboardContent() {
       <Card className="mx-auto w-full max-w-3xl">
         <CardContent className="py-12 text-center">
           <h1 className="mb-2 text-xl font-semibold">Complete your profile</h1>
+          <InstallPrompt />
           <p className="text-sm text-muted-foreground">
             Finish the required information before requesting credentials.
           </p>
@@ -95,6 +97,7 @@ async function DashboardContent() {
   const data = profileResult.data;
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
+      <InstallPrompt />
       <Card className="@container py-5">
         <CardContent className="flex flex-col items-center gap-4 text-center @xl:flex-row @xl:gap-5 @xl:px-6 @xl:text-left">
           <ProfileAvatar image={data.image} name={data.fullName} />

@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { watchInstallation, type InstallAction } from '@/lib/install-app';
+import {
+  canSuggestInstall, postponeInstall, watchInstallation, type InstallAction,
+} from '@/lib/install-app';
 import { InstallApp } from './install-app';
 import { InstallContext } from './pwa-provider';
 import { SidebarProvider } from './ui/sidebar';
@@ -47,6 +49,43 @@ it('renders iPhone instructions and hides installation in standalone mode', () =
   expect(menu(read())).toContain('Install app');
   expect(menu(setup(ua, true).read())).not.toContain('Install app');
   expect(menu(setup('unknown').read())).not.toContain('Install app');
-  expect(setup('Android SamsungBrowser/25 Chrome/130').read()).toBeNull();
-  expect(setup('Android Chrome/130 EdgA/130').read()).toBeNull();
+});
+
+it.each([
+  ['Android 14; Mobile; rv:135.0 Gecko/135.0 Firefox/135.0', 'Firefox'],
+  ['Android SamsungBrowser/25 Chrome/130', 'Samsung Internet'],
+  ['Android Chrome/130 EdgA/130', 'Edge'],
+  ['iPhone FxiOS/130 Mobile Safari/604.1', 'Share'],
+  ['Android Chrome/130 OPR/84', 'Home screen'],
+])('provides manual installation in %s until a native prompt is available', (ua, label) => {
+  const { read, browser, stop } = setup(ua);
+  expect(read()?.instructions).toContain(label);
+  browser.dispatchEvent(new Event('beforeinstallprompt'));
+  expect(read()?.prompt).toBeTypeOf('function');
+  stop();
+  expect(setup(ua, true).read()).toBeNull();
+});
+
+it('pauses automatic reminders for 14 days while keeping the menu available', () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  const browser = { localStorage: storage } as Window;
+  const now = Date.now();
+  expect(canSuggestInstall(browser, now)).toBe(true);
+  postponeInstall(browser, now);
+  const end = now + 14 * 86400000;
+  expect(canSuggestInstall(browser, end - 1)).toBe(false);
+  expect(setup('Android Firefox/135').read()?.instructions).toContain('Firefox');
+  expect(canSuggestInstall(browser, end)).toBe(true);
+});
+
+it('skips automatic reminders if the browser blocks storage', () => {
+  const browser = Object.defineProperty({}, 'localStorage', {
+    get() { throw new Error('blocked'); },
+  }) as Window;
+  expect(canSuggestInstall(browser)).toBe(false);
+  expect(() => postponeInstall(browser)).not.toThrow();
 });
