@@ -1,5 +1,6 @@
 "use server";
 
+import { schedulePush } from "@/lib/web-push";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
@@ -98,7 +99,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
     const studentProfileId = payment.documentRequest.user.studentProfile?.id;
 
     if (studentProfileId) {
-      await tx.notification.create({
+      schedulePush(await tx.notification.create({
         data: {
           studentProfileId,
           title: "Payment Refunded",
@@ -107,7 +108,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
           relatedEntityType: "payment",
           relatedEntityId: paymentId,
         },
-      });
+      }));
     }
 
     await recordPaymentEvent(tx, {
@@ -143,7 +144,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
       });
 
       if (studentProfileId) {
-        await tx.notification.create({
+        schedulePush(await tx.notification.create({
           data: {
             studentProfileId,
             title: "Appointment Cancelled",
@@ -152,7 +153,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
             relatedEntityType: "appointment",
             relatedEntityId: scheduled.id,
           },
-        });
+        }));
       }
     }
   });
