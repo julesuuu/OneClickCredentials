@@ -7,7 +7,7 @@ const trackRequests = capture(
   'transactions',
   'Nasa profile card sa dashboard ang “Track requests”.',
 );
-const profile = capture('profile', 'Nasa ilalim ng “Student profile” ang “Complete Profile”.');
+const profile = capture('profile', 'Nasa ilalim ng “Complete your profile” ang “Complete Profile”.');
 const forgot = capture('forgot', 'Katabi ng “Password” ang link na “Forgot your password?”');
 
 export const guides: readonly Guide[] = [
@@ -137,15 +137,15 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Suriin ang mga dokumento at kabuuang bayarin sa “Order Summary”. Isang beses lang pindutin ang “Submit Request”.',
-        visual: capture('submit', 'Makikita sa “Submit Request” ang kabuuang babayaran.'),
+          'Suriin ang mga dokumento at kabuuang bayarin sa “Order Summary”. Pindutin ang “Continue to payment”.',
+        visual: capture('submit', 'Nasa ilalim ng kabuuang bayarin ang “Continue to payment”.'),
       },
       {
         instruction:
-          'Itala ang reference number sa “Request details”. Kung may “Continue to payment”, pindutin ito.',
+          'Piliin ang paraan ng pagbabayad at kumpirmahin ang kahilingan mo. Itala ang reference number sa “Request details”.',
         visual: capture(
           'details',
-          'Nasa itaas ng “Continue to payment” ang reference number at kabuuang bayarin.',
+          'Makikita sa “Request details” ang reference number, kabuuang bayarin, at petsa ng pagsusumite.',
         ),
         note: 'Kung hindi ka sigurado kung natanggap na ang kahilingan mo, tingnan muna ang “Track requests” bago muling magpadala.',
       },
@@ -162,12 +162,12 @@ export const guides: readonly Guide[] = [
       },
       {
         instruction:
-          'Para magbayad online, pindutin ang “Continue to GCash”, “Continue to Maya”, o “Show QR code”. Sundin ang mga tagubilin sa pagbabayad.',
+          'Para sa bagong kahilingan, pindutin ang “Proceed to online checkout” at sundin ang mga tagubilin sa pagbabayad online.',
         visual: capture(
           'checkout',
-          'Nasa ibaba ng mga paraan ng pagbabayad ang “Continue to GCash” at “Refresh status”.',
+          'Nasa itaas ng “Edit documents” ang “Proceed to online checkout”.',
         ),
-        note: 'Kung cash ang gagamitin mo, pindutin ang “Pay in cash at pickup”. Magbayad sa cashier kapag kukunin mo na ang mga dokumento. Mananatiling “Pending” ang bayad hanggang makumpirma ito ng kawani.',
+        note: 'Kung cash ang gagamitin mo, pindutin ang “Confirm cash at pickup”. Magbayad sa cashier kapag kukunin mo na ang mga dokumento. Mananatiling “Pending” ang bayad hanggang makumpirma ito ng kawani.',
       },
       {
         instruction:
@@ -192,12 +192,12 @@ export const guides: readonly Guide[] = [
           'Hanapin ang kahilingan mo gamit ang reference number o pangalan ng dokumento.',
         visual: capture(
           'status',
-          'Katabi ng pangalan ng dokumento ang “Ready”. Nasa ilalim ng “Payment” ang “Paid”.',
+          'Nasa ilalim ng reference number ang “Ready”. Nasa ilalim ng “Payment” ang “Paid”.',
         ),
         note: 'Magkaiba ang status ng kahilingan at ng bayad. Kahit “Paid” na, hindi ibig sabihin na puwede nang kunin ang dokumento.',
       },
       {
-        instruction: 'Basahin ang status sa tabi ng pangalan ng dokumento.',
+        instruction: 'Tingnan ang status sa card ng kahilingan mo.',
         note: '“Submitted” ang makikita kapag natanggap na ang kahilingan mo. Ang “Processing” ay nangangahulugang inaasikaso na ito ng registrar. Kapag “Ready” na, tingnan ang iskedyul ng pagkuha. Kapag “Completed” na, tapos na ang proseso.',
       },
       {
