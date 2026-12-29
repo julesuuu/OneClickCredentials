@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { WorkspaceNavGroup } from "@/components/workspace-sidebar";
 import { WorkspaceSidebar } from "@/components/workspace-sidebar";
+import { InstallApp } from "@/components/install-app";
 
 interface AppSidebarProps {
   canRequest: boolean;
@@ -48,6 +49,7 @@ export function AppSidebar({
     },
     {
       title: "Account",
+      actions: <InstallApp />,
       items: [
         {
           title: "Security",

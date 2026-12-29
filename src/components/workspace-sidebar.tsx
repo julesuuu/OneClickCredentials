@@ -44,6 +44,7 @@ export interface WorkspaceNavItem {
 export interface WorkspaceNavGroup {
   title: string;
   items: WorkspaceNavItem[];
+  actions?: React.ReactNode;
 }
 
 const legalPages = [
@@ -187,6 +188,7 @@ export function WorkspaceSidebar({
                 </SidebarMenuItem>
               );
             })}
+          {group.actions}
         </SidebarMenu>
       </SidebarGroupContent>
       </SidebarGroup>
