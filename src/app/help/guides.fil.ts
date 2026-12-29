@@ -287,7 +287,7 @@ export const guides: readonly Guide[] = [
         note: 'Kung cash ang pinili mo, magbayad sa cashier kapag kukunin mo na ang mga dokumento. Kung araw na ng appointment mo at hindi pa handa ang mga dokumento, makipag-ugnayan sa registrar.',
       },
       {
-        instruction: 'Sa “Transactions”, pindutin ang “View claim stub” sa kahilingang “Ready” na. Ipakita ang QR code at valid ID sa registrar.',
+        instruction: 'Kapag “Ready” na ang kahilingan mo at may iskedyul ka na, ipakita sa registrar ang QR code mula sa pinakabagong email tungkol sa pagkuha at ang valid ID mo. Maaari mo ring pindutin ang “View claim stub” sa “Transactions”.',
         note: 'Kung hindi ma-scan ang QR code, ibigay sa registrar ang reference number ng kahilingan mo. Kailangan pa rin ang valid ID. Kunin ang mga dokumento sa loob ng 30 araw mula sa abisong “Ready” na ang mga ito.',
       },
     ],

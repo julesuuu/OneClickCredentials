@@ -279,7 +279,7 @@ export const guides: readonly Guide[] = [
         note: 'If you chose to pay in cash, pay the cashier at pickup. If your documents aren’t ready by your appointment date, contact the registrar.',
       },
       {
-        instruction: 'In Transactions, tap “View claim stub” on the Ready request. Show the QR code and a valid ID at the registrar counter.',
+        instruction: 'Once your request is Ready and your pickup is booked, show the QR code from your latest pickup email and a valid ID at the registrar counter. You can also tap “View claim stub” in Transactions.',
         note: 'If the code cannot be scanned, give the registrar your request reference number. You still need a valid ID. Collect your documents within 30 days of the Ready notification.',
       },
     ],

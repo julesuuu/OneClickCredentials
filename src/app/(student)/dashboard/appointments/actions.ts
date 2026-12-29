@@ -10,7 +10,7 @@ import {
   isWithinBookingWindow,
   parseDateOnly,
 } from "@/lib/appointment-rules";
-import { sendStudentNotificationEmail } from "@/lib/email";
+import { sendDocumentRequestStatusEmail, sendStudentNotificationEmail } from "@/lib/email";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
@@ -122,7 +122,7 @@ export async function createAppointment(
   });
 
   try {
-    const appointment = await prisma.$transaction(async (tx) => {
+    const { appointment, requestStatus } = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${documentRequestId} FOR UPDATE`;
       const current = await tx.documentRequest.findUnique({
         where: { id: documentRequestId, userId: session.user.id },
@@ -181,11 +181,17 @@ export async function createAppointment(
         },
       });
 
-      return booked;
+      return { appointment: booked, requestStatus: current.status };
     });
 
     const to = resolveRecipientEmail(session.user);
     if (!to) return appointment;
+    if (requestStatus === "Ready") {
+      if (appointment.status === "Scheduled") {
+        await emailPickup(to, session.user.name, request, appointment, "booked");
+      }
+      return appointment;
+    }
 
     await sendStudentNotificationEmail({
       to,
@@ -293,6 +299,31 @@ export async function cancelAppointment(appointmentId: string) {
   return updatedAppointment;
 }
 
+async function emailPickup(
+  to: string,
+  name: string | null | undefined,
+  request: {
+    referenceNumber: string;
+    items: { documentType: { name: string } }[];
+  },
+  appointment: { documentRequestId: string; date: Date; timeSlot: string },
+  event: "booked" | "rescheduled",
+) {
+  try {
+    await sendDocumentRequestStatusEmail({
+      to,
+      studentName: name ?? "Student",
+      requestId: appointment.documentRequestId,
+      referenceNumber: request.referenceNumber,
+      documentNames: request.items.map((item) => item.documentType.name),
+      status: "Ready",
+      appointment: { date: appointment.date, timeSlot: appointment.timeSlot, event },
+    });
+  } catch {
+    console.error("[email] Could not send pickup confirmation after booking.");
+  }
+}
+
 export async function rescheduleAppointment(
   appointmentId: string,
   date: string,
@@ -357,7 +388,7 @@ export async function rescheduleAppointment(
     appointment.documentRequest.items.map((item) => item.documentType.name),
   );
 
-  return prisma.$transaction(async (tx) => {
+  const saved = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${appointment.documentRequestId} FOR UPDATE`;
     await lockOpenDate(tx, date);
     const updated = await tx.appointment.update({
@@ -370,6 +401,7 @@ export async function rescheduleAppointment(
       include: {
         documentRequest: {
           select: {
+            status: true,
             referenceNumber: true,
             items: { select: { documentType: { select: { name: true } } } },
           },
@@ -388,4 +420,10 @@ export async function rescheduleAppointment(
     });
     return updated;
   });
+  const { status, ...documentRequest } = saved.documentRequest;
+  const to = resolveRecipientEmail(session.user);
+  if (to && status === "Ready" && saved.status === "Scheduled") {
+    await emailPickup(to, session.user.name, documentRequest, saved, "rescheduled");
+  }
+  return { ...saved, documentRequest };
 }

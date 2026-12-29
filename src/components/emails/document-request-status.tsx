@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Img, Section, Text } from "@react-email/components";
 import {
   DashboardAction,
   EmailDetails,
@@ -13,6 +14,7 @@ import { documentCountLabel } from "@/lib/request-documents";
 export interface DocumentRequestAppointment {
   dateLabel: string;
   sessionLabel: string;
+  event?: "booked" | "rescheduled";
 }
 
 export interface DocumentRequestStatusEmailProps {
@@ -23,13 +25,14 @@ export interface DocumentRequestStatusEmailProps {
   declineReason?: string | null;
   actionUrl: string | null;
   appointment?: DocumentRequestAppointment | null;
+  qrSrc?: string;
 }
 
 interface StatusCopy {
   preview: string;
   heading: string;
   body: string;
-  ctaLabel: string;
+  ctaLabel?: string;
 }
 
 function getStatusCopy(
@@ -51,14 +54,13 @@ function getStatusCopy(
     case "Ready":
       if (appointment) {
         return {
-          preview: `Your request for ${itemLabel} is ready for pickup`,
-          heading: "Ready for pickup",
+          preview: `Pickup on ${appointment.dateLabel}, ${appointment.sessionLabel}`,
+          heading: appointment.event ? `Pickup ${appointment.event}` : "Ready for pickup",
           body: `Your ${itemLabel} ${
             count === 1 ? "is" : "are"
           } ready for pickup on ${appointment.dateLabel}, ${
             appointment.sessionLabel
           }.`,
-          ctaLabel: "View pickup details",
         };
       }
       return {
@@ -87,7 +89,7 @@ function getStatusCopy(
       return {
         preview: `Request update: ${itemLabel}`,
         heading: "Request update",
-        body: `Your request for ${itemLabel} has a new status: ${status}.`,
+        body: `Your request for ${itemLabel} has been updated.`,
         ctaLabel: "View my requests",
       };
   }
@@ -107,12 +109,13 @@ const DocumentRequestStatusEmail = ({
   declineReason,
   actionUrl,
   appointment,
+  qrSrc,
 }: DocumentRequestStatusEmailProps) => {
   const copy = getStatusCopy(status, documentNames, appointment);
   const isClaimPass = status === "Ready" && Boolean(appointment);
 
   const details = [
-    { label: "Reference", value: referenceNumber },
+    ...(!isClaimPass ? [{ label: "Reference", value: referenceNumber }] : []),
     ...(appointment
       ? [
           { label: "Date", value: appointment.dateLabel },
@@ -128,16 +131,16 @@ const DocumentRequestStatusEmail = ({
         </React.Fragment>
       )),
     },
-    { label: "Status", value: status },
   ];
 
   return (
     <EmailLayout
       preview={copy.preview}
       tone={getTone(status)}
+      statusLabel={isClaimPass && appointment?.event ? "Scheduled" : status}
       footerNote={
         isClaimPass
-          ? "Show this email at the registrar counter."
+          ? "Use your latest appointment confirmation if your schedule changes."
           : "You are receiving this email because you submitted a request on OneClickCredentials."
       }
     >
@@ -145,14 +148,32 @@ const DocumentRequestStatusEmail = ({
       <EmailParagraph>Hi {studentName},</EmailParagraph>
       <EmailParagraph>{copy.body}</EmailParagraph>
 
+      {isClaimPass && (
+        <Section className="my-4 text-center">
+          {qrSrc && (
+            <Img
+              src={qrSrc}
+              alt="Pickup QR code"
+              width="180"
+              height="180"
+              style={{ margin: "0 auto", maxWidth: "100%", height: "auto" }}
+            />
+          )}
+          <Text className="my-1 font-mono text-[17px] font-semibold">{referenceNumber}</Text>
+        </Section>
+      )}
+
       <EmailDetails items={details} />
 
-      {status === "Ready" ? (
+      {isClaimPass ? (
+        <EmailNotice tone="neutral">
+          Show {qrSrc ? "this QR code or the reference number" : "the reference number"} and a valid ID at the registrar counter.
+          {" "}Collect within 30 days of the original Ready notice.
+        </EmailNotice>
+      ) : status === "Ready" ? (
         <EmailNotice tone="neutral">
           Bring a valid ID. Collect within 30 days of this email.
-          {" "}In Transactions, select “View claim stub” and show the QR code
-          at the counter. If it cannot be scanned, give the registrar your
-          reference number.
+          {" "}We’ll email your pickup QR code once you book an appointment.
         </EmailNotice>
       ) : null}
 
@@ -160,7 +181,7 @@ const DocumentRequestStatusEmail = ({
         <EmailNotice title="Reason">{declineReason}</EmailNotice>
       ) : null}
 
-      <DashboardAction href={actionUrl}>{copy.ctaLabel}</DashboardAction>
+      {copy.ctaLabel && <DashboardAction href={actionUrl}>{copy.ctaLabel}</DashboardAction>}
     </EmailLayout>
   );
 };

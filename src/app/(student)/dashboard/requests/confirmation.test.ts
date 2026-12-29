@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { sendStudentNotificationEmail } from "@/lib/email";
+import { sendDocumentRequestStatusEmail, sendStudentNotificationEmail } from "@/lib/email";
 import { launchAttempt, reserveAttempt } from "@/lib/checkout-attempts";
 import { resolveRequestStaffActor } from "@/lib/request-actor";
 import {
   rejectRequest,
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
-import { createAppointment } from "../appointments/actions";
+import { createAppointment, rescheduleAppointment } from "../appointments/actions";
 import { earliestBookableDate, formatDateKey } from "@/lib/appointment-rules";
 import { confirmRequest, lookupConfirmation } from "./actions";
 
@@ -22,7 +22,8 @@ const db = vi.hoisted(() => ({
     update: vi.fn(),
     updateMany: vi.fn(),
   },
-  appointment: { findUnique: vi.fn(), create: vi.fn() },
+  appointment: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  notification: { create: vi.fn() },
   studentProfile: { findUnique: vi.fn() },
   payment: {
     create: vi.fn(),
@@ -37,7 +38,7 @@ vi.mock("@/lib/prisma", () => ({ default: db }));
 vi.mock("@/lib/auth-guards", () => ({
   isAuthError: () => false,
   IncompleteStudentProfileError: class extends Error {},
-  requireStudent: async () => ({ user: { id: "u" } }),
+  requireStudent: async () => ({ user: { id: "u", email: "u@example.com", emailVerified: true } }),
   requireAdmin: async () => ({ user: { id: "staff" } }),
   requireCompleteStudentProfile: async () => ({
     session: { user: { id: "u", email: "u@example.com", emailVerified: true } },
@@ -46,7 +47,10 @@ vi.mock("@/lib/auth-guards", () => ({
 vi.mock("@/lib/request-actor", () => ({
   resolveRequestStaffActor: vi.fn(),
 }));
-vi.mock("@/lib/email", () => ({ sendStudentNotificationEmail: vi.fn() }));
+vi.mock("@/lib/email", () => ({
+  sendStudentNotificationEmail: vi.fn(),
+  sendDocumentRequestStatusEmail: vi.fn(),
+}));
 vi.mock("@/lib/checkout-attempts", () => ({
   launchAttempt: vi.fn(),
   reserveAttempt: vi.fn(),
@@ -225,6 +229,70 @@ it("booking rechecks request revision under lock", async () => {
   ).rejects.toThrow(/refresh/i);
   expect(db.appointment.create).not.toHaveBeenCalled();
 });
+it.each(["Ready", "Processing"])("uses the locked %s status for pickup email", async (status) => {
+  const date = earliestBookableDate();
+  const request = { ...staffView, payment: { status: "Paid", channel: "GCASH" } };
+  db.documentRequest.findFirst.mockResolvedValue(request);
+  db.documentRequest.findUnique.mockResolvedValue({ ...request, status });
+  db.appointment.findUnique.mockResolvedValue(null);
+  db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
+  db.appointment.create.mockResolvedValue({
+    id: "a", documentRequestId: "r", status: "Scheduled", date, timeSlot: "AM",
+  });
+  await createAppointment("r", formatDateKey(date), "AM");
+  if (status === "Ready") {
+    expect(sendDocumentRequestStatusEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "u@example.com", requestId: "r", status,
+      appointment: { date, timeSlot: "AM", event: "booked" },
+    }));
+    expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+  } else {
+    expect(sendDocumentRequestStatusEmail).not.toHaveBeenCalled();
+    expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+  }
+});
+
+it.each(["Ready", "Processing"])("rescheduling a %s request checks the saved schedule", async (status) => {
+  const date = earliestBookableDate();
+  db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
+  const appointment = {
+    id: "a", documentRequestId: "r", documentRequest: staffView, status: "Scheduled",
+  };
+  db.appointment.findFirst.mockResolvedValue(appointment);
+  db.appointment.update.mockResolvedValue({
+    ...appointment, date, timeSlot: "PM", documentRequest: { ...staffView, status },
+  });
+  await rescheduleAppointment("a", formatDateKey(date), "PM");
+  if (status === "Ready") {
+    expect(sendDocumentRequestStatusEmail).toHaveBeenCalledWith(expect.objectContaining({
+      status, appointment: { date, timeSlot: "PM", event: "rescheduled" },
+    }));
+  } else {
+    expect(sendDocumentRequestStatusEmail).not.toHaveBeenCalled();
+  }
+});
+
+it("returns the saved reschedule even if pickup email throws", async () => {
+  const date = earliestBookableDate();
+  const appointment = {
+    id: "a", documentRequestId: "r", status: "Scheduled", date, timeSlot: "PM",
+    documentRequest: { ...staffView, status: "Ready" },
+  };
+  db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
+  db.appointment.findFirst.mockResolvedValue(appointment);
+  db.appointment.update.mockResolvedValue(appointment);
+  vi.mocked(sendDocumentRequestStatusEmail).mockRejectedValueOnce(new Error("Offline"));
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const result = await rescheduleAppointment("a", formatDateKey(date), "PM");
+    expect(result.id).toBe("a");
+    expect(result.documentRequest).not.toHaveProperty("status");
+    expect(log).toHaveBeenCalledOnce();
+  } finally {
+    log.mockRestore();
+  }
+});
+
 it("same token different owner denied", async () => {
   db.documentRequest.findUnique.mockResolvedValue({
     ...saved,

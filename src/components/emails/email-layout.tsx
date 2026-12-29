@@ -50,11 +50,31 @@ const barColor: Record<EmailTone, string> = {
   danger: EMAIL_COLORS.danger,
 };
 
-const pillClassName: Record<EmailTone, string> = {
-  brand: "bg-[#fafaf9] text-[#78716c] border border-solid border-[#e7e5e4]",
-  success: "bg-[#fafaf9] text-[#15803d] border border-solid border-[#e7e5e4]",
-  danger: "bg-[#fef2f2] text-[#b91c1c] border border-solid border-[#fecaca]",
-};
+function pillClassName(status: string, tone: EmailTone) {
+  const green = "bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]";
+  const red = "bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]";
+  switch (status) {
+    case "Ready":
+    case "Completed":
+    case "Paid":
+      return green;
+    case "Rejected":
+    case "Failed":
+    case "Cancelled":
+      return red;
+    case "Pending":
+      return "bg-[#fff7ed] text-[#9a3412] border-[#fed7aa]";
+    case "Processing":
+    case "Scheduled":
+      return "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]";
+    case "Refunded":
+      return "bg-[#faf5ff] text-[#7e22ce] border-[#e9d5ff]";
+    default:
+      if (tone === "success") return green;
+      if (tone === "danger") return red;
+      return "bg-[#fafaf9] text-[#57534e] border-[#e7e5e4]";
+  }
+}
 
 export interface EmailLayoutProps {
   preview: string;
@@ -114,7 +134,7 @@ export function EmailLayout({
                 {statusLabel ? (
                   <Column style={{ verticalAlign: "middle", textAlign: "right" }}>
                     <Text
-                      className={`inline-block text-[10px] font-semibold px-2 py-[2px] rounded-full m-0 ${pillClassName[tone]}`}
+                      className={`inline-block text-[11px] font-semibold px-2 py-[2px] rounded-full border border-solid m-0 ${pillClassName(statusLabel, tone)}`}
                     >
                       {statusLabel}
                     </Text>
