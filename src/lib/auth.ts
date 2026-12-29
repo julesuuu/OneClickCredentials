@@ -1,12 +1,11 @@
 import { betterAuth } from "better-auth";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma from "./prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, emailOTP, twoFactor } from "better-auth/plugins";
 import { Resend } from "resend";
 import ForgotPasswordEmail from "@/components/emails/password-reset";
-import ChangeEmailEmail from "@/components/emails/change-email";
 import OTPVerificationEmail from "@/components/emails/otp-verification";
 import DeleteAccountEmail from "@/components/emails/delete-account";
 import { ac, roles } from "@/lib/auth-access-control";
@@ -87,31 +86,6 @@ export const auth = betterAuth({
   },
   emailVerification: {
     autoSignInAfterVerification: true,
-    // 24 hours, matching the confirm-email template copy.
-    expiresIn: 60 * 60 * 24,
-    // One callback serves signup/resend verification AND email-change
-    // verification, and a user-supplied function here replaces the
-    // emailOTP plugin's OTP override (defu merge). Dispatch on the
-    // token: email-change tokens carry `updateTo` (the pending new
-    // address) and get the confirm-link email; everything else belongs
-    // to signup/resend and stays with the plugin's OTP flow.
-    sendVerificationEmail: async ({ user, url, token }) => {
-      if (verificationTokenPayload(token)?.updateTo) {
-        await sendAuthEmail({
-          to: user.email,
-          subject: "Confirm your new email",
-          react: ChangeEmailEmail({
-            username: user.name || user.email.split("@")[0],
-            newEmail: user.email,
-            verifyUrl: url,
-          }),
-        });
-        return;
-      }
-      await auth.api.sendVerificationOTP({
-        body: { email: user.email, type: "email-verification" },
-      });
-    },
   },
   rateLimit: {
     enabled: true,
@@ -142,7 +116,7 @@ export const auth = betterAuth({
   },
   user: {
     changeEmail: {
-      enabled: true,
+      enabled: false,
     },
     deleteUser: {
       enabled: true,
@@ -175,6 +149,12 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // Better Auth can still redeem previously issued change links after disabling
+      // new requests. Only use this hint to reject; Better Auth verifies other tokens.
+      if (ctx.path === "/verify-email" && typeof ctx.query?.token === "string" &&
+          verificationTokenPayload(ctx.query.token)?.updateTo) {
+        throw new APIError("FORBIDDEN", { message: "Email changes are disabled." });
+      }
       await enforceAdminEndpointPolicy({
         path: ctx.path,
         body: ctx.body,
@@ -193,11 +173,13 @@ export const auth = betterAuth({
   plugins: [
     admin({ ac, roles, adminRoles: ["admin", "superadmin"] }),
     emailOTP({
+      changeEmail: { enabled: false },
       storeOTP: "hashed",
       overrideDefaultEmailVerification: true,
       sendVerificationOnSignUp: true,
       otpLength: 6,
       async sendVerificationOTP({ email, otp, type }) {
+        if (type === "change-email") throw new APIError("FORBIDDEN");
         await sendAuthEmail({
           to: email,
           subject:

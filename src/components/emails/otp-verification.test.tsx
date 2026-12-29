@@ -15,11 +15,6 @@ const cases = [
     heading: "Two-Factor Authentication Code",
     label: "Authentication code",
   },
-  {
-    type: "change-email",
-    heading: "Email Change Verification Code",
-    label: "Confirmation code",
-  },
 ] as const;
 
 describe("OTPVerificationEmail", () => {

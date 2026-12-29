@@ -11,8 +11,7 @@ type OTPType =
   | "sign-in"
   | "email-verification"
   | "forget-password"
-  | "two-factor"
-  | "change-email";
+  | "two-factor";
 
 interface OTPVerificationProps {
   username: string;
@@ -30,8 +29,6 @@ const getTitle = (type: OTPType) => {
       return "Password Reset Code";
     case "two-factor":
       return "Two-Factor Authentication Code";
-    case "change-email":
-      return "Email Change Verification Code";
     default:
       return "Verification Code";
   }
@@ -47,8 +44,6 @@ const getMessage = (type: OTPType, username: string) => {
       return `Hi there, ${username}. Someone requested a password reset. Use the code below to reset your password.`;
     case "two-factor":
       return `Hi there, ${username}. Use the code below to complete your sign-in.`;
-    case "change-email":
-      return `Hi there, ${username}. Use the code below to confirm your new email address.`;
     default:
       return `Hi there, ${username}. Use the code below to complete your action.`;
   }
@@ -64,8 +59,6 @@ const getIgnoreText = (type: OTPType) => {
       return "If you didn't request a password reset, you can safely ignore this email.";
     case "two-factor":
       return "If you didn't request this code, you can safely ignore this email.";
-    case "change-email":
-      return "If you didn't request this email change, you can safely ignore this email.";
     default:
       return "If you didn't request this code, you can safely ignore this email.";
   }
@@ -81,8 +74,6 @@ const getCodeLabel = (type: OTPType) => {
       return "Reset code";
     case "two-factor":
       return "Authentication code";
-    case "change-email":
-      return "Confirmation code";
     default:
       return "Verification code";
   }

@@ -25,6 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthUIProvider
         authClient={authClient}
+        changeEmail={false}
         navigate={router.push}
         replace={router.replace}
         onSessionChange={() => {

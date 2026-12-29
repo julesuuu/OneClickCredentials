@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { render } from "@react-email/render";
 import ForgotPasswordEmail from "./password-reset";
 import DeleteAccountEmail from "./delete-account";
-import ChangeEmailEmail from "./change-email";
 
 describe("ForgotPasswordEmail", () => {
-  it("renders the button, the link fallback, and the expiry", async () => {
+  it("links only through the reset button and shows the one-hour expiry", async () => {
     const html = await render(
       ForgotPasswordEmail({
         username: "Jules",
@@ -15,9 +14,11 @@ describe("ForgotPasswordEmail", () => {
     );
     expect(html).toContain("Reset your password");
     expect(html).toContain("jules@email.com");
-    expect(html).toContain("https://oneclickapp.online/auth/reset?token=abc");
-    expect(html).toContain("break-all");
-    expect(html).toContain("This link expires in 24 hours for your security.");
+    expect(html).toContain('href="https://oneclickapp.online/auth/reset?token=abc"');
+    expect(html.match(/token=abc/g)).toHaveLength(1);
+    expect(html).not.toContain("Having trouble?");
+    expect(html).toContain("you can safely ignore this email");
+    expect(html).toContain("This link expires in 1 hour.");
     expect(html).toMatch(/<a\b[^>]*background-color:#ca3500/);
   });
 });
@@ -34,25 +35,10 @@ describe("DeleteAccountEmail", () => {
     expect(html).toContain("Delete account");
     expect(html).toContain("undone");
     expect(html).toContain("This link expires in 24 hours for your security.");
-    expect(html).toContain("https://oneclickapp.online/auth/delete?token=abc");
+    expect(html).toContain('href="https://oneclickapp.online/auth/delete?token=abc"');
+    expect(html.match(/token=abc/g)).toHaveLength(1);
+    expect(html).not.toContain("Having trouble?");
+    expect(html).toContain("you can safely ignore this email");
     expect(html).toMatch(/<a\b[^>]*background-color:#b91c1c/);
-  });
-});
-
-describe("ChangeEmailEmail", () => {
-  it("renders the confirm button, new email, link fallback, and expiry", async () => {
-    const html = await render(
-      ChangeEmailEmail({
-        username: "Jules",
-        newEmail: "new@email.com",
-        verifyUrl: "https://oneclickapp.online/api/auth/verify-email?token=abc",
-      }),
-    );
-    expect(html).toContain("Confirm your new email");
-    expect(html).toContain("new@email.com");
-    expect(html).toContain("https://oneclickapp.online/api/auth/verify-email?token=abc");
-    expect(html).toContain("break-all");
-    expect(html).toContain("This link expires in 24 hours for your security.");
-    expect(html).toMatch(/<a\b[^>]*background-color:#ca3500/);
   });
 });

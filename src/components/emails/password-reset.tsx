@@ -28,11 +28,7 @@ const ForgotPasswordEmail = (props: ForgotPasswordEmailProps) => {
 
       <EmailButton href={resetUrl}>Reset password</EmailButton>
 
-      <EmailMeta url={resetUrl}>
-        This link expires in 24 hours for your security.
-        <br />
-        Having trouble? Paste this link into your browser:
-      </EmailMeta>
+      <EmailMeta>This link expires in 1 hour.</EmailMeta>
     </EmailLayout>
   );
 };
