@@ -1,6 +1,5 @@
 "use server";
 
-import { schedulePush } from "@/lib/web-push";
 import prisma from "@/lib/prisma";
 import { requireStudentForRender } from "../student-render";
 import { recordPaymentEvent } from "@/lib/payment-events";
@@ -236,7 +235,7 @@ export async function cancelRequest(requestId: string, revision = 0) {
       });
     }
 
-    schedulePush(await tx.notification.create({
+    await tx.notification.create({
       data: {
         studentProfileId: profile.id,
         title: "Request Cancelled",
@@ -245,7 +244,7 @@ export async function cancelRequest(requestId: string, revision = 0) {
         relatedEntityType: "document_request",
         relatedEntityId: current.id,
       },
-    }));
+    });
   });
 
   revalidatePath("/dashboard");

@@ -32,7 +32,6 @@ model User {
 }
 
 model Session {
-  pushSubscription PushSubscription?
   id             String   @id
   expiresAt      DateTime
   token          String   @unique
@@ -46,18 +45,6 @@ model Session {
 
   @@index([userId])
   @@map("session")
-}
-
-model PushSubscription {
-  id        String   @id @default(cuid())
-  endpoint  String   @unique
-  auth      String
-  p256dh    String
-  sessionId String   @unique
-  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@map("pushSubscription")
 }
 
 model Account {

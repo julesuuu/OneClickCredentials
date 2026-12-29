@@ -217,7 +217,6 @@ export const guides: readonly Guide[] = [
       {
         instruction: 'Pindutin ang kampanilya sa kanang itaas ng dashboard.',
         visual: capture('bell', 'Katabi ng icon ng account ang kampanilya.'),
-        note: 'Para makatanggap ng abiso kahit sarado ang app, i-on ang “Push on this device” at payagan ang mga abiso. Sa iPhone o iPad, buksan muna ang app mula sa Home Screen. Kung nag-sign out ka, i-on ulit ang mga abiso sa susunod na pag-sign in.',
       },
       {
         instruction: 'Basahin ang pinakabagong abiso tungkol sa dokumento mo.',
