@@ -28,11 +28,10 @@ describe("DocumentRequestStatusEmail", () => {
     expect(html).not.toContain("Book pickup appointment");
     expect(html).toContain("Saturday, December 12, 2026");
     expect(html).toContain("AM Session (8:00 - 12:00)");
-    expect(html).toContain(
-      "Bring a valid ID. Collect within 30 days of this email.",
-    );
-    expect(html).toContain("Show this email at the registrar counter.");
-    expect(html).toContain("View pickup details");
+    expect(html).toContain("valid ID");
+    expect(html).toContain("30 days");
+    expect(html).not.toContain("View pickup details");
+    expect(html).not.toContain("View claim stub");
   });
 
   it("falls back to the booking prompt when Ready has no appointment", async () => {
@@ -48,7 +47,8 @@ describe("DocumentRequestStatusEmail", () => {
     expect(html).toContain("Book pickup appointment");
     expect(html).toContain("step=appointment");
     expect(html).toContain("Bring a valid ID. Collect within 30 days of this email.");
-    expect(html).toContain("View claim stub");
+    expect(html).not.toContain("cid:");
+    expect(html).not.toContain("View claim stub");
     expect(html).not.toContain("Show this email at the registrar counter.");
   });
 

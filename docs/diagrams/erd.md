@@ -1,229 +1,351 @@
 # OneClickCredentials — Entity Relationship Diagram
 
+Source of truth: `prisma/schema.prisma` (18 models + 1 enum). Types below are
+Prisma types verbatim, not Postgres physical types. A DB-introspection export
+(e.g. the downloaded `erd.svg`) will differ in places — see
+"Differences from a DB-introspection export" below.
+
 ```mermaid
 erDiagram
     %% ──────────────────────────────────────────────
-    %% AUTH / BETTER-AUTH TABLES (simplified)
+    %% AUTH / BETTER-AUTH TABLES
     %% ──────────────────────────────────────────────
     User {
-        string id PK
-        string name
-        string email UK
-        boolean emailVerified
-        string image
-        string role
-        boolean banned
-        string banReason
-        datetime banExpires
-        boolean twoFactorEnabled
-        datetime createdAt
-        datetime updatedAt
+        String id PK
+        String name
+        String email UK
+        Boolean emailVerified "default false"
+        String image "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+        String role "optional"
+        Boolean banned "optional default false"
+        String banReason "optional"
+        DateTime banExpires "optional"
+        Boolean twoFactorEnabled "optional default false"
     }
 
     Session {
-        string id PK
-        string token UK
-        datetime expiresAt
-        string ipAddress
-        string userAgent
-        string impersonatedBy
-        string userId FK
+        String id PK
+        DateTime expiresAt
+        String token UK
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+        String ipAddress "optional"
+        String userAgent "optional"
+        String userId FK
+        String impersonatedBy "optional plain column no FK"
     }
 
     Account {
-        string id PK
-        string accountId
-        string providerId
-        string userId FK
-        string accessToken
-        string refreshToken
-        string password
+        String id PK
+        String accountId
+        String providerId
+        String userId FK
+        String accessToken "optional"
+        String refreshToken "optional"
+        String idToken "optional"
+        DateTime accessTokenExpiresAt "optional"
+        DateTime refreshTokenExpiresAt "optional"
+        String scope "optional"
+        String password "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
     }
 
     Verification {
-        string id PK
-        string identifier
-        string value
-        datetime expiresAt
+        String id PK
+        String identifier
+        String value
+        DateTime expiresAt
+        DateTime createdAt "default now()"
+        DateTime updatedAt
     }
 
     TwoFactor {
-        string id PK
-        string secret
-        string backupCodes
-        string userId FK
+        String id PK
+        String secret
+        String backupCodes
+        String userId FK
+        Boolean verified "optional default true"
+        Int failedVerificationCount "optional default 0"
+        DateTime lockedUntil "optional"
     }
 
     RateLimit {
-        string id PK
-        string key UK
-        int count
-        bigint lastRequest
-    }
-
-    Passkey {
-        string id PK
-        string name
-        string publicKey
-        string userId FK
-        string credentialID
-        int counter
-        string deviceType
-        boolean backedUp
-        string transports
-        string aaguid
+        String id PK
+        String key UK
+        Int count
+        BigInt lastRequest
     }
 
     %% ──────────────────────────────────────────────
-    %% CORE BUSINESS ENTITIES
+    %% STUDENT
     %% ──────────────────────────────────────────────
     StudentProfile {
-        string id PK
-        string userId FK
-        string fullName
-        string gender
-        datetime birthDate
-        string phoneNumber
-        string lrn UK
-        string studentNumber
-        string course
-        string yearLevel
-        boolean isProfileComplete
-        boolean isVerified
-        string declineReason
-        datetime createdAt
-        datetime updatedAt
-    }
-
-    DocumentType {
-        string id PK
-        string name
-        string description
-        int price
-        boolean isActive
-        datetime createdAt
-        datetime updatedAt
-    }
-
-    DocumentRequest {
-        string id PK
-        string userId FK
-        string documentTypeId FK
-        int quantity
-        int totalPrice
-        string status
-        string notes
-        string declineReason
-        string paymentId UK
-        string appointmentId UK
-        datetime createdAt
-        datetime updatedAt
-    }
-
-    Payment {
-        string id PK
-        string documentRequestId UK
-        string method
-        string referenceNumber
-        int amount
-        string status
-        datetime createdAt
-        datetime updatedAt
-    }
-
-    Appointment {
-        string id PK
-        string documentRequestId UK
-        datetime date
-        string timeSlot
-        string status
-        string notes
-        datetime createdAt
-        datetime updatedAt
+        String id PK
+        String userId FK "unique 1:1"
+        String fullName
+        String firstName "optional"
+        String middleName "optional"
+        String lastName "optional"
+        String nickname "optional"
+        String citizenship "optional"
+        String civilStatus "optional"
+        String address "optional"
+        String contactEmail "optional"
+        String gender
+        DateTime birthDate
+        String phoneNumber
+        String lrn UK "optional"
+        String studentNumber
+        String course
+        String yearLevel
+        Boolean isProfileComplete "default false"
+        Boolean isVerified "default false"
+        String declineReason "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
     }
 
     Upload {
-        string id PK
-        string name
-        string url
-        string fileType
-        int fileSize
-        string category
-        string studentProfileId FK
-        string paymentId FK
-        datetime createdAt
+        String id PK
+        String name
+        String url
+        String fileKey "optional"
+        String fileType
+        Int fileSize
+        String category "default other"
+        DateTime createdAt "default now()"
+        String studentProfileId FK "optional"
     }
 
     Notification {
-        string id PK
-        string studentProfileId FK
-        string title
-        string message
-        string type
-        boolean isRead
-        string relatedEntityId
-        string relatedEntityType
-        datetime createdAt
-        datetime updatedAt
+        String id PK
+        String studentProfileId FK
+        String title
+        String message
+        String type
+        Boolean isRead "default false"
+        String relatedEntityId "optional plain column no FK"
+        String relatedEntityType "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+    }
+
+    %% ──────────────────────────────────────────────
+    %% DOCUMENT REQUESTS
+    %% ──────────────────────────────────────────────
+    DocumentType {
+        String id PK
+        String name
+        String description "optional"
+        Int price
+        Boolean isActive "default true"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+    }
+
+    DocumentRequest {
+        String id PK
+        String userId FK
+        String referenceNumber UK
+        Int totalPrice
+        Int revision "default 0"
+        String status "default Pending"
+        String declineReason "optional"
+        String submitToken UK "optional"
+        String submittedByStaffId "optional snapshot no FK"
+        String submittedByStaffName "optional"
+        String submittedByStaffRole "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+        String paymentId UK "optional plain column not FK"
+        String appointmentId UK "optional plain column not FK"
+    }
+
+    DocumentRequestItem {
+        String id PK
+        String documentRequestId FK "unique pair with documentTypeId"
+        String documentTypeId FK "unique pair with documentRequestId"
+        Int unitPrice
+    }
+
+    RequestReferenceCounter {
+        Int year PK
+        Int lastNumber
+    }
+
+    %% ──────────────────────────────────────────────
+    %% PAYMENTS
+    %% ──────────────────────────────────────────────
+    Payment {
+        String id PK
+        String documentRequestId FK "unique 1:1"
+        String method "default Cash"
+        Boolean cashConfirmed "default false"
+        String currentAttemptId FK "optional compound FK"
+        String referenceNumber "optional"
+        Int amount
+        String status "default Pending"
+        String provider "optional"
+        String channel "optional"
+        String providerCheckoutId UK "optional"
+        String providerPaymentId UK "optional"
+        String paymentMethodType "optional"
+        DateTime paidAt "optional"
+        String failureReason "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+    }
+
+    CheckoutAttempt {
+        String id PK
+        String paymentId FK "unique pair with id"
+        Int revision
+        String channel
+        Int amount
+        CheckoutAttemptState state
+        String providerSessionId UK "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+    }
+
+    PaymentEvent {
+        String id PK
+        String paymentId FK
+        String type
+        String fromStatus "optional"
+        String toStatus "optional"
+        Int amount "optional"
+        String actorType
+        String actorUserId "optional plain column no FK"
+        String actorName "optional"
+        String source
+        String message "optional"
+        Json metadata "optional"
+        String externalEventId UK "optional"
+        DateTime createdAt "default now()"
+    }
+
+    %% ──────────────────────────────────────────────
+    %% APPOINTMENTS
+    %% ──────────────────────────────────────────────
+    Appointment {
+        String id PK
+        String documentRequestId FK "unique 1:1"
+        DateTime date "@db.Date date only"
+        String timeSlot
+        String status "default Scheduled"
+        String notes "optional"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
+    }
+
+    AppointmentDate {
+        String id PK
+        DateTime date UK "@db.Date date only"
+        Boolean isOpen "default true"
+        DateTime createdAt "default now()"
+        DateTime updatedAt
     }
 
     %% ──────────────────────────────────────────────
     %% RELATIONSHIPS — AUTH
     %% ──────────────────────────────────────────────
-    User  ||--o{ Session       : "has"
-    User  ||--o{ Account       : "has"
-    User  ||--o{ TwoFactor     : "has"
-    User  ||--o{ Passkey       : "has"
+    User ||--o{ Session : "has"
+    User ||--o{ Account : "has"
+    User ||--o{ TwoFactor : "has"
 
     %% ──────────────────────────────────────────────
-    %% RELATIONSHIPS — CORE BUSINESS
+    %% RELATIONSHIPS — CORE
     %% ──────────────────────────────────────────────
-    User            ||--|| StudentProfile     : "has"
-    User            ||--o{ DocumentRequest    : "makes"
-    StudentProfile  ||--o{ Upload            : "has proof / avatar"
-    StudentProfile  ||--o{ Notification      : "receives"
-    DocumentType    ||--o{ DocumentRequest   : "classified as"
-    DocumentRequest ||--o| Payment           : "has (optional)"
-    DocumentRequest ||--o| Appointment       : "has (optional)"
-    Payment         ||--o{ Upload            : "has payment proof"
+    User ||--|| StudentProfile : "has"
+    User ||--o{ DocumentRequest : "makes"
+    StudentProfile ||--o{ Upload : "has files"
+    StudentProfile ||--o{ Notification : "receives"
+    DocumentRequest ||--o{ DocumentRequestItem : "contains"
+    DocumentType ||--o{ DocumentRequestItem : "is itemised as"
+    DocumentRequest ||--o| Payment : "has optional"
+    DocumentRequest ||--o| Appointment : "has optional"
+    Payment ||--o{ CheckoutAttempt : "has attempts"
+    Payment ||--o| CheckoutAttempt : "current attempt"
+    Payment ||--o{ PaymentEvent : "has events"
 ```
 
-## Entity Relationship Summary
+## Relationship summary
 
 ```
-User (1) ──── (1) StudentProfile
-User (1) ──── (N) DocumentRequest
-User (1) ──── (N) Session, Account, TwoFactor, Passkey
+User (1) ──── (1) StudentProfile          StudentProfile.userId @unique
+User (1) ──── (N) Session, Account, TwoFactor, DocumentRequest
 
-StudentProfile (1) ──── (N) Upload (via studentProfileId)
+StudentProfile (1) ──── (N) Upload        Upload.studentProfileId nullable
 StudentProfile (1) ──── (N) Notification
 
-DocumentType (1) ──── (N) DocumentRequest
+DocumentRequest (1) ──── (N) DocumentRequestItem
+DocumentType    (1) ──── (N) DocumentRequestItem
+    @@unique([documentRequestId, documentTypeId]) — one row per type per request
 
-DocumentRequest (1) ──── (1) Payment        ← 1:1 optional
-DocumentRequest (1) ──── (1) Appointment    ← 1:1 optional
-DocumentRequest (N) ──── (1) User
-DocumentRequest (N) ──── (1) DocumentType
+DocumentRequest (1) ──── (0..1) Payment   Payment.documentRequestId @unique
+DocumentRequest (1) ──── (0..1) Appointment
+                                      Appointment.documentRequestId @unique
 
-Payment (1) ──── (N) Upload (via paymentId)
+Payment (1) ──── (N) CheckoutAttempt      CheckoutAttempt.paymentId
+Payment (1) ──── (0..1) CheckoutAttempt   current attempt, see note below
+Payment (1) ──── (N) PaymentEvent
+
+No relations: Verification, RateLimit, RequestReferenceCounter, AppointmentDate
 ```
 
-## Status Lifecycles
+## Key design notes
 
-```
-DocumentRequest:  Pending → Processing → Ready → Completed
-                                          ↘ Rejected / Cancelled
+- **`DocumentRequest.paymentId` / `appointmentId` are not FKs.** They are plain
+  nullable `@unique` columns on `documentRequest`. The actual FKs live on the
+  other side: `Payment.documentRequestId` and `Appointment.documentRequestId`,
+  both `@unique` (hence the 1:1 relations above).
+- **Current checkout attempt is a compound FK.** `Payment.currentAttemptId`
+  together with `Payment.id` references `CheckoutAttempt.(paymentId, id)`,
+  backed by `@@unique([id, currentAttemptId])` on `Payment` and
+  `@@unique([paymentId, id])` on `CheckoutAttempt`, with
+  `ON DELETE/UPDATE NO ACTION` for this pair.
+- **Items, not a direct type on the request.** `DocumentRequest` has no
+  `documentTypeId`/`quantity`; `DocumentRequestItem.unitPrice` is a price
+  snapshot taken at request time.
+- **Money is `Int`** (`price`, `totalPrice`, `amount`, `unitPrice`) — no decimal
+  column. Unit interpretation is application-level.
+- **Statuses are plain `String`s** with defaults (`Pending`, `Scheduled`, …),
+  not DB enums/constraints — lifecycles are enforced in application code. The
+  one real enum is `CheckoutAttemptState`
+  (`STARTING | ACTIVE | UNKNOWN | INACTIVE | COMPLETED`), used only by
+  `CheckoutAttempt.state`.
+- **Snapshot / no-FK columns by design:** `DocumentRequest.submittedByStaff*`
+  (impersonation attribution survives actor deletion), `Session.impersonatedBy`,
+  `PaymentEvent.actorUserId`, and `Notification.relatedEntityId/Type`
+  (polymorphic pointer, no FK).
+- **`Upload` belongs only to `StudentProfile`** (nullable). There is no
+  `Upload.paymentId` — receipt uploads were retired
+  (`20261223000000_remove_payment_uploads`).
+- **App-generated string IDs:** most `@id String` fields (auth tables have no
+  `@default`; `StudentProfile`, `DocumentType`, `DocumentRequest`, `Payment`,
+  `CheckoutAttempt`, `PaymentEvent`, `Notification`, `Appointment`,
+  `AppointmentDate`, `Upload` use `@default(cuid())`).
+  Exceptions: `RequestReferenceCounter.year Int @id`, `RateLimit.lastRequest
+  BigInt`.
+- **`@db.Date` only where shown:** `Appointment.date` and
+  `AppointmentDate.date`. Every other `DateTime` is a full timestamp.
+  `TwoFactor` has no timestamp columns.
 
-Payment:          Pending → Paid
-                           ↘ Failed / Refunded
+## Differences from a DB-introspection export
 
-Appointment:      Scheduled → Completed
-                             ↘ Cancelled / No-show
-```
+A live-DB export (such as the downloaded `erd.svg`, 72 MB React-Flow SVG) is
+useful for layout, but it is not the schema:
 
-## Key Design Notes
-
-- **Payment** is already in the schema with a 1:1 relation to `DocumentRequest`, but the UI/controller logic for online payment gateways (GCash, Maya, etc.) is **not yet implemented**. The current flow supports Cash (default) with manual proof upload via UploadThing.
-- `DocumentRequest.paymentId` and `DocumentRequest.appointmentId` are **nullable** — the Payment and Appointment records are created later in the workflow (after admin marks a request as Ready).
-- All monetary values (`price`, `totalPrice`, `amount`) are stored as **integers** (whole pesos/cents — no decimals).
-- The `Upload` table is polymorphic — it can belong to either a `StudentProfile` (enrollment proof, avatar) or a `Payment` (payment receipt), controlled by the `category` field.
+- It includes `_prisma_migrations` — a Prisma bookkeeping table, not a model.
+- It renders Postgres physical types (`timestamp(3) without time zone`,
+  `text`, `jsonb`, `character varying(36)`, …) instead of Prisma types
+  (`DateTime`, `String`, `Json`, …).
+- It collapses `CheckoutAttempt.state` to `text`; the schema and migration
+  define the `CheckoutAttemptState` enum.
+- Key/constraint badges there reflect DB indexes/FKs only, so plain unique
+  columns that are not FKs (e.g. `DocumentRequest.paymentId`) and the compound
+  `currentAttemptId` FK are easy to misread. This file follows the schema.

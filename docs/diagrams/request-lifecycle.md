@@ -126,8 +126,8 @@ the server actions.
 
 ## Source of truth
 
-- `prisma/schema.prisma` — `DocumentRequest` (170), `DocumentRequestItem`
-  (199), `Payment` (219), `PaymentEvent` (243), `Appointment` (282)
+- `prisma/schema.prisma` — `DocumentRequest` (153), `DocumentRequestItem`
+  (183), `Payment` (203), `PaymentEvent` (256), `Appointment` (295)
 - `src/lib/payment-rules.ts` — paid/failed/cancel/refund/complete guards
 - `src/lib/request-rules.ts` — `TERMINAL_REQUEST_STATUSES`, `canCancelRequest`,
   `canEditDocuments`, `CheckoutState`
@@ -164,14 +164,14 @@ the server actions.
   appointment is cancelled; the appointment row itself keeps its terminal
   status.
 
-## Discrepancies with `docs/diagrams/erd.md`
+## Consistency with `docs/diagrams/erd.md`
 
-`erd.md` is older than the implementation and its "Key Design Notes" are stale:
+`erd.md` (and `erd.excalidraw`) are rebuilt from `prisma/schema.prisma`, so the
+earlier discrepancies are resolved: online gateways are implemented (see §2),
+`Payment` is created together with the request in `Pending`, the `Cancelled`
+payment state and the admin-refund path to `Cancelled` above are the current
+behaviour, and receipt uploads are retired (`Upload` has no `paymentId`).
 
-- It says online payment gateways are **not implemented**. Xendit hosted
-  checkout, webhook verification, and a return-page fallback are implemented.
-- It says `Payment` is created only after the admin marks a request `Ready`.
-  In fact `Payment` is created together with the request, in `Pending`.
-- Its payment lifecycle omits `Cancelled`, and its request lifecycle does not
-  show the admin-refund path that lands on `Cancelled`.
-- It lists student receipt uploads as a live flow; that has been retired.
+`erd.md` documents stored columns and keys only. The lifecycles in §1–§2 are
+application-enforced `String` status values, not DB enums or constraints —
+the only enum in the schema is `CheckoutAttemptState`.

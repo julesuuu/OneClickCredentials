@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { Resend } from "resend";
+import { Resend, type Attachment } from "resend";
+import { claimQrPng } from "@/lib/claim-qr";
 import DocumentRequestStatusEmail from "@/components/emails/document-request-status";
 import NotificationUpdateEmail, {
   type NotificationEmailDetail,
@@ -17,6 +18,7 @@ interface SendEmailInput {
   to: string;
   subject: string;
   react: ReactElement;
+  attachments?: Attachment[];
 }
 
 export interface DocumentRequestEmailInput {
@@ -27,7 +29,11 @@ export interface DocumentRequestEmailInput {
   referenceNumber: string;
   status: string;
   declineReason?: string | null;
-  appointment?: { date: Date | string; timeSlot: string } | null;
+  appointment?: {
+    date: Date | string;
+    timeSlot: string;
+    event?: "booked" | "rescheduled";
+  } | null;
 }
 
 export interface StudentNotificationEmailInput {
@@ -76,6 +82,7 @@ export async function sendEmail({
   to,
   subject,
   react,
+  attachments,
 }: SendEmailInput): Promise<SendEmailResult> {
   const recipient = to.trim();
   if (!recipient) {
@@ -97,6 +104,7 @@ export async function sendEmail({
       to: recipient,
       subject,
       react,
+      ...(attachments && { attachments }),
     });
 
     if (result.error) {
@@ -157,7 +165,7 @@ export async function sendDocumentRequestStatusEmail({
   declineReason,
   appointment: bookedAppointment,
 }: DocumentRequestEmailInput): Promise<SendEmailResult> {
-  const appointment = bookedAppointment
+  const appointment = status === "Ready" && bookedAppointment
     ? {
         dateLabel: formatDateOnly(bookedAppointment.date, {
           weekday: "long",
@@ -166,6 +174,7 @@ export async function sendDocumentRequestStatusEmail({
           year: "numeric",
         }),
         sessionLabel: getSessionLabel(bookedAppointment.timeSlot),
+        event: bookedAppointment.event,
       }
     : null;
 
@@ -174,9 +183,21 @@ export async function sendDocumentRequestStatusEmail({
       ? `/dashboard/requests/${encodeURIComponent(requestId)}?step=appointment`
       : "/dashboard/transactions";
 
+  const png = appointment
+    ? await claimQrPng(referenceNumber).catch(() => {
+        console.warn("[email] Pickup QR unavailable; including the reference number only.");
+        return null;
+      })
+    : null;
+  const contentId = "pickup-qr";
   return sendEmail({
     to,
-    subject: getDocumentRequestEmailSubject(status, documentNames),
+    subject: appointment?.event
+      ? `Pickup ${appointment.event} — ${referenceNumber}`
+      : getDocumentRequestEmailSubject(status, documentNames),
+    attachments: png ? [{
+      filename: "pickup.png", contentId, contentType: "image/png", content: png,
+    }] : undefined,
     react: DocumentRequestStatusEmail({
       studentName: studentName || "Student",
       documentNames,
@@ -184,7 +205,8 @@ export async function sendDocumentRequestStatusEmail({
       status,
       declineReason,
       appointment,
-      actionUrl: notificationUrl(to, actionPath),
+      qrSrc: png ? `cid:${contentId}` : undefined,
+      actionUrl: appointment ? null : notificationUrl(to, actionPath),
     }),
   });
 }

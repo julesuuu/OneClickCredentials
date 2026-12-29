@@ -122,3 +122,20 @@ describe("EmailNotice", () => {
     expect(html).toContain("#fef2f2");
   });
 });
+
+it.each([
+  ["Pending", "154,52,18"],
+  ["Processing", "29,78,216"],
+  ["Scheduled", "29,78,216"],
+  ["Ready", "21,128,61"],
+  ["Completed", "21,128,61"],
+  ["Paid", "21,128,61"],
+  ["Rejected", "185,28,28"],
+  ["Failed", "185,28,28"],
+  ["Cancelled", "185,28,28"],
+  ["Refunded", "126,34,206"],
+])("renders the %s pill independently of message tone", async (statusLabel, rgb) => {
+  const html = await render(EmailLayout({ preview: "Update", statusLabel, children: null }));
+  const pill = html.match(new RegExp(`<p [^>]*>${statusLabel}</p>`))?.[0];
+  expect(pill).toContain(`;color:rgb(${rgb})`);
+});
