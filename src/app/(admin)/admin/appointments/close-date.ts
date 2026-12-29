@@ -8,6 +8,7 @@ import { resolveRecipientEmail } from "@/lib/recipient-email";
 const version = z.string().length(64);
 const decision = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("keep"), version }),
+  z.object({ mode: z.literal("reopen"), version }),
   z.object({
     mode: z.literal("cancel"),
     version,
@@ -18,13 +19,24 @@ const decision = z.discriminatedUnion("mode", [
 export type ClosureDecision = z.infer<typeof decision>;
 export interface ClosureReview {
   success: false;
+  closed: boolean;
   count: number;
   students: number;
   version: string;
 }
 
-export async function closeDate(target: Date, input?: ClosureDecision) {
+export async function changeDate(
+  target: Date,
+  intent: boolean | "review",
+  input?: ClosureDecision,
+) {
   const choice = decision.optional().parse(input);
+  if (
+    choice &&
+    (intent === "review" || (choice.mode === "reopen") !== intent)
+  ) {
+    throw new Error("Invalid pickup date action.");
+  }
   const label = formatDateOnly(target, {
     month: "long",
     day: "numeric",
@@ -46,7 +58,17 @@ export async function closeDate(target: Date, input?: ClosureDecision) {
       SELECT "isOpen", "updatedAt" FROM "appointmentDate"
       WHERE date = ${target}::date FOR UPDATE`;
     const emails: StudentNotificationEmailInput[] = [];
-    if (!day?.isOpen) return { success: true, cancelled: 0, emails } as const;
+    const saved = (isOpen: boolean, hasPickups: boolean, cancelled = 0) =>
+      ({ success: true, isOpen, hasPickups, cancelled, emails }) as const;
+    if (!day) {
+      if (intent !== true || choice) return saved(false, false);
+      await tx.appointmentDate.upsert({
+        where: { date: target },
+        create: { date: target, isOpen: true },
+        update: {},
+      });
+      return saved(true, false);
+    }
 
     const bookings = await tx.appointment.findMany({
       where: { date: target, status: "Scheduled" },
@@ -76,28 +98,39 @@ export async function closeDate(target: Date, input?: ClosureDecision) {
       .update(
         JSON.stringify([
           target,
+          day.isOpen,
           day.updatedAt,
-          bookings.map((b) => [b.id, b.updatedAt, b.timeSlot, b.documentRequest.userId]),
+          bookings.map((b) => [
+            b.id,
+            b.updatedAt,
+            b.timeSlot,
+            b.documentRequest.userId,
+          ]),
         ]),
       )
       .digest("hex");
     const groups = Map.groupBy(bookings, (b) => b.documentRequest.userId);
-    if (bookings.length && choice?.version !== fingerprint) {
+    const occupied = bookings.length > 0;
+    // A review never changes availability, even if the last pickup moved away.
+    if (!occupied && choice) return saved(day.isOpen, false);
+    if (occupied && (intent === "review" || choice?.version !== fingerprint)) {
       return {
         success: false,
+        closed: !day.isOpen,
         count: bookings.length,
         students: groups.size,
         version: fingerprint,
       } satisfies ClosureReview;
     }
 
-    await tx.appointmentDate.update({
-      where: { date: target },
-      data: { isOpen: false },
-    });
-    if (!bookings.length || choice?.mode !== "cancel") {
-      return { success: true, cancelled: 0, emails } as const;
+    if (intent === "review") return saved(day.isOpen, occupied);
+    if (day.isOpen !== intent) {
+      await tx.appointmentDate.update({
+        where: { date: target },
+        data: { isOpen: intent },
+      });
     }
+    if (choice?.mode !== "cancel") return saved(intent, occupied);
 
     const updated = await tx.appointment.updateMany({
       where: {
@@ -154,6 +187,6 @@ export async function closeDate(target: Date, input?: ClosureDecision) {
         });
     }
     await tx.notification.createMany({ data: notices });
-    return { success: true, cancelled: updated.count, emails } as const;
+    return saved(false, false, updated.count);
   });
 }

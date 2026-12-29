@@ -9,7 +9,9 @@ import {
   rejectRequest,
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
-import { setAppointmentDate, updateAppointmentStatus } from "@/app/(admin)/admin/appointments/actions";
+import {
+  getAppointmentDates, setAppointmentDate, updateAppointmentStatus,
+} from "@/app/(admin)/admin/appointments/actions";
 import { scheduleClosureEmails } from "@/app/(admin)/admin/notification-email";
 import {
   cancelAppointment,
@@ -511,6 +513,86 @@ it("closes empty dates in one step and preserves bookings when requested", async
   await setAppointmentDate(key, false, { mode: "keep", version: review.version });
   expect(await prisma.appointmentDate.findUnique({ where: { date } })).toMatchObject({ isOpen: false });
   expect(await prisma.appointment.findUnique({ where: { id: booking.id } })).toEqual(booking);
+  expect(scheduleClosureEmails).not.toHaveBeenCalled();
+});
+
+it("reviews and cancels preserved pickups without ever reopening the date", async () => {
+  const date = manilaToday();
+  date.setUTCDate(date.getUTCDate() + 18);
+  const key = date.toISOString().slice(0, 10);
+  await setAppointmentDate(key, true);
+  await seedRequest("preserved");
+  await seedRequest("blocked");
+  signIn("student");
+  const booking = await createAppointment("preserved", key, "PM");
+  signIn("registrar", "admin");
+  const first = await setAppointmentDate(key, false);
+  if (first.success) throw new Error("Expected review");
+  await setAppointmentDate(key, false, { mode: "keep", version: first.version });
+  const closed = await prisma.appointmentDate.findUniqueOrThrow({ where: { date } });
+  expect(closed.isOpen).toBe(false);
+  expect(await getAppointmentDates(key, key)).toMatchObject([{ hasPickups: true }]);
+  const review = await setAppointmentDate(key, true);
+  if (review.success) throw new Error("Reopening requires a decision");
+  expect(await setAppointmentDate(key, "review")).toEqual(review);
+  expect(review).toMatchObject({ closed: true, count: 1, students: 1 });
+  expect(review.version).not.toBe(first.version);
+  const cancel = { mode: "cancel" as const, version: review.version, reason: "Flooding" };
+  await expect(setAppointmentDate(key, false, { ...cancel, reason: " " })).rejects.toThrow();
+  expect(await setAppointmentDate(key, false, { ...cancel, version: first.version }))
+    .toEqual(review);
+  signIn("student");
+  await expect(createAppointment("blocked", key, "AM")).rejects.toThrow("not open");
+  signIn("registrar", "admin");
+  expect(await setAppointmentDate(key, false, cancel)).toMatchObject({ cancelled: 1 });
+  expect(await prisma.appointmentDate.findUnique({ where: { date } })).toEqual(closed);
+  expect(await prisma.appointment.findUnique({ where: { id: booking.id } }))
+    .toMatchObject({ status: "Cancelled", notes: "Cancelled by admin: Flooding" });
+  expect(await getAppointmentDates(key, key)).toMatchObject([{ isOpen: false, hasPickups: false }]);
+  await setAppointmentDate(key, false, cancel);
+  expect(scheduleClosureEmails).toHaveBeenCalledOnce();
+});
+
+it("only reopens a closed date with pickups after explicit confirmation", async () => {
+  const date = manilaToday();
+  date.setUTCDate(date.getUTCDate() + 19);
+  const key = date.toISOString().slice(0, 10);
+  await seedRequest("reopen");
+  await prisma.appointmentDate.create({ data: { date, isOpen: false } });
+  const booking = await prisma.appointment.create({
+    data: { date, timeSlot: "AM", documentRequestId: "reopen" },
+  });
+  const review = await setAppointmentDate(key, "review");
+  if (review.success) throw new Error("Expected review");
+  expect(await setAppointmentDate(key, true, { mode: "reopen", version: review.version }))
+    .toMatchObject({ success: true, isOpen: true, cancelled: 0 });
+  const stale = await setAppointmentDate(key, false, {
+    mode: "cancel", version: review.version, reason: "Flooding",
+  });
+  expect(stale).toMatchObject({ success: false, closed: false });
+  expect(await prisma.appointmentDate.findUnique({ where: { date } })).toMatchObject({ isOpen: true });
+  expect(await prisma.appointment.findUnique({ where: { id: booking.id } })).toEqual(booking);
+  expect(scheduleClosureEmails).not.toHaveBeenCalled();
+});
+
+it("keeps a closed date closed if the last student leaves during review", async () => {
+  const date = manilaToday();
+  date.setUTCDate(date.getUTCDate() + 20);
+  const key = date.toISOString().slice(0, 10);
+  await seedRequest("last-pickup");
+  await prisma.appointmentDate.create({ data: { date, isOpen: false } });
+  const booking = await prisma.appointment.create({
+    data: { date, timeSlot: "PM", documentRequestId: "last-pickup" },
+  });
+  const review = await setAppointmentDate(key, "review");
+  if (review.success) throw new Error("Expected review");
+  signIn("student");
+  await cancelAppointment(booking.id);
+  signIn("registrar", "admin");
+  expect(await setAppointmentDate(key, false, {
+    mode: "cancel", version: review.version, reason: "Flooding",
+  })).toMatchObject({ success: true, cancelled: 0, isOpen: false, hasPickups: false });
+  expect(await setAppointmentDate(key, "review")).toMatchObject({ isOpen: false });
   expect(scheduleClosureEmails).not.toHaveBeenCalled();
 });
 
