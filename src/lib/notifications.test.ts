@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { getNotificationUrl } from "./notifications";
+import { getNotificationUrl, notificationQuery } from "./notifications";
+
+describe("notification polling", () => {
+  it("polls the badge every two minutes and the open feed every 30 seconds", () => {
+    expect(notificationQuery("student", false)).toMatchObject({
+      queryKey: ["notifications", "student", "count"],
+      refetchInterval: 120_000,
+    });
+    expect(notificationQuery("student", true)).toMatchObject({
+      queryKey: ["notifications", "student", "feed"],
+      refetchInterval: 30_000,
+    });
+  });
+});
 
 describe("getNotificationUrl", () => {
   it("opens the tracker for a pickup update", () => {

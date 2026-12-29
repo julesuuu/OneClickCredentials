@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { NotificationItem } from "@/components/notifications/notification-item";
 import {
-  fetchNotifications,
+  notificationQuery,
   markAsRead,
   markAllAsRead,
   getNotificationUrl,
@@ -26,12 +26,10 @@ export function NotificationBell({ userId }: { userId: string }) {
 
   const queryKey = ["notifications", userId];
   const { data, isLoading, isError, isPlaceholderData } = useQuery({
-    queryKey: [...queryKey, open ? "feed" : "count"],
-    queryFn: () => fetchNotifications(!open),
+    ...notificationQuery(userId, open),
     // Keep the badge stable while switching modes, but never reuse a stale list.
     placeholderData: (previous) => previous && { unreadCount: previous.unreadCount },
     gcTime: 0,
-    refetchInterval: 30_000,
   });
 
   const notifications = data?.notifications;

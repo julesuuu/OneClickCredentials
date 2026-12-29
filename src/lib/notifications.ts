@@ -10,6 +10,14 @@ export interface NotificationFeed {
   unreadCount: number;
 }
 
+export function notificationQuery(userId: string, open: boolean) {
+  return {
+    queryKey: ["notifications", userId, open ? "feed" : "count"],
+    queryFn: () => fetchNotifications(!open),
+    refetchInterval: open ? 30_000 : 120_000,
+  };
+}
+
 export async function fetchNotifications(countOnly = false): Promise<NotificationFeed> {
   const res = await fetch(countOnly ? "/api/notifications?countOnly=1" : "/api/notifications");
   if (!res.ok) throw new Error(`Failed to fetch notifications (${res.status})`);
