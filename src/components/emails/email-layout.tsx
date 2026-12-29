@@ -167,13 +167,7 @@ export function EmailParagraph({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function EmailMeta({
-  children,
-  url,
-}: {
-  children: React.ReactNode;
-  url?: string;
-}) {
+export function EmailMeta({ children }: { children: React.ReactNode }) {
   return (
     <Section
       className="mt-5 pt-4"
@@ -182,14 +176,6 @@ export function EmailMeta({
       <Text className="text-[11px] leading-[1.65] text-[#78716c] m-0">
         {children}
       </Text>
-      {url ? (
-        <Text
-          className="text-[11px] leading-[1.5] text-[#78716c] m-0 break-all"
-          style={WRAP}
-        >
-          {url}
-        </Text>
-      ) : null}
     </Section>
   );
 }

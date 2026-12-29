@@ -58,17 +58,14 @@ describe("EmailLayout", () => {
 });
 
 describe("EmailMeta", () => {
-  it("breaks a long URL instead of widening the card", async () => {
+  it("renders a deadline without an extra link", async () => {
     const html = await render(
       <EmailLayout preview="x">
-        <EmailMeta url="https://oneclickapp.online/auth/reset?token=abc">
-          Expires in 24 hours.
-        </EmailMeta>
+        <EmailMeta>Expires in 24 hours.</EmailMeta>
       </EmailLayout>,
     );
-    expect(html).toContain("overflow-wrap:anywhere");
-    expect(html).toContain("word-break:break-all");
-    expect(html).toContain("https://oneclickapp.online/auth/reset?token=abc");
+    expect(html).toContain("Expires in 24 hours.");
+    expect(html).not.toContain("href=");
   });
 });
 

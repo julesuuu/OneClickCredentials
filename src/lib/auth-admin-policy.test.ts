@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeSignedCookie } from "better-call";
+import { createEmailVerificationToken } from "better-auth/api";
 import { render } from "@react-email/render";
 
 const store = vi.hoisted(() => ({
@@ -468,7 +469,7 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
       from: "OneClickCredentials <auth@notify.oneclickapp.online>",
       replyTo: "support@oneclickapp.online",
     });
-    expect(payload.subject).not.toBe("Confirm your new email");
+    expect(payload.subject).toBe("Verify Your Email Address");
     const html = await render(payload.react);
     expect(html).toMatch(/\b\d{6}\b/);
     expect(html).not.toContain("/verify-email?token=");
@@ -480,35 +481,37 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      // Better Auth catches background task failures and keeps its generic response.
-      await invoke("/change-email", "student", {
-        newEmail: "newmail@example.com",
-        callbackURL: "/dashboard/security",
+      await invoke("/email-otp/send-verification-otp", "student", {
+        email: "student@example.com",
+        type: "sign-in",
       });
       expect(log).toHaveBeenCalledWith("Authentication email rejected", expect.objectContaining({
-        type: "Confirm your new email",
+        type: "Your Sign-In Code",
         code: "validation_error",
       }));
-      expect(JSON.stringify(log.mock.calls)).not.toMatch(/Private provider diagnostic|newmail@/);
-      expect(store.db.user.find((u) => u.id === "student")?.email).not.toBe("newmail@example.com");
+      expect(JSON.stringify(log.mock.calls)).not.toMatch(/Private provider diagnostic|student@/);
     } finally {
       log.mockRestore();
     }
   });
-  it("change-email sends a confirm link to the new address and completing it changes the email", async () => {
-    await invoke("/change-email", "student", {
-      newEmail: "newmail@example.com",
-      callbackURL: "/dashboard/security",
-    });
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    const payload = sendMock.mock.calls[0][0];
-    expect(payload.to).toBe("newmail@example.com");
-    expect(payload.subject).toBe("Confirm your new email");
-    const html = await render(payload.react);
-    expect(html).toContain("newmail@example.com");
-    const token = html.match(/\/verify-email\?token=([^"&]+)/)?.[1];
-    expect(token).toBeTruthy();
-    await invoke("/verify-email", "student", {}, { token: token! });
-    expect(store.db.user.find((u) => u.id === "student")?.email).toBe("newmail@example.com");
+  it.each(["student", "actor", "root"])("disables email changes for %s", async (id) => {
+    const newEmail = "newmail@example.com";
+    await expect(invoke("/change-email", id, { newEmail }))
+      .rejects.toMatchObject({ body: { code: "CHANGE_EMAIL_DISABLED" } });
+    await expect(invoke("/email-otp/request-email-change", id, { newEmail }))
+      .rejects.toMatchObject({ statusCode: 400 });
+    await expect(invoke("/email-otp/change-email", id, { newEmail, otp: "123456" }))
+      .rejects.toMatchObject({ statusCode: 400 });
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(store.db.user.find((u) => u.id === id)?.email).toBe(`${id}@example.com`);
+  });
+  it("rejects outstanding email change links", async () => {
+    const token = await createEmailVerificationToken(
+      process.env.BETTER_AUTH_SECRET!, "student@example.com", "newmail@example.com",
+      3600, { userId: "student", requestType: "change-email-verification" },
+    );
+    await expect(invoke("/verify-email", "student", {}, { token })).rejects.toMatchObject(forbidden);
+    expect(store.db.user.find((u) => u.id === "student")?.email).toBe("student@example.com");
+    expect(sendMock).not.toHaveBeenCalled();
   });
 });

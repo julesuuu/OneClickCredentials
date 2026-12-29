@@ -206,7 +206,6 @@ function applyRequiredAttributes(source, fileLabel) {
 
 function applySecurityAccessibility(source, fileLabel) {
   const cjs = fileLabel.endsWith(".cjs");
-  const jsx = cjs ? "_jsxruntime.jsx.call(void 0, " : "jsx33(";
   const useRef = cjs ? "_react.useRef" : "useRef";
 
   // Keep matches local to each component: the bundle repeats form and dialog markup.
@@ -225,10 +224,6 @@ function applySecurityAccessibility(source, fileLabel) {
   patchComponent("SettingsCardHeader", "children: title", `role: "heading",
         "aria-level": 2,
         children: title`);
-  const emailControl = `${jsx}FormControl, { children:`;
-  patchComponent("ChangeEmailCard", emailControl,
-    `${jsx}FormLabel, { children: localization.EMAIL }),
-                  ${emailControl}`);
 
   // A controlled dialog without a Radix DialogTrigger needs an explicit return target.
   const state = "const [showPasswordDialog, setShowPasswordDialog]";

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import {
-  ChangeEmailCard,
   ChangePasswordCard,
   TwoFactorCard,
 } from "@daveyplate/better-auth-ui";
@@ -21,7 +20,6 @@ async function SecurityCards() {
   return (
     <div className="student-security flex w-full flex-col gap-5">
       {hasPassword ? <ChangePasswordCard /> : <SetPasswordCard />}
-      {hasPassword && <ChangeEmailCard title="Change sign-in email" />}
       {hasPassword && (
         <TwoFactorCard classNames={{ dialog: { header: "student-security-dialog-header" } }} />
       )}

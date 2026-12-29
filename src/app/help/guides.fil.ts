@@ -1,5 +1,8 @@
 import { capture, type Guide } from './guide-data';
 
+const missingEmail =
+  'Wala ang email? Tingnan ang Spam o Junk. Sa iCloud Mail, buksan ang Junk, piliin ang hinihintay mong email mula sa OneClick at ilipat ito sa Inbox. Makakatulong ito para sa Inbox mapunta ang mga susunod na email.';
+
 const trackRequests = capture(
   'transactions',
   'Nasa profile card sa dashboard ang “Track requests”.',
@@ -55,7 +58,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Iwang bukas ang website. Buksan ang email app mo at hanapin ang pinakabagong email mula sa OneClick Credentials.',
-        note: 'Ang OTP ay password na isang beses lang magagamit. Kung kakagawa mo lang ng account, hanapin ang “Verify Your Email Address”.',
+        note: missingEmail,
         visual: {
           kind: 'example',
           key: 'inbox',
@@ -85,6 +88,35 @@ export const guides: readonly Guide[] = [
           'Bumalik sa website. Ilagay ang code sa “Email Code” at pindutin ang “Verify code”.',
         visual: capture('verify', 'Maglagay ng tig-isang numero sa bawat kahon ng “Email Code”.'),
         note: 'Kung nag-expire na ang code, humingi ng bago. Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Gamitin ang pinakabagong code.',
+      },
+    ],
+  },
+  {
+    id: 'install',
+    title: 'I-install ang OneClick sa Android o iPhone',
+    steps: [
+      {
+        instruction: 'Buksan ang oneclickapp.online sa telepono mo. Sundin ang mga hakbang para sa gamit mong telepono.',
+        visual: {
+          kind: 'example',
+          key: 'install-app',
+          format: 'install',
+          label: 'Halimbawa',
+          heading: 'Dashboard ng estudyante',
+          body: 'Menu → Account',
+          highlight: 'Install app',
+        },
+      },
+      {
+        instruction: 'Android: Sa Chrome, mag-sign in at buksan ang menu ng dashboard. Sa ilalim ng “Account”, pindutin ang “Install app” at kumpirmahin.',
+        note: 'Kung wala ito, buksan ang ⋮ menu ng Chrome at piliin ang “Add to Home screen” → “Install”.',
+      },
+      {
+        instruction: 'iPhone: Sa Safari, pindutin ang Share → “Add to Home Screen”. Kung may “Open as Web App”, i-on ito. Pindutin ang “Add”.',
+      },
+      {
+        instruction: 'Pindutin ang icon ng OneClick sa Home Screen. Mag-sign in kung hihingin.',
+        note: 'Kailangan ng internet para makita o maipadala ang mga request. Kung offline ka, kumonekta ulit at pindutin ang “Try again”.',
       },
     ],
   },
@@ -213,6 +245,7 @@ export const guides: readonly Guide[] = [
         },
         note: 'Kung pinapipili ka ng iskedyul sa email, tingnan muna sa “Track requests” kung may nakatakda ka nang appointment.',
       },
+      { instruction: missingEmail },
     ],
   },
   {
@@ -264,8 +297,11 @@ export const guides: readonly Guide[] = [
     title: 'Mga solusyon sa karaniwang problema',
     steps: [
       {
-        instruction:
-          'Wala kang natanggap na email? Tingnan ang Spam o Junk folder at tiyaking tama ang email address na inilagay mo.',
+        instruction: missingEmail,
+        note: 'Kung wala sa dalawang folder, tiyaking tama ang email address na inilagay mo.',
+      },
+      {
+        instruction: 'Naghihintay ka ba ng verification code?',
         note: 'Para sa bagong account, pindutin ang “Resend Verification Email” kapag puwede na. Gamitin lang ang pinakabagong code.',
       },
       {
