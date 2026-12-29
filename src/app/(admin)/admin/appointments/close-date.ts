@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { cancellationData, type CancellationActor } from "@/lib/appointment-cancellation";
 import { formatDateOnly } from "@/lib/appointment-rules";
 import type { StudentNotificationEmailInput } from "@/lib/email";
 import prisma from "@/lib/prisma";
@@ -28,6 +29,7 @@ export interface ClosureReview {
 export async function changeDate(
   target: Date,
   intent: boolean | "review",
+  actor: CancellationActor,
   input?: ClosureDecision,
 ) {
   const choice = decision.optional().parse(input);
@@ -75,6 +77,7 @@ export async function changeDate(
       orderBy: { id: "asc" },
       select: {
         id: true,
+        date: true,
         updatedAt: true,
         timeSlot: true,
         documentRequestId: true,
@@ -145,6 +148,11 @@ export async function changeDate(
     });
     if (updated.count !== bookings.length)
       throw new Error("Bookings changed. Review the date again.");
+    await tx.appointmentCancellation.createMany({
+      data: bookings.map((booking) =>
+        cancellationData(booking, actor, "DATE_CLOSURE", choice.reason),
+      ),
+    });
     await tx.documentRequest.updateMany({
       where: { id: { in: bookings.map((b) => b.documentRequestId) } },
       data: { appointmentId: null },

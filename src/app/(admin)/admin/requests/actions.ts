@@ -1,7 +1,9 @@
 "use server";
 
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { cancellationActor, cancellationData } from "@/lib/appointment-cancellation";
 import {
   containsText,
   manilaDay,
@@ -53,9 +55,23 @@ const recordRelations = {
       date: true,
       timeSlot: true,
       status: true,
+      cancellationHistorySince: true,
+      cancellations: {
+        select: {
+          id: true,
+          date: true,
+          timeSlot: true,
+          source: true,
+          reason: true,
+          actorRole: true,
+          actorName: true,
+          cancelledAt: true,
+        },
+        orderBy: [{ cancelledAt: "desc" }, { id: "desc" }],
+      },
     },
   },
-} as const;
+} satisfies Prisma.DocumentRequestInclude;
 
 export async function findClaimRequest(value: string) {
   await requireAdmin();
@@ -391,6 +407,7 @@ export async function rejectRequest(
     request.items.map((item) => item.documentType.name),
   );
 
+  const actor = await cancellationActor(session);
   await prisma.$transaction(async (tx) => {
     const rejected = await tx.documentRequest.updateMany({
       where: {
@@ -481,9 +498,12 @@ export async function rejectRequest(
     });
 
     if (scheduled?.status === "Scheduled") {
-      await tx.appointment.update({
+      const cancelled = await tx.appointment.update({
         where: { id: scheduled.id, status: "Scheduled" },
         data: { status: "Cancelled", notes: `Cancelled: request rejected` },
+      });
+      await tx.appointmentCancellation.create({
+        data: cancellationData(cancelled, actor, "REQUEST_REJECTION", trimmedReason),
       });
 
       await tx.documentRequest.update({

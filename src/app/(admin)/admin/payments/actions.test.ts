@@ -67,6 +67,7 @@ function makeTx(appointmentStatus: string | null = null) {
       update: vi.fn(),
     },
     paymentEvent: { createMany: vi.fn() },
+    appointmentCancellation: { create: vi.fn() },
     notification: { create: vi.fn() },
     appointment: {
       findUnique: vi
@@ -74,7 +75,9 @@ function makeTx(appointmentStatus: string | null = null) {
         .mockResolvedValue(
           appointmentStatus ? { id: "appt_1", status: appointmentStatus } : null,
         ),
-      update: vi.fn(),
+      update: vi.fn().mockResolvedValue({
+        id: "appt_1", documentRequestId: "req_1", date: new Date("2027-03-18"), timeSlot: "AM",
+      }),
     },
   };
 }
@@ -89,7 +92,8 @@ beforeEach(() => {
   vi.mocked(after).mockClear();
   vi.clearAllMocks();
   requireAdminMock.mockResolvedValue({
-    user: { id: "admin_1", name: "Admin", email: "admin@example.com" },
+    session: { impersonatedBy: null },
+    user: { id: "admin_1", role: "admin", name: "Admin", email: "admin@example.com" },
   });
   sendEmailMock.mockResolvedValue({ sent: true, id: "email_1" });
 });
@@ -226,6 +230,11 @@ describe("adminMarkPaymentRefunded", () => {
     expect(tx.appointment.update).toHaveBeenCalledWith({
       where: { id: "appt_1", status: "Scheduled" },
       data: { status: "Cancelled", notes: "Cancelled: payment refunded" },
+    });
+    expect(tx.appointmentCancellation.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        appointmentId: "appt_1", actorUserId: "admin_1", source: "PAYMENT_REFUND",
+      }),
     });
     expect(tx.documentRequest.update).toHaveBeenCalledWith({
       where: { id: "req_1" },

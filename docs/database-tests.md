@@ -59,6 +59,11 @@ synthetic provider data.
 | Two concurrent cash confirmations | One winning transition, one event and one notice |
 | Event insert fails after the payment update | No partial update, notice or send; retry succeeds |
 | Book PM, then try to book AM again | Original date and PM remain linked to the request; one notice |
+| Close a date, keep pickups, then cancel them | One history entry per cancelled pickup, even when several share a student notification. Stale reviews, retries and reschedules add no entries. |
+| Rebook a paid request twice | Both original sessions remain in registrar history, newest first. An older student confirmation cannot cancel the replacement. Both QR codes resolve to the same request. |
+| Concurrent registrar cancellations or failed history insert | Only one cancellation can win. An insert failure rolls back the booking change, request link and notice. |
+| Staff-assisted cancellation | History identifies the verified operator and survives staff account deletion. Deleting the request removes its pickup history. Student responses exclude history and internal notes. |
+| Reject or refund a request with a pickup | Only a scheduled pickup creates a cancellation entry. A no-show stays separate. |
 | Email times out after a registrar update | Status and notice persist; repeating the update sends nothing |
 | Early release from Requests, Appointments or both concurrently | Ready and Paid required; stale pickup rolls back; one completion notice and email, original date retained |
 | Release without a booking or after a cancellation or no-show | No new booking; previous pickup history preserved |

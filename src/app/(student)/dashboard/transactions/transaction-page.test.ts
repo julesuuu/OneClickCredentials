@@ -51,10 +51,13 @@ it("fetches checkout attempt fields so the tracker can gate cancellation", async
 
 it("keeps a full final page and preserves pickup dates as Dates", async () => {
   const pickupDate = new Date("2026-12-21T00:00:00Z");
+  const pickupUpdatedAt = new Date("2026-12-20T08:11:45.321Z");
   const appointment = { id: "pickup", timeSlot: "AM", status: "Scheduled" };
-  query.mockResolvedValue(Array(10).fill({ appointment, pickupDate }));
+  query.mockResolvedValue(Array(10).fill({ appointment, pickupDate, pickupUpdatedAt }));
   const result = await getTransactionPage("student", "2");
   expect(result.hasNext).toBe(false);
   expect(result.requests).toHaveLength(10);
-  expect(result.requests[0].appointment).toEqual({ ...appointment, date: pickupDate });
+  expect(result.requests[0].appointment).toEqual({
+    ...appointment, date: pickupDate, updatedAt: pickupUpdatedAt,
+  });
 });

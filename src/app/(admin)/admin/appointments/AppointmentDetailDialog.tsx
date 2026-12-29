@@ -209,9 +209,10 @@ export function AppointmentDetailDialog({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="cancel-reason">Reason (optional)</Label>
+            <Label htmlFor="cancel-reason">Reason shared with the student (optional)</Label>
             <Textarea
               id="cancel-reason"
+              maxLength={500}
               placeholder="e.g. Office closure, scheduling conflict..."
               value={cancelReason}
               disabled={mutation.isPending}

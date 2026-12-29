@@ -65,7 +65,8 @@ beforeEach(() => {
   vi.mocked(prisma.documentRequest.updateMany).mockResolvedValue({ count: 1 });
   transactionMock.mockImplementation(async (run) => run(prisma));
   requireAdminMock.mockResolvedValue({
-    user: { id: "admin_1", name: "Admin", email: "admin@example.com" },
+    session: { impersonatedBy: null },
+    user: { id: "admin_1", role: "admin", name: "Admin", email: "admin@example.com" },
   });
   sendDocumentRequestStatusEmailMock.mockResolvedValue({
     sent: true,
@@ -440,8 +441,11 @@ describe("rejectRequest", () => {
         findUnique: vi
           .fn()
           .mockResolvedValue({ id: "appt_1", status: "Scheduled" }),
-        update: vi.fn(),
+        update: vi.fn().mockResolvedValue({
+          id: "appt_1", documentRequestId: "req_1", date: new Date("2027-03-18"), timeSlot: "AM",
+        }),
       },
+      appointmentCancellation: { create: vi.fn() },
     };
     transactionMock.mockImplementation(
       async (callback: (transaction: typeof tx) => Promise<void>) =>
@@ -453,6 +457,12 @@ describe("rejectRequest", () => {
     expect(tx.appointment.update).toHaveBeenCalledWith({
       where: { id: "appt_1", status: "Scheduled" },
       data: { status: "Cancelled", notes: "Cancelled: request rejected" },
+    });
+    expect(tx.appointmentCancellation.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        appointmentId: "appt_1", actorUserId: "admin_1", source: "REQUEST_REJECTION",
+        reason: "Incomplete clearance",
+      }),
     });
     expect(tx.documentRequest.update).toHaveBeenCalledWith({
       where: { id: "req_1" },

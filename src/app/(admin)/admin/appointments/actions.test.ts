@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
   findUnique: vi.fn(),
   updateMany: vi.fn(),
+  history: vi.fn(),
   unlink: vi.fn(),
   notify: vi.fn(),
   email: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock("@/lib/prisma", () => ({
       run({
         $queryRaw: vi.fn(),
         appointment: { updateMany: mocks.updateMany },
+        appointmentCancellation: { create: mocks.history },
         documentRequest: { update: mocks.unlink },
         notification: { create: mocks.notify },
       }),
@@ -29,6 +31,7 @@ vi.mock("@/lib/prisma", () => ({
 const updatedAt = new Date("2026-01-01T10:00:00.000Z");
 const options = { expectedUpdatedAt: updatedAt.toISOString(), reason: "Office closed" };
 const appointment = {
+  id: "a",
   status: "Scheduled",
   updatedAt,
   date: new Date("2026-01-02"),
@@ -43,6 +46,10 @@ const appointment = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.requireAdmin.mockResolvedValue({
+    session: { impersonatedBy: null },
+    user: { id: "staff", name: "Alex Santos", role: "admin" },
+  });
   mocks.findUnique.mockResolvedValue(appointment);
   mocks.updateMany.mockResolvedValue({ count: 1 });
 });
@@ -79,16 +86,42 @@ it("does not unlink or notify if another writer wins after the lookup", async ()
     data: { status: "Cancelled", notes: "Cancelled by admin: Office closed" },
   });
   expect(mocks.unlink).not.toHaveBeenCalled();
+  expect(mocks.history).not.toHaveBeenCalled();
   expect(mocks.notify).not.toHaveBeenCalled();
   expect(mocks.email).not.toHaveBeenCalled();
 });
 
 it("unlinks and notifies once after a successful cancellation", async () => {
   expect(await updateAppointmentStatus("a", "Cancelled", options)).toEqual({ success: true });
+  expect(mocks.history).toHaveBeenCalledWith({
+    data: {
+      appointmentId: "a", documentRequestId: "request", date: appointment.date,
+      timeSlot: "AM", source: "REGISTRAR", reason: options.reason,
+      actorName: "Alex Santos", actorUserId: "staff", actorRole: "admin",
+    },
+  });
   expect(mocks.unlink).toHaveBeenCalledWith({
     where: { id: "request" },
     data: { appointmentId: null },
   });
   expect(mocks.notify).toHaveBeenCalledTimes(1);
   expect(mocks.email).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(mocks.email.mock.calls)).not.toContain("Alex Santos");
+  expect(JSON.stringify(mocks.notify.mock.calls)).not.toContain("Alex Santos");
+});
+
+it("treats a blank reason as absent and ignores client-supplied attribution", async () => {
+  const input = { ...options, reason: "  ", actorUserId: "other", actorRole: "user" };
+  await updateAppointmentStatus("a", "Cancelled", input);
+  expect(mocks.history).toHaveBeenCalledWith({
+    data: expect.objectContaining({ reason: null, actorUserId: "staff", actorRole: "admin" }),
+  });
+});
+
+it("rejects oversized cancellation reasons before writing", async () => {
+  await expect(updateAppointmentStatus("a", "Cancelled", {
+    ...options, reason: "a".repeat(501),
+  })).rejects.toThrow();
+  expect(mocks.updateMany).not.toHaveBeenCalled();
+  expect(mocks.history).not.toHaveBeenCalled();
 });

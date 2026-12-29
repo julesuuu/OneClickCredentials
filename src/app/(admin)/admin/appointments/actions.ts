@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { containsText, pageWindow, queuePage, queueQuery } from "../queue-query";
 import prisma from "@/lib/prisma";
+import { cancellationActor, cancellationData } from "@/lib/appointment-cancellation";
 import { requireAdmin } from "@/lib/auth-guards";
 import {
   earliestBookableDate,
@@ -152,7 +153,7 @@ export async function updateAppointmentStatus(
   status: AppointmentTransitionStatus,
   options: UpdateAppointmentStatusOptions,
 ) {
-  await requireAdmin();
+  const session = await requireAdmin();
   if (!["Completed", "No-show", "Cancelled"].includes(status)) {
     throw new Error("Invalid appointment status");
   }
@@ -231,6 +232,10 @@ export async function updateAppointmentStatus(
     year: "numeric",
   });
 
+  const actor = status === "Cancelled" ? await cancellationActor(session) : null;
+  const reason = status === "Cancelled"
+    ? z.string().trim().max(500).optional().parse(options.reason) || undefined
+    : undefined;
   const notificationContent: Record<
     "No-show" | "Cancelled",
     { title: string; message: string; type: string }
@@ -243,7 +248,7 @@ export async function updateAppointmentStatus(
     Cancelled: {
       title: "Appointment Cancelled",
       message: `Your appointment for ${documentName} on ${dateLabel} was cancelled by an administrator.${
-        options.reason ? ` Reason: ${options.reason}` : ""
+        reason ? ` Reason: ${reason}` : ""
       }`,
       type: "APPOINTMENT_CANCELLED_BY_ADMIN",
     },
@@ -253,11 +258,11 @@ export async function updateAppointmentStatus(
 
   const notesUpdate =
     status === "Cancelled"
-      ? `Cancelled by admin: ${options.reason ?? ""}`.trim()
+      ? `Cancelled by admin: ${reason ?? ""}`.trim()
       : undefined;
 
   const changed = await prisma.$transaction(async (tx) => {
-    if (status === "Cancelled") {
+    if (actor) {
       // Match student and bulk cancellation lock order: request, then appointment.
       await tx.$queryRaw`
         SELECT id FROM "documentRequest" WHERE id = ${appointment.documentRequestId} FOR UPDATE`;
@@ -271,7 +276,10 @@ export async function updateAppointmentStatus(
     });
     if (result.count === 0) return false;
 
-    if (status === "Cancelled") {
+    if (actor) {
+      await tx.appointmentCancellation.create({
+        data: cancellationData(appointment, actor, "REGISTRAR", reason),
+      });
       await tx.documentRequest.update({
         where: { id: appointment.documentRequestId },
         data: { appointmentId: null },
@@ -321,7 +329,7 @@ export async function updateAppointmentStatus(
         { label: "Date", value: dateLabel },
         { label: "Session", value: sessionLabel },
       ],
-      reason: status === "Cancelled" ? options.reason : undefined,
+      reason,
       actionLabel: "View Appointments",
       actionPath: "/dashboard/transactions",
     });
@@ -356,7 +364,7 @@ export async function setAppointmentDate(
   isOpen: boolean | "review",
   choice?: ClosureDecision,
 ) {
-  await requireAdmin();
+  const session = await requireAdmin();
   const target = parseDateOnly(z.string().parse(date));
   z.union([z.boolean(), z.literal("review")]).parse(isOpen);
 
@@ -365,7 +373,7 @@ export async function setAppointmentDate(
       throw new Error("That date is outside the booking window.");
     }
   }
-  const result = await changeDate(target, isOpen, choice);
+  const result = await changeDate(target, isOpen, await cancellationActor(session), choice);
   if (!result.success) return result;
   if (result.emails.length) scheduleClosureEmails(result.emails);
 

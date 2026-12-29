@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { cancellationActor, cancellationData } from "@/lib/appointment-cancellation";
 import { requireAdmin } from "@/lib/auth-guards";
 import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
@@ -76,6 +77,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
     payment.documentRequest.items.map((item) => item.documentType.name),
   );
 
+  const actor = await cancellationActor(session);
   await prisma.$transaction(async (tx) => {
     await lockPayment(tx, paymentId);
     const updated = await tx.payment.updateMany({
@@ -132,9 +134,12 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
     });
 
     if (scheduled?.status === "Scheduled") {
-      await tx.appointment.update({
+      const cancelled = await tx.appointment.update({
         where: { id: scheduled.id, status: "Scheduled" },
         data: { status: "Cancelled", notes: "Cancelled: payment refunded" },
+      });
+      await tx.appointmentCancellation.create({
+        data: cancellationData(cancelled, actor, "PAYMENT_REFUND"),
       });
 
       await tx.documentRequest.update({
