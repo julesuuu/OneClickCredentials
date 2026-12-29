@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createElement, type ReactElement } from "react";
 import { render } from "@react-email/render";
+import { claimQrPng } from "../src/lib/claim-qr";
 import DeleteAccountEmail from "../src/components/emails/delete-account";
 import DocumentRequestStatusEmail from "../src/components/emails/document-request-status";
 import NotificationUpdateEmail from "../src/components/emails/notification-update";
@@ -16,7 +17,7 @@ interface PreviewEmail {
   element: ReactElement;
 }
 
-const emails: PreviewEmail[] = [
+const previewEmails = (qrSrc: string): PreviewEmail[] => [
   {
     name: "01-sign-in-code",
     element: createElement(OTPVerificationEmail, {
@@ -48,6 +49,7 @@ const emails: PreviewEmail[] = [
       documentNames: ["Transcript of Records"],
       referenceNumber: "OCC-2026-0042",
       status: "Ready",
+      qrSrc,
       appointment: {
         dateLabel: "Saturday, December 12, 2026",
         sessionLabel: "AM Session (8:00 - 12:00)",
@@ -96,7 +98,9 @@ const emails: PreviewEmail[] = [
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
 
-  for (const email of emails) {
+  const png = await claimQrPng("OCC-2026-0042");
+  if (!png) throw new Error("Invalid preview reference");
+  for (const email of previewEmails(`data:image/png;base64,${png.toString("base64")}`)) {
     const html = await render(email.element);
     const file = join(OUT_DIR, `${email.name}.html`);
     await writeFile(file, html, "utf8");

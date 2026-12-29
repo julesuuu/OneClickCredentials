@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@react-email/render";
+import jsQR from "jsqr";
+import sharp from "sharp";
+import { parseClaimReference } from "./request-reference";
 
 const sendMock = vi.fn();
 const resendConstructorMock = vi.fn();
@@ -226,6 +229,9 @@ describe("sendDocumentRequestStatusEmail", () => {
       expect(payload.subject).toBe(expectedSubject);
 
       const html = await render(payload.react);
+      expect(payload.attachments).toBeUndefined();
+      expect(html).not.toContain(">Status</p>");
+      expect(html).toContain(`>${status}</p>`);
       expect(html).toContain("Juan Dela Cruz");
       expect(html).toContain("Transcript of Records");
       expect(html).toContain("OCC-2026-0042");
@@ -254,11 +260,11 @@ describe("sendDocumentRequestStatusEmail", () => {
     expect(html).toContain("OCC-2026-0043");
   });
 
-  it("turns Ready with an appointment into a claim pass", async () => {
+  it.each(["student@example.com", "student@icloud.com"])("embeds a scannable claim pass for %s", async (to) => {
     sendMock.mockResolvedValue({ data: { id: "email_ready" }, error: null });
 
     await sendDocumentRequestStatusEmail({
-      to: "student@example.com",
+      to,
       studentName: "Juan Dela Cruz",
       requestId: "req_1",
       documentNames: ["Transcript of Records"],
@@ -271,8 +277,37 @@ describe("sendDocumentRequestStatusEmail", () => {
     const html = await render(payload.react);
     expect(html).toContain("Saturday, December 12, 2026");
     expect(html).toContain("AM Session (8:00 - 12:00)");
-    expect(html).toContain("https://oneclickapp.online/dashboard/transactions");
-    expect(html).not.toContain("?step=appointment");
+    expect(html).not.toMatch(/href=|Sign in|View pickup details|View claim stub/);
+    expect(html).toContain("OCC-2026-0042");
+    expect(payload.attachments).toHaveLength(1);
+    const [file] = payload.attachments;
+    expect(file.contentType).toBe("image/png");
+    expect(html).toContain(`src="cid:${file.contentId}"`);
+    const png = sharp(file.content);
+    expect((await png.metadata()).format).toBe("png");
+    const { data, info } = await png.resize(180).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const code = jsQR(new Uint8ClampedArray(data), info.width, info.height, {
+      inversionAttempts: "dontInvert",
+    });
+    expect(parseClaimReference(code?.data)).toBe("OCC-2026-0042");
+    const text = await render(payload.react, { plainText: true });
+    expect(text).toContain("OCC-2026-0042");
+    expect(text).toContain("valid ID");
+  });
+
+  it("keeps a reference-only pickup notice if no scannable QR can be made", async () => {
+    sendMock.mockResolvedValue({ data: { id: "email_legacy" }, error: null });
+    await sendDocumentRequestStatusEmail({
+      to: "student@example.com", studentName: "Juan", requestId: "r",
+      documentNames: ["Transcript"], referenceNumber: "legacy-reference",
+      status: "Ready", appointment: { date: "2026-12-12", timeSlot: "AM" },
+    });
+    const payload = sendMock.mock.calls[0][0];
+    expect(payload.attachments).toBeUndefined();
+    const html = await render(payload.react);
+    expect(html).not.toContain("cid:");
+    expect(html).toContain("legacy-reference");
+    expect(html).toContain("valid ID");
   });
 
   it("falls back to the booking link when no appointment exists", async () => {

@@ -12,7 +12,7 @@ import {
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({
   default: {
-    appointment: { updateMany: vi.fn() },
+    appointment: { updateMany: vi.fn(), findUnique: vi.fn() },
     documentRequest: {
       findUnique: vi.fn(),
       updateMany: vi.fn(),
@@ -61,6 +61,7 @@ const baseRequest = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.appointment.findUnique).mockResolvedValue(null);
   vi.mocked(prisma.documentRequest.updateMany).mockResolvedValue({ count: 1 });
   transactionMock.mockImplementation(async (run) => run(prisma));
   requireAdminMock.mockResolvedValue({
@@ -176,15 +177,12 @@ describe("updateRequestStatus", () => {
     });
   });
 
-  it("forwards the booked appointment to the email", async () => {
-    findUniqueMock.mockResolvedValue({
-      ...baseRequest,
-      status: "Processing",
-      appointment: {
-        status: "Scheduled",
-        date: new Date("2026-12-12T00:00:00.000Z"),
-        timeSlot: "PM",
-      },
+  it("includes a booking that was added before the Ready update acquired the lock", async () => {
+    findUniqueMock.mockResolvedValue({ ...baseRequest, status: "Processing" });
+    vi.mocked(prisma.appointment.findUnique, { partial: true }).mockResolvedValueOnce({
+      status: "Scheduled",
+      date: new Date("2026-12-12T00:00:00.000Z"),
+      timeSlot: "PM",
     });
 
     await updateRequestStatus("req_1", "Ready", 2);
@@ -205,7 +203,10 @@ describe("updateRequestStatus", () => {
       findUniqueMock.mockResolvedValue({
         ...baseRequest,
         status: "Processing",
-        appointment: { status, date: new Date("2026-12-12"), timeSlot: "AM" },
+        appointment: { status: "Scheduled", date: new Date("2026-12-12"), timeSlot: "AM" },
+      });
+      vi.mocked(prisma.appointment.findUnique, { partial: true }).mockResolvedValueOnce({
+        status, date: new Date("2026-12-12"), timeSlot: "AM",
       });
       await updateRequestStatus("req_1", "Ready", 2);
       expect(sendDocumentRequestStatusEmailMock).toHaveBeenCalledWith(

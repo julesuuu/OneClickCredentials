@@ -229,7 +229,6 @@ export async function updateRequestStatus(
         },
       },
       items: { select: { documentType: { select: { name: true } } } },
-      appointment: { select: { date: true, timeSlot: true, status: true } },
     },
   });
 
@@ -271,7 +270,7 @@ export async function updateRequestStatus(
     },
   };
 
-  await prisma.$transaction(async (tx) => {
+  const pickup = await prisma.$transaction(async (tx) => {
     const updated = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
@@ -309,6 +308,12 @@ export async function updateRequestStatus(
         relatedEntityId: requestId,
       },
     });
+    // Read the schedule while the status update holds the request lock.
+    if (status !== "Ready") return null;
+    return tx.appointment.findUnique({
+      where: { documentRequestId: requestId },
+      select: { date: true, timeSlot: true, status: true },
+    });
   });
 
   const to = resolveRecipientEmail(request.user);
@@ -325,11 +330,8 @@ export async function updateRequestStatus(
           referenceNumber: request.referenceNumber,
           status,
           appointment:
-            status === "Ready" && request.appointment?.status === "Scheduled"
-              ? {
-                  date: request.appointment.date,
-                  timeSlot: request.appointment.timeSlot,
-                }
+            pickup?.status === "Scheduled"
+              ? { date: pickup.date, timeSlot: pickup.timeSlot }
               : null,
         }
       : null,
