@@ -42,13 +42,65 @@ const messages = new Map(Object.entries({
   APPOINTMENT_CANCELLED_BY_ADMIN: "The registrar cancelled your pickup appointment.",
 }));
 
-export async function deliverPush(id: string, config: NonNullable<ReturnType<typeof pushConfig>>) {
+type Config = NonNullable<ReturnType<typeof pushConfig>>;
+
+interface PushDevice {
+  id: string;
+  endpoint: string;
+  auth: string;
+  p256dh: string;
+}
+
+async function sendToDevice(
+  { id, endpoint, auth, p256dh }: PushDevice,
+  config: Config,
+  message: string,
+  kind: "test" | "update",
+) {
+  const device = { endpoint, keys: { auth, p256dh } };
+  if (!validSubscription(device)) {
+    console.warn("[push]", kind, "invalid subscription");
+    return { outcome: "invalid" } as const;
+  }
+  // Never log provider bodies, endpoints, keys, IDs or notification text.
+  const providerHost = new URL(endpoint).hostname;
+  try {
+    const response = await sendNotification(device, message, {
+      vapidDetails: config,
+      TTL: kind === "test" ? 60 : 3600,
+      timeout: 5000,
+    });
+    console.info("[push]", kind, providerHost, "accepted", response.statusCode);
+    return { outcome: "accepted", status: response.statusCode } as const;
+  } catch (error) {
+    const status = (error as { statusCode?: unknown })?.statusCode;
+    if (typeof status !== "number") {
+      console.warn("[push]", kind, providerHost, "send failed before provider response");
+      return { outcome: "failed" } as const;
+    }
+    console.warn("[push]", kind, providerHost, "rejected", status);
+    if (status === 404 || status === 410) {
+      await prisma.pushSubscription.deleteMany({ where: { id, auth } });
+      return { outcome: "expired", status } as const;
+    }
+    return { outcome: "rejected", status } as const;
+  }
+}
+
+export function testDevice(device: PushDevice, config: Config) {
+  return sendToDevice(device, config, "Test notification from OneClickCredentials.", "test");
+}
+
+export async function deliverPush(id: string, config: Config) {
   // Use a separate read after the response: a rolled-back write has no visible row.
   const notice = await prisma.notification.findUnique({
     where: { id },
     select: { type: true, createdAt: true, studentProfile: { select: { userId: true } } },
   });
-  if (!notice) return;
+  if (!notice) {
+    console.info("[push] update skipped: notification unavailable");
+    return;
+  }
   const devices = await prisma.pushSubscription.findMany({
     where: {
       createdAt: { lte: notice.createdAt },
@@ -60,24 +112,8 @@ export async function deliverPush(id: string, config: NonNullable<ReturnType<typ
     },
   });
   const message = messages.get(notice.type) ?? "You have a new update in Transactions.";
-  await Promise.all(devices.map(async ({ id, endpoint, auth, p256dh }) => {
-    const device = { endpoint, keys: { auth, p256dh } };
-    if (!validSubscription(device)) return;
-    try {
-      await sendNotification(device, message, {
-        vapidDetails: config,
-        TTL: 3600,
-        timeout: 5000,
-      });
-    } catch (error) {
-      const status = (error as { statusCode?: number })?.statusCode;
-      if (status === 404 || status === 410) {
-        await prisma.pushSubscription.deleteMany({ where: { id, auth } });
-      } else {
-        console.warn("[push] Delivery failed", status ?? "unavailable");
-      }
-    }
-  }));
+  if (!devices.length) console.info("[push] update skipped: no eligible devices");
+  await Promise.all(devices.map((device) => sendToDevice(device, config, message, "update")));
 }
 
 export function schedulePush(notice: { id: string }) {

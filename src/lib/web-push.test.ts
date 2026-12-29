@@ -34,6 +34,7 @@ it("limits subscriptions to supported push services and browser keys", () => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  send.mockResolvedValue({ statusCode: 201 });
   db.notification.findUnique.mockResolvedValue({
     type: "READY", studentProfile: { userId: "u" }, message: "private",
   });
