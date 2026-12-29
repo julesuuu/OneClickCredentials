@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
 import { Telemetry } from "@/components/providers/telemetry";
+import { PwaProvider } from "@/components/pwa-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({
@@ -47,7 +48,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <PwaProvider>{children}</PwaProvider>
           <Toaster />
         </ThemeProvider>
         <Telemetry />
