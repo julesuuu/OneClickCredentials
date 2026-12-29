@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { todayKeyInManila } from "@/lib/appointment-rules";
 import { Button } from "@/components/ui/button";
 import { getAvailableAppointmentDates } from "./requests/flow-actions";
 
@@ -12,8 +13,10 @@ export function usePickupDates(enabled = true) {
     gcTime: 0,
     retry: false,
     networkMode: "always",
-    refetchOnWindowFocus: false,
-    select: (rows) => new Map(rows.map((row) => [row.date, row.busySlots])),
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.[0]?.date === todayKeyInManila() ? 60_000 : false,
+    select: (rows) => new Map(rows.map((row) => [row.date, row])),
   });
 }
 

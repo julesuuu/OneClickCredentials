@@ -17,7 +17,7 @@ import type { FlowAppointment, RequestFlowData } from "./flow-types";
 
 export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
   const [date, setDate] = useState<Date | undefined>();
-  const [slot, setSlot] = useState("AM");
+  const [preferredSlot, setSlot] = useState("AM");
   const [booked, setBooked] = useState<FlowAppointment | null>(
     flow.appointment?.status === "Scheduled" ? flow.appointment : null,
   );
@@ -106,12 +106,13 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
     );
   }
 
-  const busySlots = date
+  const day = date
     ? openDates.get(format(date, "yyyy-MM-dd"))
     : undefined;
+  const slot = day && !day.slots.includes(preferredSlot) ? day.slots[0] : preferredSlot;
 
   const handleConfirm = () => {
-    if (!date || !busySlots || isPending) return;
+    if (!date || !day || isPending) return;
     startTransition(async () => {
       try {
         const created = await createAppointment(
@@ -128,6 +129,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
         });
         toast.success("Appointment booked");
       } catch (error) {
+        void dates.refetch();
         toast.error(
           error instanceof Error ? error.message : "Could not book appointment",
         );
@@ -175,11 +177,12 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
         <PickupSlotPicker
           value={slot}
           onValueChange={setSlot}
-          disabled={isPending}
+          available={day?.slots}
+          disabled={!day || isPending}
         />
-        <PickupDemandNote busy={busySlots?.includes(slot) ?? false} />
+        <PickupDemandNote busy={day?.busySlots.includes(slot) ?? false} />
 
-        {date && (
+        {date && day && (
           <p
             role="status"
             className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-center text-sm text-foreground"
@@ -196,7 +199,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
           <Button
             className="min-h-11 w-full sm:min-h-10 sm:w-auto"
             onClick={handleConfirm}
-            disabled={!busySlots || isPending}
+            disabled={!day || isPending}
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isPending ? "Booking…" : "Confirm appointment"}

@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth-guards";
 import {
   APPOINTMENT_MAX_DAYS,
+  availablePickupSlots,
   canBookAppointment,
   formatDateOnly,
   isWithinBookingWindow,
@@ -42,12 +43,15 @@ export async function getMyAppointments() {
   return appointments;
 }
 
-async function lockOpenDate(tx: Prisma.TransactionClient, date: string) {
+async function lockOpenDate(tx: Prisma.TransactionClient, date: string, slot: string) {
   // Allow other bookings, but block a registrar's date update until commit.
   const [open] = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM "appointmentDate"
     WHERE date = ${date}::date AND "isOpen" FOR SHARE`;
   if (!open) throw new Error("That date is not open for pickup");
+  if (!availablePickupSlots(date).includes(slot)) {
+    throw new Error("That pickup session has ended. Choose another session.");
+  }
 }
 
 export async function createAppointment(
@@ -146,7 +150,7 @@ export async function createAppointment(
         })
       )
         throw new Error("Refresh this request before booking.");
-      await lockOpenDate(tx, date);
+      await lockOpenDate(tx, date, timeSlot);
       const booked = existing
         ? await tx.appointment.update({
             where: { id: existing.id, status: existing.status },
@@ -390,7 +394,7 @@ export async function rescheduleAppointment(
 
   const saved = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${appointment.documentRequestId} FOR UPDATE`;
-    await lockOpenDate(tx, date);
+    await lockOpenDate(tx, date, timeSlot);
     const updated = await tx.appointment.update({
       where: {
         id: appointmentId,

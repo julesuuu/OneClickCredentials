@@ -7,7 +7,7 @@ import {
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
 import { createAppointment, rescheduleAppointment } from "../appointments/actions";
-import { earliestBookableDate, formatDateKey } from "@/lib/appointment-rules";
+import { latestBookableDate, formatDateKey } from "@/lib/appointment-rules";
 import { confirmRequest, lookupConfirmation } from "./actions";
 
 const db = vi.hoisted(() => ({
@@ -225,12 +225,12 @@ it("booking rechecks request revision under lock", async () => {
   db.appointment.findUnique.mockResolvedValue(null);
   db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
   await expect(
-    createAppointment("r", formatDateKey(earliestBookableDate()), "AM"),
+    createAppointment("r", formatDateKey(latestBookableDate()), "AM"),
   ).rejects.toThrow(/refresh/i);
   expect(db.appointment.create).not.toHaveBeenCalled();
 });
 it.each(["Ready", "Processing"])("uses the locked %s status for pickup email", async (status) => {
-  const date = earliestBookableDate();
+  const date = latestBookableDate();
   const request = { ...staffView, payment: { status: "Paid", channel: "GCASH" } };
   db.documentRequest.findFirst.mockResolvedValue(request);
   db.documentRequest.findUnique.mockResolvedValue({ ...request, status });
@@ -253,7 +253,7 @@ it.each(["Ready", "Processing"])("uses the locked %s status for pickup email", a
 });
 
 it.each(["Ready", "Processing"])("rescheduling a %s request checks the saved schedule", async (status) => {
-  const date = earliestBookableDate();
+  const date = latestBookableDate();
   db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
   const appointment = {
     id: "a", documentRequestId: "r", documentRequest: staffView, status: "Scheduled",
@@ -273,7 +273,7 @@ it.each(["Ready", "Processing"])("rescheduling a %s request checks the saved sch
 });
 
 it("returns the saved reschedule even if pickup email throws", async () => {
-  const date = earliestBookableDate();
+  const date = latestBookableDate();
   const appointment = {
     id: "a", documentRequestId: "r", status: "Scheduled", date, timeSlot: "PM",
     documentRequest: { ...staffView, status: "Ready" },
