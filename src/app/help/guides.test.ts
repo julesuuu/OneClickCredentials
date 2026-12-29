@@ -32,6 +32,7 @@ it('ships complete guides with readable steps and local illustrations', () => {
   expect(guides.map((guide) => guide.id)).toEqual([
     'sign-in',
     'otp',
+    'install',
     'request',
     'payment',
     'tracking',
@@ -51,6 +52,18 @@ it('ships complete guides with readable steps and local illustrations', () => {
       } else {
         expect(visual.label).toBe('Example');
       }
+    }
+  }
+});
+
+it('covers both phones and iCloud Junk in both languages', () => {
+  for (const language of [guides, filipino]) {
+    const text = (id: string) => JSON.stringify(language.find(guide => guide.id === id)?.steps);
+    for (const term of ['Android', 'Chrome', 'iPhone', 'Safari', 'Install app', 'Add to Home Screen']) {
+      expect(text('install')).toContain(term);
+    }
+    for (const id of ['otp', 'notifications', 'troubleshooting']) {
+      expect(text(id)).toMatch(/iCloud.*Junk.*Inbox/);
     }
   }
 });

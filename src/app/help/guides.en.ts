@@ -1,5 +1,8 @@
 import { capture, type Guide } from './guide-data';
 
+const missingEmail =
+  'Missing an email? Check Spam or Junk. In iCloud Mail, open Junk, select the OneClick message you expected and move it to your Inbox. This can help future messages reach your Inbox.';
+
 const trackRequests = capture(
   'transactions',
   'The “Track requests” button is in your dashboard profile card.',
@@ -55,7 +58,7 @@ export const guides: readonly Guide[] = [
       {
         instruction:
           'Leave the website open. Switch to your email app and find the latest email from OneClick Credentials.',
-        note: 'An OTP is a one-time password. If you just created an account, look for “Verify Your Email Address”.',
+        note: missingEmail,
         visual: {
           kind: 'example',
           key: 'inbox',
@@ -84,6 +87,35 @@ export const guides: readonly Guide[] = [
           'Return to the website. Enter your code under “Email Code” and tap “Verify code”.',
         visual: capture('verify', 'The “Email Code” field has one box for each digit.'),
         note: 'If your code expires, request a new one. For a new account, tap “Resend Verification Email” when it becomes available. Use the most recent code.',
+      },
+    ],
+  },
+  {
+    id: 'install',
+    title: 'Install OneClick on Android or iPhone',
+    steps: [
+      {
+        instruction: 'Open oneclickapp.online on your phone. Follow the steps for your device.',
+        visual: {
+          kind: 'example',
+          key: 'install-app',
+          format: 'install',
+          label: 'Example',
+          heading: 'Student dashboard',
+          body: 'Menu → Account',
+          highlight: 'Install app',
+        },
+      },
+      {
+        instruction: 'Android: In Chrome, sign in and open the dashboard menu. Under “Account”, tap “Install app” and confirm.',
+        note: 'If you don’t see it, open Chrome’s ⋮ menu and choose “Add to Home screen” → “Install”.',
+      },
+      {
+        instruction: 'iPhone: In Safari, tap Share → “Add to Home Screen”. If you see “Open as Web App”, turn it on. Tap “Add”.',
+      },
+      {
+        instruction: 'Tap the OneClick icon on your Home Screen. Sign in if asked.',
+        note: 'You need an internet connection to view or submit requests. If you’re offline, reconnect and tap “Try again”.',
       },
     ],
   },
@@ -210,6 +242,7 @@ export const guides: readonly Guide[] = [
         },
         note: 'If the email asks you to book an appointment, first check “Track requests” to see if you already have one.',
       },
+      { instruction: missingEmail },
     ],
   },
   {
@@ -256,8 +289,11 @@ export const guides: readonly Guide[] = [
     title: 'Solve common problems',
     steps: [
       {
-        instruction:
-          'Can’t find the email? Check your Spam or Junk folder and make sure you entered the correct email address.',
+        instruction: missingEmail,
+        note: 'If it’s missing from both folders, check the email address you entered.',
+      },
+      {
+        instruction: 'Waiting for a verification code?',
         note: 'For a new account, tap “Resend Verification Email” when available. Use only the latest code.',
       },
       {

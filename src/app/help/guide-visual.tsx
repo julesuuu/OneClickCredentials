@@ -1,4 +1,4 @@
-import { Bell, Mail } from 'lucide-react';
+import { Bell, Download, Mail } from 'lucide-react';
 import Image from 'next/image';
 
 import type { Visual } from './guide-data';
@@ -18,7 +18,7 @@ export function GuideVisual({ visual }: { visual: Visual }): React.JSX.Element {
   }
 
   const { format, label, heading, body, highlight } = visual;
-  const Icon = format === 'notification' ? Bell : Mail;
+  const Icon = format === 'install' ? Download : format === 'notification' ? Bell : Mail;
   return (
     <figure className="max-w-[390px] overflow-hidden rounded-lg border bg-background">
       <figcaption className="flex items-center gap-2 border-b bg-muted/50 px-2 py-2 text-sm text-muted-foreground @min-[16rem]/help:px-4">

@@ -1,6 +1,7 @@
 export const HELP_GUIDE_IDS = [
   'sign-in',
   'otp',
+  'install',
   'request',
   'payment',
   'tracking',
@@ -56,7 +57,7 @@ export type Visual =
   | {
       kind: 'example';
       key: string;
-      format: 'inbox' | 'email' | 'code' | 'notification';
+      format: 'inbox' | 'email' | 'code' | 'notification' | 'install';
       label: string;
       heading: string;
       body: string;
