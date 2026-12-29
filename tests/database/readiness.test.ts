@@ -4,8 +4,10 @@ import jsQR from "jsqr";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
 import { getDashboardWork } from "@/app/(admin)/admin/dashboard-work-data";
+import { adminMarkPaymentRefunded } from "@/app/(admin)/admin/payments/actions";
 import {
   findClaimRequest,
+  getAdminRequestRecord,
   rejectRequest,
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
@@ -16,8 +18,10 @@ import { scheduleClosureEmails } from "@/app/(admin)/admin/notification-email";
 import {
   cancelAppointment,
   createAppointment,
+  getMyAppointments,
   rescheduleAppointment,
 } from "@/app/(student)/dashboard/appointments/actions";
+import { getTransactionPage } from "@/app/(student)/dashboard/transactions/transaction-page";
 import {
   cancelRequest,
   confirmRequest,
@@ -512,7 +516,9 @@ it("closes empty dates in one step and preserves bookings when requested", async
   expect(await prisma.appointmentDate.findUnique({ where: { date } })).toMatchObject({ isOpen: true });
   await setAppointmentDate(key, false, { mode: "keep", version: review.version });
   expect(await prisma.appointmentDate.findUnique({ where: { date } })).toMatchObject({ isOpen: false });
-  expect(await prisma.appointment.findUnique({ where: { id: booking.id } })).toEqual(booking);
+  expect(await prisma.appointment.findUnique({ where: { id: booking.id } })).toEqual({
+    ...booking, notes: null, cancellationHistorySince: null,
+  });
   expect(scheduleClosureEmails).not.toHaveBeenCalled();
 });
 
@@ -541,6 +547,8 @@ it("reviews and cancels preserved pickups without ever reopening the date", asyn
   await expect(setAppointmentDate(key, false, { ...cancel, reason: " " })).rejects.toThrow();
   expect(await setAppointmentDate(key, false, { ...cancel, version: first.version }))
     .toEqual(review);
+  const where = { appointmentId: booking.id };
+  expect(await prisma.appointmentCancellation.count({ where })).toBe(0);
   signIn("student");
   await expect(createAppointment("blocked", key, "AM")).rejects.toThrow("not open");
   signIn("registrar", "admin");
@@ -551,6 +559,10 @@ it("reviews and cancels preserved pickups without ever reopening the date", asyn
   expect(await getAppointmentDates(key, key)).toMatchObject([{ isOpen: false, hasPickups: false }]);
   await setAppointmentDate(key, false, cancel);
   expect(scheduleClosureEmails).toHaveBeenCalledOnce();
+  expect(await prisma.appointmentCancellation.findMany({ where })).toMatchObject([{
+    documentRequestId: "preserved", date, timeSlot: "PM", reason: "Flooding",
+    source: "DATE_CLOSURE", actorUserId: "registrar", actorRole: "admin",
+  }]);
 });
 
 it("only reopens a closed date with pickups after explicit confirmation", async () => {
@@ -587,7 +599,7 @@ it("keeps a closed date closed if the last student leaves during review", async 
   const review = await setAppointmentDate(key, "review");
   if (review.success) throw new Error("Expected review");
   signIn("student");
-  await cancelAppointment(booking.id);
+  await cancelAppointment(booking.id, booking.updatedAt.toISOString());
   signIn("registrar", "admin");
   expect(await setAppointmentDate(key, false, {
     mode: "cancel", version: review.version, reason: "Flooding",
@@ -620,6 +632,7 @@ it("requires a fresh review and reason, cancels scheduled pickups once and allow
   const second = await setAppointmentDate(key, false, confirm);
   if (second.success) throw new Error("Expected updated review");
   expect(second.version).not.toBe(first.version);
+  expect(await prisma.appointmentCancellation.count({ where: { date } })).toBe(0);
   expect(scheduleClosureEmails).not.toHaveBeenCalled();
   const reviewed = { ...confirm, version: second.version };
   expect(await setAppointmentDate(key, false, reviewed)).toMatchObject({ success: true, cancelled: 1 });
@@ -644,7 +657,9 @@ it("requires a fresh review and reason, cancels scheduled pickups once and allow
   const next = tomorrow.toISOString().slice(0, 10);
   await setAppointmentDate(next, true);
   signIn("student");
-  expect(await createAppointment("suspension", next, "AM")).toMatchObject({
+  const rebooked = await createAppointment("suspension", next, "AM");
+  expect(rebooked).not.toHaveProperty("notes");
+  expect(await prisma.appointment.findUnique({ where: { id: booking.id } })).toMatchObject({
     id: booking.id, status: "Scheduled", notes: null,
   });
 });
@@ -668,6 +683,7 @@ it("rolls back the whole closure if a notice cannot be created, then groups by s
   if (initial.success) throw new Error("Expected review");
   const cancel = { mode: "cancel" as const, version: initial.version, reason: "School closed" };
   await expect(setAppointmentDate(key, false, cancel)).rejects.toThrow("Student profile");
+  expect(await prisma.appointmentCancellation.count({ where: { date } })).toBe(0);
   expect(await prisma.appointmentDate.findUnique({ where: { date } })).toMatchObject({ isOpen: true });
   expect(await prisma.appointment.count({ where: { date, status: "Scheduled" } })).toBe(3);
   expect(await prisma.documentRequest.count({
@@ -681,6 +697,11 @@ it("rolls back the whole closure if a notice cannot be created, then groups by s
   expect(review).toMatchObject({ count: 3, students: 2 });
   expect(await setAppointmentDate(key, false, { ...cancel, version: review.version }))
     .toMatchObject({ cancelled: 3 });
+  expect(await prisma.appointmentCancellation.findMany({
+    where: { date }, orderBy: { appointmentId: "asc" },
+  })).toMatchObject(["bulk-a", "bulk-b", "bulk-c"].map((id) => ({
+    appointmentId: id, documentRequestId: id, reason: cancel.reason, timeSlot: "PM",
+  })));
   expect(await prisma.notification.count({
     where: { relatedEntityId: { startsWith: "bulk-" }, message: { contains: cancel.reason } },
   })).toBe(2);
@@ -719,6 +740,9 @@ it("reissues a scannable Ready pass after a suspension without changing a paid r
   await expect(createAppointment(id, original, "PM")).rejects.toThrow("not open");
   const updated = await createAppointment(id, replacement, "PM");
   expect(updated.id).toBe(booking.id);
+  await expect(getAdminRequestRecord(id)).rejects.toThrow("Forbidden");
+  await expect(cancelAppointment(booking.id, booking.updatedAt.toISOString()))
+    .rejects.toThrow(/changed/i);
   expect(await prisma.payment.findUnique({ where: { documentRequestId: id } })).toEqual(payment);
   expect(await prisma.documentRequest.findUnique({ where: { id } })).toMatchObject({
     status: "Ready", appointmentId: updated.id,
@@ -739,8 +763,9 @@ it("reissues a scannable Ready pass after a suspension without changing a paid r
     expect(notice).toContain("Track requests");
     const passes = vi.mocked(sendDocumentRequestStatusEmail).mock.calls;
     expect(passes).toHaveLength(2);
-    await email.sendDocumentRequestStatusEmail(passes[1][0]);
-    const [pass] = transport.single.mock.calls[0];
+    for (const [input] of passes) await email.sendDocumentRequestStatusEmail(input);
+    const [originalPass] = transport.single.mock.calls[0];
+    const [pass] = transport.single.mock.calls[1];
     expect(pass.to).toEqual(cancelled.to);
     const html = await render(pass.react);
     expect(html).toContain(formatDateOnly(next, {
@@ -749,16 +774,161 @@ it("reissues a scannable Ready pass after a suspension without changing a paid r
     expect(html).toContain("PM Session");
     const [file] = pass.attachments;
     expect(html).toContain(`cid:${file.contentId}`);
-    const { data, info } = await sharp(file.content).ensureAlpha().raw()
-      .toBuffer({ resolveWithObject: true });
-    const code = jsQR(new Uint8ClampedArray(data), info.width, info.height);
-    expect(code).not.toBeNull();
+    await cancelAppointment(updated.id, updated.updatedAt.toISOString());
+    await createAppointment(id, replacement, "AM");
     signIn("registrar", "admin");
-    expect(await findClaimRequest(code!.data)).toEqual({ id });
+    for (const attachment of [originalPass.attachments[0], file]) {
+      const { data, info } = await sharp(attachment.content).ensureAlpha().raw()
+        .toBuffer({ resolveWithObject: true });
+      const code = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+      expect(code).not.toBeNull();
+      expect(await findClaimRequest(code!.data)).toEqual({ id });
+    }
+    expect(await getAdminRequestRecord(id)).toMatchObject({
+      referenceNumber, status: "Ready", payment,
+      appointment: {
+        id: booking.id, status: "Scheduled", date: next, timeSlot: "AM",
+        cancellations: [
+          { date: next, timeSlot: "PM", source: "STUDENT", actorRole: "user", reason: null },
+          { date: first, timeSlot: "AM", source: "DATE_CLOSURE", actorRole: "admin", reason },
+        ],
+      },
+    });
   } finally {
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("EMAIL_SENDER_ADDRESS", "");
   }
+});
+
+it("records only the winning registrar cancellation and keeps staff data out of student views", async () => {
+  const id = "registrar-cancel";
+  await seedRequest(id);
+  const appointment = await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(), timeSlot: "PM" },
+  });
+  const cancel = () => updateAppointmentStatus(appointment.id, "Cancelled", {
+    expectedUpdatedAt: appointment.updatedAt.toISOString(), reason: "  Staff training  ",
+  });
+  const results = await Promise.all([cancel(), cancel()]);
+  expect(results.filter((result) => result.success)).toHaveLength(1);
+  const where = { documentRequestId: id };
+  expect(await prisma.appointmentCancellation.findMany({ where })).toMatchObject([{
+    appointmentId: appointment.id, date: appointment.date, timeSlot: "PM", source: "REGISTRAR",
+    actorRole: "admin", actorUserId: "registrar", actorName: "registrar",
+    reason: "Staff training", cancelledAt: expect.any(Date),
+  }]);
+  signIn("student", "admin");
+  await expect(getAdminRequestRecord(id)).rejects.toThrow("Forbidden");
+  const pickup = (await getMyAppointments()).find((row) => row.id === appointment.id);
+  const request = (await getMyDocumentRequests()).find((row) => row.id === id);
+  for (const view of [pickup, request?.appointment]) {
+    expect(view).toMatchObject({ status: "Cancelled" });
+    expect(view).not.toHaveProperty("cancellations");
+    expect(view).not.toHaveProperty("notes");
+  }
+});
+
+it("rolls back the pickup and request link when history cannot be written", async () => {
+  const id = "cancel-rollback";
+  await seedRequest(id);
+  const booking = await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(), timeSlot: "PM" },
+  });
+  await prisma.documentRequest.update({ where: { id }, data: { appointmentId: booking.id } });
+  await prisma.$executeRaw`ALTER TABLE "appointmentCancellation" ADD CONSTRAINT reject_test_cancel
+    CHECK ("documentRequestId" <> 'cancel-rollback')`;
+  try {
+    await expect(updateAppointmentStatus(booking.id, "Cancelled", {
+      expectedUpdatedAt: booking.updatedAt.toISOString(),
+    })).rejects.toThrow(/reject_test_cancel/);
+  } finally {
+    await prisma.$executeRaw`ALTER TABLE "appointmentCancellation" DROP CONSTRAINT reject_test_cancel`;
+  }
+  expect(await prisma.documentRequest.findUnique({
+    where: { id }, include: { appointment: true },
+  })).toMatchObject({ appointmentId: booking.id, appointment: booking });
+  expect(await prisma.notification.count({ where: { relatedEntityId: booking.id } })).toBe(0);
+});
+
+it("attributes a cancellation through a student account to the verified staff member", async () => {
+  const id = "staff-assisted";
+  await seedRequest(id);
+  await prisma.documentRequest.update({ where: { id }, data: { status: "Ready" } });
+  const booking = await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
+  });
+  const page = await getTransactionPage("student");
+  const rendered = page.requests.find((request) => request.id === id)!.appointment!;
+  expect(rendered.updatedAt).toEqual(booking.updatedAt);
+  getSession.mockResolvedValue({
+    session: { userId: "student", impersonatedBy: "registrar" },
+    user: { id: "student", name: "Student" },
+  });
+  await cancelAppointment(rendered.id, rendered.updatedAt.toISOString());
+  expect(await prisma.appointmentCancellation.findMany({
+    where: { documentRequestId: id },
+  })).toMatchObject([{
+    source: "STUDENT", actorName: "Registrar", actorUserId: "registrar", actorRole: "admin",
+  }]);
+});
+
+it("keeps staff attribution with the pickup through account changes and removes it with the request", async () => {
+  const id = "assisted-registrar";
+  await seedRequest(id);
+  await prisma.user.create({
+    data: { id: "lead", role: "superadmin", name: "Office Lead", email: "lead@example.org" },
+  });
+  const booking = await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
+  });
+  getSession.mockResolvedValue({
+    session: { userId: "registrar", impersonatedBy: "lead" },
+    user: { id: "registrar", name: "Registrar" },
+  });
+  await updateAppointmentStatus(booking.id, "Cancelled", {
+    expectedUpdatedAt: booking.updatedAt.toISOString(),
+  });
+  signIn("registrar", "admin");
+  await prisma.user.delete({ where: { id: "lead" } });
+  const record = await getAdminRequestRecord(id);
+  expect(record).toMatchObject({
+    appointmentId: null,
+    appointment: {
+      status: "Cancelled",
+      cancellations: [{
+        source: "REGISTRAR", actorName: "Office Lead", actorRole: "superadmin", reason: null,
+      }],
+    },
+  });
+  expect(record?.appointment?.cancellations[0]).not.toHaveProperty("actorUserId");
+  await prisma.documentRequest.delete({ where: { id } });
+  expect(await prisma.appointmentCancellation.count({
+    where: { appointmentId: booking.id },
+  })).toBe(0);
+});
+
+it("records a refund cancellation but never treats a no-show as a cancellation", async () => {
+  const yesterday = manilaToday();
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  for (const id of ["refund-booked", "refund-missed"]) {
+    await seedRequest(id);
+    await prisma.payment.update({ where: { documentRequestId: id }, data: { status: "Paid" } });
+    const pickup = await prisma.appointment.create({
+      data: { documentRequestId: id, date: yesterday, timeSlot: "AM" },
+    });
+    if (id === "refund-missed") {
+      await updateAppointmentStatus(pickup.id, "No-show", {
+        expectedUpdatedAt: pickup.updatedAt.toISOString(),
+      });
+    }
+    await adminMarkPaymentRefunded(`pay-${id}`);
+  }
+  expect(await prisma.appointmentCancellation.findMany({
+    where: { documentRequestId: { startsWith: "refund-" } },
+  })).toMatchObject([{
+    documentRequestId: "refund-booked", date: yesterday, timeSlot: "AM",
+    actorUserId: "registrar", source: "PAYMENT_REFUND", reason: null,
+  }]);
 });
 
 it("saves the selected PM slot and prevents duplicate bookings", async () => {
@@ -810,7 +980,8 @@ it("keeps another student's requests, pickup and notifications private", async (
   signIn("other");
   expect(await getMyDocumentRequests()).toEqual([]);
   await expect(cancelRequest("owner")).rejects.toThrow("Request not found");
-  await expect(cancelAppointment(booking.id)).rejects.toThrow("Appointment not found");
+  await expect(cancelAppointment(booking.id, booking.updatedAt.toISOString()))
+    .rejects.toThrow("Appointment not found");
   expect(await (await notifications()).json()).toEqual({ notifications: [], unreadCount: 0 });
   expect((await read()).status).toBe(404);
   expect(await prisma.notification.findUniqueOrThrow({ where: { id: notice.id } }))
@@ -876,7 +1047,7 @@ it("requires the student to release a scheduled slot before cancelling an unpaid
   await prisma.appointmentDate.create({ data: { date } });
   const slot = await createAppointment("withdraw", date.toISOString().slice(0, 10), "AM");
   await expect(cancelRequest("withdraw")).rejects.toThrow("no longer be cancelled");
-  await cancelAppointment(slot.id);
+  await cancelAppointment(slot.id, slot.updatedAt.toISOString());
   await expect(cancelRequest("withdraw", 1)).rejects.toThrow("Refresh");
   expect(await cancelRequest("withdraw")).toEqual({ success: true });
   await expect(cancelRequest("withdraw")).rejects.toThrow("no longer be cancelled");
@@ -904,6 +1075,12 @@ it("rejects an unpaid request only with a reason and releases the booking", asyn
   await expect(rejectRequest(id, "   ", 0)).rejects.toThrow("reason");
   vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValueOnce({ sent: true, id });
   await rejectRequest(id, "  Missing record  ", 0);
+  expect(await prisma.appointmentCancellation.findMany({
+    where: { appointmentId: booking.id },
+  })).toMatchObject([{
+    documentRequestId: id, date: booking.date, timeSlot: "AM", actorUserId: "registrar",
+    source: "REQUEST_REJECTION", reason: "Missing record",
+  }]);
   expect(await prisma.documentRequest.findUniqueOrThrow({
     where: { id }, include: { appointment: true, payment: true },
   })).toMatchObject({

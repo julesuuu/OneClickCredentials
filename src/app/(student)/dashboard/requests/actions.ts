@@ -37,6 +37,11 @@ export async function getMyDocumentRequests() {
 
   const requests = await prisma.documentRequest.findMany({
     where: { userId: session.user.id },
+    omit: {
+      submittedByStaffId: true,
+      submittedByStaffName: true,
+      submittedByStaffRole: true,
+    },
     include: {
       items: {
         include: {
@@ -46,7 +51,7 @@ export async function getMyDocumentRequests() {
         },
       },
       payment: true,
-      appointment: true,
+      appointment: { omit: { notes: true, cancellationHistorySince: true } },
     },
     orderBy: { createdAt: "desc" },
   });

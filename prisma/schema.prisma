@@ -302,8 +302,39 @@ model Appointment {
   notes             String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
+  // Only pickups that predate history collection have a cutoff.
+  cancellationHistorySince DateTime? @db.Timestamptz(3)
+  cancellations            AppointmentCancellation[]
 
   @@map("appointment")
+}
+
+enum AppointmentCancellationSource {
+  STUDENT
+  REGISTRAR
+  DATE_CLOSURE
+  REQUEST_REJECTION
+  PAYMENT_REFUND
+}
+
+model AppointmentCancellation {
+  id                Int                           @id @default(autoincrement())
+  appointmentId     String
+  appointment       Appointment                   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  documentRequestId String
+  date              DateTime                      @db.Date
+  timeSlot          String
+  cancelledAt       DateTime                      @default(dbgenerated("statement_timestamp()")) @db.Timestamptz(3)
+  source            AppointmentCancellationSource
+  reason            String?
+  // Attribution survives staff account changes, just like request submissions.
+  actorUserId       String
+  actorRole         String
+  actorName         String
+
+  @@index([appointmentId, cancelledAt, id])
+  @@index([date, timeSlot])
+  @@map("appointmentCancellation")
 }
 
 /// Pickup dates an admin has opened for booking. A row exists only once a date

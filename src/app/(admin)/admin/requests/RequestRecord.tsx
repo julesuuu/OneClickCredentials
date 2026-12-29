@@ -5,6 +5,7 @@ import { StatusBadge } from "../status-badge";
 import { formatDateOnly } from "@/lib/appointment-rules";
 import { scheduleHref } from "../workspace-links";
 import type { getAdminRequestRecord } from "./actions";
+import { PickupCancellationHistory } from "./pickup-cancellation-history";
 
 const steps = ["Pending", "Processing", "Ready", "Completed"];
 
@@ -127,6 +128,7 @@ export function RequestRecord({
             >
               Open booking
             </Link>
+            <PickupCancellationHistory pickup={request.appointment} />
           </>
         ) : (
           <p className="text-sm text-muted-foreground">No pickup booked.</p>

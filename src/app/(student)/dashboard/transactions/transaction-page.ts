@@ -15,6 +15,7 @@ interface TrackerRow extends Pick<DocumentRequest,
   > & { currentAttempt: { state: CheckoutState } | null }) | null;
   appointment: Pick<Appointment, "id" | "timeSlot" | "status"> | null;
   pickupDate: Date | null;
+  pickupUpdatedAt: Date | null;
 }
 
 export async function getTransactionPage(userId: string, value?: string | string[]) {
@@ -49,7 +50,7 @@ export async function getTransactionPage(userId: string, value?: string | string
       CASE WHEN a.id IS NOT NULL THEN json_build_object(
         'id', a.id, 'timeSlot', a."timeSlot", 'status', a.status
       ) END AS appointment,
-      a.date AS "pickupDate"
+      a.date AS "pickupDate", a."updatedAt" AS "pickupUpdatedAt"
     FROM requests r
     JOIN "studentProfile" s ON s."userId" = r."userId"
     LEFT JOIN payment p ON p."documentRequestId" = r.id
@@ -60,9 +61,13 @@ export async function getTransactionPage(userId: string, value?: string | string
   return {
     page,
     hasNext: rows.length > PAGE_SIZE,
-    requests: rows.slice(0, PAGE_SIZE).map(({ appointment, pickupDate, ...request }) => ({
-      ...request,
-      appointment: appointment && pickupDate ? { ...appointment, date: pickupDate } : null,
-    })),
+    requests: rows.slice(0, PAGE_SIZE).map(
+      ({ appointment, pickupDate, pickupUpdatedAt, ...request }) => ({
+        ...request,
+        appointment: appointment && pickupDate && pickupUpdatedAt
+          ? { ...appointment, date: pickupDate, updatedAt: pickupUpdatedAt }
+          : null,
+      }),
+    ),
   };
 }

@@ -26,6 +26,7 @@ type CancelProps =
       kind: "pickup appointment";
       id: string;
       reference: string;
+      expectedUpdatedAt: string;
       revision?: undefined;
     };
 
@@ -41,7 +42,7 @@ export function CancelControl(props: CancelProps) {
     try {
       if (props.kind === "request")
         await cancelRequest(props.id, props.revision);
-      else await cancelAppointment(props.id);
+      else await cancelAppointment(props.id, props.expectedUpdatedAt);
       toast.success(
         isRequest ? "Request cancelled" : "Pickup appointment cancelled",
       );
@@ -99,7 +100,7 @@ export function ManagePickup({
   reference,
   documents,
 }: {
-  appointment: { id: string; date: Date; timeSlot: string };
+  appointment: { id: string; date: Date; timeSlot: string; updatedAt: Date };
   reference: string;
   documents: string;
 }) {
@@ -121,8 +122,10 @@ export function ManagePickup({
         )}
       </Dialog>
       <CancelControl
+        key={appointment.updatedAt.toISOString()}
         kind="pickup appointment"
         id={appointment.id}
+        expectedUpdatedAt={appointment.updatedAt.toISOString()}
         reference={reference}
       />
     </>

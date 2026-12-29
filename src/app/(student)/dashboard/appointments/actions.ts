@@ -2,6 +2,7 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { cancellationActor, cancellationData } from "@/lib/appointment-cancellation";
 import { requireStudent } from "@/lib/auth-guards";
 import {
   APPOINTMENT_MAX_DAYS,
@@ -15,6 +16,8 @@ import { sendDocumentRequestStatusEmail, sendStudentNotificationEmail } from "@/
 import { resolveRecipientEmail } from "@/lib/recipient-email";
 import { summarizeDocuments } from "@/lib/request-documents";
 
+const staffFields = { notes: true, cancellationHistorySince: true } as const;
+
 export async function getMyAppointments() {
   let session;
   try {
@@ -24,6 +27,7 @@ export async function getMyAppointments() {
   }
 
   const appointments = await prisma.appointment.findMany({
+    omit: staffFields,
     where: {
       documentRequest: {
         userId: session.user.id,
@@ -153,6 +157,7 @@ export async function createAppointment(
       await lockOpenDate(tx, date, timeSlot);
       const booked = existing
         ? await tx.appointment.update({
+            omit: staffFields,
             where: { id: existing.id, status: existing.status },
             data: {
               date: appointmentDate,
@@ -162,6 +167,7 @@ export async function createAppointment(
             },
           })
         : await tx.appointment.create({
+            omit: staffFields,
             data: { documentRequestId, date: appointmentDate, timeSlot },
           });
 
@@ -232,7 +238,7 @@ export async function createAppointment(
   }
 }
 
-export async function cancelAppointment(appointmentId: string) {
+export async function cancelAppointment(appointmentId: string, expectedUpdatedAt: string) {
   const session = await requireStudent();
 
   const appointment = await prisma.appointment.findFirst({
@@ -256,6 +262,12 @@ export async function cancelAppointment(appointmentId: string) {
   if (!appointment)
     throw new Error("Appointment not found or cannot be cancelled");
 
+  // Rebooking reuses the same id. A confirmation from an older tab must not
+  // release a replacement pickup, even if it has the same date and session.
+  if (appointment.updatedAt.toISOString() !== expectedUpdatedAt)
+    throw new Error("This pickup changed. Refresh your requests and try again.");
+
+  const actor = await cancellationActor(session);
   const profile = await prisma.studentProfile.findUnique({
     where: { userId: session.user.id },
     select: { id: true },
@@ -273,6 +285,7 @@ export async function cancelAppointment(appointmentId: string) {
       data: { appointmentId: null },
     }),
     prisma.appointment.update({
+      omit: staffFields,
       where: {
         id: appointmentId,
         status: "Scheduled",
@@ -287,6 +300,9 @@ export async function cancelAppointment(appointmentId: string) {
           },
         },
       },
+    }),
+    prisma.appointmentCancellation.create({
+      data: cancellationData(appointment, actor, "STUDENT"),
     }),
     prisma.notification.create({
       data: {
@@ -396,6 +412,7 @@ export async function rescheduleAppointment(
     await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${appointment.documentRequestId} FOR UPDATE`;
     await lockOpenDate(tx, date, timeSlot);
     const updated = await tx.appointment.update({
+      omit: staffFields,
       where: {
         id: appointmentId,
         status: "Scheduled",
