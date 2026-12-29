@@ -11,7 +11,8 @@ function instructionsFor(userAgent: string): InstallAction {
   if (/iPhone|iPad|iPod/.test(userAgent)) {
     return { instructions: 'In Safari, tap Share, then Add to Home Screen and Add.' };
   }
-  if (/Android/.test(userAgent) && /Chrome\//.test(userAgent)) {
+  if (/Android/.test(userAgent) && /Chrome\//.test(userAgent) &&
+      !/SamsungBrowser|EdgA|OPR\/|;\s*wv\b/.test(userAgent)) {
     return {
       instructions: 'In Chrome, open the ⋮ menu, tap Add to Home screen, then Install.',
     };

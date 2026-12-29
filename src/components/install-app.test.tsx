@@ -47,4 +47,6 @@ it('renders iPhone instructions and hides installation in standalone mode', () =
   expect(menu(read())).toContain('Install app');
   expect(menu(setup(ua, true).read())).not.toContain('Install app');
   expect(menu(setup('unknown').read())).not.toContain('Install app');
+  expect(setup('Android SamsungBrowser/25 Chrome/130').read()).toBeNull();
+  expect(setup('Android Chrome/130 EdgA/130').read()).toBeNull();
 });
