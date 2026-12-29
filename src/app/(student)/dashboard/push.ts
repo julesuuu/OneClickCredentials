@@ -2,7 +2,7 @@
 
 import { requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { pushConfig, validSubscription } from "@/lib/web-push";
+import { pushConfig, testDevice, validSubscription } from "@/lib/web-push";
 
 async function studentSession() {
   const { session } = await requireStudent();
@@ -41,4 +41,27 @@ export async function disablePush(endpoint: string) {
     throw new Error("Invalid endpoint");
   }
   await prisma.pushSubscription.deleteMany({ where: { sessionId, endpoint } });
+}
+
+export async function sendTestPush(endpoint: string) {
+  const sessionId = await studentSession();
+  const config = pushConfig();
+  if (!config) return { outcome: "unconfigured" } as const;
+  if (typeof endpoint !== "string" || !endpoint || endpoint.length > 2048) {
+    return { outcome: "missing" } as const;
+  }
+  const device = await prisma.pushSubscription.findFirst({ where: { sessionId, endpoint } });
+  if (!device) return { outcome: "missing" } as const;
+
+  // Claim the cooldown atomically across tabs and server instances.
+  const key = `push-test:${sessionId}`;
+  const now = BigInt(Date.now());
+  const claimed = await prisma.$executeRaw`
+    INSERT INTO "rateLimit" ("id", "key", "count", "lastRequest")
+    VALUES (gen_random_uuid()::text, ${key}, 1, ${now})
+    ON CONFLICT ("key") DO UPDATE SET "lastRequest" = EXCLUDED."lastRequest"
+    WHERE "rateLimit"."lastRequest" <= EXCLUDED."lastRequest" - 15000
+  `;
+  if (!claimed) return { outcome: "limited" } as const;
+  return testDevice(device, config);
 }

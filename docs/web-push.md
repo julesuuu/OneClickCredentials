@@ -11,7 +11,12 @@
 4. Sign in as a student. Open the bell, turn on **Push on this device**, and allow
    notifications. On iOS/iPadOS 16.4 or later, first add the site to the Home Screen
    and open it there. Repeat for each browser or device.
-5. In staging, close the student tab and have staff advance a test request.
+5. Select **Send test notification** under the switch. This contacts the same
+   push service as a real update, only for the current device. It does not add
+   a bell entry or send email. Wait 15 seconds between tests. An accepted
+   response means the provider took the message. Check the device notification
+   center separately, including browser permissions and Do Not Disturb.
+6. In staging, close the student tab and have staff advance a test request.
    Check the lock-screen text and tap to open Transactions. Verify that disabling
    one device leaves other devices active. Sign out to check session cleanup.
 
@@ -20,3 +25,9 @@ out stops future sends; already queued notifications may arrive for up to an
 hour. Sign in and enable again after sign-out or session expiry. A 404 or 410
 from a push service removes that subscription. Never log endpoints or keys.
 The bell and email work independently when push is unavailable.
+
+Filter runtime logs for `[push]`. Test and update sends record the provider
+host and HTTP status when available. A 401/403 warrants checking the VAPID
+configuration. A 404/410 removes the subscription. A failure without a status
+can indicate a network or local configuration problem. Skipped updates report
+whether the notification was unavailable or there were no eligible devices.
