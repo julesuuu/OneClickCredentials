@@ -456,6 +456,50 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     await expect(guardUserDeletion({ id: "peer" })).resolves.toBeUndefined();
     await expect(guardUserDeletion({ id: "student" })).rejects.toMatchObject(forbidden);
   });
+  it("keeps reset requests private and sends no email for an unmatched address", async () => {
+    const response = await invoke("/request-password-reset", "student", {
+      email: "unmatched@example.com", redirectTo: "/auth/reset-password",
+    }, {}, new Headers());
+    expect(response).toMatchObject({ status: true });
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+  it("resets a registered student's password through the emailed link and signs in", async () => {
+    const origin = "http://localhost:3000";
+    const email = "student@example.com";
+    const password = "new-test-password-123";
+    const post = (path: string, body: Record<string, string>) =>
+      auth.handler(new Request(`${origin}/api/auth/${path}`, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }));
+    store.db.account.push({
+      id: "student-login", userId: "student", accountId: "student",
+      providerId: "credential", password: "previous-hash",
+      createdAt: new Date(), updatedAt: new Date(),
+    });
+    const requested = await post("request-password-reset", {
+      email, redirectTo: "/auth/reset-password",
+    });
+    expect(requested.status).toBe(200);
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const message = sendMock.mock.calls[0][0];
+    expect(message).toMatchObject({ to: email, subject: "Reset your password" });
+    const html = await render(message.react);
+    const link = html.match(/href="([^"]+\/api\/auth\/reset-password\/[^"]+)"/)?.[1];
+    expect(link).toBeTruthy();
+    const callback = await auth.handler(new Request(link!));
+    expect(callback.status).toBe(302);
+    const destination = new URL(callback.headers.get("location")!);
+    expect(destination.pathname).toBe("/auth/reset-password");
+    const token = destination.searchParams.get("token");
+    expect(token).toBeTruthy();
+    const reset = await post("reset-password", { token: token!, newPassword: password });
+    expect(reset.status).toBe(200);
+    const login = await post("sign-in/email", { email, password });
+    expect(login.status).toBe(200);
+    expect(await login.json()).toMatchObject({ user: { id: "student" } });
+  });
   it("signup verification still sends an OTP code email", async () => {
     await invoke("/sign-up/email", "actor", {
       name: "New Student",
