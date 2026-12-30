@@ -31,7 +31,8 @@ import { requestNextAction } from "./request-workflow";
 import { checkoutReview } from "../work-queue-filters";
 import { canReleaseCheckout } from "@/lib/checkout-recovery";
 
-const STALE_REQUEST = "The request or payment changed. Refresh and try again.";
+const STALE_REQUEST = "The request, pickup or payment changed. Refresh and review the record.";
+const pickupVersion = z.object({ id: z.string().min(1), updatedAt: z.iso.datetime() });
 
 const recordRelations = {
   user: {
@@ -57,6 +58,7 @@ const recordRelations = {
   appointment: {
     select: {
       id: true,
+      updatedAt: true,
       date: true,
       timeSlot: true,
       status: true,
@@ -244,7 +246,7 @@ export async function updateRequestStatus(
   requestId: string,
   status: string,
   displayedRevision: number,
-  expectedPickup?: { id: string; updatedAt: string },
+  expectedPickup?: z.infer<typeof pickupVersion> | null,
 ) {
   await requireAdmin();
 
@@ -281,6 +283,10 @@ export async function updateRequestStatus(
   if (status === "Completed" && !canCompleteRequest(request.payment?.status)) {
     throw new Error("Mark the payment as paid before completing this request.");
   }
+  // Only explicit null means staff reviewed a request without a scheduled pickup.
+  if (status === "Completed" && !pickupVersion.nullable().safeParse(expectedPickup).success) {
+    throw new Error(STALE_REQUEST);
+  }
 
   const studentProfileId = request.user.studentProfile?.id;
   if (!studentProfileId) throw new Error("Student profile not found");
@@ -315,26 +321,26 @@ export async function updateRequestStatus(
         revision: displayedRevision,
         status: request.status,
         ...(status === "Completed" && { payment: { is: { status: "Paid", reviewRequired: false } } }),
+        ...(status === "Completed" && expectedPickup === null && {
+          appointment: { isNot: { status: "Scheduled" } },
+        }),
       },
       data: { status },
     });
     if (updated.count !== 1) throw new Error(STALE_REQUEST);
 
-    if (status === "Completed") {
-      // Booking also locks the request first. Include any pickup created
-      // before this update and preserve the original date and session.
+    if (status === "Completed" && expectedPickup) {
+      // A changed pickup rolls back the request update before any notice is created.
       const pickups = await tx.appointment.updateMany({
         where: {
           documentRequestId: requestId,
           status: "Scheduled",
-          ...(expectedPickup && {
-            id: expectedPickup.id,
-            updatedAt: new Date(expectedPickup.updatedAt),
-          }),
+          id: expectedPickup.id,
+          updatedAt: new Date(expectedPickup.updatedAt),
         },
         data: { status: "Completed" },
       });
-      if (expectedPickup && pickups.count !== 1) throw new Error(STALE_REQUEST);
+      if (pickups.count !== 1) throw new Error(STALE_REQUEST);
     }
 
     await tx.notification.create({
@@ -380,6 +386,7 @@ export async function rejectRequest(
   requestId: string,
   reason: string,
   displayedRevision: number,
+  displayedStatus: string,
 ) {
   const session = await requireAdmin();
   const blocked = (error: string) => ({ success: false, error } as const);
@@ -413,7 +420,9 @@ export async function rejectRequest(
     },
   });
 
-  if (!request || request.revision !== displayedRevision) return blocked(STALE_REQUEST);
+  if (!request || request.revision !== displayedRevision || request.status !== displayedStatus) {
+    return blocked(STALE_REQUEST);
+  }
 
   if (!requestNextAction(request.status)) {
     return blocked("This request cannot be rejected in its current status.");
@@ -437,7 +446,7 @@ export async function rejectRequest(
       where: {
         id: request.id,
         revision: displayedRevision,
-        status: request.status,
+        status: displayedStatus,
         payment: {
           is: request.payment
             ? { id: request.payment.id, status: request.payment.status }

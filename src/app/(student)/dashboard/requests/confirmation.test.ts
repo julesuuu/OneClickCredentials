@@ -212,7 +212,7 @@ it("staff rejection rolls back when checkout is unresolved", async () => {
   db.documentRequest.findUnique.mockResolvedValue({ ...staffView, payment });
   db.documentRequest.updateMany.mockResolvedValue({ count: 1 });
   db.payment.findUnique.mockResolvedValue(payment);
-  expect(await rejectRequest("r", "Missing ID", 1)).toMatchObject({
+  expect(await rejectRequest("r", "Missing ID", 1, "Pending")).toMatchObject({
     success: false, error: expect.stringMatching(/refresh/i),
   });
   expect(db.payment.updateMany).not.toHaveBeenCalled();

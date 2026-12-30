@@ -4,6 +4,7 @@ import jsQR from "jsqr";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
 import { getDashboardWork } from "@/app/(admin)/admin/dashboard-work-data";
+import { scheduledPickupVersion } from "@/app/(admin)/admin/requests/request-workflow";
 import { checkoutReview } from "@/app/(admin)/admin/work-queue-filters";
 import { recoverCheckout } from "@/app/(admin)/admin/payments/recovery";
 import { adminMarkPaymentPaid, adminMarkPaymentRefunded } from "@/app/(admin)/admin/payments/actions";
@@ -166,6 +167,79 @@ it.each(["Processing", "Ready"])("blocks unpaid cash cancellation at %s without 
   expect(await prisma.notification.count({ where: { relatedEntityId: id } })).toBe(0);
 });
 
+it("requires fresh review before rejecting a newly processed request", async () => {
+  const id = "delayed-rejection";
+  await seedRequest(id);
+  await prisma.appointment.create({
+    data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
+  });
+  const pending = await getAdminRequestRecord(id);
+  await updateRequestStatus(id, "Processing", pending!.revision);
+  expect(await rejectRequest(id, "Missing record", pending!.revision, pending!.status))
+    .toMatchObject({ success: false, error: expect.stringContaining("Refresh") });
+  const fresh = await getAdminRequestRecord(id);
+  expect(fresh).toMatchObject({
+    status: "Processing", payment: { status: "Pending" }, appointment: { status: "Scheduled" },
+  });
+  expect(await prisma.notification.findMany({ where: { relatedEntityId: id } }))
+    .toMatchObject([{ type: "PROCESSING" }]);
+  expect(sendDocumentRequestStatusEmail).toHaveBeenCalledTimes(1);
+  expect(await rejectRequest(id, "Missing record", fresh!.revision, fresh!.status))
+    .toMatchObject({ success: true });
+});
+
+it.each(["reject-first", "parallel"])("commits only one Pending decision: %s", async (mode) => {
+  const id = `decision-${mode}`;
+  await seedRequest(id);
+  const reject = () => rejectRequest(id, "Missing record", 0, "Pending");
+  const processRequest = () => updateRequestStatus(id, "Processing", 0);
+  if (mode === "reject-first") {
+    expect(await reject()).toMatchObject({ success: true });
+    await expect(processRequest()).rejects.toThrow("Refresh");
+  } else {
+    const results = await Promise.allSettled([reject(), processRequest()]);
+    expect(results.filter((r) => r.status === "fulfilled" && r.value.success)).toHaveLength(1);
+  }
+  const record = await getAdminRequestRecord(id);
+  expect(["Rejected", "Processing"]).toContain(record!.status);
+  expect(record!.payment?.status).toBe(record!.status === "Rejected" ? "Cancelled" : "Pending");
+  expect(await prisma.notification.findMany({ where: { relatedEntityId: id } }))
+    .toMatchObject([{ type: record!.status.toUpperCase() }]);
+  expect(sendDocumentRequestStatusEmail).toHaveBeenCalledTimes(1);
+});
+
+it.each(["new", "cancelled", "rescheduled", "replaced"])(
+  "rolls back Requests release after a pickup is %s", async (change) => {
+    const id = `release-stale-${change}`;
+    await seedRequest(id);
+    await prisma.documentRequest.update({
+      where: { id }, data: { status: "Ready", payment: { update: { status: "Paid" } } },
+    });
+    const data = { documentRequestId: id, date: manilaToday(), timeSlot: "AM" };
+    const where = { documentRequestId: id };
+    if (change !== "new") await prisma.appointment.create({ data });
+    const record = await getAdminRequestRecord(id);
+    const previous = scheduledPickupVersion(record!.appointment);
+    if (change === "replaced") await prisma.appointment.delete({ where });
+    if (change === "new" || change === "replaced") {
+      await prisma.appointment.create({ data });
+    } else {
+      await prisma.appointment.update({
+        where, data: change === "cancelled" ? { status: "Cancelled" } : { timeSlot: "PM" },
+      });
+    }
+    const current = await prisma.appointment.findUniqueOrThrow({ where });
+    await expect(updateRequestStatus(id, "Completed", record!.revision, previous))
+      .rejects.toThrow("Refresh");
+    expect(await getAdminRequestRecord(id)).toMatchObject({
+      status: "Ready", payment: { status: "Paid" },
+      appointment: { id: current.id, status: current.status, updatedAt: current.updatedAt },
+    });
+    expect(await prisma.notification.count({ where: { relatedEntityId: id } })).toBe(0);
+    expect(sendDocumentRequestStatusEmail).not.toHaveBeenCalled();
+  },
+);
+
 it.each(["request", "appointment", "race"])("releases a future pickup once: %s", async (via) => {
   const id = `release-${via}`;
   await seedRequest(id);
@@ -173,7 +247,9 @@ it.each(["request", "appointment", "race"])("releases a future pickup once: %s",
   const booking = await prisma.appointment.create({
     data: { documentRequestId: id, date, timeSlot: "PM" },
   });
-  const release = () => updateRequestStatus(id, "Completed", 0);
+  const release = () => updateRequestStatus(id, "Completed", 0, {
+    id: booking.id, updatedAt: booking.updatedAt.toISOString(),
+  });
   const pickup = (expectedUpdatedAt = booking.updatedAt.toISOString()) =>
     updateAppointmentStatus(booking.id, "Completed", { expectedUpdatedAt });
   await expect(pickup()).rejects.toThrow(/transition|ready/i);
@@ -219,7 +295,7 @@ it.each([null, "Cancelled", "No-show"])("preserves pickup history on release: %s
     });
   }
   vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValue({ sent: true, id });
-  expect(await updateRequestStatus(id, "Completed", 0)).toMatchObject({ success: true });
+  expect(await updateRequestStatus(id, "Completed", 0, null)).toMatchObject({ success: true });
   const booking = await prisma.appointment.findUnique({ where: { documentRequestId: id } });
   expect(booking?.status ?? null).toBe(status);
   expect(await prisma.notification.count({ where: { relatedEntityId: id } })).toBe(1);
@@ -432,7 +508,7 @@ it("blocks collection and cancellation after a late completion without a replace
   await reconcileSession({ ...session, status: "EXPIRED", payment_id: null });
   expect(await reconcileSession(session)).toBe("review");
   expect(await confirmPaymentPaid("pay-late", cash)).toBe(false);
-  expect(await rejectRequest("late", "Test", 0)).toMatchObject({ success: false });
+  expect(await rejectRequest("late", "Test", 0, "Pending")).toMatchObject({ success: false });
   signIn("student");
   await expect(cancelRequest("late", 0)).rejects.toThrow();
   await expect(prisma.$transaction((tx) => reserveAttempt(tx, "pay-late", "GCASH", 0)))
@@ -1100,7 +1176,7 @@ it("blocks cancellation and rejection during online checkout and after settlemen
     signIn("student");
     await expect(cancelRequest("locked")).rejects.toThrow(/no longer be cancelled/);
     signIn("registrar", "admin");
-    expect(await rejectRequest("locked", "Missing record", 0)).toMatchObject({
+    expect(await rejectRequest("locked", "Missing record", 0, "Pending")).toMatchObject({
       success: false, error: expect.stringMatching(/Refresh|paid/),
     });
     expect(await prisma.documentRequest.findUniqueOrThrow({
@@ -1144,11 +1220,11 @@ it("rejects an unpaid request only with a reason and releases the booking", asyn
     data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
   });
   await prisma.documentRequest.update({ where: { id }, data: { appointmentId: booking.id } });
-  expect(await rejectRequest(id, "   ", 0)).toMatchObject({
+  expect(await rejectRequest(id, "   ", 0, "Pending")).toMatchObject({
     success: false, error: expect.stringContaining("reason"),
   });
   vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValueOnce({ sent: true, id });
-  await rejectRequest(id, "  Missing record  ", 0);
+  await rejectRequest(id, "  Missing record  ", 0, "Pending");
   expect(await prisma.appointmentCancellation.findMany({
     where: { appointmentId: booking.id },
   })).toMatchObject([{
