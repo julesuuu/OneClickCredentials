@@ -28,7 +28,7 @@ import {
 } from "./actions";
 import { RequestRecord } from "./RequestRecord";
 import { RequestRecordActions } from "./RequestRecordActions";
-import { requestNextAction } from "./request-workflow";
+import { requestNextAction, scheduledPickupVersion } from "./request-workflow";
 
 type RecordUpdate = void | {
   success: boolean;
@@ -222,14 +222,17 @@ export function RequestRecordDialog({
             {!paymentView && requestNextAction(request.status) && (
               <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
                 <RequestRecordActions
-                  key={`${request.id}:${request.revision}`}
+                  key={`${request.id}:${request.revision}:${request.status}`}
                   request={request}
                   isPending={mutation.isPending}
                   onReject={(key, reason) =>
-                    mutation.mutate(() => rejectRequest(key, reason, request.revision))
+                    mutation.mutate(() => rejectRequest(key, reason, request.revision, request.status))
                   }
                   onStatusUpdate={(key, status) =>
-                    mutation.mutate(() => updateRequestStatus(key, status, request.revision))
+                    mutation.mutate(() => updateRequestStatus(
+                      key, status, request.revision,
+                      status === "Completed" ? scheduledPickupVersion(request.appointment) : undefined,
+                    ))
                   }
                 />
               </DialogFooter>

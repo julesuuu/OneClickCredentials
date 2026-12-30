@@ -4,6 +4,12 @@ Use synthetic records and Xendit Test Mode only. The hosted thesis demo and
 local development use different databases. Keep both browser sessions on
 the same deployment. Never copy a payment or a login between environments.
 
+**30 December rehearsal conditions:** Use one registrar. Reopen the record
+before acting, especially after a reschedule. Two [stale staff actions](production-readiness.md#two-release-blockers-reproduced-in-separate-registrar-sessions)
+passed local retesting but remain on deployed build `8d356dc`.
+Use an isolated local build with simulated cash if the hosted
+database or outbound destinations are uncertain.
+
 ## Before presenting
 
 - [ ] Confirm the build and database. Sign in with separate student and
@@ -30,9 +36,10 @@ the same deployment. Never copy a payment or a login between environments.
    document, amount and pickup. Select **Process request**, then **Mark ready
    for pickup**. Refresh the student view and show the claim stub.
 5. **Simulated release:** Match the stub against the synthetic identity. For
-   cash, record receipt once. Confirm the payment reads **Paid** before
-   selecting **Mark completed**. Show the completed request and pickup in the
-   student view. Check the notification feed and sign out on both devices.
+   cash, record receipt once. Reopen the booking in **Appointments**. Check
+   the reference, date, AM/PM, **Ready** and **Paid** before selecting
+   **Mark completed**. Stop if anything differs. Show the completed request
+   and pickup in the student view. Check notifications and sign out on both devices.
 
 ## If something goes wrong
 

@@ -65,7 +65,8 @@ synthetic provider data.
 | Staff-assisted cancellation | History identifies the verified operator and survives staff account deletion. Deleting the request removes its pickup history. Student responses exclude history and internal notes. |
 | Reject or refund a request with a pickup | Only a scheduled pickup creates a cancellation entry. A no-show stays separate. |
 | Email times out after a registrar update | Status and notice persist; repeating the update sends nothing |
-| Early release from Requests, Appointments or both concurrently | Ready and Paid required; stale pickup rolls back; one completion notice and email, original date retained |
+| Processing and rejection from the same Pending record | Only one decision commits in either order or in parallel. Rejection after a fresh review of Processing remains available. |
+| Early release from Requests, Appointments or both concurrently | Ready and Paid required. A new, cancelled, rescheduled or replaced pickup blocks stale release. Fresh release retains the date and sends one completion notice and email attempt. |
 | Release without a booking or after a cancellation or no-show | No new booking; previous pickup history preserved |
 
 These tests do not exercise browser input, live authentication, provider

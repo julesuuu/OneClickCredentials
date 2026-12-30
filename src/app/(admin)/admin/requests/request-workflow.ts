@@ -1,3 +1,11 @@
+export function scheduledPickupVersion(
+  pickup: { status: string; id: string; updatedAt: Date } | null,
+) {
+  return pickup?.status === "Scheduled"
+    ? { id: pickup.id, updatedAt: pickup.updatedAt.toISOString() }
+    : null;
+}
+
 // Only active requests expose a next step or allow a separate rejection.
 export function requestNextAction(status: string) {
   switch (status) {
