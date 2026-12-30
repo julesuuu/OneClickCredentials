@@ -101,9 +101,11 @@ Verify the corrected revision after deployment before lifting demo precautions.
   and `NEXT_PUBLIC_BASE_URL` matched the HTTPS demo origin. Confirm provider
   destinations and isolate credentials before enabling external tests.
 - **Privacy.** A local log check found no test mailbox addresses, database
-  URL or auth secret. [Photo verification failures](../src/app/api/uploadthing/core.ts#L42-L53)
-  can log raw errors and a file key if cleanup fails. Redact these paths
-  and test them with synthetic files. Hosted file access remains unverified.
+  URL or auth secret. The reviewed build logged raw errors and a file key on
+  [photo verification and cleanup failures](../src/app/api/uploadthing/core.ts#L42-L53).
+  The local fix uses fixed messages for these paths, previous-photo cleanup
+  and the browser upload handler. Offline tests simulate download and deletion
+  failures, including zero deletions. Hosted logs and file access still need review.
 - **A3 and A7.** The [encrypted restore](database-recovery.md#encrypted-demo-restore--30-december-2026)
   covered the migrated Neon demo source. A network-isolated recheck of the
   same backup compared 23 payments and 87 events with the

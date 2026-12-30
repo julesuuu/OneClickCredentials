@@ -76,8 +76,8 @@ export async function updateProfileImage(imageUrl: string) {
   if (previous?.fileKey) {
     try {
       await utapi.deleteFiles(previous.fileKey);
-    } catch (error) {
-      console.error("Failed to delete previous profile image", error);
+    } catch {
+      console.error("Failed to delete previous profile image");
     }
   }
 

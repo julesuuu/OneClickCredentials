@@ -136,8 +136,8 @@ export function UploadWithUrl({
             endpoint={endpoint}
             input={input}
             onClientUploadComplete={handleUploadComplete}
-            onUploadError={(error: Error) => {
-              console.error("Upload error:", error);
+            onUploadError={() => {
+              console.error("File upload failed");
               setIsUploading(false);
             }}
             onUploadBegin={() => {

@@ -120,6 +120,28 @@ describe("updateProfileImage", () => {
     expect(deleteFilesMock).toHaveBeenCalledWith("old_key");
   });
 
+  it("keeps the new photo and logs no provider details if previous cleanup fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    userFindUniqueMock.mockResolvedValue({
+      image: "https://abc.ufs.sh/f/old_key",
+      studentProfile: { id: "sp_1" },
+    });
+    uploadFindFirstMock
+      .mockResolvedValueOnce({ id: "upload_new" })
+      .mockResolvedValueOnce({ id: "upload_old", fileKey: "old_key" });
+    transactionMock.mockResolvedValueOnce(undefined);
+    deleteFilesMock.mockRejectedValueOnce(new Error("Failed to delete old_key"));
+    try {
+      await expect(updateProfileImage("https://abc.ufs.sh/f/new_key")).resolves.toEqual({
+        success: true,
+      });
+      expect(deleteFilesMock).toHaveBeenCalledWith("old_key");
+      expect(log.mock.calls).toEqual([["Failed to delete previous profile image"]]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("saves the first photo without deleting anything", async () => {
     userFindUniqueMock.mockResolvedValue({
       image: null,
