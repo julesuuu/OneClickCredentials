@@ -85,8 +85,10 @@ record. An accepted message alone does not establish inbox placement.
 - [x] [iPhone Safari retest](physical-device-test.md#hosted-retest--29-december-2026):
   tester confirmed Google sign-in, completed transaction layout and registrar
   QR lookup against a separate demo request.
-- [ ] Recheck the current Android layout and visually confirm the sandbox
-  return page during the next planned checkout.
+- [x] [Rehearse the Android cash pickup workflow](physical-device-test.md#android-retest--30-december-2026--0122fbe)
+  on `0122fbe` through QR lookup and simulated release.
+- [ ] Retest the Chrome desktop-mode switch during Google sign-in on Android.
+- [ ] Visually confirm the sandbox return page during the next planned checkout.
 
 See the [audit findings and database separation checklist](system-audit-follow-up.md)
 before running any staging checks that write records.

@@ -20,6 +20,54 @@ verified Xendit Test Mode only. Stop if a real payment is requested.
 | iCloud inbox placement | The original registration code landed in Junk. | Failed across the new account test: the tester found verification, OTP, 2FA and student request updates in Junk. |
 | Optional email checks | Message content, links, layout and delivery events are still under review. | In progress |
 
+## Android retest · 30 December 2026 · `0122fbe`
+
+On the hosted demo, the tester reported that the dashboard checks passed
+after refreshing. The request progress, document selection and total also
+passed in portrait before continuing to payment.
+
+The tester confirmed the document details and amount for Cash at pickup,
+booked PM and rescheduled to AM. The AM slot persisted after refresh. The
+progress indicators, calendar, session controls and confirmation dialog fit
+the phone without clipping, overlap or horizontal scrolling.
+
+After the registrar moved the request to Processing and then Ready, the
+tester confirmed one notice for each change and the expected notification
+badge. Request cancellation was unavailable after Processing. The claim
+stub fit the screen, the QR was fully visible, the reference and AM pickup
+matched, and payment remained Pending.
+
+The tester confirmed manual reference lookup after denying camera access.
+After granting access, the registrar scanned the Android claim stub,
+opened the matching request and AM pickup, and confirmed the camera turned
+off. Scanning left the request Ready and payment Pending. Release was
+unavailable while unpaid.
+
+The registrar recorded one simulated cash payment and completed the same
+Ready/Paid request from Appointments. After refresh on Android, the tester
+confirmed that the request and pickup showed Completed, payment stayed Paid,
+the rescheduled AM slot remained visible, the claim stub was gone, and
+exactly one completion notice arrived. The Android workflow rehearsal
+passed; the Chrome sign-in display issue remains open separately.
+
+During a basic TalkBack check, the tester heard element names and usage
+instructions. Exact notification wording and full screen-reader coverage
+remain unverified.
+
+**Open: desktop-sized view during Google sign-in.** On Android, start from
+the mobile sign-in page, choose Google, select a test account and observe the
+first dashboard render before refreshing. The account chooser appeared scaled
+down and the dashboard opened in desktop layout. Refreshing restored the mobile
+layout. The dashboard should fit the phone on first load.
+
+On a POCO M7 Pro 5G, the tester repeated the flow in Chrome. **Desktop site**
+was unchecked after sign-out, checked on Google's account chooser and still
+checked on the dashboard before refresh. The tester found no matching site
+exceptions. Google sign-in worked in Brave and Firefox on the same phone.
+The trigger remains unknown. Check Chrome's default view, then turn off Desktop site
+on the chooser and repeat sign-in. Verify the first dashboard load and a
+second sign-in without manual changes. Chrome version and results pending.
+
 ## Hosted retest · 29 December 2026
 
 The tester reported these results on a physical iPhone in Safari at
