@@ -147,10 +147,24 @@ it("rejects highly compressed photos over the decoded pixel limit", async () => 
 });
 
 it("keeps the photo unavailable even if download and deletion fail", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  download.mockRejectedValue(new Error("timeout"));
-  deleteFiles.mockRejectedValue(new Error("offline"));
-  await expect(complete(512)).resolves.toHaveProperty("error");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  download.mockRejectedValue(new Error(`Timeout downloading ${url}`));
+  deleteFiles.mockRejectedValue(new Error("Unable to delete photo-key"));
+  await expect(complete(512)).resolves.toEqual({
+    error: "We couldn’t verify this photo. Try again or choose another image.",
+  });
   expect(db.upload.create).not.toHaveBeenCalled();
   expect(deleteFiles).toHaveBeenCalledWith("photo-key");
+  expect(log.mock.calls).toEqual([
+    ["Profile photo download failed"],
+    ["Failed to delete unverified profile photo"],
+  ]);
+});
+
+it("keeps file keys out of logs when cleanup reports zero deletions", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  deleteFiles.mockResolvedValue({ success: true, deletedCount: 0 });
+  await expect(complete(0)).resolves.toHaveProperty("error");
+  expect(deleteFiles).toHaveBeenCalledWith("photo-key");
+  expect(log.mock.calls).toEqual([["Failed to delete unverified profile photo"]]);
 });

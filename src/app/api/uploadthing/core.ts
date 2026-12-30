@@ -39,16 +39,16 @@ export const ourFileRouter = {
       return { studentProfileId: studentProfile.id };
     })
     .onUploadComplete(async ({ metadata, file }) => {
-      const verified = await verifyPhoto(file).catch((error) => {
-        console.error("Profile photo download failed", error);
+      const verified = await verifyPhoto(file).catch(() => {
+        console.error("Profile photo download failed");
         return false;
       });
       if (!verified) {
         try {
           const result = await new UTApi().deleteFiles(file.key);
           if (!result.success || !result.deletedCount) throw new Error("File not deleted");
-        } catch (error) {
-          console.error("Failed to delete unverified profile photo", file.key, error);
+        } catch {
+          console.error("Failed to delete unverified profile photo");
         }
         return { error: "We couldn’t verify this photo. Try again or choose another image." };
       }
