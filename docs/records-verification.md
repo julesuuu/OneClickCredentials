@@ -114,10 +114,8 @@ or credential change was performed.
 Activation requires a server-only `CLOUDINARY_URL` and `CLOUDINARY_ENVIRONMENT` set to
 `production`, `preview`, `development` or `local` for that deployment. Missing
 or mismatched settings block uploads without falling back to UploadThing. Prefer
-separate Cloudinary product environments and credentials per tier. The private
-backup companion supports mixed UploadThing and authenticated Cloudinary
-snapshots locally, but its deployment credentials and hosted rehearsal remain
-separate follow-ups.
+separate Cloudinary product environments and credentials per tier. The
+[demo backup](database-recovery.md) covers the database only.
 
 ### Cloudinary delivery defect and retest · 31 December 2026
 
@@ -130,8 +128,19 @@ Retest with the SDK's standard-length SHA-256 signature. Two synthetic files
 matched the uploaded bytes on signed reads; both unsigned reads returned 401.
 Deleting the first left the second readable. Cloudinary confirmed deletion of
 all test objects. No hosted database was used. The signed-out production route
-returned 401 at `2ccac20`. Repeat with two synthetic student sessions after
-deploying the fix, and verify encrypted recovery with the dedicated backup key.
+returned 401 at `2ccac20`.
+
+### Hosted photo rehearsal · 31 December 2026
+
+At `13382af`, the synthetic owner's photo survived refresh and appeared on
+the dashboard. The owner received WebP with `private, no-store`; a second
+student received 404. Replacement removed the old Cloudinary object and its
+app URL returned 404. After sign-out the current URL returned 401.
+
+**Open display defect:** Replace a photo on the profile page and compare the
+profile preview with the small account avatar. The preview updated immediately
+but the small avatar retained the previous image until reload. Retest by
+confirming both show the replacement without a manual refresh.
 
 ### Hosted evidence still needed
 
@@ -140,8 +149,5 @@ profile, upload and image routes, with no upload POST. The retained runtime
 sample for 14:42–15:30 UTC had no matching photo or dashboard entries.
 These samples cannot establish failed-upload log redaction or file privacy.
 
-Before testing writes, confirm separate staging storage, database and service
-targets. With approved synthetic fixtures, verify owner display on dashboard
-and profile, denial for another student and signed-out access, and behavior
-after replacement and sign-out, including cached images. Check storage disposal
-and review the corresponding failure logs privately. Record outcomes only.
+Check failed-upload log redaction privately using synthetic fixtures on
+confirmed isolated targets. Record outcomes only.
