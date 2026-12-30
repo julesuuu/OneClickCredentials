@@ -119,6 +119,20 @@ backup companion supports mixed UploadThing and authenticated Cloudinary
 snapshots locally, but its deployment credentials and hosted rehearsal remain
 separate follow-ups.
 
+### Cloudinary delivery defect and retest · 31 December 2026
+
+With the application key granted Manager on `occ-profiles`, upload a synthetic
+authenticated WebP, then fetch its original using `long_url_signature: true`.
+Cloudinary accepted the upload but returned HTTP 401 for the signed read.
+The backup implementation used the same incompatible signature format.
+
+Retest with the SDK's standard-length SHA-256 signature. Two synthetic files
+matched the uploaded bytes on signed reads; both unsigned reads returned 401.
+Deleting the first left the second readable. Cloudinary confirmed deletion of
+all test objects. No hosted database was used. The signed-out production route
+returned 401 at `2ccac20`. Repeat with two synthetic student sessions after
+deploying the fix, and verify encrypted recovery with the dedicated backup key.
+
 ### Hosted evidence still needed
 
 Production request logs for 12:56–15:30 UTC contained 65 GETs across the
