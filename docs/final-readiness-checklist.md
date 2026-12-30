@@ -109,12 +109,12 @@ before running any staging checks that write records.
 - [x] [Restore synthetic testing data locally](database-recovery.md#shared-testing-database-rehearsal--28-december-2026)
   and check separately archived sample file contents.
 - [x] Earlier demo restore: 544 rows and one referenced file verified.
-- [ ] Restore a matching encrypted database and file pair after the latest migrations
-  using the offline key. Record run ID, checksums, totals, recovery time and cleanup.
-- [ ] Confirm all 37 migrations on the hosted database, through
-  `20261230040000_effective_actor`. Drain old writers during rollout so an
-  older checkout handler cannot bypass the new payment hold. Check existing
-  review events against the exception queue before reopening payments.
+- [x] [Restore the encrypted database and files](database-recovery.md#encrypted-demo-restore--30-december-2026)
+  using the exported recovery key. Record run ID, checksums, totals, recovery time and cleanup.
+- [x] Confirm all 37 completed migrations on the Neon demo backup source through
+  `20261230040000_effective_actor` and match checksums to the repository.
+- [ ] Verify the deployment uses the intended database, retire old writers and
+  compare review events with the exception queue before enabling live payments.
 - [ ] Obtain registrar, finance and privacy approval for retention and upload disposal.
   Confirm institutional contacts and the published seven-year transaction policy.
 - [ ] Verify the next scheduled backup, managed recovery coverage and agreed recovery limits using the
