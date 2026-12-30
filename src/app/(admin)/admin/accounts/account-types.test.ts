@@ -85,7 +85,7 @@ describe("formatDeletionImpact", () => {
     expect(text).toContain("subtotals can overlap");
     expect(text).toContain("Pickup appointments: 2 appointments");
     expect(text).toContain("Payments: 3 payments");
-    expect(text).toContain("permanently removed");
+    expect(text).toContain("Deletion blocked");
   });
   it("returns null when nothing cascades", () => {
     expect(

@@ -1,10 +1,10 @@
-import { format } from "date-fns";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getProfileCompletion, requireStudentForRender } from "../../student-render";
 import {
   formatDateKey,
+  todayKeyInManila,
   isPaymentStepComplete,
   isTerminalRequest,
 } from "@/lib/appointment-rules";
@@ -48,7 +48,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
       payment: {
         select: {
           id: true, amount: true, status: true, channel: true, method: true,
-          failureReason: true, paidAt: true, cashConfirmed: true,
+          failureReason: true, paidAt: true, cashConfirmed: true, reviewRequired: true,
           currentAttemptId: true, providerCheckoutId: true,
           currentAttempt: { select: { state: true, providerSessionId: true } },
         },
@@ -66,7 +66,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
   const paymentStatus = request.payment?.status ?? null;
   const paymentChannel = request.payment?.channel ?? null;
 
-  const paymentDone = isPaymentStepComplete({
+  const paymentDone = !request.payment?.reviewRequired && isPaymentStepComplete({
     paymentStatus,
     paymentChannel,
   });
@@ -89,11 +89,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
       : "appointment";
 
   const checkout: CheckoutState = request.payment
-    ? checkoutState({
-        currentAttemptId: request.payment.currentAttemptId,
-        providerCheckoutId: request.payment.providerCheckoutId,
-        currentAttempt: request.payment.currentAttempt,
-      })
+    ? checkoutState(request.payment)
     : "NONE";
   const canEdit = canEditDocuments({
     requestStatus: request.status,
@@ -126,18 +122,19 @@ export const getRequestFlow = cache(async function getRequestFlow(
       totalPrice: request.totalPrice,
       status: request.status,
       declineReason: request.status === "Rejected" ? request.declineReason : null,
-      createdAt: format(request.createdAt, "yyyy-MM-dd"),
+      createdAt: todayKeyInManila(request.createdAt),
     },
     payment: request.payment
       ? {
           id: request.payment.id,
           amount: request.payment.amount,
           status: request.payment.status,
-          channel: request.payment.channel,
+          channel: request.payment.method === "Cash" && paymentStatus === "Paid"
+            ? "CASH" : request.payment.channel,
           method: request.payment.method,
           failureReason: request.payment.failureReason,
           paidAt: request.payment.paidAt
-            ? format(request.payment.paidAt, "yyyy-MM-dd")
+            ? todayKeyInManila(request.payment.paidAt)
             : null,
         }
       : null,
@@ -156,7 +153,8 @@ export const getRequestFlow = cache(async function getRequestFlow(
     canEdit,
     canCancel,
     checkout,
-    canVerifyCheckout: Boolean(request.payment?.currentAttempt?.providerSessionId),
+    canVerifyCheckout: !request.payment?.reviewRequired &&
+      Boolean(request.payment?.currentAttempt?.providerSessionId),
     studentId: session.user.id,
   };
 });

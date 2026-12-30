@@ -42,6 +42,7 @@ export interface AccountListItem {
 }
 
 export interface AccountDeletionImpact {
+  uploadCount?: number;
   requestCount: number;
   paidRequestCount: number;
   completedRequestCount: number;
@@ -204,8 +205,9 @@ export function formatDeletionImpact(
     );
   if (impact.paymentCount > 0)
     lines.push(`Payments: ${countLabel(impact.paymentCount, "payment")}`);
+  if (impact.uploadCount) lines.push(`Uploads: ${impact.uploadCount}`);
   if (lines.length === 0) return null;
-  return `${lines.join("\n")}\nAll of it will be permanently removed with the account.`;
+  return `${lines.join("\n")}\nDeletion blocked. Contact the registrar for a retention review.`;
 }
 
 export function isAccountBanned(

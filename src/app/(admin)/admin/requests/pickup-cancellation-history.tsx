@@ -60,6 +60,13 @@ export function PickupCancellationHistory({ pickup }: { pickup: Pickup }) {
               </time>
             </p>
             <p className="whitespace-pre-wrap">{event.reason ?? "No reason provided."}</p>
+            {event.closureEmail && (
+              <p className="text-muted-foreground">
+                {event.closureEmail === "accepted"
+                  ? "Closure email accepted by provider."
+                  : `Closure email ${event.closureEmail}. Verify delivery before following up.`}
+              </p>
+            )}
           </li>
         ))}
       </ol>

@@ -75,6 +75,7 @@ beforeEach(() => {
   vi.stubEnv("XENDIT_SECRET_KEY", "xnd_development_test");
   Object.assign(attempt, { id: "a", state: "ACTIVE", providerSessionId: "ps" });
   Object.assign(payment, {
+    reviewRequired: false,
     currentAttemptId: "a",
     providerPaymentId: null,
     providerCheckoutId: "ps",
@@ -120,10 +121,6 @@ beforeEach(() => {
     },
     paymentEvent: {
       createMany: events,
-      findUnique: async ({ where }: { where: { externalEventId: string } }) =>
-        events.mock.calls.find(
-          ([input]) => input.data[0].externalEventId === where.externalEventId,
-        )?.[0].data[0] ?? null,
     },
   });
 });
@@ -180,7 +177,7 @@ it.each(["existing", "concurrent"])(
       data: [
         expect.objectContaining({
           type: "CHECKOUT_REVIEW",
-          externalEventId: "xendit:ps:review",
+          externalEventId: expect.stringMatching(/^xendit:ps:review:[a-f0-9]{64}$/),
         }),
       ],
       skipDuplicates: true,

@@ -1,7 +1,11 @@
 "use server";
 
 import prisma from "@/lib/prisma";
-import { cancellationActor, cancellationData } from "@/lib/appointment-cancellation";
+import {
+  cancellationActor,
+  cancellationData,
+  effectiveUserSnapshot,
+} from "@/lib/appointment-cancellation";
 import { requireAdmin } from "@/lib/auth-guards";
 import { canRefund, canTransitionToPaid } from "@/lib/payment-rules";
 import { recordPaymentEvent } from "@/lib/payment-events";
@@ -23,18 +27,19 @@ export async function adminMarkPaymentPaid(paymentId: string, expectedAmount: nu
     throw new Error("This payment cannot be marked paid.");
   }
 
+  const actor = await cancellationActor(session);
   const transitioned = await confirmPaymentPaid(
     paymentId,
     { method: "Cash", expectedAmount },
     {
       actor: {
         type: "Admin",
-        userId: session.user.id,
-        name: session.user.name ?? session.user.email,
+        userId: actor.id,
+        name: actor.name,
       },
       source: "admin",
       message: "Marked paid manually by admin.",
-      metadata: { manual: true },
+      metadata: { manual: true, ...effectiveUserSnapshot(actor) },
     },
   );
 
@@ -81,7 +86,7 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
   await prisma.$transaction(async (tx) => {
     await lockPayment(tx, paymentId);
     const updated = await tx.payment.updateMany({
-      where: { id: paymentId, status: "Paid" },
+      where: { id: paymentId, status: "Paid", reviewRequired: false },
       data: { status: "Refunded" },
     });
 
@@ -120,12 +125,12 @@ export async function adminMarkPaymentRefunded(paymentId: string) {
       amount: payment.amount,
       actor: {
         type: "Admin",
-        userId: session.user.id,
-        name: session.user.name ?? session.user.email,
+        userId: actor.id,
+        name: actor.name,
       },
       source: "admin",
       message: "Refund recorded manually by admin.",
-      metadata: { manual: true },
+      metadata: { manual: true, ...effectiveUserSnapshot(actor) },
     });
 
     const scheduled = await tx.appointment.findUnique({

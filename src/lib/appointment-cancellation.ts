@@ -7,6 +7,11 @@ export interface CancellationActor {
   id: string;
   name: string;
   role: string;
+  effectiveUserId?: string;
+}
+
+export function effectiveUserSnapshot(actor: CancellationActor) {
+  return actor.effectiveUserId ? { effectiveUserId: actor.effectiveUserId } : {};
 }
 
 // Use the person operating the account, even when they used the student portal.
@@ -23,12 +28,14 @@ export async function cancellationActor(
         where: { id: origin, role: "superadmin" },
         select: { name: true },
       });
-      return { id: origin, name: staff.name, role: "superadmin" };
+      return { id: origin, name: staff.name, role: "superadmin", effectiveUserId: user.id };
     }
     return { id: user.id, name: user.name, role: "admin" };
   }
-  return (await resolveRequestStaffActor(session)) ??
-    { id: user.id, name: user.name, role: "user" };
+  const staff = await resolveRequestStaffActor(session);
+  return staff
+    ? { ...staff, effectiveUserId: user.id }
+    : { id: user.id, name: user.name, role: "user" };
 }
 
 export function cancellationData(
@@ -43,6 +50,7 @@ export function cancellationData(
     date: pickup.date,
     timeSlot: pickup.timeSlot,
     actorUserId: actor.id,
+    ...effectiveUserSnapshot(actor),
     actorName: actor.name,
     actorRole: actor.role,
     source,

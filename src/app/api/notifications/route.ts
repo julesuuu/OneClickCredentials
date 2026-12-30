@@ -2,19 +2,22 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getNotificationProfile } from "./profile";
 
+const privateFeed = (body: object) =>
+  NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
+
 export async function GET(request?: Request) {
   const studentProfile = await getNotificationProfile();
   if (studentProfile instanceof NextResponse) return studentProfile;
 
   const countOnly = request && new URL(request.url).searchParams.get("countOnly") === "1";
   if (!studentProfile) {
-    if (countOnly) return NextResponse.json({ unreadCount: 0 });
-    return NextResponse.json({ notifications: [], unreadCount: 0 });
+    if (countOnly) return privateFeed({ unreadCount: 0 });
+    return privateFeed({ notifications: [], unreadCount: 0 });
   }
 
   const where = { studentProfileId: studentProfile.id };
   const count = prisma.notification.count({ where: { ...where, isRead: false } });
-  if (countOnly) return NextResponse.json({ unreadCount: await count });
+  if (countOnly) return privateFeed({ unreadCount: await count });
   const [notifications, unreadCount] = await Promise.all([
     prisma.notification.findMany({
       where,
@@ -24,5 +27,5 @@ export async function GET(request?: Request) {
     count,
   ]);
 
-  return NextResponse.json({ notifications, unreadCount });
+  return privateFeed({ notifications, unreadCount });
 }

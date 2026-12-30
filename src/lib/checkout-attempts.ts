@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { CheckoutAttempt, Prisma } from "@/generated/prisma/client";
 import { DATABASE_CONNECTION_TIMEOUT_MS } from "@/lib/database-config";
 import { recordPaymentEvent } from "@/lib/payment-events";
@@ -39,7 +40,7 @@ export async function reserveAttempt(
     include: { currentAttempt: true, documentRequest: true },
   });
   if (
-    !payment ||
+    !payment || payment.reviewRequired ||
     !canStartCheckout(payment.status, payment.documentRequest.status) ||
     revision !== payment.documentRequest.revision ||
     !isXenditChannel(channel) ||
@@ -143,7 +144,7 @@ export async function launchAttempt(id: string): Promise<string | null> {
       },
     },
   });
-  if (!attempt || attempt.payment.currentAttemptId !== id) return null;
+  if (!attempt || attempt.payment.reviewRequired || attempt.payment.currentAttemptId !== id) return null;
   const { payment, paymentId, amount, channel, providerSessionId } = attempt;
   const request = payment.documentRequest;
   if (
@@ -173,6 +174,7 @@ export async function launchAttempt(id: string): Promise<string | null> {
           state: "STARTING",
           providerSessionId: null,
           payment: {
+            reviewRequired: false,
             currentAttemptId: id,
             amount,
             documentRequest: { revision: attempt.revision },
@@ -274,7 +276,6 @@ async function applySession(
   if (!attempt) return { outcome: "review" };
   const { payment } = attempt;
   const request = payment.documentRequest;
-  const reviewEventId = `xendit:${sessionId}:review`;
   const current =
     payment.currentAttemptId === id &&
     attempt.revision === request.revision &&
@@ -293,21 +294,40 @@ async function applySession(
     },
   };
   async function review(reason: string, mismatch = false): Promise<Transition> {
+    // A session may open and later settle during review. Deduplicate identical
+    // evidence across webhook/return retries, never distinct provider results.
+    const evidence = createHash("sha256").update(JSON.stringify([
+      paymentId, id, session.reference_id, session.status, session.payment_id,
+      session.amount, session.currency,
+    ])).digest("hex");
+    // A late confirmation can refer to a previous attempt, even after switching to cash.
+    if (!payment.reviewRequired) {
+      await tx.payment.update({ where: { id: paymentId }, data: { reviewRequired: true } });
+    }
     await recordPaymentEvent(tx, {
       ...context,
       paymentId,
       type: mismatch ? "AMOUNT_MISMATCH" : "CHECKOUT_REVIEW",
       amount: payment.amount,
       fromStatus: payment.status,
-      metadata: { ...context.metadata, receivedAmount: session.amount },
+      metadata: { ...context.metadata, receivedAmount: session.amount, providerStatus: session.status },
       message: `Review Xendit session ${sessionId}: ${reason}`,
-      externalEventId: mismatch
-        ? `xendit:${sessionId}:mismatch`
-        : reviewEventId,
+      externalEventId: `xendit:${sessionId}:review:${evidence}`,
     });
     return { outcome: "review" };
   }
   if (!matches(attempt, session)) return review("Session reference conflict.");
+  if (payment.reviewRequired) {
+    // Preserve new evidence from an in-flight replacement without returning its link.
+    if (session.status === "COMPLETED") return review("Confirmation during payment review.");
+    if (session.status === "ACTIVE" && !attempt.providerSessionId) {
+      await tx.checkoutAttempt.update({
+        where: { id }, data: { providerSessionId: sessionId, state: "UNKNOWN" },
+      });
+      return review("Checkout opened while a payment was under review.");
+    }
+    return { outcome: "review" };
+  }
   if (!current && session.status !== "COMPLETED") {
     // Ignore obsolete returns. A status check must still fail closed if the
     // current attempt changed while the provider request was in flight.
@@ -358,27 +378,6 @@ async function applySession(
       return { outcome: "paid" };
     }
     return review("Payment is no longer payable for this attempt.");
-  }
-  // The unique session binding ties the review to this attempt. Unlike a
-  // transport failure, a recorded conflict cannot be cleared by another read.
-  if (attempt.providerSessionId === sessionId) {
-    const held = await tx.paymentEvent.findUnique({
-      where: {
-        externalEventId: reviewEventId,
-        paymentId,
-        type: "CHECKOUT_REVIEW",
-      },
-      select: { id: true },
-    });
-    if (held) {
-      if (attempt.state !== "UNKNOWN") {
-        await tx.checkoutAttempt.updateMany({
-          where: { id, providerSessionId: sessionId, state: attempt.state },
-          data: { state: "UNKNOWN" },
-        });
-      }
-      return { outcome: "review" };
-    }
   }
   const ended = session.status === "CANCELED" || session.status === "EXPIRED";
   const owner =
@@ -534,6 +533,7 @@ export async function checkCheckout(
     include: { currentAttempt: true },
   });
   if (!payment) throw new Error("Payment not found.");
+  if (payment.reviewRequired) return "UNKNOWN";
   if (
     expectedAttemptId !== undefined &&
     expectedAttemptId !== payment.currentAttemptId

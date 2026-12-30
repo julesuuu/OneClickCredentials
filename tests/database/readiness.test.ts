@@ -4,7 +4,9 @@ import jsQR from "jsqr";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect, inject, it, vi } from "vitest";
 import { getDashboardWork } from "@/app/(admin)/admin/dashboard-work-data";
-import { adminMarkPaymentRefunded } from "@/app/(admin)/admin/payments/actions";
+import { checkoutReview } from "@/app/(admin)/admin/work-queue-filters";
+import { recoverCheckout } from "@/app/(admin)/admin/payments/recovery";
+import { adminMarkPaymentPaid, adminMarkPaymentRefunded } from "@/app/(admin)/admin/payments/actions";
 import {
   findClaimRequest,
   getAdminRequestRecord,
@@ -12,7 +14,7 @@ import {
   updateRequestStatus,
 } from "@/app/(admin)/admin/requests/actions";
 import {
-  getAppointmentDates, setAppointmentDate, updateAppointmentStatus,
+  getAppointmentDates, getAppointmentPage, getPickupWorkload, setAppointmentDate, updateAppointmentStatus,
 } from "@/app/(admin)/admin/appointments/actions";
 import { scheduleClosureEmails } from "@/app/(admin)/admin/notification-email";
 import {
@@ -392,9 +394,72 @@ it("fails an expired session once and holds late success for review after retry"
     providerPaymentId: null,
   });
   expect(payment.events.map((event) => event.type).sort()).toEqual(["CHECKOUT_REVIEW", "FAILED"]);
+  expect(await prisma.documentRequest.count({ where: { ...checkoutReview, id: "expired" } })).toBe(1);
+  await expect(prisma.$transaction((tx) => reserveAttempt(tx, paymentId, "GCASH", 0)))
+    .rejects.toThrow();
   const notices = await prisma.notification.findMany({ where: { relatedEntityId: paymentId } });
   expect(notices).toMatchObject([{ type: "PAYMENT_FAILED" }]);
   expect(sendStudentNotificationEmail).toHaveBeenCalledTimes(1);
+});
+
+it("retains replacement checkout and completion evidence once each while held", async () => {
+  const session = await seedCheckout("replacement");
+  const paymentId = "pay-replacement";
+  await reconcileSession({ ...session, status: "EXPIRED", payment_id: null });
+  const reference_id = await prisma.$transaction((tx) => reserveAttempt(tx, paymentId, "GCASH", 0));
+  await prisma.checkoutAttempt.update({ where: { id: reference_id }, data: { state: "UNKNOWN" } });
+  await reconcileSession(session);
+  const replacement = {
+    ...session, reference_id, payment_session_id: "ps-replacement2", payment_id: "py-replacement2",
+  };
+  for (const response of [
+    { ...replacement, status: "ACTIVE" as const, payment_id: null }, replacement,
+  ]) {
+    expect(await reconcileSession(response)).toBe("review");
+    expect(await reconcileSession(response)).toBe("review");
+  }
+  const events = await prisma.paymentEvent.findMany({ where: { paymentId, type: "CHECKOUT_REVIEW" } });
+  expect(events).toHaveLength(3);
+  expect(events.map((event) => event.metadata)).toContainEqual(expect.objectContaining({
+    providerPaymentId: replacement.payment_id,
+  }));
+  expect(await prisma.payment.findUnique({ where: { id: paymentId } }))
+    .toMatchObject({ status: "Pending", reviewRequired: true, paidAt: null });
+});
+
+it("blocks collection and cancellation after a late completion without a replacement", async () => {
+  const session = await seedCheckout("late");
+  await reconcileSession({ ...session, status: "EXPIRED", payment_id: null });
+  expect(await reconcileSession(session)).toBe("review");
+  expect(await confirmPaymentPaid("pay-late", cash)).toBe(false);
+  expect(await rejectRequest("late", "Test", 0)).toMatchObject({ success: false });
+  signIn("student");
+  await expect(cancelRequest("late", 0)).rejects.toThrow();
+  await expect(prisma.$transaction((tx) => reserveAttempt(tx, "pay-late", "GCASH", 0)))
+    .rejects.toThrow();
+});
+
+it("allows verified timeout recovery after a prior cash choice and keeps the edit lock", async () => {
+  await seedRequest("switch");
+  const paymentId = "pay-switch";
+  await prisma.payment.update({ where: { id: paymentId }, data: { cashConfirmed: true } });
+  const id = await prisma.$transaction((tx) => reserveAttempt(tx, paymentId, "GCASH", 0));
+  await prisma.checkoutAttempt.update({
+    where: { id }, data: { state: "UNKNOWN", updatedAt: new Date(Date.now() - 65_000) },
+  });
+  await recoverCheckout(paymentId, id, true);
+  expect(await prisma.payment.findUnique({
+    where: { id: paymentId }, include: { currentAttempt: true },
+  })).toMatchObject({ cashConfirmed: true, currentAttempt: { state: "INACTIVE" } });
+});
+
+it("keeps cash receipts consistent after ordinary expiry and protects the account", async () => {
+  const session = await seedCheckout("cash-after");
+  await reconcileSession({ ...session, status: "EXPIRED", payment_id: null });
+  expect(await confirmPaymentPaid("pay-cash-after", cash)).toBe(true);
+  expect(await prisma.payment.findUnique({ where: { id: "pay-cash-after" } }))
+    .toMatchObject({ method: "Cash", channel: "CASH", status: "Paid" });
+  await expect(prisma.user.delete({ where: { id: "student" } })).rejects.toMatchObject({ code: "P2003" });
 });
 
 it("holds an amount mismatch for review and blocks cash confirmation", async () => {
@@ -471,7 +536,7 @@ it.each(["book", "reschedule"])("rejects %s if the registrar closes the date fir
   const { pending } = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id = ${id} FOR UPDATE`;
     const action = original
-      ? rescheduleAppointment(original.id, key, "PM")
+      ? rescheduleAppointment(original.id, key, "PM", original.updatedAt.toISOString())
       : createAppointment(id, key, "PM");
     const pending = action.catch((error: unknown) => error);
     await vi.waitFor(async () => {
@@ -493,7 +558,7 @@ it.each(["book", "reschedule"])("rejects %s if the registrar closes the date fir
   await setAppointmentDate(key, true);
   signIn("student");
   const saved = original
-    ? await rescheduleAppointment(original.id, key, "PM")
+    ? await rescheduleAppointment(original.id, key, "PM", original.updatedAt.toISOString())
     : await createAppointment(id, key, "PM");
   expect(saved).toMatchObject({ date: target, timeSlot: "PM", status: "Scheduled" });
   expect(await prisma.notification.count()).toBe(notices + 1);
@@ -627,7 +692,7 @@ it("requires a fresh review and reason, cancels scheduled pickups once and allow
   const confirm = { mode: "cancel" as const, reason: "Class suspension", version: first.version };
   await expect(setAppointmentDate(key, false, { ...confirm, reason: "  " })).rejects.toThrow();
   signIn("student");
-  await rescheduleAppointment(booking.id, key, "PM");
+  await rescheduleAppointment(booking.id, key, "PM", booking.updatedAt.toISOString());
   signIn("registrar", "admin");
   const second = await setAppointmentDate(key, false, confirm);
   if (second.success) throw new Error("Expected updated review");
@@ -888,6 +953,11 @@ it("keeps staff attribution with the pickup through account changes and removes 
   await updateAppointmentStatus(booking.id, "Cancelled", {
     expectedUpdatedAt: booking.updatedAt.toISOString(),
   });
+  await adminMarkPaymentPaid(`pay-${id}`, 150);
+  await adminMarkPaymentRefunded(`pay-${id}`);
+  expect(await prisma.paymentEvent.findMany({
+    where: { paymentId: `pay-${id}` }, select: { actorUserId: true, actorName: true },
+  })).toEqual(Array(2).fill({ actorUserId: "lead", actorName: "Office Lead" }));
   signIn("registrar", "admin");
   await prisma.user.delete({ where: { id: "lead" } });
   const record = await getAdminRequestRecord(id);
@@ -1030,7 +1100,9 @@ it("blocks cancellation and rejection during online checkout and after settlemen
     signIn("student");
     await expect(cancelRequest("locked")).rejects.toThrow(/no longer be cancelled/);
     signIn("registrar", "admin");
-    await expect(rejectRequest("locked", "Missing record", 0)).rejects.toThrow(/Refresh|paid/);
+    expect(await rejectRequest("locked", "Missing record", 0)).toMatchObject({
+      success: false, error: expect.stringMatching(/Refresh|paid/),
+    });
     expect(await prisma.documentRequest.findUniqueOrThrow({
       where: { id: "locked" }, include: { payment: true },
     })).toMatchObject({ status: "Pending", payment: { status } });
@@ -1072,7 +1144,9 @@ it("rejects an unpaid request only with a reason and releases the booking", asyn
     data: { documentRequestId: id, date: manilaToday(), timeSlot: "AM" },
   });
   await prisma.documentRequest.update({ where: { id }, data: { appointmentId: booking.id } });
-  await expect(rejectRequest(id, "   ", 0)).rejects.toThrow("reason");
+  expect(await rejectRequest(id, "   ", 0)).toMatchObject({
+    success: false, error: expect.stringContaining("reason"),
+  });
   vi.mocked(sendDocumentRequestStatusEmail).mockResolvedValueOnce({ sent: true, id });
   await rejectRequest(id, "  Missing record  ", 0);
   expect(await prisma.appointmentCancellation.findMany({
@@ -1110,4 +1184,83 @@ it("preserves a status change after an email timeout without sending twice", asy
   expect(await prisma.notification.count({
     where: { relatedEntityId: "mail", type: "PROCESSING" },
   })).toBe(1);
+});
+
+it.each(["same", "replacement", "direct"])("protects a newer %s pickup from a stale save", async (mode) => {
+  const id = `stale-save-${mode}`;
+  await seedRequest(id);
+  expect(await confirmPaymentPaid(`pay-${id}`, cash)).toBe(true);
+  const day = manilaToday();
+  day.setUTCDate(day.getUTCDate() + 25);
+  const first = day.toISOString().slice(0, 10);
+  day.setUTCDate(day.getUTCDate() + 1);
+  const next = day.toISOString().slice(0, 10);
+  await setAppointmentDate(first, true);
+  await setAppointmentDate(next, true);
+  signIn("student");
+  const booking = await createAppointment(id, first, "PM");
+  const version = booking.updatedAt.toISOString();
+  if (mode === "direct") {
+    expect(await rescheduleAppointment(booking.id, next, "PM", version))
+      .toMatchObject({ date: day, timeSlot: "PM" });
+  } else {
+    await cancelAppointment(booking.id, version);
+    await createAppointment(id, mode === "same" ? first : next, "PM");
+  }
+  const snapshot = () => prisma.documentRequest.findUniqueOrThrow({
+    where: { id },
+    include: { payment: true, appointment: { include: { cancellations: true } } },
+  });
+  const before = await snapshot();
+  const notices = await prisma.notification.count();
+  vi.clearAllMocks();
+  expect(await rescheduleAppointment(booking.id, first, "AM", version))
+    .toEqual({ error: expect.stringMatching(/refresh/i) });
+  expect(await snapshot()).toEqual(before);
+  expect(await prisma.notification.count()).toBe(notices);
+  expect(sendDocumentRequestStatusEmail).not.toHaveBeenCalled();
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+});
+
+it("counts repeated cancellation events on their original session after rebooking", async () => {
+  const id = "workload-rebook";
+  await seedRequest(id);
+  const day = manilaToday();
+  day.setUTCDate(day.getUTCDate() + 27);
+  const date = day.toISOString().slice(0, 10);
+  day.setUTCDate(day.getUTCDate() + 1);
+  const next = day.toISOString().slice(0, 10);
+  await setAppointmentDate(date, true);
+  await setAppointmentDate(next, true);
+  signIn("student");
+  for (let i = 0; i < 2; i++) {
+    const booking = await createAppointment(id, date, "AM");
+    await cancelAppointment(booking.id, booking.updatedAt.toISOString());
+  }
+  await createAppointment(id, next, "PM");
+  signIn("registrar", "admin");
+  expect(await getPickupWorkload({ date, slot: "AM" }))
+    .toMatchObject({ scheduled: 0, cancellations: 2 });
+  expect(await getPickupWorkload({ date, slot: "PM" }))
+    .toMatchObject({ scheduled: 0, completed: 0, cancellations: 0 });
+  expect(await getPickupWorkload({ date: next, slot: "PM" }))
+    .toMatchObject({ scheduled: 1, cancellations: 0 });
+  for (let i = 0; i < 12; i++) {
+    const documentRequestId = `workload-${i}`;
+    await seedRequest(documentRequestId);
+    await prisma.appointment.create({
+      data: {
+        documentRequestId, date: day, timeSlot: "AM",
+        status: i === 11 ? "Completed" : "Scheduled",
+      },
+    });
+  }
+  const filters = { date: next, page: 1, search: "", status: "all", sort: "latest" } as const;
+  const pm = await getAppointmentPage({ ...filters, slot: "PM" });
+  expect(pm.rows).toMatchObject([{ timeSlot: "PM" }]);
+  expect((await getAppointmentPage({ ...filters, slot: "AM", page: 2 })).rows).toHaveLength(2);
+  expect(await getPickupWorkload({ date: next, slot: "AM" }))
+    .toMatchObject({ scheduled: 11, completed: 1, cancellations: 0 });
+  expect(await getPickupWorkload({ date: next }))
+    .toMatchObject({ scheduled: 12, completed: 1, cancellations: 0 });
 });

@@ -31,11 +31,22 @@ const protectedFields = [
   "role", "id", "banned", "banReason", "banExpires", "emailVerified", "twoFactorEnabled",
 ];
 
-// Also used by the provider database hook, including deletion paths that do
-// not enter the public endpoint before hook. Superadmin targets are always
-// blocked. Student targets are blocked only for self-deletion (no actor in
-// context, or the actor is the student) so staff account removal still works;
-// admins keep self-service deletion.
+const retentionSelect = {
+  _count: { select: { documentRequests: true } },
+  studentProfile: { select: { _count: { select: { uploads: true } } } },
+} as const;
+
+async function checkRetention(id: string) {
+  const target = await prisma.user.findUnique({ where: { id }, select: retentionSelect });
+  if (!target || target._count?.documentRequests || target.studentProfile?._count?.uploads) {
+    throw new APIError("FORBIDDEN", {
+      message: "This account has requests or uploads. Contact the registrar for a retention review.",
+    });
+  }
+}
+
+// Check before provider cleanup and again in the database hook. Foreign keys
+// protect against a new request or upload arriving after either check.
 export async function guardUserDeletion(user: { id: string }): Promise<void> {
   const persisted = await prisma.user.findUnique({
     where: { id: user.id },
@@ -43,6 +54,7 @@ export async function guardUserDeletion(user: { id: string }): Promise<void> {
   });
   const persistedRole = persisted ? normalizeRole(persisted.role) : null;
   if (!persisted || persistedRole === null || persistedRole === "superadmin") deny();
+  await checkRetention(user.id);
   if (persistedRole === "user") {
     let actorId: string | undefined;
     try {
@@ -120,6 +132,7 @@ export async function enforceAdminEndpointPolicy(input: {
   if (selfDelete) {
     if (role === null || role === "user" || role === "superadmin" ||
       session.session.impersonatedBy) deny();
+    await checkRetention(persisted.id);
     return;
   }
   if ((role !== "admin" && role !== "superadmin") ||
@@ -194,4 +207,5 @@ export async function enforceAdminEndpointPolicy(input: {
     id: target.id, role: normalizeRole(target.role), hasStudentProfile: !!profile,
     banned: target.banned, banExpires: target.banExpires,
   }, action)) deny();
+  if (action === "delete") await checkRetention(target.id);
 }

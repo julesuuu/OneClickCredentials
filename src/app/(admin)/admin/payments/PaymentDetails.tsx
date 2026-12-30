@@ -57,11 +57,11 @@ export function PaymentDetails({
   onRefund,
   isPending,
 }: PaymentDetailsProps) {
-  const payable = payment.status === "Pending" || payment.status === "Failed";
+  const payable = !payment.reviewRequired && ["Pending", "Failed"].includes(payment.status);
   const attempt = payment.currentAttempt;
   const canMarkPaid = payable && (!attempt || attempt.state === "INACTIVE");
   const reviewId = payable && attempt?.state === "UNKNOWN" && payment.currentAttemptId;
-  const canRefund = payment.status === "Paid";
+  const canRefund = !payment.reviewRequired && payment.status === "Paid";
 
   return (
     <section aria-label="Payment details" className="space-y-4">
@@ -101,12 +101,20 @@ export function PaymentDetails({
           </div>
         </div>
 
+        {payment.reviewRequired && (
+          <p role="alert" className="rounded-lg border p-4 text-sm">
+            Payment needs staff review. Check every session in History with Xendit and
+            escalate to finance before collecting money or releasing documents.
+          </p>
+        )}
         {reviewId && (
           <div className="space-y-2 rounded-lg border p-4 text-sm">
             <h4 className="font-semibold">Verify checkout in Xendit</h4>
             <p className="break-all font-mono">{attempt.providerSessionId ?? reviewId}</p>
-            {onAllowRetry && !attempt.providerSessionId && !payment.providerCheckoutId &&
-              !payment.providerPaymentId && !payment.events.some(
+            {!payment.canRelease && !attempt.providerSessionId && (
+              <p>Refresh after one minute. If retry is still unavailable, contact finance.</p>
+            )}
+            {onAllowRetry && payment.canRelease && !payment.events.some(
                 (event) => ["CHECKOUT_REVIEW", "AMOUNT_MISMATCH"].includes(event.type),
               ) && (
               <form

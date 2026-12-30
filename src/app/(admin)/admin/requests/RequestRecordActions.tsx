@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { getAdminRequestRecord } from "./actions";
 import { canCompleteRequest, canRejectRequest } from "@/lib/payment-rules";
+import { checkoutState } from "@/lib/request-rules";
 import { requestNextAction } from "./request-workflow";
 
 type Request = NonNullable<Awaited<ReturnType<typeof getAdminRequestRecord>>>;
@@ -36,15 +37,22 @@ export function RequestRecordActions({
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const action = requestNextAction(request.status);
-  const rejectionBlocked = !canRejectRequest(request.payment?.status);
+  const verify = request.payment?.reviewRequired || (request.payment &&
+    canRejectRequest(request.payment.status) &&
+    !["INACTIVE", "NONE"].includes(checkoutState(request.payment)));
+  const rejectionBlocked = !canRejectRequest(request.payment?.status) || !!verify;
   const completionBlocked =
-    action?.nextStatus === "Completed" && !canCompleteRequest(request.payment?.status);
+    action?.nextStatus === "Completed" && (!!verify || !canCompleteRequest(request.payment?.status));
 
   if (!action) return null;
 
   return (
     <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-      {completionBlocked ? (
+      {verify ? (
+        <p className="text-sm text-muted-foreground sm:mr-auto">
+          Verify checkout before rejecting or releasing this request.
+        </p>
+      ) : completionBlocked ? (
         <p className="text-sm text-muted-foreground sm:mr-auto">
           Mark the payment as paid before completing this request.
         </p>
@@ -85,7 +93,7 @@ export function RequestRecordActions({
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-destructive/90"
-                disabled={!reason.trim() || isPending}
+                disabled={!reason.trim() || isPending || rejectionBlocked}
                 onClick={(event) => {
                   event.preventDefault();
                   if (!reason.trim()) return;

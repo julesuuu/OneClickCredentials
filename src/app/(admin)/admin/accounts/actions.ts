@@ -168,6 +168,7 @@ export async function getAccountDetail(
       studentProfile: {
         select: {
           ...studentProfileSelect,
+          _count: { select: { uploads: true } },
           firstName: true,
           middleName: true,
           lastName: true,
@@ -228,6 +229,7 @@ export async function getAccountDetail(
       banExpires: user.banExpires,
     }),
     deletionImpact: {
+      uploadCount: user.studentProfile?._count?.uploads ?? 0,
       requestCount,
       paidRequestCount,
       completedRequestCount,

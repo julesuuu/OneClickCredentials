@@ -10,22 +10,6 @@ import {
 } from "@/lib/checkout-attempts";
 import { lockPayment } from "@/lib/payments";
 
-export async function getMyPayments() {
-  const session = await requireStudent();
-
-  return prisma.payment.findMany({
-    where: { documentRequest: { userId: session.user.id } },
-    include: {
-      documentRequest: {
-        include: {
-          items: { select: { documentType: { select: { name: true } } } },
-        },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-}
-
 export async function startOnlinePayment(
   paymentId: string,
   channel: XenditChannel,

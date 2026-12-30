@@ -832,7 +832,7 @@ export function AccountActions({
             <DialogTrigger asChild>
               <Button
                 variant="destructive"
-                disabled={!guards.canDelete || isPending}
+                disabled={!guards.canDelete || !!impactSummary || isPending}
                 aria-describedby={
                   guards.deleteDisabledReason ? "delete-reason" : undefined
                 }

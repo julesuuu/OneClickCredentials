@@ -9,6 +9,7 @@ const { findUnique, updateMany } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({
   default: {
+    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ name: "Lead" }) },
     payment: { findUnique },
     $transaction: (run: (tx: unknown) => unknown) =>
       run({ payment: { findUnique }, checkoutAttempt: { updateMany } }),
@@ -31,7 +32,8 @@ const payment = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireAdmin).mockResolvedValue({
-    user: { id: "admin", name: "Registrar" },
+    user: { id: "admin", name: "Registrar", role: "admin" },
+    session: { impersonatedBy: null },
   } as Awaited<ReturnType<typeof requireAdmin>>);
   findUnique.mockResolvedValue(payment);
   updateMany.mockResolvedValue({ count: 1 });
@@ -51,12 +53,14 @@ it.each([
   { currentAttempt: { ...attempt, providerSessionId: "ps-1" } },
 ])("blocks unsafe release: %j", async (change) => {
   findUnique.mockResolvedValue({ ...payment, ...change });
-  await expect(recoverCheckout("p", "attempt", true)).rejects.toThrow();
+  expect(await recoverCheckout("p", "attempt", true)).toEqual({
+    success: false, error: expect.stringContaining("Review the latest payment history"),
+  });
   expect(updateMany).not.toHaveBeenCalled();
 });
 
 it("records who released an unbound checkout and why", async () => {
-  await recoverCheckout("p", "attempt", true);
+  expect(await recoverCheckout("p", "attempt", true)).toEqual({ success: true });
   expect(updateMany).toHaveBeenCalledWith({
     where: { id: "attempt", paymentId: "p", state: "UNKNOWN", providerSessionId: null },
     data: { state: "INACTIVE" },
@@ -69,6 +73,27 @@ it("records who released an unbound checkout and why", async () => {
 });
 
 it("requires explicit confirmation", async () => {
-  await expect(recoverCheckout("p", "attempt", false)).rejects.toThrow();
+  expect(await recoverCheckout("p", "attempt", false)).toEqual({
+    success: false, error: expect.stringContaining("Confirm the Xendit check"),
+  });
   expect(updateMany).not.toHaveBeenCalled();
+});
+
+it("reports a lost update without recording a release", async () => {
+  updateMany.mockResolvedValueOnce({ count: 0 });
+  expect(await recoverCheckout("p", "attempt", true)).toEqual({
+    success: false, error: "Checkout changed. Refresh this payment.",
+  });
+  expect(recordPaymentEvent).not.toHaveBeenCalled();
+});
+
+it("retains both staff identities for impersonated recovery", async () => {
+  vi.mocked(requireAdmin).mockResolvedValueOnce({
+    user: { id: "registrar", role: "admin" }, session: { impersonatedBy: "lead" },
+  } as Awaited<ReturnType<typeof requireAdmin>>);
+  await recoverCheckout("p", "attempt", true);
+  expect(recordPaymentEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    actor: { type: "Admin", userId: "lead", name: "Lead" },
+    metadata: { attemptId: "attempt", effectiveUserId: "registrar" },
+  }));
 });

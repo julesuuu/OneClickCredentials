@@ -104,10 +104,12 @@ export function ManagePickup({
   reference: string;
   documents: string;
 }) {
-  const [rescheduling, setRescheduling] = useState(false);
+  // Keep the displayed booking and its version together across router refreshes.
+  const [rescheduling, setRescheduling] = useState<typeof appointment | null>(null);
+  const changeOpen = (open: boolean) => setRescheduling(open ? appointment : null);
   return (
     <>
-      <Dialog open={rescheduling} onOpenChange={setRescheduling}>
+      <Dialog open={!!rescheduling} onOpenChange={changeOpen}>
         <DialogTrigger asChild>
           <Button className="min-h-11 sm:min-h-9" variant="outline">
             Reschedule pickup
@@ -115,9 +117,9 @@ export function ManagePickup({
         </DialogTrigger>
         {rescheduling && (
           <RescheduleDialog
-            appointment={appointment}
+            appointment={rescheduling}
             documentSummary={documents}
-            onOpenChange={setRescheduling}
+            onOpenChange={changeOpen}
           />
         )}
       </Dialog>

@@ -38,6 +38,7 @@ describe("Manila calendar helpers", () => {
   it("computes the Manila calendar date across UTC midnight boundaries", () => {
     expect(todayKeyInManila(new Date("2026-12-04T15:59:59Z"))).toBe("2026-12-04");
     expect(todayKeyInManila(new Date("2026-12-04T16:00:00Z"))).toBe("2026-12-05");
+    expect(todayKeyInManila(new Date("2026-12-31T16:00:00Z"))).toBe("2027-01-01");
   });
 
   it("formats UTC-midnight dates consistently", () => {

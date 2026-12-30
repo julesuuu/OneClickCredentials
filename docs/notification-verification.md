@@ -58,6 +58,14 @@ npm test -- email.test email-layout.test notification-update.test \
 
 ## Registrar procedure for a missed email
 
+For date closures, open the request’s cancellation history. Each affected
+booking records the outcome for the student's grouped message. `pending`
+can mean the background task stopped before recording a result. `unconfirmed`
+requires a provider check; `failed` means the batch identified a rejection;
+`skipped` means no verified recipient or missing sender configuration.
+Provider acceptance does not establish inbox delivery. Older cancellations
+have no inferred outcome. Never reverse and repeat a cancellation to resend.
+
 1. Refresh the request and verify its reference, latest status and pickup date.
    Ask the student to check their transaction tracker and notification history.
    The bell displays only the most recent 20 entries.

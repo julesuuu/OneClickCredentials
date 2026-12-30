@@ -1,6 +1,6 @@
 # OneClickCredentials — Entity Relationship Diagram
 
-Source of truth: `prisma/schema.prisma` (18 models + 1 enum). Types below are
+Source of truth: `prisma/schema.prisma` (19 models + 2 enums). Types below are
 Prisma types verbatim, not Postgres physical types. A DB-introspection export
 (e.g. the downloaded `erd.svg`) will differ in places — see
 "Differences from a DB-introspection export" below.
@@ -184,6 +184,7 @@ erDiagram
         String documentRequestId FK "unique 1:1"
         String method "default Cash"
         Boolean cashConfirmed "default false"
+        Boolean reviewRequired "default false"
         String currentAttemptId FK "optional compound FK"
         String referenceNumber "optional"
         Int amount
@@ -240,6 +241,23 @@ erDiagram
         String notes "optional"
         DateTime createdAt "default now()"
         DateTime updatedAt
+        DateTime cancellationHistorySince "legacy tracking cutoff"
+    }
+
+    AppointmentCancellation {
+        Int id PK
+        String appointmentId FK
+        String documentRequestId
+        DateTime date "@db.Date original pickup"
+        String timeSlot
+        DateTime cancelledAt
+        AppointmentCancellationSource source
+        String closureEmail "optional submission result"
+        String reason "optional"
+        String actorUserId
+        String effectiveUserId "only during impersonation"
+        String actorRole
+        String actorName
     }
 
     AppointmentDate {
@@ -268,6 +286,7 @@ erDiagram
     DocumentType ||--o{ DocumentRequestItem : "is itemised as"
     DocumentRequest ||--o| Payment : "has optional"
     DocumentRequest ||--o| Appointment : "has optional"
+    Appointment ||--o{ AppointmentCancellation : "has history"
     Payment ||--o{ CheckoutAttempt : "has attempts"
     Payment ||--o| CheckoutAttempt : "current attempt"
     Payment ||--o{ PaymentEvent : "has events"
@@ -322,6 +341,8 @@ No relations: Verification, RateLimit, RequestReferenceCounter, AppointmentDate
   (impersonation attribution survives actor deletion), `Session.impersonatedBy`,
   `PaymentEvent.actorUserId`, and `Notification.relatedEntityId/Type`
   (polymorphic pointer, no FK).
+- **Account retention:** a linked request prevents user deletion. A linked
+  upload prevents profile deletion, including deletion through the account.
 - **`Upload` belongs only to `StudentProfile`** (nullable). There is no
   `Upload.paymentId` — receipt uploads were retired
   (`20261223000000_remove_payment_uploads`).
@@ -331,7 +352,7 @@ No relations: Verification, RateLimit, RequestReferenceCounter, AppointmentDate
   `AppointmentDate`, `Upload` use `@default(cuid())`).
   Exceptions: `RequestReferenceCounter.year Int @id`, `RateLimit.lastRequest
   BigInt`.
-- **`@db.Date` only where shown:** `Appointment.date` and
+- **`@db.Date` only where shown:** `Appointment.date`, `AppointmentCancellation.date` and
   `AppointmentDate.date`. Every other `DateTime` is a full timestamp.
   `TwoFactor` has no timestamp columns.
 

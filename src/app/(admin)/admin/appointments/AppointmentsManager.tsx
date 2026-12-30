@@ -30,7 +30,12 @@ import {
 } from "@/components/ui/table";
 import { QueuePagination, updateFilters, useQueueSearch } from "../queue-pagination";
 import { AdminTableSkeleton } from "../admin-table-skeleton";
-import { getAdminAppointment, getAppointmentPage, type AppointmentWithRelations } from "./actions";
+import {
+  getAdminAppointment,
+  getAppointmentPage,
+  getPickupWorkload,
+  type AppointmentWithRelations,
+} from "./actions";
 
 const loadAppointment = () =>
   import("./AppointmentDetailDialog").then((m) => m.AppointmentDetailDialog);
@@ -144,6 +149,11 @@ export default function AppointmentsManager() {
   });
 
   const filtered = appointments?.rows ?? [];
+  const workload = useQuery({
+    queryKey: ["admin-appointments", "workload", date, slot],
+    queryFn: () => getPickupWorkload({ date, slot }),
+    enabled: !!date,
+  });
   const detail = useQuery({
     queryKey: ["admin-appointments", "detail", booking],
     queryFn: () => getAdminAppointment(booking!),
@@ -186,6 +196,23 @@ export default function AppointmentsManager() {
           value={date}
           onChange={(e) => updateFilters({ date: e.target.value })}
         />
+        {date && (
+          <div role="group" aria-label="Pickup session" className="flex gap-1">
+            {(["All", "AM", "PM"] as const).map((session) => {
+              const active = (slot ?? "All") === session;
+              return (
+                <Button
+                  key={session}
+                  variant={active ? "secondary" : "outline"}
+                  aria-pressed={active}
+                  onClick={() => updateFilters({ slot: session === "All" ? null : session })}
+                >
+                  {session}
+                </Button>
+              );
+            })}
+          </div>
+        )}
         <Button
           variant={review ? "secondary" : "outline"}
           aria-pressed={review}
@@ -193,7 +220,7 @@ export default function AppointmentsManager() {
         >
           Needs pickup review
         </Button>
-        {slot && (
+        {slot && (!date || slot === "Other") && (
           <Button variant="secondary" onClick={() => updateFilters({ slot: null })}>
             {slot === "Other" ? "Other slots" : `${slot} only`} · Clear
           </Button>
@@ -206,6 +233,30 @@ export default function AppointmentsManager() {
         </Button>
       </div>
 
+      {date && (
+        <section aria-label="Daily workload" aria-live="polite" className="space-y-1 text-sm">
+          {workload.isError ? (
+            <Button variant="outline" onClick={() => workload.refetch()}>
+              Could not load daily workload · Retry
+            </Button>
+          ) : workload.data ? (
+            <>
+              <div className="flex flex-wrap gap-x-5 gap-y-1">
+                <h2 className="font-semibold">
+                  {formatDateOnly(date)} · {slot ?? "All sessions"}
+                </h2>
+                <span>Scheduled: {workload.data.scheduled}</span>
+                <span>Completed: {workload.data.completed}</span>
+                <span>Cancellation events: {workload.data.cancellations}</span>
+              </div>
+              <p className="text-muted-foreground">
+                Each cancellation counts separately, even after rebooking.
+                {workload.data.incompleteHistory && " Earlier cancellations may be missing."}
+              </p>
+            </>
+          ) : <p>Loading daily workload…</p>}
+        </section>
+      )}
       {booking && detail.isError && (
         <Button onClick={() => detail.refetch()}>Could not load booking · Retry</Button>
       )}

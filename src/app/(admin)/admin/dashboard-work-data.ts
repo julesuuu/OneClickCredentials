@@ -26,6 +26,7 @@ const recordSelect = {
   payment: {
     select: {
       amount: true,
+      reviewRequired: true,
       channel: true,
       method: true,
       status: true,
@@ -49,7 +50,7 @@ function displayRecord(record: Prisma.DocumentRequestGetPayload<{ select: typeof
     ...request,
     student: user.studentProfile?.fullName || user.name,
     documents: items.map((item) => item.documentType.name),
-    payment: paymentContext(payment && {
+    payment: payment?.reviewRequired ? "Checkout needs verification" : paymentContext(payment && {
       amount: payment.amount,
       channel: payment.channel,
       method: payment.method,

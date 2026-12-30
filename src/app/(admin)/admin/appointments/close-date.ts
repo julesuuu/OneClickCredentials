@@ -59,7 +59,7 @@ export async function changeDate(
     const [day] = await tx.$queryRaw<{ isOpen: boolean; updatedAt: Date }[]>`
       SELECT "isOpen", "updatedAt" FROM "appointmentDate"
       WHERE date = ${target}::date FOR UPDATE`;
-    const emails: StudentNotificationEmailInput[] = [];
+    const emails: (StudentNotificationEmailInput & { cancellationIds: number[] })[] = [];
     const saved = (isOpen: boolean, hasPickups: boolean, cancelled = 0) =>
       ({ success: true, isOpen, hasPickups, cancelled, emails }) as const;
     if (!day) {
@@ -148,11 +148,14 @@ export async function changeDate(
     });
     if (updated.count !== bookings.length)
       throw new Error("Bookings changed. Review the date again.");
-    await tx.appointmentCancellation.createMany({
-      data: bookings.map((booking) =>
-        cancellationData(booking, actor, "DATE_CLOSURE", choice.reason),
-      ),
+    const events = await tx.appointmentCancellation.createManyAndReturn({
+      data: bookings.map((booking) => ({
+        ...cancellationData(booking, actor, "DATE_CLOSURE", choice.reason),
+        closureEmail: resolveRecipientEmail(booking.documentRequest.user) ? "pending" : "skipped",
+      })),
+      select: { id: true, appointmentId: true },
     });
+    const eventIds = new Map(events.map((event) => [event.appointmentId, event.id]));
     await tx.documentRequest.updateMany({
       where: { id: { in: bookings.map((b) => b.documentRequestId) } },
       data: { appointmentId: null },
@@ -178,6 +181,7 @@ export async function changeDate(
       const to = resolveRecipientEmail(user);
       if (to)
         emails.push({
+          cancellationIds: group.map((booking) => eventIds.get(booking.id)!),
           to,
           studentName: profile.fullName,
           subject: `${title} — ${label}`,

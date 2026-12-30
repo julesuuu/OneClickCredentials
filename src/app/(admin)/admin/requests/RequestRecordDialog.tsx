@@ -32,10 +32,15 @@ import { requestNextAction } from "./request-workflow";
 
 type RecordUpdate = void | {
   success: boolean;
+  error?: string;
   emailOutcome?: Awaited<ReturnType<typeof updateRequestStatus>>["emailOutcome"];
 };
 
 export function showRecordUpdate(result: RecordUpdate) {
+  if (result?.success === false) {
+    toast.error(result.error ?? "The record could not be updated.");
+    return;
+  }
   switch (result?.emailOutcome) {
     case "accepted":
       toast.success("Record updated. Email accepted for delivery.");
@@ -80,8 +85,10 @@ export function RequestRecordDialog({
   const mutation = useMutation({
     mutationFn: (action: () => Promise<RecordUpdate>) => action(),
     onSuccess: showRecordUpdate,
-    onError: (error) => toast.error(error.message),
-    onSettled: async (_, error) => {
+    onError: () => toast.error(
+      "Couldn’t confirm the update. Refresh and check the request and payment history before retrying.",
+    ),
+    onSettled: async (result, error) => {
       await Promise.all(
         [
           "admin-record",
@@ -93,6 +100,7 @@ export function RequestRecordDialog({
       router.refresh();
       if (
         !error &&
+        result?.success !== false &&
         new URLSearchParams(window.location.search).get("request") === id
       ) {
         onClose();
@@ -199,6 +207,7 @@ export function RequestRecordDialog({
                   {payment ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={payment.status} />
+                      {payment.reviewRequired && <p>Payment under review. Do not collect again.</p>}
                       {payment.method} · ₱
                       {payment.amount.toLocaleString("en-PH")}
                     </div>

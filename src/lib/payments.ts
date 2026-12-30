@@ -41,6 +41,7 @@ export interface AmountMismatchInput {
 }
 
 const paymentContextSelect = {
+  reviewRequired: true,
   status: true,
   amount: true,
   channel: true,
@@ -106,6 +107,7 @@ export async function markPaid(
 
   if (
     !payment ||
+    payment.reviewRequired ||
     !canTransitionToPaid(payment.status) ||
     !canStartCheckout(payment.status, payment.documentRequest.status) ||
     (details.method === "Cash" &&
@@ -124,6 +126,7 @@ export async function markPaid(
       providerPaymentId: details.providerPaymentId ?? undefined,
       paymentMethodType: details.paymentMethodType ?? undefined,
       method: details.method ?? "Online",
+      ...(details.method === "Cash" && { channel: "CASH", paymentMethodType: null }),
       failureReason: null,
     },
   });
@@ -226,6 +229,7 @@ export async function markFailed(
 
   if (
     !payment ||
+    payment.reviewRequired ||
     payment.channel === "CASH" ||
     !canTransitionToFailed(payment.status)
   ) {
@@ -325,9 +329,10 @@ export async function recordAmountMismatch(
   input: AmountMismatchInput,
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
+    await lockPayment(tx, paymentId);
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },
-      select: { status: true, amount: true, failureReason: true },
+      select: { status: true, amount: true, failureReason: true, reviewRequired: true },
     });
 
     if (
@@ -339,10 +344,10 @@ export async function recordAmountMismatch(
 
     const reason = `Amount mismatch: expected ${input.expectedAmount} PHP, received ${input.receivedAmount} PHP`;
 
-    if (payment.failureReason !== reason) {
+    if (!payment.reviewRequired || payment.failureReason !== reason) {
       await tx.payment.update({
         where: { id: paymentId },
-        data: { failureReason: reason },
+        data: { failureReason: reason, reviewRequired: true },
       });
     }
 

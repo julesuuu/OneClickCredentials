@@ -9,6 +9,7 @@ import {
   type ComponentProps,
 } from "react";
 import { endOfMonth, format, startOfMonth } from "date-fns";
+import { useQueryClient } from "@tanstack/react-query";
 import type { DayButton } from "react-day-picker";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,7 @@ function AvailabilityDayButton(props: ComponentProps<typeof DayButton>) {
 }
 
 export function AvailabilityManager() {
+  const queryClient = useQueryClient();
   const [month, setMonth] = useState(() =>
     startOfMonth(toLocalCalendarDate(todayKeyInManila())),
   );
@@ -146,6 +148,11 @@ export function AvailabilityManager() {
 
     try {
       const result = await setAppointmentDate(key, next, decision);
+      if (result.success && result.cancelled) {
+        for (const key of ["admin-appointments", "admin-record", "admin-requests", "admin-lookup"]) {
+          void queryClient.invalidateQueries({ queryKey: [key] });
+        }
+      }
       if (sequence !== loadSequence.current) return;
       if (!result.success) {
         setReview({ ...result, day, changed: !!decision });
@@ -153,7 +160,8 @@ export function AvailabilityManager() {
       }
       const label = format(day, "PPP");
       const message = result.cancelled
-        ? `Cancelled ${result.cancelled} pickup${result.cancelled === 1 ? "" : "s"} for ${label}.`
+        ? `Cancelled ${result.cancelled} pickup${result.cancelled === 1 ? "" : "s"} for ${label}. ` +
+          "Check email status in each request’s cancellation history."
         : `${label} is ${result.isOpen ? "open" : "closed"} to new bookings.`;
       if (decision) setReview(undefined);
       if (

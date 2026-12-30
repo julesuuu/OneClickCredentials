@@ -246,11 +246,13 @@ export function sendStudentNotificationEmail(input: StudentNotificationEmailInpu
 }
 
 export async function sendClosureEmails(inputs: StudentNotificationEmailInput[]) {
+  const outcomes = Array<"skipped" | "unconfirmed" | "failed" | "accepted">(inputs.length)
+    .fill("unconfirmed");
   const resend = getResendClient();
   const sender = getEmailSender("updates");
   if (!resend || !sender) {
     console.warn("[email] Closure notices skipped: missing configuration.");
-    return;
+    return outcomes.fill("skipped");
   }
   for (let i = 0; i < inputs.length; i += 100) {
     try {
@@ -258,6 +260,14 @@ export async function sendClosureEmails(inputs: StudentNotificationEmailInput[])
         ...sender, ...notificationMessage(input),
       }));
       const result = await resend.batch.send(messages, { batchValidation: "permissive" });
+      const rejected = new Set(result.data?.errors?.map((error) => error.index));
+      const complete = !result.error && result.data?.data?.length === messages.length - rejected.size &&
+        [...rejected].every((index) => Number.isInteger(index) && index >= 0 && index < messages.length);
+      if (complete) {
+        messages.forEach((_, index) => {
+          outcomes[i + index] = rejected.has(index) ? "failed" : "accepted";
+        });
+      }
       if (result.error || result.data?.errors?.length) {
         console.error("[email] Some closure notices were rejected.");
       }
@@ -265,4 +275,5 @@ export async function sendClosureEmails(inputs: StudentNotificationEmailInput[])
       console.error("[email] Closure notice submission unconfirmed.");
     }
   }
+  return outcomes;
 }

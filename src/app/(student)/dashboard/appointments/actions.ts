@@ -69,7 +69,7 @@ export async function createAppointment(
     where: { id: documentRequestId, userId: session.user.id },
     include: {
       items: { select: { documentType: { select: { name: true } } } },
-      payment: { select: { status: true, channel: true } },
+      payment: { select: { status: true, channel: true, reviewRequired: true } },
     },
   });
 
@@ -89,7 +89,7 @@ export async function createAppointment(
   }
 
   if (
-    !canBookAppointment({
+    request.payment?.reviewRequired || !canBookAppointment({
       requestStatus: request.status,
       paymentStatus: request.payment?.status ?? null,
       paymentChannel: request.payment?.channel ?? null,
@@ -137,13 +137,14 @@ export async function createAppointment(
         select: {
           revision: true,
           status: true,
-          payment: { select: { status: true, channel: true } },
+          payment: { select: { status: true, channel: true, reviewRequired: true } },
           appointment: { select: { id: true, status: true } },
         },
       });
       if (
         !current ||
         current.revision !== request.revision ||
+        current.payment?.reviewRequired ||
         current.appointment?.id !== existing?.id ||
         current.appointment?.status !== existing?.status ||
         !canBookAppointment({
@@ -348,6 +349,7 @@ export async function rescheduleAppointment(
   appointmentId: string,
   date: string,
   timeSlot: string,
+  expectedUpdatedAt: string,
 ) {
   const session = await requireStudent();
 
@@ -370,8 +372,9 @@ export async function rescheduleAppointment(
     },
   });
 
-  if (!appointment)
-    throw new Error("Appointment not found or cannot be rescheduled");
+  const conflict = { error: "This pickup changed. Refresh your requests and try again." };
+  if (!appointment || appointment.updatedAt.toISOString() !== expectedUpdatedAt)
+    return conflict;
 
   if (!["AM", "PM"].includes(timeSlot)) {
     throw new Error("Time slot must be AM or PM");
@@ -440,7 +443,13 @@ export async function rescheduleAppointment(
       },
     });
     return updated;
+  }).catch((error: unknown) => {
+    // Another tab can replace the pickup while we wait for the request lock.
+    if (error && typeof error === "object" && "code" in error && error.code === "P2025")
+      return null;
+    throw error;
   });
+  if (!saved) return conflict;
   const { status, ...documentRequest } = saved.documentRequest;
   const to = resolveRecipientEmail(session.user);
   if (to && status === "Ready" && saved.status === "Scheduled") {

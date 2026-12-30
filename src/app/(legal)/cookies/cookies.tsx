@@ -181,8 +181,6 @@ export function CookiePolicy({
                   support@oneclickcredentials.com
                 </a>
               </li>
-              <li>+63 (XXX) XXX-XXXX</li>
-              <li>OneClick Credentials, [Address]</li>
             </ul>
           </section>
         </div>

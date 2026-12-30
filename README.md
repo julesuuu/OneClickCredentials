@@ -26,8 +26,8 @@ The core idea: **one request, one journey**. Documents, payment, and pickup belo
 - Account sign-up/sign-in (email + password, Google sign-in, email OTP, two-factor authentication)
 - Three-step onboarding: personal details → school details → review
 - Multi-document requests with reference numbers and a duplicate-submit guard
-- Payment choice: online via **Xendit** hosted checkout (GCash, Maya/other e-wallets, cards, QR Ph) or **cash at pickup**
-- Pickup booking on registrar-opened dates (AM/PM slots, same-day up to a 90-day window), with reschedule and cancel
+- Payment choice: online via **Xendit** hosted checkout (GCash, Maya, QR Ph) or **cash at pickup**
+- Pickup booking on registrar-opened dates from today through 30 days ahead. Same-day AM closes at noon and PM at 5 PM (Manila time). Students can reschedule or cancel.
 - Transactions tracker, in-app notification bell (polling, mark read), and transactional email at booking and status changes
 
 **For registrar staff (admins)**

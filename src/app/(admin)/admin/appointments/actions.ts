@@ -11,6 +11,7 @@ import {
   formatDateKey,
   formatDateOnly,
   latestBookableDate,
+  manilaToday,
   parseDateOnly,
   startOfUtcDay,
 } from "@/lib/appointment-rules";
@@ -32,7 +33,7 @@ export interface AppointmentWithRelations {
   documentRequest: {
     id: string;
     status: string;
-    payment: { status: string } | null;
+    payment: { status: string; reviewRequired: boolean } | null;
     referenceNumber: string;
     items: { documentType: { name: string } }[];
     user: {
@@ -53,7 +54,7 @@ const appointmentRelations = {
     select: {
       id: true,
       status: true,
-      payment: { select: { status: true } },
+      payment: { select: { status: true, reviewRequired: true } },
       referenceNumber: true,
       items: { select: { documentType: { select: { name: true } } } },
       user: {
@@ -87,6 +88,38 @@ const appointmentQuery = queueQuery.extend({
   slot: z.enum(["AM", "PM", "Other"]).optional(),
 });
 
+const workloadQuery = appointmentQuery.pick({ date: true, slot: true });
+
+function sessionFilter(slot: z.infer<typeof workloadQuery>["slot"]) {
+  return slot === "Other" ? { notIn: [...pickupSlots] } : slot;
+}
+
+export async function getPickupWorkload(input: z.input<typeof workloadQuery>) {
+  await requireAdmin();
+  const { date, slot } = workloadQuery.parse(input);
+  const day = parseDateOnly(date);
+  const where = { date: day, timeSlot: sessionFilter(slot) };
+  const counts = prisma.appointment.groupBy({
+    by: ["status"],
+    where: { ...where, status: { in: ["Scheduled", "Completed"] } },
+    _count: true,
+  });
+  const [bookings, cancellations, history] = await prisma.$transaction([
+    counts,
+    prisma.appointmentCancellation.count({ where }),
+    // A legacy pickup may have moved to another day or session since rollout.
+    prisma.appointment.aggregate({ _max: { cancellationHistorySince: true } }),
+  ], { isolationLevel: "RepeatableRead" });
+  const since = history._max.cancellationHistorySince;
+  return {
+    scheduled: bookings.find((row) => row.status === "Scheduled")?._count ?? 0,
+    completed: bookings.find((row) => row.status === "Completed")?._count ?? 0,
+    cancellations,
+    // Before tracking, students could book up to 30 days ahead.
+    incompleteHistory: !!since && day <= latestBookableDate(manilaToday(since)),
+  };
+}
+
 export async function getAppointmentPage(input: z.input<typeof appointmentQuery>) {
   await requireAdmin();
   const { search, date, page, status, sort, review, slot } = appointmentQuery.parse(input);
@@ -97,7 +130,7 @@ export async function getAppointmentPage(input: z.input<typeof appointmentQuery>
     where: {
       AND: review ? [pickupReviewFilter(new Date())] : undefined,
       status: overdue ? "Scheduled" : status === "all" ? undefined : status,
-      timeSlot: slot === "Other" ? { notIn: [...pickupSlots] } : slot,
+      timeSlot: sessionFilter(slot),
       date: {
         equals: date ? parseDateOnly(date) : undefined,
         lt: overdue ? earliestBookableDate() : undefined,
@@ -197,7 +230,9 @@ export async function updateAppointmentStatus(
       const result = await prisma.appointment.updateMany({
         where: {
           id, status: "Scheduled", updatedAt: appointment.updatedAt,
-          documentRequest: { status: "Completed", payment: { is: { status: "Paid" } } },
+          documentRequest: {
+            status: "Completed", payment: { is: { status: "Paid", reviewRequired: false } },
+          },
         },
         data: { status: "Completed" },
       });

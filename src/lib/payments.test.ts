@@ -293,6 +293,7 @@ describe("recordAmountMismatch", () => {
       where: { id: "pay_1" },
       data: {
         failureReason: "Amount mismatch: expected 500 PHP, received 499 PHP",
+        reviewRequired: true,
       },
     });
     expect(tx.paymentEvent.createMany).toHaveBeenCalledWith({

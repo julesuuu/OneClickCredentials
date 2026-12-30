@@ -95,8 +95,8 @@ export function AppointmentDetailDialog({
       setCancelReason("");
       router.refresh();
     },
-    onError: (err: Error) => {
-      toast.error(err.message);
+    onError: () => {
+      toast.error("Refresh and check the latest pickup and payment before trying again.");
     },
   });
 
@@ -107,12 +107,15 @@ export function AppointmentDetailDialog({
   const isScheduled = appointment.status === "Scheduled";
   const request = appointment.documentRequest;
   const ready = request.status === "Ready" || request.status === "Completed";
-  const canComplete = isScheduled && ready && canCompleteRequest(request.payment?.status);
+  const canComplete = isScheduled && ready && !request.payment?.reviewRequired &&
+    canCompleteRequest(request.payment?.status);
   const canMarkNoShow = isScheduled && date < today;
   const profile = appointment.documentRequest.user.studentProfile;
   const studentName =
     profile?.fullName ?? appointment.documentRequest.user.email;
-  const schedulingHint = !ready
+  const schedulingHint = request.payment?.reviewRequired
+    ? "Verify the payment with finance before release."
+    : !ready
     ? "The request must be ready for pickup before release."
     : !canComplete
       ? "Record payment before releasing the documents."
