@@ -1,10 +1,15 @@
 # OneClickCredentials final readiness checklist
 
-Candidate: `6d6a1a7` · 28 December 2026 · Production deployment
-`dpl_3x92tvYes1fLWiJGTbVCQjojW1W5` · **Step 2: system audit**
+Candidate: `8d356dc` · 30 December 2026 · Production deployment
+`dpl_9mARZAKDEBgCFoYzrWes94JeTrA4` · **Live use on hold**
 
-Step 1 testing is complete with open iCloud issues: Junk placement and a
-bounced email change confirmation. The optional Gmail email change was untested.
+The [current review](production-readiness.md#30-december-2026-review) found
+two stale registrar actions. Use the [supervised walkthrough](thesis-demo-checklist.md)
+with synthetic records. Keep changes focused on confirmed defects.
+
+The December 28 mail tests found iCloud Junk placement and one bounced
+change confirmation. Account email changes are now disabled. Do not repeat
+the historical change-email tests on this build.
 
 Use this checklist to track the remaining work. The [production readiness
 decision](production-readiness.md) sets the release criteria. Record the date,
@@ -93,12 +98,22 @@ before running any staging checks that write records.
 - [x] [Local cash request rehearsal](system-audit-follow-up.md#shared-testing-database-rehearsal--28-december)
   passed with three signed-in test accounts. The [preview sign-in retest](system-audit-follow-up.md#preview-sign-in-retest--28-december)
   passed after the initial `403 INVALID_ORIGIN` on the earlier build.
-- [ ] Verify access boundaries, session refresh, role changes and record ownership
-  using the [role and workflow checks](records-verification.md).
+- [x] Rehearse ownership, staff routes and demotion with five independent local
+  browser sessions. Verify sign-out and zero remaining test sessions.
+- [ ] Repeat the [role and workflow checks](records-verification.md) in isolated
+  staging, including session expiry, role refresh and file delivery.
+- [x] Verify locally in PostgreSQL that competing Pending decisions commit
+  once and stale release cannot complete a changed or newly booked pickup.
+- [x] Repeat both cases in separate browser sessions on the corrected local
+  build. Confirm one decision and notice, then verify fresh review and release.
+- [ ] Verify the deployed revision includes both fixes and smoke-test it with
+  synthetic records after confirming the database and service destinations.
 - [ ] Check duplicate submissions, payment callbacks, delayed settlements and
   reconciliation against the [payment rehearsal](payment-recovery-verification.md).
-- [ ] Verify request transitions, cancellation, date closure, rescheduling and
-  release safeguards. Check stored files and logs for unintended disclosure.
+- [x] Rehearse local cash cancellation, paid date closure, rebooking, QR
+  continuity, AM/PM totals and fresh release through Appointments.
+- [ ] Repeat release safeguards after fixes. Check stored files and logs for
+  unintended disclosure, including failed photo verification.
 
 ## 3. Production readiness
 
@@ -113,14 +128,19 @@ before running any staging checks that write records.
   using the exported recovery key. Record run ID, checksums, totals, recovery time and cleanup.
 - [x] Confirm all 37 completed migrations on the Neon demo backup source through
   `20261230040000_effective_actor` and match checksums to the repository.
-- [ ] Verify the deployment uses the intended database, retire old writers and
-  compare review events with the exception queue before enabling live payments.
+- [x] Compare the restored demo's review events and exception queue. The one
+  unknown checkout matched a synthetic fixture.
+- [ ] Match the masked runtime connection to the intended database. The
+  deployment's migration fallback points to Prisma. Verify a direct target,
+  retire old writers and repeat reconciliation on the active database.
 - [ ] Obtain registrar, finance and privacy approval for retention and upload disposal.
   Confirm institutional contacts and the published seven-year transaction policy.
 - [ ] Verify the next scheduled backup, managed recovery coverage and agreed recovery limits using the
   [recovery runbook](database-recovery.md).
 - [ ] Review error handling, alerts, logs, performance, keyboard and screen-reader
   results, mobile layouts, deployment instructions and maintenance ownership.
+- [ ] Retest the light-mode rejection reason at 4.5:1 contrast or better.
+- [ ] Recheck the development-only `minimatch` advisory after updating tooling.
 - [ ] Record evidence, unresolved risks, rollback owner and registrar decision
   against the [release gates](production-readiness.md#release-gates).
 
