@@ -48,7 +48,8 @@ export async function downloadPhoto(id: string, size: number) {
   if (!cloudinaryReady() || size < 1 || size > PROFILE_PHOTO_BYTES) return null;
   // The signed URL must never reach the browser, Next image optimizer or database.
   const url = cloudinary.url(photoKey(id), {
-    ...delivery, format: "webp", sign_url: true, long_url_signature: true, secure: true,
+    ...delivery, format: "webp", sign_url: true, secure: true,
+    signature_algorithm: "sha256", long_url_signature: false,
   });
   const response = await fetch(url, {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),

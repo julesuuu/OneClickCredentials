@@ -101,7 +101,8 @@ it("streams only the current authenticated asset, without caching or redirecting
   }));
   const response = await read();
   expect(mocks.url).toHaveBeenCalledWith(key, expect.objectContaining({
-    type: "authenticated", secure: true, sign_url: true, long_url_signature: true, format: "webp",
+    type: "authenticated", secure: true, sign_url: true, format: "webp",
+    signature_algorithm: "sha256", long_url_signature: false,
   }));
   expect(mocks.fetch).toHaveBeenCalledWith("https://res.cloudinary.com/fixture/signed",
     expect.objectContaining({ cache: "no-store", redirect: "error" }));
