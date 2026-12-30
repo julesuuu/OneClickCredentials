@@ -38,6 +38,21 @@ corrected local build. A separate database check found:
 Both cases passed locally. The findings below describe the deployed `8d356dc`.
 Verify the corrected revision after deployment before lifting demo precautions.
 
+**Hosted retest · 31 December 2026:** On the deployed `f68a71c`, both stale
+actions were blocked again using two registrar sessions and one student
+session with synthetic records. The first registrar processed a fresh pending
+cash request; the second registrar's rejection from the original Pending
+dialog returned the refresh warning, leaving one Processing notice with the
+payment Pending and the pickup Scheduled. After simulated cash receipt (Paid
+at ₱150, one paid notice) and a reschedule from January 12 AM to January 13
+PM, stale completion attempts from both the old Requests and Appointments
+views were refused with no completion notice. A fresh Requests review then
+completed the release once: request and pickup Completed, payment unchanged,
+and one completion notice. The synthetic request was left Completed and all
+sessions signed out. Parallel submissions and the new, cancelled and
+replaced pickup variants remain covered by the disposable PostgreSQL suite
+rather than the hosted browser run.
+
 1. **A2 · An outdated rejection can override processing.** Two registrars
    opened one pending cash request. One processed it. The other confirmed a
    rejection from the original dialog. The request became Rejected; the
