@@ -444,9 +444,9 @@ export default function RequestsManager({
                       }
                     />
                     {paymentView &&
-                      r.payment?.method === "Online" &&
+                      (r.payment?.reviewRequired || (r.payment?.method === "Online" &&
                       ["Pending", "Failed"].includes(r.payment.status) &&
-                      r.payment.currentAttempt?.state === "UNKNOWN" && (
+                      r.payment.currentAttempt?.state === "UNKNOWN")) && (
                       <p className="mt-1 text-xs font-medium text-primary-text">Verify checkout</p>
                     )}
                   </TableCell>

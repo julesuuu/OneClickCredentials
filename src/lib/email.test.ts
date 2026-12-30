@@ -45,6 +45,19 @@ afterEach(() => {
   process.env = { ...originalEnv };
 });
 
+it("distinguishes partial closure rejection from an uncertain submission", async () => {
+  const input = {
+    to: "student@example.org", studentName: "Student", title: "Pickup cancelled",
+    subject: "Pickup cancelled", message: "Rebook", actionPath: "/dashboard/transactions",
+  };
+  batchMock.mockResolvedValueOnce({ data: { data: [{ id: "accepted" }], errors: [{ index: 1 }] } });
+  expect(await sendClosureEmails([input, input])).toEqual(["accepted", "failed"]);
+  batchMock.mockResolvedValueOnce({ error: { message: "timeout" } });
+  expect(await sendClosureEmails([input])).toEqual(["unconfirmed"]);
+  process.env.RESEND_API_KEY = "";
+  expect(await sendClosureEmails([input])).toEqual(["skipped"]);
+});
+
 it("sends separate closure messages in batches of at most 100", async () => {
   batchMock.mockResolvedValue({ data: { errors: [] } });
   const inputs = Array.from({ length: 101 }, (_, i) => ({

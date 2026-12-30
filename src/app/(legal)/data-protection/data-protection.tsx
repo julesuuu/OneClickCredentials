@@ -12,7 +12,7 @@ export function DataProtection({
             Data Protection Policy
           </h1>
           <p className="mt-3 text-muted-foreground">
-            Last updated: March 2026
+            Last updated: December 2026
           </p>
         </div>
 
@@ -383,8 +383,6 @@ export function DataProtection({
                 dpo@oneclickcredentials.com
                 </a>
               </li>
-              <li>+63 (XXX) XXX-XXXX</li>
-              <li>OneClick Credentials, [Address]</li>
             </ul>
             <div className="rounded-lg border bg-muted/50 p-4">
               <h3 className="mb-2 font-semibold text-foreground">

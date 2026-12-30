@@ -264,6 +264,15 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     await expect(invoke("/admin/remove-user", "actor", { userId: "student" }))
       .rejects.toMatchObject(forbidden);
   });
+  it.each([
+    { _count: { documentRequests: 1 } },
+    { studentProfile: { _count: { uploads: 1 } } },
+  ])("blocks removal while linked records exist: %j", async (links) => {
+    Object.assign(store.db.user.find((u) => u.id === "student")!, links);
+    await expect(invoke("/admin/remove-user", "root", { userId: "student" }))
+      .rejects.toMatchObject({ status: "FORBIDDEN" });
+    expect(store.db.user.some((u) => u.id === "student")).toBe(true);
+  });
   it.each(["student", "peer"])("superadmin deletes %s", async (userId) => {
     await expect(invoke("/admin/remove-user", "root", { userId }))
       .resolves.toEqual({ success: true });

@@ -65,7 +65,7 @@ number, current stage, payment, and pickup.
 ## Pickup booking
 
 - Students can book a pickup for **today** when an admin has opened that date.
-- The bookable window is today through 90 days out.
+- The bookable window is today through 30 days out. Same-day AM closes at noon and PM at 5 PM in Manila.
 - Admins can open same-day dates in **Admin → Appointments → Availability**.
 
 ## Data and migrations

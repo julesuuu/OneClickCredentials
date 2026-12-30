@@ -4,12 +4,14 @@ import { after } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { sendStudentNotificationEmail } from "@/lib/email";
-import { adminMarkPaymentRefunded } from "./actions";
+import { confirmPaymentPaid } from "@/lib/payments";
+import { adminMarkPaymentPaid, adminMarkPaymentRefunded } from "./actions";
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   default: {
+    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ name: "Lead" }) },
     payment: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -98,6 +100,28 @@ beforeEach(() => {
   sendEmailMock.mockResolvedValue({ sent: true, id: "email_1" });
 });
 
+it("snapshots the impersonated registrar for cash, refund and pickup cancellation", async () => {
+  requireAdminMock.mockResolvedValue({
+    user: { id: "registrar", role: "admin" }, session: { impersonatedBy: "lead" },
+  });
+  paymentFindUniqueMock.mockResolvedValueOnce({ status: "Pending" }).mockResolvedValue(basePayment);
+  vi.mocked(confirmPaymentPaid).mockResolvedValueOnce(true);
+  await adminMarkPaymentPaid("pay_1", 200);
+  const metadata = { manual: true, effectiveUserId: "registrar" };
+  expect(confirmPaymentPaid).toHaveBeenCalledWith("pay_1", expect.anything(), expect.objectContaining({
+    actor: { type: "Admin", userId: "lead", name: "Lead" }, metadata,
+  }));
+  const tx = makeTx("Scheduled");
+  useTx(tx);
+  await adminMarkPaymentRefunded("pay_1");
+  expect(tx.paymentEvent.createMany.mock.calls[0][0].data[0]).toMatchObject({
+    actorUserId: "lead", actorName: "Lead", metadata,
+  });
+  expect(tx.appointmentCancellation.create.mock.calls[0][0].data).toMatchObject({
+    actorUserId: "lead", actorRole: "superadmin", effectiveUserId: "registrar",
+  });
+});
+
 describe("adminMarkPaymentRefunded", () => {
   // Prisma is mocked, so these tests pin the calls the action issues — in
   // particular the guarded cancel update. The request status in the fixture
@@ -117,7 +141,7 @@ describe("adminMarkPaymentRefunded", () => {
 
       expect(result).toEqual({ success: true });
       expect(tx.payment.updateMany).toHaveBeenCalledWith({
-        where: { id: "pay_1", status: "Paid" },
+        where: { id: "pay_1", status: "Paid", reviewRequired: false },
         data: { status: "Refunded" },
       });
       expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({

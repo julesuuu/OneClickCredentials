@@ -2,9 +2,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import {
   getAdminAppointment,
   getAppointmentPage,
+  getPickupWorkload,
 } from "./appointments/actions";
 import { getPaymentSummary, getRequestPage } from "./requests/actions";
 import { scheduleHref } from "./workspace-links";
+import { updateFilters } from "./queue-pagination";
 
 const mocks = vi.hoisted(() => ({
   guard: vi.fn(),
@@ -12,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   payments: vi.fn(),
   appointments: vi.fn(),
   booking: vi.fn(),
+  counts: vi.fn(),
+  cancellations: vi.fn(),
+  history: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth-guards", () => ({ requireAdmin: mocks.guard }));
@@ -19,7 +24,12 @@ vi.mock("@/lib/prisma", () => ({
   default: {
     documentRequest: { findMany: mocks.requests },
     payment: { groupBy: mocks.payments },
-    appointment: { findMany: mocks.appointments, findUnique: mocks.booking },
+    $transaction: (queries: Promise<unknown>[]) => Promise.all(queries),
+    appointment: {
+      findMany: mocks.appointments, findUnique: mocks.booking,
+      groupBy: mocks.counts, aggregate: mocks.history,
+    },
+    appointmentCancellation: { count: mocks.cancellations },
   },
 }));
 vi.mock("@/lib/email", () => ({}));
@@ -45,6 +55,7 @@ it("checks admin access before every queue, summary and detail lookup", async ()
   for (const read of [
     () => getRequestPage(filters),
     () => getAppointmentPage(filters),
+    () => getPickupWorkload({ date: "2027-03-18" }),
     () => getAdminAppointment("booking"),
     getPaymentSummary,
   ])
@@ -54,6 +65,9 @@ it("checks admin access before every queue, summary and detail lookup", async ()
     mocks.appointments,
     mocks.payments,
     mocks.booking,
+    mocks.counts,
+    mocks.cancellations,
+    mocks.history,
   ]) {
     expect(query).not.toHaveBeenCalled();
   }
@@ -147,6 +161,58 @@ it("combines the overdue cutoff with the selected pickup date", async () => {
     },
     orderBy: [{ date: "asc" }, { timeSlot: "asc" }, { id: "asc" }],
   });
+});
+
+it.each(["AM", "PM", null])("switching to %s resets only the page and session", (slot) => {
+  const active = "date=2027-03-18&q=student&status=Scheduled&review=1&sort=earliest";
+  const replaceState = vi.fn();
+  vi.stubGlobal("window", {
+    location: { href: `https://example.org/admin/appointments?${active}&page=3&slot=PM` },
+    history: { replaceState },
+  });
+  try {
+    updateFilters({ slot });
+    expect(replaceState.mock.calls[0][2].search).toBe(`?${active}${slot ? `&slot=${slot}` : ""}`);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(["AM", "PM", undefined] as const)("filters %s before pagination and counts all pages", async (slot) => {
+  const date = "2027-03-18";
+  await getAppointmentPage({ ...filters, slot, date, status: "Scheduled", search: "student" });
+  expect(mocks.appointments.mock.calls[0][0]).toMatchObject({
+    skip: 10, take: 11,
+    where: {
+      timeSlot: slot, date: { equals: new Date(date) }, status: "Scheduled",
+      documentRequest: { OR: expect.any(Array) },
+    },
+  });
+  mocks.counts.mockResolvedValue([
+    { status: "Scheduled", _count: 13 }, { status: "Completed", _count: 4 },
+  ]);
+  mocks.cancellations.mockResolvedValue(2);
+  mocks.history.mockResolvedValue({ _max: { cancellationHistorySince: null } });
+  expect(await getPickupWorkload({ date, slot })).toEqual({
+    scheduled: 13, completed: 4, cancellations: 2, incompleteHistory: false,
+  });
+  const where = { date: new Date(date), timeSlot: slot };
+  expect(mocks.cancellations).toHaveBeenCalledWith({ where });
+  expect(mocks.counts.mock.calls[0][0].where).toEqual({
+    ...where, status: { in: ["Scheduled", "Completed"] },
+  });
+});
+
+it("flags possibly missing events through the last day bookable at rollout in Manila", async () => {
+  mocks.counts.mockResolvedValue([]);
+  mocks.cancellations.mockResolvedValue(0);
+  mocks.history.mockResolvedValue({
+    _max: { cancellationHistorySince: new Date("2026-12-31T16:10Z") },
+  });
+  expect(await getPickupWorkload({ date: "2027-01-31", slot: "PM" })).toEqual({
+    scheduled: 0, completed: 0, cancellations: 0, incompleteHistory: true,
+  });
+  expect((await getPickupWorkload({ date: "2027-02-01" })).incompleteHistory).toBe(false);
 });
 
 it("loads a booking independently and retains the schedule page on return", async () => {

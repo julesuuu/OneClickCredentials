@@ -16,7 +16,7 @@ flowchart TD
         paychoice{"How does the student pay?<br/>choosing alone saves nothing"}
         cash["Choose Cash at pickup<br/>channel becomes CASH, status stays Pending<br/>a Failed payment resets to Pending"]
         online["Choose GCash, Maya, or QR Ph<br/>within channel limit: PHP 100,000 / 100,000 / 50,000<br/>start Xendit checkout"]
-        book["Book pickup<br/>pick an open date, today to +90 days, AM or PM<br/>slots with 15+ bookings are flagged busy, not blocked"]
+        book["Book pickup<br/>pick an open date, today to +30 days, AM or PM<br/>slots with 15+ bookings are flagged busy, not blocked"]
     end
 
     subgraph System["OneClickCredentials"]
@@ -192,7 +192,7 @@ flowchart TD
   `confirmPaymentFailed`
 - `src/lib/payment-rules.ts` — `canStartCheckout`, paid/failed transitions;
   `src/lib/appointment-rules.ts` — `canBookAppointment`,
-  `isPaymentStepComplete`, 0–90 day window
+  `isPaymentStepComplete`, 0–30 day window
 - `src/app/(student)/dashboard/appointments/actions.ts` — book, cancel,
   reschedule pickup; `AppointmentStep.tsx` — busy-slot flag in the UI
 - `src/app/(student)/dashboard/requests/[id]/flow-data.ts` — step completion

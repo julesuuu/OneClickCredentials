@@ -12,6 +12,7 @@ import {
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({
   default: {
+    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ name: "Lead" }) },
     appointment: { updateMany: vi.fn(), findUnique: vi.fn() },
     documentRequest: {
       findUnique: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("@/lib/prisma", () => ({
       create: vi.fn(),
     },
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
   },
 }));
 
@@ -133,7 +135,10 @@ describe("updateRequestStatus", () => {
     findUniqueMock.mockResolvedValue({ ...baseRequest, status: "Ready", payment: { status: "Paid" } });
     await updateRequestStatus("req_1", "Completed", 2);
     expect(prisma.documentRequest.updateMany).toHaveBeenCalledWith({
-      where: { id: "req_1", revision: 2, status: "Ready", payment: { is: { status: "Paid" } } },
+      where: {
+        id: "req_1", revision: 2, status: "Ready",
+        payment: { is: { status: "Paid", reviewRequired: false } },
+      },
       data: { status: "Completed" },
     });
   });
@@ -282,16 +287,26 @@ describe("updateRequestStatus", () => {
 });
 
 describe("rejectRequest", () => {
+  const stale = { success: false, error: expect.stringContaining("Refresh") };
+
+  it("propagates authorization and unexpected transaction errors", async () => {
+    requireAdminMock.mockRejectedValueOnce(new Error("Forbidden"));
+    await expect(rejectRequest("req_1", "Missing ID", 2)).rejects.toThrow("Forbidden");
+    findUniqueMock.mockResolvedValue(baseRequest);
+    transactionMock.mockRejectedValueOnce(new Error("Database unavailable"));
+    await expect(rejectRequest("req_1", "Missing ID", 2)).rejects.toThrow("Database unavailable");
+  });
+
   it("rejects a decision based on documents revised before the action started", async () => {
     findUniqueMock.mockResolvedValue(baseRequest);
-    await expect(rejectRequest("req_1", "Missing ID", 1)).rejects.toThrow("Refresh");
+    expect(await rejectRequest("req_1", "Missing ID", 1)).toEqual(stale);
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
   it("does not notify when the request or payment changed before rejection", async () => {
     findUniqueMock.mockResolvedValue({ ...baseRequest, payment: null });
     vi.mocked(prisma.documentRequest.updateMany).mockResolvedValueOnce({ count: 0 });
-    await expect(rejectRequest("req_1", "Missing ID", 2)).rejects.toThrow("Refresh");
+    expect(await rejectRequest("req_1", "Missing ID", 2)).toEqual(stale);
     expect(prisma.documentRequest.updateMany).toHaveBeenCalledWith({
       where: { id: "req_1", revision: 2, status: "Pending", payment: { is: null } },
       data: { status: "Rejected", declineReason: "Missing ID" },
@@ -338,7 +353,9 @@ describe("rejectRequest", () => {
   it.each(["Completed", "Rejected", "Cancelled", "Unknown"])(
     "cannot reject a %s request", async (status) => {
       findUniqueMock.mockResolvedValue({ ...baseRequest, status });
-      await expect(rejectRequest("req_1", "Missing ID", 2)).rejects.toThrow("cannot be rejected");
+      expect(await rejectRequest("req_1", "Missing ID", 2)).toEqual({
+        success: false, error: expect.stringContaining("cannot be rejected"),
+      });
       expect(transactionMock).not.toHaveBeenCalled();
       expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
     },
@@ -346,7 +363,9 @@ describe("rejectRequest", () => {
 
   it.each(["Paid", "Refunded"])("blocks rejection for %s payments", async (status) => {
     findUniqueMock.mockResolvedValue({ ...baseRequest, payment: { status } });
-    await expect(rejectRequest("req_1", "Missing ID", 2)).rejects.toThrow("cannot be rejected");
+    expect(await rejectRequest("req_1", "Missing ID", 2)).toEqual({
+      success: false, error: expect.stringContaining("cannot be rejected"),
+    });
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
@@ -361,12 +380,15 @@ describe("rejectRequest", () => {
       notification: { create: vi.fn() },
     };
     transactionMock.mockImplementationOnce((run) => run(tx));
-    await expect(rejectRequest("req_1", "Missing ID", 2)).rejects.toThrow("Refresh");
+    expect(await rejectRequest("req_1", "Missing ID", 2)).toEqual(stale);
     expect(tx.notification.create).not.toHaveBeenCalled();
     expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
   });
 
   it("rejects the request, creates notification, and sends rejection email", async () => {
+    requireAdminMock.mockResolvedValueOnce({
+      user: { id: "registrar", role: "admin" }, session: { impersonatedBy: "lead" },
+    });
     findUniqueMock.mockResolvedValue(baseRequest);
     const tx = {
       documentRequest: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
@@ -390,6 +412,9 @@ describe("rejectRequest", () => {
 
     const result = await rejectRequest("req_1", "  Incomplete clearance  ", 2);
 
+    expect(tx.paymentEvent.createMany.mock.calls[0][0].data[0]).toMatchObject({
+      actorUserId: "lead", actorName: "Lead", metadata: { effectiveUserId: "registrar" },
+    });
     expect(result).toEqual({ success: true, emailSent: true, emailOutcome: "accepted" });
     expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
       where: { id: "req_1", revision: 2, status: "Pending", payment: { is: { id: "pay_1", status: "Pending" } } },
@@ -418,9 +443,9 @@ describe("rejectRequest", () => {
   });
 
   it("rejects empty reasons before querying the database", async () => {
-    await expect(rejectRequest("req_1", "   ", 2)).rejects.toThrow(
-      "Rejection reason is required.",
-    );
+    expect(await rejectRequest("req_1", "   ", 2)).toEqual({
+      success: false, error: "Rejection reason is required.",
+    });
     expect(findUniqueMock).not.toHaveBeenCalled();
     expect(sendDocumentRequestStatusEmailMock).not.toHaveBeenCalled();
   });

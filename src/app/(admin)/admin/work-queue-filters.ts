@@ -6,18 +6,24 @@ import { upcomingTimeSlots } from "./today-pickups";
 export const pickupSlots = ["AM", "PM"] as const;
 
 export const cashDue = {
+  reviewRequired: false,
   status: "Pending",
   channel: "CASH",
 } satisfies Prisma.PaymentWhereInput;
 
 export const checkoutException = {
-  status: { in: [...PAYABLE_PAYMENT_STATUSES] },
-  method: "Online",
-  currentAttempt: { is: { state: "UNKNOWN" } },
+  OR: [
+    { reviewRequired: true },
+    {
+      status: { in: [...PAYABLE_PAYMENT_STATUSES] },
+      method: "Online",
+      currentAttempt: { is: { state: "UNKNOWN" } },
+      documentRequest: { status: { in: ["Pending", "Processing", "Ready"] } },
+    },
+  ],
 } satisfies Prisma.PaymentWhereInput;
 
 export const checkoutReview = {
-  status: { in: ["Pending", "Processing", "Ready"] },
   payment: { is: checkoutException },
 } satisfies Prisma.DocumentRequestWhereInput;
 

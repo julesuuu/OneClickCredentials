@@ -560,6 +560,7 @@ describe("getAccountDetail", () => {
     expect(JSON.stringify(where)).toContain('"id":"user_1"');
     expect(JSON.stringify(where)).toContain('"not":"admin_1"');
     expect(result?.deletionImpact).toEqual({
+      uploadCount: 0,
       requestCount: 4,
       paidRequestCount: 2,
       completedRequestCount: 1,

@@ -17,13 +17,26 @@ const payment = {
 } as unknown as ComponentProps<typeof PaymentDetails>["payment"];
 
 describe("PaymentDetails read-only mode", () => {
+  it("shows a financial conflict even without a current attempt", () => {
+    const html = renderToStaticMarkup(
+      <PaymentDetails payment={{ ...payment, reviewRequired: true }}
+        onMarkPaid={vi.fn()} onAllowRetry={vi.fn()} />,
+    );
+    expect(html).toContain("Payment needs staff review");
+    expect(html).not.toContain("Mark as Paid");
+    expect(html).not.toContain("Allow payment retry");
+  });
   it("offers retry only for unbound unknown attempts in the admin payment view", () => {
     const render = (providerSessionId: string | null, onAllowRetry?: () => void) =>
       renderToStaticMarkup(
         <PaymentDetails
           payment={{
             ...payment, method: "Online", currentAttemptId: "attempt-1",
-            currentAttempt: { state: "UNKNOWN", providerSessionId },
+            canRelease: !providerSessionId,
+            currentAttempt: {
+              id: "attempt-1", state: "UNKNOWN", providerSessionId,
+              amount: 150, revision: 0, updatedAt: new Date(0),
+            },
           }}
           onMarkPaid={vi.fn()}
           onAllowRetry={onAllowRetry}

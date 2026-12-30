@@ -162,7 +162,7 @@ export function PaymentStep({
     );
   }
 
-  if (payment.status === "Paid") {
+  if (payment.status === "Paid" && flow.checkout !== "UNKNOWN") {
     return (
       <Card>
         <CardHeader className="border-b border-border/70 pb-4">

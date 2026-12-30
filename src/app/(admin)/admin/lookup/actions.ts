@@ -192,7 +192,7 @@ export async function getLookupAppointment(
         select: {
           id: true,
           status: true,
-          payment: { select: { status: true } },
+          payment: { select: { status: true, reviewRequired: true } },
           referenceNumber: true,
           items: { select: { documentType: { select: { name: true } } } },
           user: {

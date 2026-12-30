@@ -35,7 +35,7 @@ export function RescheduleDialog({
   documentSummary,
   onOpenChange,
 }: {
-  appointment: { id: string; date: Date; timeSlot: string };
+  appointment: { id: string; date: Date; timeSlot: string; updatedAt: Date };
   documentSummary: string;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -61,8 +61,11 @@ export function RescheduleDialog({
     if (!canSave) return;
     setSubmitting(true);
     try {
-      await rescheduleAppointment(appointment.id, dateKey, timeSlot);
-      toast.success("Appointment rescheduled successfully");
+      const result = await rescheduleAppointment(
+        appointment.id, dateKey, timeSlot, appointment.updatedAt.toISOString(),
+      );
+      if ("error" in result) toast.error(result.error);
+      else toast.success("Appointment rescheduled successfully");
       onOpenChange(false);
       router.refresh();
     } catch (err) {

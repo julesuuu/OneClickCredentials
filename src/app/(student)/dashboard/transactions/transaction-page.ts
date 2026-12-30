@@ -11,7 +11,8 @@ interface TrackerRow extends Pick<DocumentRequest,
   fullName: string;
   studentNumber: string;
   payment: (Pick<Payment,
-    "amount" | "status" | "channel" | "failureReason" | "currentAttemptId" | "providerCheckoutId"
+    "amount" | "status" | "channel" | "failureReason" | "currentAttemptId" | "providerCheckoutId" |
+    "reviewRequired"
   > & { currentAttempt: { state: CheckoutState } | null }) | null;
   appointment: Pick<Appointment, "id" | "timeSlot" | "status"> | null;
   pickupDate: Date | null;
@@ -43,6 +44,7 @@ export async function getTransactionPage(userId: string, value?: string | string
       CASE WHEN p.id IS NOT NULL THEN json_build_object(
         'amount', p.amount, 'status', p.status, 'channel', p.channel,
         'failureReason', p."failureReason",
+        'reviewRequired', p."reviewRequired",
         'currentAttemptId', p."currentAttemptId",
         'providerCheckoutId', p."providerCheckoutId",
         'currentAttempt', CASE WHEN ca.id IS NOT NULL THEN json_build_object('state', ca.state) END

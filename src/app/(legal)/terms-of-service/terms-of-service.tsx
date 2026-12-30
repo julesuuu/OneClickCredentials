@@ -94,8 +94,7 @@ export function TermsOfService({
                   Pay online through Xendit (GCash, Maya, or QR Ph) before
                   scheduling pickup, or choose cash at pickup and pay the
                   cashier when you arrive. The registrar must confirm payment
-                  before releasing your documents. Additional fees may apply
-                  for expedited processing.
+                  before releasing your documents.
                 </p>
               </div>
               <div>
@@ -270,7 +269,6 @@ export function TermsOfService({
                 support@oneclickcredentials.com
                 </a>
               </li>
-              <li>Phone: +63 (XXX) XXX-XXXX</li>
             </ul>
           </section>
         </div>

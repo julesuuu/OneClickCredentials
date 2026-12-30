@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { RequestRecordDialog, showRecordUpdate } from "./RequestRecordDialog";
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), warning: vi.fn(), info: vi.fn() },
+  toast: { success: vi.fn(), warning: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
@@ -55,6 +55,13 @@ function renderRecord(paymentView: boolean, status: string | null, appointment: 
 }
 
 describe("admin record actions", () => {
+  it("reports blocked actions without announcing a successful update", () => {
+    vi.clearAllMocks();
+    showRecordUpdate({ success: false, error: "Checkout changed. Refresh this payment." });
+    expect(toast.error).toHaveBeenCalledWith("Checkout changed. Refresh this payment.");
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["accepted", "success", "Record updated. Email accepted for delivery."],
     ["skipped", "warning", "Record updated. Email was skipped. Check the recipient and email settings."],

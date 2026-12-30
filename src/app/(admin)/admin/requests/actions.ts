@@ -3,7 +3,11 @@
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { cancellationActor, cancellationData } from "@/lib/appointment-cancellation";
+import {
+  cancellationActor,
+  cancellationData,
+  effectiveUserSnapshot,
+} from "@/lib/appointment-cancellation";
 import {
   containsText,
   manilaDay,
@@ -25,6 +29,7 @@ import { summarizeDocuments } from "@/lib/request-documents";
 import { parseClaimReference } from "@/lib/request-reference";
 import { requestNextAction } from "./request-workflow";
 import { checkoutReview } from "../work-queue-filters";
+import { canReleaseCheckout } from "@/lib/checkout-recovery";
 
 const STALE_REQUEST = "The request or payment changed. Refresh and try again.";
 
@@ -61,7 +66,8 @@ const recordRelations = {
           id: true,
           date: true,
           timeSlot: true,
-          source: true,
+            source: true,
+            closureEmail: true,
           reason: true,
           actorRole: true,
           actorName: true,
@@ -82,13 +88,15 @@ export async function findClaimRequest(value: string) {
 
 export async function getAdminRequestRecord(requestId: string) {
   await requireAdmin();
-  return prisma.documentRequest.findUnique({
+  const record = await prisma.documentRequest.findUnique({
     where: { id: requestId },
     include: {
       ...recordRelations,
       payment: {
         include: {
-          currentAttempt: { select: { state: true, providerSessionId: true } },
+          currentAttempt: { select: {
+            id: true, state: true, providerSessionId: true, amount: true, revision: true, updatedAt: true,
+          } },
           events: {
             select: {
               id: true,
@@ -106,6 +114,15 @@ export async function getAdminRequestRecord(requestId: string) {
       },
     },
   });
+  if (!record) return null;
+  const { payment } = record;
+  return {
+    ...record,
+    payment: payment && {
+      ...payment,
+      canRelease: canReleaseCheckout(payment, record, Date.now()),
+    },
+  };
 }
 
 const requestQuery = queueQuery.extend({
@@ -164,6 +181,7 @@ export async function getRequestPage(input: z.input<typeof requestQuery>) {
       payment: {
         select: {
           method: true,
+          reviewRequired: true,
           currentAttempt: { select: { state: true } },
           referenceNumber: true,
           amount: true,
@@ -287,12 +305,16 @@ export async function updateRequestStatus(
   };
 
   const pickup = await prisma.$transaction(async (tx) => {
+    // Re-read the payment predicate after any in-flight review has committed.
+    if (status === "Completed") {
+      await tx.$queryRaw`SELECT id FROM "documentRequest" WHERE id=${request.id} FOR UPDATE`;
+    }
     const updated = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
         revision: displayedRevision,
         status: request.status,
-        ...(status === "Completed" && { payment: { is: { status: "Paid" } } }),
+        ...(status === "Completed" && { payment: { is: { status: "Paid", reviewRequired: false } } }),
       },
       data: { status },
     });
@@ -360,9 +382,10 @@ export async function rejectRequest(
   displayedRevision: number,
 ) {
   const session = await requireAdmin();
+  const blocked = (error: string) => ({ success: false, error } as const);
   const trimmedReason = typeof reason === "string" ? reason.trim() : "";
   if (!trimmedReason) {
-    throw new Error("Rejection reason is required.");
+    return blocked("Rejection reason is required.");
   }
 
   const request = await prisma.documentRequest.findUnique({
@@ -390,14 +413,13 @@ export async function rejectRequest(
     },
   });
 
-  if (!request) throw new Error("Request not found");
-  if (request.revision !== displayedRevision) throw new Error(STALE_REQUEST);
+  if (!request || request.revision !== displayedRevision) return blocked(STALE_REQUEST);
 
   if (!requestNextAction(request.status)) {
-    throw new Error("This request cannot be rejected in its current status.");
+    return blocked("This request cannot be rejected in its current status.");
   }
   if (!canRejectRequest(request.payment?.status)) {
-    throw new Error("This request has been paid and cannot be rejected.");
+    return blocked("This request has been paid and cannot be rejected.");
   }
 
   const studentProfileId = request.user.studentProfile?.id;
@@ -408,7 +430,9 @@ export async function rejectRequest(
   );
 
   const actor = await cancellationActor(session);
-  await prisma.$transaction(async (tx) => {
+  // Only translate our conflict after Prisma rolls back the request update.
+  const stale = new Error(STALE_REQUEST);
+  const conflict = await prisma.$transaction(async (tx) => {
     const rejected = await tx.documentRequest.updateMany({
       where: {
         id: request.id,
@@ -422,7 +446,7 @@ export async function rejectRequest(
       },
       data: { status: "Rejected", declineReason: trimmedReason },
     });
-    if (rejected.count !== 1) throw new Error(STALE_REQUEST);
+    if (rejected.count !== 1) throw stale;
 
     if (request.payment) {
       const currentPayment = await tx.payment.findUnique({
@@ -431,14 +455,16 @@ export async function rejectRequest(
           status: true,
           amount: true,
           updatedAt: true,
+          reviewRequired: true,
           currentAttemptId: true,
           currentAttempt: { select: { state: true } },
           providerCheckoutId: true,
         },
       });
 
-      if (!currentPayment) throw new Error(STALE_REQUEST);
+      if (!currentPayment) throw stale;
       if (
+        currentPayment.reviewRequired ||
         currentPayment.status !== request.payment.status ||
         currentPayment.currentAttemptId !== request.payment.currentAttemptId ||
         currentPayment.updatedAt?.getTime() !==
@@ -448,9 +474,9 @@ export async function rejectRequest(
           currentPayment.providerCheckoutId) &&
           currentPayment.currentAttempt?.state !== "INACTIVE")
       )
-        throw new Error(STALE_REQUEST);
+        throw stale;
       if (!canRejectRequest(currentPayment.status)) {
-        throw new Error("This request has been paid and cannot be rejected.");
+        throw stale;
       }
 
       if (canCancelPayment(currentPayment.status)) {
@@ -462,7 +488,7 @@ export async function rejectRequest(
           data: { status: "Cancelled" },
         });
 
-        if (cancelled.count !== 1) throw new Error(STALE_REQUEST);
+        if (cancelled.count !== 1) throw stale;
         await recordPaymentEvent(tx, {
           paymentId: request.payment.id,
           type: "CANCELLED",
@@ -471,12 +497,12 @@ export async function rejectRequest(
           amount: currentPayment.amount,
           actor: {
             type: "Admin",
-            userId: session.user.id,
-            name: session.user.name ?? session.user.email,
+            userId: actor.id,
+            name: actor.name,
           },
           source: "admin",
           message: `Request rejected: ${trimmedReason}.`,
-          metadata: { requestId, reason: trimmedReason },
+          metadata: { requestId, reason: trimmedReason, ...effectiveUserSnapshot(actor) },
         });
       }
     }
@@ -522,7 +548,11 @@ export async function rejectRequest(
         },
       });
     }
+  }).catch((error: unknown) => {
+    if (error !== stale) throw error;
+    return blocked(STALE_REQUEST);
   });
+  if (conflict) return conflict;
 
   const to = resolveRecipientEmail(request.user);
   return notifyAfterUpdate(

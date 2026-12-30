@@ -115,8 +115,8 @@ stateDiagram-v2
 | `Ready → Completed` | Admin | `payment.status === "Paid"` |
 | Reject to `Rejected` | Admin | Reason required; `payment.status` not `Paid`/`Refunded` |
 | Refund `Paid → Refunded` | Admin | `payment.status === "Paid"`; request set to `Cancelled` unless already terminal |
-| Book pickup | Student | Request not terminal; payment `Paid`, or `Pending` with `channel = CASH`; date open and within 0–90 days |
-| Reschedule pickup | Student | Existing appointment `Scheduled`; new date open and within 0–90 days (no payment re-check) |
+| Book pickup | Student | Request not terminal; payment `Paid`, or `Pending` with `channel = CASH`; date open and within 0–30 days |
+| Reschedule pickup | Student | Same displayed `Scheduled` appointment version; new date open and within 0–30 days |
 | Appointment `Scheduled → Completed / No-show / Cancelled` | Admin | Completed only for today or past; No-show only for past; Cancelled accepts an optional reason and unlinks the appointment |
 
 The transition order `Pending → Processing → Ready` is a UI convention, not a

@@ -153,7 +153,7 @@ model DocumentType {
 model DocumentRequest {
   id              String       @id @default(cuid())
   userId          String
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Restrict)
   referenceNumber String       @unique
   totalPrice      Int
   revision        Int          @default(0)
@@ -206,6 +206,7 @@ model Payment {
   documentRequest    DocumentRequest @relation(fields: [documentRequestId], references: [id], onDelete: Cascade)
   method             String          @default("Cash")
   cashConfirmed      Boolean         @default(false)
+  reviewRequired     Boolean         @default(false)
   currentAttemptId   String?
   currentAttempt     CheckoutAttempt? @relation("CurrentAttempt", fields: [id, currentAttemptId], references: [paymentId, id], onDelete: NoAction, onUpdate: NoAction)
   attempts           CheckoutAttempt[]
@@ -326,9 +327,11 @@ model AppointmentCancellation {
   timeSlot          String
   cancelledAt       DateTime                      @default(dbgenerated("statement_timestamp()")) @db.Timestamptz(3)
   source            AppointmentCancellationSource
+  closureEmail      String?
   reason            String?
   // Attribution survives staff account changes, just like request submissions.
   actorUserId       String
+  effectiveUserId   String?
   actorRole         String
   actorName         String
 
@@ -360,7 +363,7 @@ model Upload {
   createdAt         DateTime        @default(now())
 
   studentProfileId   String?
-  studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
+  studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
 
   @@index([category])
   @@index([studentProfileId])

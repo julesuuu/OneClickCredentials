@@ -122,6 +122,9 @@ flowchart TD
   payments outright, and is only callable from `Pending`. A `Failed` payment
   is always an expired online checkout, and it can still go `Paid` (retry,
   return-page confirmation, or admin mark-paid).
+- **Conflicting evidence holds the entire payment.** `reviewRequired` blocks
+  checkout, collection, cancellation, document edits, refunds and release even
+  when a later attempt exists. See [recovery](../payment-recovery-verification.md).
 - **Webhook acknowledgement is permissive.** Missing webhook token config
   returns 500; a bad token 401; malformed JSON 400; no session id or an
   unknown session is acked with `{received: true}` and ignored. Unrecognised

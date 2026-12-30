@@ -66,7 +66,7 @@ export default async function PaymentSuccessPage({
     }
   }
   const { failureReason, status: currentStatus } = payment;
-  const viewState: ViewState = review ? "review" :
+  const viewState: ViewState = review || payment.reviewRequired ? "review" :
     currentStatus === "Failed" && failureReason === "Checkout session expired" ? "expired" :
     viewStateFor(currentStatus);
 

@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import type { Metadata } from "next";
 import {
   AlertCircle,
@@ -33,6 +32,7 @@ import {
   canBookAppointment,
   earliestBookableDate,
   formatDateOnly,
+  todayKeyInManila,
   isPaymentStepComplete,
   isTerminalRequest,
   startOfUtcDay,
@@ -172,12 +172,12 @@ export default async function TransactionsPage({
             (stage) => stage.status === request.status,
           );
           const cashDue =
-            payment?.status === "Pending" && payment.channel === "CASH";
+            !payment?.reviewRequired && payment?.status === "Pending" && payment.channel === "CASH";
           const pay =
-            payment &&
+            payment && !payment.reviewRequired &&
             canStartCheckout(payment.status, request.status) &&
             !isPaymentStepComplete(rules);
-          const book = canBookAppointment({
+          const book = !payment?.reviewRequired && canBookAppointment({
             ...rules,
             existingAppointmentStatus: appointment?.status ?? null,
           });
@@ -186,11 +186,7 @@ export default async function TransactionsPage({
             appointment?.status === "Scheduled" &&
             startOfUtcDay(appointment.date) >= earliestBookableDate();
           const checkout = payment
-            ? checkoutState({
-                currentAttemptId: payment.currentAttemptId,
-                providerCheckoutId: payment.providerCheckoutId,
-                currentAttempt: payment.currentAttempt,
-              })
+            ? checkoutState(payment)
             : "NONE";
           const canCancel = canCancelRequestWithCheckout({
             ...rules,
@@ -225,7 +221,7 @@ export default async function TransactionsPage({
                           {request.referenceNumber}
                         </span>
                         {" · "}
-                        Submitted {format(request.createdAt, "MMM d, yyyy")}
+                        Submitted {formatDateOnly(todayKeyInManila(request.createdAt))}
                       </p>
                     </div>
                     <RequestStatusBadge
@@ -285,12 +281,12 @@ export default async function TransactionsPage({
                                 "text-muted-foreground",
                             )}
                           >
-                            {cashDue
+                            {payment?.reviewRequired ? "· Under review. Please don’t pay again." : cashDue
                               ? "· Due at pickup"
                               : `· ${payment?.status ?? "Not paid"}`}
                           </span>
                         </p>
-                        {payment?.status === "Failed" &&
+                        {!payment?.reviewRequired && payment?.status === "Failed" &&
                           payment.failureReason && (
                             <p className="text-xs text-destructive-text">
                               {payment.failureReason}
@@ -344,7 +340,8 @@ export default async function TransactionsPage({
                         studentNumber={request.studentNumber}
                         documents={request.documents}
                         amount={payment?.amount ?? request.totalPrice}
-                        payment={cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
+                        payment={payment?.reviewRequired ? "Under review"
+                          : cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
                         pickup={appointment?.status === "Scheduled"
                           ? `${formatDateOnly(appointment.date)} · ${appointment.timeSlot}`
                           : "Not scheduled"}

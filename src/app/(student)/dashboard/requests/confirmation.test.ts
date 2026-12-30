@@ -212,7 +212,9 @@ it("staff rejection rolls back when checkout is unresolved", async () => {
   db.documentRequest.findUnique.mockResolvedValue({ ...staffView, payment });
   db.documentRequest.updateMany.mockResolvedValue({ count: 1 });
   db.payment.findUnique.mockResolvedValue(payment);
-  await expect(rejectRequest("r", "Missing ID", 1)).rejects.toThrow(/refresh/i);
+  expect(await rejectRequest("r", "Missing ID", 1)).toMatchObject({
+    success: false, error: expect.stringMatching(/refresh/i),
+  });
   expect(db.payment.updateMany).not.toHaveBeenCalled();
 });
 it("booking rechecks request revision under lock", async () => {
@@ -252,17 +254,36 @@ it.each(["Ready", "Processing"])("uses the locked %s status for pickup email", a
   }
 });
 
+it.each(["before save", "during update"])("rejects stale rescheduling %s", async (when) => {
+  const date = latestBookableDate();
+  const updatedAt = new Date(1000);
+  db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
+  db.appointment.findFirst.mockResolvedValue({
+    id: "a", documentRequestId: "r", documentRequest: staffView, updatedAt,
+  });
+  const version = when === "before save" ? new Date(0) : updatedAt;
+  if (when === "during update") db.appointment.update.mockRejectedValueOnce({ code: "P2025" });
+  expect(await rescheduleAppointment("a", formatDateKey(date), "PM", version.toISOString()))
+    .toEqual({ error: expect.stringMatching(/refresh/i) });
+  if (when === "before save") expect(db.appointment.update).not.toHaveBeenCalled();
+  else expect(db.appointment.update.mock.calls[0][0].where).toEqual({
+    id: "a", status: "Scheduled", updatedAt,
+  });
+  expect(db.notification.create).not.toHaveBeenCalled();
+  expect(sendDocumentRequestStatusEmail).not.toHaveBeenCalled();
+});
+
 it.each(["Ready", "Processing"])("rescheduling a %s request checks the saved schedule", async (status) => {
   const date = latestBookableDate();
   db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
   const appointment = {
-    id: "a", documentRequestId: "r", documentRequest: staffView, status: "Scheduled",
+    id: "a", documentRequestId: "r", documentRequest: staffView, status: "Scheduled", updatedAt: date,
   };
   db.appointment.findFirst.mockResolvedValue(appointment);
   db.appointment.update.mockResolvedValue({
     ...appointment, date, timeSlot: "PM", documentRequest: { ...staffView, status },
   });
-  await rescheduleAppointment("a", formatDateKey(date), "PM");
+  await rescheduleAppointment("a", formatDateKey(date), "PM", date.toISOString());
   if (status === "Ready") {
     expect(sendDocumentRequestStatusEmail).toHaveBeenCalledWith(expect.objectContaining({
       status, appointment: { date, timeSlot: "PM", event: "rescheduled" },
@@ -275,7 +296,7 @@ it.each(["Ready", "Processing"])("rescheduling a %s request checks the saved sch
 it("returns the saved reschedule even if pickup email throws", async () => {
   const date = latestBookableDate();
   const appointment = {
-    id: "a", documentRequestId: "r", status: "Scheduled", date, timeSlot: "PM",
+    id: "a", documentRequestId: "r", status: "Scheduled", date, timeSlot: "PM", updatedAt: date,
     documentRequest: { ...staffView, status: "Ready" },
   };
   db.studentProfile.findUnique.mockResolvedValue({ id: "profile" });
@@ -284,7 +305,8 @@ it("returns the saved reschedule even if pickup email throws", async () => {
   vi.mocked(sendDocumentRequestStatusEmail).mockRejectedValueOnce(new Error("Offline"));
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const result = await rescheduleAppointment("a", formatDateKey(date), "PM");
+    const result = await rescheduleAppointment("a", formatDateKey(date), "PM", date.toISOString());
+    if ("error" in result) throw new Error(result.error);
     expect(result.id).toBe("a");
     expect(result.documentRequest).not.toHaveProperty("status");
     expect(log).toHaveBeenCalledOnce();

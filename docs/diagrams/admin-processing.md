@@ -23,7 +23,7 @@ flowchart TD
         payActions["Review payment<br/>mark Paid when cash is collected<br/>Pending or Failed only"]
         refundAct["Mark Refunded, Paid payments only<br/>refund finished manually in Xendit"]
         apptActions["Work today's pickups<br/>Completed, No-show, or Cancel<br/>each transition notifies the student"]
-        avail["Pickup availability calendar<br/>open or close dates<br/>opening limited to today to +90 days"]
+        avail["Pickup availability calendar<br/>open or close dates<br/>opening limited to today to +30 days"]
         docTypes["Document catalog<br/>create, edit name and price<br/>activate or deactivate a type"]
     end
 
@@ -131,7 +131,7 @@ gate is a server rule, the step order is a UI convention.
 
 - **Pickup availability** (`/admin/availability`) is a calendar over
   `AppointmentDate`. Opening a date is limited to the bookable window
-  (today to +90 days, Asia/Manila); closing a date (`isOpen = false`) is
+  (today to +30 days, Asia/Manila); closing a date (`isOpen = false`) is
   unrestricted. The actions live in
   `src/app/(admin)/admin/appointments/actions.ts`
   (`getAppointmentDates` / `setAppointmentDate`), not beside the page.

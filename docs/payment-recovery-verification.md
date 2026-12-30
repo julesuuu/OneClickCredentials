@@ -1,4 +1,31 @@
-# Payment recovery verification — 27 December 2026
+# Payment recovery verification
+
+## Conflicting results and checkout timeouts
+
+Open **Payments → Checkout exceptions**. Check the request reference, amount,
+currency, every checkout attempt and provider payment against Xendit and the
+cash journal. A prior cash choice locks document edits; it does not prove receipt.
+
+- **Creation timeout:** after one minute, refresh and check the exact attempt
+  in Xendit. Only use **Allow payment retry** when no session or payment exists
+  and the option is available. A bound session or recorded conflict requires
+  investigation. A retry records the verified operator.
+- **Payment needs staff review:** stop collection, release and refunds. A previous
+  attempt may have completed. A replacement link already sent to the student may
+  still be live at Xendit. Ask the student to stop and have finance verify and
+  close outstanding sessions at the provider. Do not retry to test the outcome.
+  Preserve every attempt, original payment event and receipt.
+- **Resolution:** the registrar cannot override this hold. Finance must reconcile
+  every charge or reversal, record the provider references, amount, currency,
+  outcome, approver and time in a restricted case, and separately authorize any
+  correction. Operations must lock the request then payment, recheck all attempts
+  and evidence, and record the case reference and operator as a payment event
+  in the same transaction as any approved correction. Never clear the hold alone
+  or reclassify a provider settlement as cash. Verify one retained settlement and
+  receipt, the student view and the exception queue. If any doubt remains, keep
+  the hold. Rehearse the case-specific correction with finance before live use.
+
+## Previous verification · 27 December 2026
 
 **A3: deployed callback, return and automatic redelivery verified.**
 See the [release checklist](superpowers/plans/2026-12-27-system-readiness.md).

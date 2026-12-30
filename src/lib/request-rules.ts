@@ -26,10 +26,12 @@ export type CheckoutState =
   | "COMPLETED";
 
 export function checkoutState(payment: {
+  reviewRequired?: boolean;
   currentAttemptId: string | null;
   currentAttempt: { state: CheckoutState } | null;
   providerCheckoutId: string | null;
 }): CheckoutState {
+  if (payment.reviewRequired) return "UNKNOWN";
   return (
     payment.currentAttempt?.state ??
     (payment.currentAttemptId || payment.providerCheckoutId ? "UNKNOWN" : "NONE")
