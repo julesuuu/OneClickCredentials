@@ -88,7 +88,8 @@ record. An accepted message alone does not establish inbox placement.
 - [x] [Rehearse the Android cash pickup workflow](physical-device-test.md#android-retest--30-december-2026--0122fbe)
   on `0122fbe` through QR lookup and simulated release.
 - [ ] Retest the Chrome desktop-mode switch during Google sign-in on Android.
-- [ ] Visually confirm the sandbox return page during the next planned checkout.
+- [x] Visually confirm the [Android GCash return page](payment-recovery-verification.md#android-gcash-rehearsal--30-december-2026)
+  on `d565745` and complete the simulated pickup without collecting cash.
 
 See the [audit findings and database separation checklist](system-audit-follow-up.md)
 before running any staging checks that write records.

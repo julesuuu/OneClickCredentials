@@ -25,6 +25,28 @@ cash journal. A prior cash choice locks document edits; it does not prove receip
   receipt, the student view and the exception queue. If any doubt remains, keep
   the hold. Rehearse the case-specific correction with finance before live use.
 
+## Android GCash rehearsal · 30 December 2026
+
+On `oneclickapp.online` (`d565745`), the tester confirmed the demo database,
+synthetic account and Xendit Test Mode before checkout. These are operator
+confirmations; the masked deployment settings were not independently verified.
+
+1. The tester simulated one successful GCash payment. The hosted checkout
+   showed the expected PHP amount and returned automatically to **Payment
+   confirmed**. The document, amount and pickup button fit the phone without
+   clipping or horizontal scrolling.
+2. After refreshing, the student saw **Paid**, one payment notice and no
+   duplicate transaction or option to pay again. The tester saw one successful
+   payment in Xendit and webhook delivery marked **Completed**.
+3. The pickup persisted after refresh with one booking notice. The registrar
+   confirmed the matching reference, document, amount, GCash payment and slot.
+4. After Processing and Ready, the registrar scanned the claim stub and
+   completed the matching booking without collecting cash. The student saw
+   the request and appointment marked **Completed**, no claim stub and one
+   completion notice. No duplicate charge or transaction was visible.
+
+This was a single sandbox walkthrough. Live payments remain on hold.
+
 ## Previous verification · 27 December 2026
 
 **A3: deployed callback, return and automatic redelivery verified.**
