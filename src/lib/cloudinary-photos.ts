@@ -8,11 +8,13 @@ export function cloudinaryReady() {
     /^cloudinary:\/\/[\w-]+:[\w-]+@[a-z0-9_-]+\/?$/i.test(process.env.CLOUDINARY_URL ?? "");
 }
 
+const PHOTO_FOLDER = "occ-profiles";
+
 export function photoKey(id: string) {
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) {
     throw new Error("Invalid photo identifier");
   }
-  return `occ-profiles/${id}`;
+  return `${PHOTO_FOLDER}/${id}`;
 }
 
 const delivery = { resource_type: "image", type: "authenticated" } as const;
@@ -23,6 +25,7 @@ export async function uploadPhoto(id: string, bytes: Buffer) {
   return new Promise<void>((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream({
       ...delivery,
+      asset_folder: PHOTO_FOLDER,
       public_id: key,
       overwrite: false,
       allowed_formats: ["webp"],
