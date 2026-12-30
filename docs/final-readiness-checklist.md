@@ -111,8 +111,13 @@ before running any staging checks that write records.
   build. Confirm one decision and notice, then verify fresh review and release.
 - [ ] Verify the deployed revision includes both fixes and smoke-test it with
   synthetic records after confirming the database and service destinations.
+  Hosted smoke test passed on `f68a71c` (31 December); database and service
+  destination confirmation remains open.
 - [ ] Check duplicate submissions, payment callbacks, delayed settlements and
   reconciliation against the [payment rehearsal](payment-recovery-verification.md).
+  Hosted duplicate-return and single-settlement checks passed on `f68a71c`
+  (31 December); delayed settlement is covered locally, and live
+  reconciliation remains open.
 - [x] Rehearse local cash cancellation, paid date closure, rebooking, QR
   continuity, AM/PM totals and fresh release through Appointments.
 - [x] [Check profile photo ownership and storage denial locally](records-verification.md#profile-photo-access-review--30-december-2026)
@@ -121,7 +126,10 @@ before running any staging checks that write records.
   a reconciliation record and generic warning when deletion is unconfirmed.
 - [x] [Verify hosted Cloudinary delivery, replacement and sign-out](records-verification.md#hosted-photo-rehearsal--31-december-2026)
   with two synthetic students.
-- [ ] Retest the small avatar after replacement and check hosted failure logs.
+- [x] Retest the small avatar after replacement: both avatars updated without
+  a reload on `f68a71c` (see the
+  [hosted photo rehearsal](records-verification.md#hosted-photo-rehearsal--31-december-2026)).
+- [ ] Check hosted failure logs for failed-upload redaction.
 
 ## 3. Production readiness
 

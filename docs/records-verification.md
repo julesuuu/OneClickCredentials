@@ -137,10 +137,16 @@ the dashboard. The owner received WebP with `private, no-store`; a second
 student received 404. Replacement removed the old Cloudinary object and its
 app URL returned 404. After sign-out the current URL returned 401.
 
-**Open display defect:** Replace a photo on the profile page and compare the
-profile preview with the small account avatar. The preview updated immediately
-but the small avatar retained the previous image until reload. Retest by
-confirming both show the replacement without a manual refresh.
+**Display defect and retest:** At `13382af`, replacing a photo updated the
+profile preview immediately, but the small sidebar avatar retained the
+previous image until reload. The account menu reads the Better Auth session,
+whose cookie cache outlived the profile-page refresh. PR #196 (`f68a71c`)
+refetches that session without its cookie cache after a successful save.
+
+Retest at `f68a71c` with one synthetic student: the replacement appeared in
+both the profile preview and the sidebar avatar without a reload, persisted
+after reloading and on the dashboard, and the previous app URL returned 404.
+The tester then signed out.
 
 ### Hosted evidence still needed
 

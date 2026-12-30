@@ -47,6 +47,28 @@ confirmations; the masked deployment settings were not independently verified.
 
 This was a single sandbox walkthrough. Live payments remain on hold.
 
+## Hosted retest · 31 December 2026 · `f68a71c`
+
+On `oneclickapp.online` (`f68a71c`), the student created one synthetic ₱150
+request and completed one GCash payment on Xendit's staging checkout (test
+mode); the tester operated the simulator. The return showed **Payment
+confirmed** at the expected amount, with exactly one payment notice.
+Reloading the return page left one notice and offered no option to pay again.
+
+The registrar's payment history showed **Paid**, Online • GCASH, ₱150, and
+exactly one **Payment paid** event, with no amount-mismatch, review, failure
+or cancellation entries. After a January 13 PM booking, the registrar
+processed, marked ready and completed a simulated release. The student saw
+the request Completed, Paid ₱150 and the pickup Completed, with one notice
+per step.
+
+The simulator settles immediately, so delayed settlement was not forced in
+the hosted run. The disposable PostgreSQL suite at the same revision covers
+settlement after a busy-pool timeout and redelivery, late success after
+expiry held for review, and simultaneous webhook and return confirmation
+(54 tests). No declined payment was tested; the hosted simulator offered
+only the success action.
+
 ## Previous verification · 27 December 2026
 
 **A3: deployed callback, return and automatic redelivery verified.**
