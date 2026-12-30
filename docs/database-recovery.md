@@ -93,6 +93,34 @@ No managed restore was run. Before school use, verify the production resource,
 test managed recovery and external storage, agree on downtime and data loss
 limits, and record alert acknowledgment and registrar approval.
 
+## Encrypted demo restore · 30 December 2026
+
+After PR #182 (`d5a50a7`), a manual run of the private backup workflow
+produced a matching encrypted database and file archive. The configured
+backup endpoint matched the Neon `main` branch. Both downloaded ZIPs matched
+GitHub's SHA-256 digests. Both archives decrypted with the exported recovery
+key in a temporary GnuPG home.
+
+The database restored in one transaction into an empty PostgreSQL 18.7
+container with networking disabled. All 20 table counts (330 rows, including
+migration history) matched a separate read-only source query during the run.
+All 37 completed migration names and checksums matched the repository.
+Payment totals, including paid and refunded amounts, matched. No requests
+lacked owners, no payments or appointments lacked requests, and no public
+schema constraints were unvalidated. Both recovered files (54,823 bytes
+total) matched the manifest sizes, SHA-256 hashes and restored references.
+
+The successful container run took 1.254 seconds. From download start through
+verification took about 94 seconds, including a local verification script
+retry to parse multiline JSON. Neither measurement includes production
+cutover. Temporary archives, plaintext, keyring and container were removed.
+The run ID and archive digests are in the private drill record.
+
+This drill checked counts and selected integrity conditions. Full row equality,
+managed point-in-time recovery, file re-upload, application cutover and the
+next scheduled run remain unverified. Recheck the backup target and repeat
+the drill when changing database providers.
+
 ## Staging recovery runbook
 
 1. **Set the decision criteria.** Have operations and the registrar agree on
