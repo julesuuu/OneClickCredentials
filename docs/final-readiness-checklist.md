@@ -85,8 +85,10 @@ record. An accepted message alone does not establish inbox placement.
 - [x] [iPhone Safari retest](physical-device-test.md#hosted-retest--29-december-2026):
   tester confirmed Google sign-in, completed transaction layout and registrar
   QR lookup against a separate demo request.
-- [ ] Recheck the current Android layout and visually confirm the sandbox
-  return page during the next planned checkout.
+- [x] [Rehearse the Android cash pickup workflow](physical-device-test.md#android-retest--30-december-2026--0122fbe)
+  on `0122fbe` through QR lookup and simulated release.
+- [ ] Retest the Chrome desktop-mode switch during Google sign-in on Android.
+- [ ] Visually confirm the sandbox return page during the next planned checkout.
 
 See the [audit findings and database separation checklist](system-audit-follow-up.md)
 before running any staging checks that write records.
@@ -142,7 +144,9 @@ before running any staging checks that write records.
 - [x] Retest the rejection reason locally. At 360 and 375 px, axe measured the
   isolated 14 px alert description with the app stylesheet at 6.16:1 in light
   mode (previously 4.31:1) and 6.76:1 in dark mode. Minimum: 4.5:1.
-- [ ] Recheck the development-only `minimatch` advisory after updating tooling.
+- [x] Recheck [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)
+  after updating both development-only `minimatch` 11 copies to 11.0.31.
+  `npm audit` and `npm audit --omit=dev` reported zero vulnerabilities locally.
 - [ ] Record evidence, unresolved risks, rollback owner and registrar decision
   against the [release gates](production-readiness.md#release-gates).
 
