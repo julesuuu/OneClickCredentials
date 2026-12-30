@@ -99,6 +99,7 @@ it("applies Manila date boundaries to payment creation and enforces pending revi
   await getRequestPage({
     ...filters,
     view: "review",
+    method: "Cash",
     status: "Paid",
     date: "2026-12-21",
     sort: "oldest",
@@ -108,6 +109,7 @@ it("applies Manila date boundaries to payment creation and enforces pending revi
       payment: {
         is: {
           status: "Pending",
+          method: "Cash",
           createdAt: {
             gte: new Date("2026-12-20T16:00Z"),
             lt: new Date("2026-12-21T16:00Z"),
@@ -117,6 +119,18 @@ it("applies Manila date boundaries to payment creation and enforces pending revi
     },
     orderBy: [{ payment: { createdAt: "asc" } }, { id: "asc" }],
   });
+});
+
+it.each(["review", "history"] as const)("includes GCash in Online for %s", async (view) => {
+  await getRequestPage({ ...filters, view, method: "Online" });
+  expect(mocks.requests.mock.calls[0][0].where.payment.is.method)
+    .toEqual({ in: ["Online", "GCash"] });
+});
+
+it("ignores payment method when looking for checkout exceptions", async () => {
+  await getRequestPage({ ...filters, view: "exceptions", method: "Cash" });
+  await getRequestPage({ ...filters, view: "exceptions" });
+  expect(mocks.requests.mock.calls[0][0]).toEqual(mocks.requests.mock.calls[1][0]);
 });
 
 it("filters payment history by payment status and method", async () => {

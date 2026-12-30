@@ -14,9 +14,11 @@ export function queueFilters(params: Pick<URLSearchParams, "get">, paymentView: 
   const rawStatus = params.get("status");
   const statuses = paymentView ? paymentStatuses : requestStatuses;
   const view = paymentView ? paymentViewFor(params.get("view"), rawStatus) : "all";
+  const rawMethod = view === "review" || view === "history" ? params.get("method") : null;
+  const method = rawMethod === "GCash" ? "Online" : rawMethod;
   return {
     view,
-    method: view === "history" ? (params.get("method") ?? "") : "",
+    method: method === "Cash" || method === "Online" ? method : "",
     status: statuses.find((s) => s === rawStatus) ?? "",
     sort: params.get("sort") === "oldest" ? "oldest" : "newest",
     date: params.get("date") ?? "",

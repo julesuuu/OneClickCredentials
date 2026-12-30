@@ -129,7 +129,7 @@ export async function getAdminRequestRecord(requestId: string) {
 
 const requestQuery = queueQuery.extend({
   view: z.enum(["all", "review", "exceptions", "history"]),
-  method: z.string().max(128),
+  method: z.enum(["", "Cash", "Online"]),
 });
 
 export async function getRequestPage(input: z.input<typeof requestQuery>) {
@@ -147,7 +147,7 @@ export async function getRequestPage(input: z.input<typeof requestQuery>) {
         payment: {
           is: {
             status: view === "review" ? "Pending" : status || undefined,
-            method: view === "history" && method ? method : undefined,
+            method: method === "Online" ? { in: ["Online", "GCash"] } : method || undefined,
             createdAt,
           },
         },

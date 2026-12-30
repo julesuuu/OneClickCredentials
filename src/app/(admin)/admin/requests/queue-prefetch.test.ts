@@ -36,6 +36,16 @@ it("uses the same filters for server links and browser searches", () => {
     .toMatchObject({ view: "all", method: "", page: 1, status: "" });
 });
 
+it.each([
+  ["method=Cash", "Cash"],
+  ["view=review&method=Online", "Online"],
+  ["view=history&method=GCash", "Online"],
+  ["view=history&method=unknown", ""],
+  ["view=exceptions&method=Cash", ""],
+])("selects the payment method for %s", (query, method) => {
+  expect(queueFilters(new URLSearchParams(query), true).method).toBe(method);
+});
+
 it("starts both payment reads before either resolves and hydrates both keys", async () => {
   let release!: () => void;
   vi.mocked(getRequestPage).mockReturnValueOnce(new Promise(resolve => {
