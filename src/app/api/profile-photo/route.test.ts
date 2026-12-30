@@ -154,7 +154,7 @@ it("publishes a unique, resized, metadata-free avatar before cleaning up the old
     fileKey: `occ-profiles/${data.id}`, url: PRIVATE_PHOTO_PATH + data.id,
   });
   expect(mocks.upload.mock.calls[0][0]).toMatchObject({
-    type: "authenticated", overwrite: false, public_id: data.fileKey,
+    type: "authenticated", overwrite: false, public_id: data.fileKey, asset_folder: "occ-profiles",
   });
   expect(mocks.save.mock.calls[0][0]).toMatchObject({
     where: { image, id: "owner" }, data: { image: data.url },
