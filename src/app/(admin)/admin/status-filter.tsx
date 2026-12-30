@@ -4,17 +4,23 @@ interface StatusFilterOption {
 }
 
 interface StatusFilterProps {
+  label?: string;
   options: StatusFilterOption[];
   value: string;
   onChange: (value: string) => void;
 }
 
-export function StatusFilter({ options, value, onChange }: StatusFilterProps) {
+export function StatusFilter({
+  label = "Filter by status",
+  options,
+  value,
+  onChange,
+}: StatusFilterProps) {
   return (
     <div
       className="flex w-full max-w-full flex-wrap gap-1 rounded-lg bg-secondary p-1 ring-1 ring-border sm:w-auto"
       role="group"
-      aria-label="Filter by status"
+      aria-label={label}
     >
       {options.map((option) => (
         <button

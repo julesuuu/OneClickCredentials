@@ -15,13 +15,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -136,7 +129,6 @@ export default function RequestsManager({
   };
 
   const rows = list.data?.rows ?? [];
-  const methods = summary.data?.methods ?? [];
   const created = (r: (typeof rows)[number]) =>
     new Date(paymentView && r.payment ? r.payment.createdAt : r.createdAt);
 
@@ -228,6 +220,18 @@ export default function RequestsManager({
           />
         </div>
         {!paymentView && <ClaimScanner />}
+        {(view === "review" || historyView) && (
+          <StatusFilter
+            label="Filter by payment method"
+            options={[
+              { value: "", label: "All" },
+              { value: "Cash", label: "Cash" },
+              { value: "Online", label: "Online" },
+            ]}
+            value={method}
+            onChange={(value) => updateFilters({ method: value || null })}
+          />
+        )}
         {(historyView || !paymentView) && (
           <StatusFilter
             options={[
@@ -244,31 +248,6 @@ export default function RequestsManager({
           />
         )}
         <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
-          {view === "history" && (
-            <Select
-              value={method || "all"}
-              onValueChange={(value) =>
-                updateFilters({
-                  method: value === "all" ? null : value,
-                })
-              }
-            >
-              <SelectTrigger
-                className="min-h-11 w-36 max-w-full"
-                aria-label="Payment method"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper" align="start">
-                <SelectItem value="all">All methods</SelectItem>
-                {methods.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
           <Input
             type="date"
             className="w-full sm:w-40"
