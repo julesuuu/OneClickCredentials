@@ -1,5 +1,10 @@
 # Database upgrade and recovery drill
 
+**Current demo policy · 31 December 2026:** Daily backups retain the encrypted
+PostgreSQL dump for seven days. The dump includes photo references only.
+Students can upload a new photo if a restored reference is stale. File archives
+mentioned in earlier drills are historical.
+
 **27 December 2026 · `c164feb` · A7 local results**
 
 Both backups restored exactly. **Keep a verified pre-upgrade backup** if the

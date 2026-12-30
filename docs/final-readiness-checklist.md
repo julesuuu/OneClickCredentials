@@ -119,9 +119,9 @@ before running any staging checks that write records.
   with synthetic fixtures and review the deployed upload configuration.
 - [x] Resolve silent cleanup locally: legacy and Cloudinary cleanup now retain
   a reconciliation record and generic warning when deletion is unconfirmed.
-- [ ] Activate Cloudinary only for the intended deployment tier, repeat release
-  safeguards with synthetic records, verify private delivery after sign-out and
-  check hosted logs during failed verification.
+- [x] [Verify hosted Cloudinary delivery, replacement and sign-out](records-verification.md#hosted-photo-rehearsal--31-december-2026)
+  with two synthetic students.
+- [ ] Retest the small avatar after replacement and check hosted failure logs.
 
 ## 3. Production readiness
 
