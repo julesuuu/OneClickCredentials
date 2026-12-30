@@ -97,7 +97,11 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       <Card>
         <CardContent className="border-b border-border/70 pt-2 pb-6 @max-xs/profile:px-1">
           <div className="flex flex-col items-center gap-4 @lg/profile:flex-row @lg/profile:gap-5">
-            <ProfileAvatar image={initialData.image} name={initialData.fullName} />
+            <ProfileAvatar
+              image={initialData.image}
+              name={initialData.fullName}
+              provider={initialData.photoProvider}
+            />
             <div className="w-full min-w-0 text-center @lg/profile:flex-1 @lg/profile:text-left">
               <p className="wrap-anywhere text-lg font-semibold tracking-tight">
                 {initialData.fullName}

@@ -2,6 +2,7 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTApi } from "uploadthing/server";
 import { isAuthError, requireFreshSession } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
+import { photoProvider } from "@/lib/photo-provider";
 import { photoFileError, PROFILE_PHOTO_MB, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
 import { verifyPhoto } from "./verify-photo";
 
@@ -15,6 +16,9 @@ const photoConfig = Object.fromEntries(
 export const ourFileRouter = {
   profileImage: f(photoConfig)
     .middleware(async ({ files }) => {
+      if (photoProvider() !== "uploadthing") {
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Refresh your profile." });
+      }
       const session = await requireFreshSession().catch((error: unknown) => {
         if (!isAuthError(error)) throw error;
         throw new UploadThingError({

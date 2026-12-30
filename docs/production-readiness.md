@@ -105,7 +105,11 @@ Verify the corrected revision after deployment before lifting demo precautions.
   [photo verification and cleanup failures](../src/app/api/uploadthing/core.ts#L42-L53).
   The local fix uses fixed messages for these paths, previous-photo cleanup
   and the browser upload handler. Offline tests simulate download and deletion
-  failures, including zero deletions. Hosted logs and file access still need review.
+  failures. The [30 December photo review](records-verification.md#profile-photo-access-review--30-december-2026)
+  found a separate case where zero previous-photo deletions produced no warning;
+  the local Cloudinary branch retains a reconciliation record for that outcome.
+  Deployment-tier activation, private delivery and hosted failure logs still
+  need verification.
 - **A3 and A7.** The [encrypted restore](database-recovery.md#encrypted-demo-restore--30-december-2026)
   covered the migrated Neon demo source. A network-isolated recheck of the
   same backup compared 23 payments and 87 events with the

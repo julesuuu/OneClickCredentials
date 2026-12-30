@@ -38,6 +38,8 @@ import { databaseConfig } from "@/lib/database-config";
 import { sendDocumentRequestStatusEmail, sendStudentNotificationEmail } from "@/lib/email";
 import { confirmPaymentPaid } from "@/lib/payments";
 import prisma from "@/lib/prisma";
+import { currentPhoto, savePhoto } from "@/lib/private-profile-photo";
+import { PRIVATE_PHOTO_PATH } from "@/lib/profile-photo";
 
 vi.hoisted(() => {
   const url = inject("testDatabaseUrl");
@@ -51,6 +53,13 @@ vi.hoisted(() => {
 });
 
 vi.mock("server-only", () => ({}));
+const photos = vi.hoisted(() => ({
+  uploadPhoto: vi.fn(),
+  downloadPhoto: vi.fn(),
+  destroyPhoto: vi.fn(),
+  photoKey: (id: string) => `occ-profiles/${id}`,
+}));
+vi.mock("@/lib/cloudinary-photos", () => photos);
 const transport = vi.hoisted(() => ({ single: vi.fn(), batch: vi.fn() }));
 vi.mock("resend", () => ({
   Resend: class {
@@ -113,6 +122,29 @@ beforeEach(() => {
   signIn("registrar", "admin");
 });
 afterAll(async () => prisma.$disconnect());
+
+it("binds a private photo to its owner and cleans up only superseded uploads", async () => {
+  const profile = await prisma.studentProfile.findUniqueOrThrow({ where: { userId: "other" } });
+  const owner = { userId: profile.userId, profileId: profile.id, image: null };
+  const bytes = Buffer.from("synthetic avatar");
+  photos.downloadPhoto.mockResolvedValue(bytes);
+  const results = await Promise.all([savePhoto(owner, bytes), savePhoto(owner, bytes)]);
+  expect(results.sort()).toEqual([false, true]);
+  const where = { id: owner.userId };
+  const { image } = await prisma.user.findUniqueOrThrow({ where });
+  const id = image!.slice(PRIVATE_PHOTO_PATH.length);
+  expect(photos.destroyPhoto).toHaveBeenCalledTimes(1);
+  expect(photos.destroyPhoto).not.toHaveBeenCalledWith(id);
+  expect(await currentPhoto("student", id)).toBeNull();
+  expect(photos.downloadPhoto).not.toHaveBeenCalled();
+  expect(await currentPhoto("other", id)).toEqual(bytes);
+  expect(await savePhoto({ ...owner, image }, bytes)).toBe(true);
+  expect(await currentPhoto("other", id)).toBeNull();
+  expect(photos.destroyPhoto).toHaveBeenLastCalledWith(id);
+  const uploads = await prisma.upload.findMany({ where: { studentProfileId: owner.profileId } });
+  expect(uploads).toHaveLength(1);
+  expect(uploads[0].category).toBe("cloudinaryProfile");
+});
 
 async function seedRequest(id: string) {
   await prisma.documentRequest.create({

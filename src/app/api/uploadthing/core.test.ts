@@ -70,6 +70,16 @@ it("binds the upload to the authenticated user's profile", async () => {
   });
 });
 
+it("closes the legacy upload route after switching providers", async () => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+  try {
+    await expect(authorize()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(db.studentProfile.findUnique).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 const download = vi.fn();
 beforeEach(() => {
   vi.stubGlobal("fetch", download);
@@ -144,6 +154,17 @@ it("rejects highly compressed photos over the decoded pixel limit", async () => 
   await expect(complete(bytes.length, "png")).resolves.toHaveProperty("error");
   expect(db.upload.create).not.toHaveBeenCalled();
   expect(deleteFiles).toHaveBeenCalledWith("photo-key");
+});
+
+it("rejects a denied photo download without exposing provider details", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  download.mockResolvedValue(new Response(`Denied: ${url}`, { status: 403 }));
+  await expect(complete(512)).resolves.toEqual({
+    error: "We couldn’t verify this photo. Try again or choose another image.",
+  });
+  expect(db.upload.create).not.toHaveBeenCalled();
+  expect(deleteFiles).toHaveBeenCalledExactlyOnceWith("photo-key");
+  expect(log.mock.calls).toEqual([["Profile photo download failed"]]);
 });
 
 it("keeps the photo unavailable even if download and deletion fail", async () => {

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   photoFileError,
+  PRIVATE_PHOTO_PATH,
   PROFILE_PHOTO_MB,
   PROFILE_PHOTO_MEGAPIXELS,
   PROFILE_PHOTO_TYPES,
@@ -28,9 +29,10 @@ import { useUploadThing } from "@/utils/uploadthing";
 interface ProfileAvatarProps {
   image: string | null;
   name: string;
+  provider: "uploadthing" | "cloudinary" | "disabled";
 }
 
-export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
+export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const { startUpload } = useUploadThing("profileImage");
@@ -69,6 +71,32 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
     // A failed profile write can be retried without uploading a second copy.
     let url = uploadedUrl;
     try {
+      if (provider === "disabled") {
+        setError("Photo uploads are temporarily unavailable.");
+        return;
+      }
+      if (provider === "cloudinary") {
+        const response = await fetch("/api/profile-photo", {
+          method: "POST",
+          headers: { "Content-Type": preview.file.type },
+          body: preview.file,
+        });
+        if (!response.ok) {
+          setSignIn(response.status === 401);
+          setError(response.status === 401
+            ? "Sign in again to change your photo."
+            : response.status === 409
+              ? "Your photo changed. Refresh your profile before trying again."
+              : [400, 413, 415].includes(response.status)
+                ? "We couldn’t verify this photo. Choose a different image."
+                : "Couldn’t save your photo. Refresh your profile and try again.");
+          return;
+        }
+        close();
+        toast.success("Profile photo updated");
+        router.refresh();
+        return;
+      }
       if (!url) {
         const files = await startUpload([preview.file]);
         const result = files?.[0]?.serverData;
@@ -124,6 +152,7 @@ export function ProfileAvatar({ image, name }: ProfileAvatarProps) {
           {image ? (
             <Image
               src={image}
+              unoptimized={image.startsWith(PRIVATE_PHOTO_PATH)}
               alt=""
               width={256}
               height={256}

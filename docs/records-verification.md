@@ -48,3 +48,86 @@ npm test -- account-authorization.test account-permissions.test auth-guards.test
 For regression coverage, preserve these scenarios in an opt-in suite that
 controls which transaction reaches the payment lock first. Include a case
 where cancellation commits while the registrar still has the unpaid record open.
+
+## Profile photo access review · 30 December 2026
+
+**Hold real photos and hosted upload tests.** On `c15b286` the signed-out
+`/dashboard/profile` request redirected to sign-in (307, `private, no-store`).
+The deployed upload configuration listed one profile photo route, JPEG, PNG
+and WebP, with a 4 MB limit. Vercel listed one UploadThing token setting
+covering both Preview and Production. No hosted files were opened or changed.
+
+### Local results
+
+The focused suite passed 203 tests across eight files, including two new
+cases. With synthetic sessions and mocked storage, the profile and image
+queries used each student's ID. An unauthorized read stopped before either
+lookup. Other checks covered revoked sessions, bans, upload ownership,
+invalid images and account removal with linked uploads.
+
+```sh
+npm test -- api/uploadthing/ dashboard/profile/actions.test image-actions.test \
+  profile-photo.test content-security-policy.test auth-guards.test \
+  account-authorization.test auth-admin-policy.test
+```
+
+- **Delivery remains unverified.** The [upload route](../src/app/api/uploadthing/core.ts)
+  inherits the provider's [default access setting](https://docs.uploadthing.com/concepts/regions-acl).
+  With `public-read`, anyone with the file URL can read it. With `private`,
+  storage requires signed access. The current [verifier](../src/app/api/uploadthing/verify-photo.ts)
+  fetches the unsigned URL, and the [avatar](../src/components/dashboard/profile-avatar.tsx)
+  uses the stored URL with Next.js image optimization. A simulated 403 during
+  verification produced a generic error, no upload row and a cleanup request
+  for the new file. Confirm the default and existing file permissions separately.
+  Changing the default alone could break verification and display.
+- **Defect found: previous photo cleanup could fail silently.** In a temporary
+  local test, replace an owned photo and have `deleteFiles` resolve with
+  `deletedCount: 0` and either value of `success`. The [save action](../src/app/%28student%29/dashboard/profile/image-actions.ts)
+  removed the old database row before calling storage, returned success for
+  the new photo and emitted no warning. Zero deletions leave removal unconfirmed.
+
+### Cloudinary implementation · local rehearsal
+
+The replacement is behind `PROFILE_PHOTO_PROVIDER`; UploadThing remains the
+default until Cloudinary is explicitly selected for a deployment. Cloudinary
+assets use authenticated delivery, but signed URLs never reach the browser,
+database or Next.js image optimizer. The app authorizes and streams the current
+owner's bytes with `private, no-store` headers. Server-side decoding re-encodes
+a static WebP avatar up to 512 px on each side, discarding source metadata.
+
+Existing UploadThing and Google profile images are hidden by the profile UI in
+Cloudinary mode, so each student starts with initials and uploads a new photo.
+No account, request or payment reset is required, and legacy objects are left
+untouched. A pending upload row is recorded before transfer; the current image
+changes only through a compare-and-swap transaction. Superseded Cloudinary assets
+are deleted after commit, while unconfirmed cleanup retains its row and logs a
+generic warning. The legacy cleanup now requires `success` with exactly one
+deletion and retains a `profileCleanup` row when removal is unconfirmed.
+
+The focused photo suite passed 55 tests across five files. The full offline
+suite passed 1,207 tests across 91 files, and the disposable PostgreSQL suite
+passed 54 tests, including concurrent replacement and owner-only reads with
+mocked Cloudinary storage. A read-only authenticated Cloudinary ping passed
+using the locally configured URL. No hosted upload, read, deletion, migration
+or credential change was performed.
+
+Activation still requires matching deployment settings:
+`PROFILE_PHOTO_PROVIDER=cloudinary` and `CLOUDINARY_ENVIRONMENT` set to
+`production`, `preview`, `development` or `local` for that deployment. Prefer
+separate Cloudinary product environments and credentials per tier. The private
+backup companion supports mixed UploadThing and authenticated Cloudinary
+snapshots locally, but its deployment credentials and hosted rehearsal remain
+separate follow-ups.
+
+### Hosted evidence still needed
+
+Production request logs for 12:56–15:30 UTC contained 65 GETs across the
+profile, upload and image routes, with no upload POST. The retained runtime
+sample for 14:42–15:30 UTC had no matching photo or dashboard entries.
+These samples cannot establish failed-upload log redaction or file privacy.
+
+Before testing writes, confirm separate staging storage, database and service
+targets. With approved synthetic fixtures, verify owner display on dashboard
+and profile, denial for another student and signed-out access, and behavior
+after replacement and sign-out, including cached images. Check storage disposal
+and review the corresponding failure logs privately. Record outcomes only.

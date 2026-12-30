@@ -40,13 +40,14 @@ const transactionMock = prisma.$transaction as unknown as ReturnType<
 
 function makeTransaction() {
   return {
-    user: { update: vi.fn() },
-    upload: { delete: vi.fn() },
+    user: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    upload: { update: vi.fn() },
   };
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  deleteFilesMock.mockResolvedValue({ success: true, deletedCount: 1 });
   sessionMock.mockResolvedValue({
     user: { id: "user_1", email: "student@example.com", role: "user" },
     session: { impersonatedBy: null },
@@ -110,17 +111,19 @@ describe("updateProfileImage", () => {
       updateProfileImage("https://abc.ufs.sh/f/new_key"),
     ).resolves.toEqual({ success: true });
 
-    expect(tx.user.update).toHaveBeenCalledWith({
-      where: { id: "user_1" },
+    expect(tx.user.updateMany).toHaveBeenCalledWith({
+      where: { id: "user_1", image: "https://abc.ufs.sh/f/old_key" },
       data: { image: "https://abc.ufs.sh/f/new_key" },
     });
-    expect(tx.upload.delete).toHaveBeenCalledWith({
+    expect(tx.upload.update).toHaveBeenCalledWith({
       where: { id: "upload_old" },
+      data: { category: "profileCleanup" },
     });
     expect(deleteFilesMock).toHaveBeenCalledWith("old_key");
+    expect(prisma.upload.delete).toHaveBeenCalledAfter(deleteFilesMock);
   });
 
-  it("keeps the new photo and logs no provider details if previous cleanup fails", async () => {
+  it.each(["throw", "zero", "failed"])("retains the cleanup record on %s", async (failure) => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     userFindUniqueMock.mockResolvedValue({
       image: "https://abc.ufs.sh/f/old_key",
@@ -129,13 +132,17 @@ describe("updateProfileImage", () => {
     uploadFindFirstMock
       .mockResolvedValueOnce({ id: "upload_new" })
       .mockResolvedValueOnce({ id: "upload_old", fileKey: "old_key" });
-    transactionMock.mockResolvedValueOnce(undefined);
-    deleteFilesMock.mockRejectedValueOnce(new Error("Failed to delete old_key"));
+    const tx = makeTransaction();
+    transactionMock.mockImplementationOnce((callback) => callback(tx));
+    if (failure === "throw") deleteFilesMock.mockRejectedValueOnce(new Error("Failed old_key"));
+    else deleteFilesMock.mockResolvedValueOnce({ success: failure === "zero", deletedCount: 0 });
     try {
       await expect(updateProfileImage("https://abc.ufs.sh/f/new_key")).resolves.toEqual({
         success: true,
       });
       expect(deleteFilesMock).toHaveBeenCalledWith("old_key");
+      expect(tx.upload.update).toHaveBeenCalledBefore(deleteFilesMock);
+      expect(prisma.upload.delete).not.toHaveBeenCalled();
       expect(log.mock.calls).toEqual([["Failed to delete previous profile image"]]);
     } finally {
       log.mockRestore();
@@ -157,8 +164,8 @@ describe("updateProfileImage", () => {
       updateProfileImage("https://abc.ufs.sh/f/new_key"),
     ).resolves.toEqual({ success: true });
 
-    expect(tx.user.update).toHaveBeenCalled();
-    expect(tx.upload.delete).not.toHaveBeenCalled();
+    expect(tx.user.updateMany).toHaveBeenCalled();
+    expect(tx.upload.update).not.toHaveBeenCalled();
     expect(deleteFilesMock).not.toHaveBeenCalled();
   });
 });

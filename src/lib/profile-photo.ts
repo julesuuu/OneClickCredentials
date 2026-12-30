@@ -1,5 +1,6 @@
 export const PROFILE_PHOTO_MB = 4;
 export const PROFILE_PHOTO_MEGAPIXELS = 25;
+export const PRIVATE_PHOTO_PATH = "/api/profile-photo?id=";
 export const PROFILE_PHOTO_BYTES = PROFILE_PHOTO_MB * 1024 * 1024;
 const extensions = new Map([
   ["image/jpeg", ["jpg", "jpeg", "jfif"]],
