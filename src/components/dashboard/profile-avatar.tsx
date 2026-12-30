@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { authClient } from "@/lib/auth-client";
 import {
   photoFileError,
   PRIVATE_PHOTO_PATH,
@@ -34,6 +35,7 @@ interface ProfileAvatarProps {
 
 export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   const router = useRouter();
+  const { refetch: refetchSession } = authClient.useSession();
   const input = useRef<HTMLInputElement>(null);
   const { startUpload } = useUploadThing("profileImage");
   const [open, setOpen] = useState(false);
@@ -64,6 +66,14 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
     setSignIn(false);
   }
 
+  function photoSaved() {
+    close();
+    toast.success("Profile photo updated");
+    // The account menu reads the cached session independently of the page.
+    void refetchSession({ query: { disableCookieCache: true } });
+    router.refresh();
+  }
+
   async function save() {
     if (!preview || !loaded || saving) return;
     setSaving(true);
@@ -92,9 +102,7 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
                 : "Couldn’t save your photo. Refresh your profile and try again.");
           return;
         }
-        close();
-        toast.success("Profile photo updated");
-        router.refresh();
+        photoSaved();
         return;
       }
       if (!url) {
@@ -119,9 +127,7 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
         }
         return;
       }
-      close();
-      toast.success("Profile photo updated");
-      router.refresh();
+      photoSaved();
     } catch {
       setError(
         url
