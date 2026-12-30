@@ -115,8 +115,13 @@ before running any staging checks that write records.
   reconciliation against the [payment rehearsal](payment-recovery-verification.md).
 - [x] Rehearse local cash cancellation, paid date closure, rebooking, QR
   continuity, AM/PM totals and fresh release through Appointments.
-- [ ] Repeat release safeguards after fixes. Check stored files and logs for
-  unintended disclosure, including failed photo verification.
+- [x] [Check profile photo ownership and storage denial locally](records-verification.md#profile-photo-access-review--30-december-2026)
+  with synthetic fixtures and review the deployed upload configuration.
+- [x] Resolve silent cleanup locally: legacy and Cloudinary cleanup now retain
+  a reconciliation record and generic warning when deletion is unconfirmed.
+- [ ] Activate Cloudinary only for the intended deployment tier, repeat release
+  safeguards with synthetic records, verify private delivery after sign-out and
+  check hosted logs during failed verification.
 
 ## 3. Production readiness
 

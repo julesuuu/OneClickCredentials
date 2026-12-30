@@ -56,7 +56,7 @@ See the [desktop](docs/screenshots/admin/registrar-work-queue-desktop.png) and
 | Auth         | [Better Auth](https://www.better-auth.com) — email/password, Google/Facebook OAuth, OTP, 2FA, admin plugin |
 | Payments     | Xendit hosted checkout + webhooks (cash at pickup also supported)                                          |
 | Email        | Resend + React Email templates                                                                             |
-| Uploads      | UploadThing (profile images, max 4 MB)                                                                     |
+| Uploads      | Profile images: UploadThing by default, authenticated Cloudinary opt-in (max 4 MB)                       |
 | Testing      | Vitest (offline unit tests, no database required)                                                          |
 
 ## Getting started
@@ -119,7 +119,10 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 | `NEXT_PUBLIC_BASE_URL`                                 | Yes                 | Public app URL (HTTPS origin when testing Xendit) |
 | `RESEND_API_KEY`, `EMAIL_*`                            | For email flows     | Transactional email via Resend                    |
 | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`            | For online payments | Xendit checkout and webhooks                      |
-| `UPLOADTHING_TOKEN`                                    | For photo uploads   | Profile-image uploads                             |
+| `PROFILE_PHOTO_PROVIDER`                               | No                  | `uploadthing` (default), `cloudinary`, or `disabled` |
+| `UPLOADTHING_TOKEN`                                    | UploadThing mode    | Profile-image uploads                             |
+| `CLOUDINARY_URL`                                       | Cloudinary mode     | Server-only `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
+| `CLOUDINARY_ENVIRONMENT`                               | Cloudinary mode     | Must match `production`, `preview`, `development`, or `local` |
 | `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No                  | Optional social sign-in                           |
 
 ### Trying PostgreSQL on a preview
@@ -202,7 +205,7 @@ The recommended production topology is fully managed — no physical server to m
 
 - **App hosting:** Vercel (Next.js, with Analytics + Speed Insights)
 - **Database:** managed PostgreSQL (e.g. Neon) via Prisma Accelerate
-- **Payments:** Xendit · **Email:** Resend · **Uploads:** UploadThing
+- **Payments:** Xendit · **Email:** Resend · **Profile photos:** UploadThing or authenticated Cloudinary
 
 Set all secrets as environment variables on the host (never commit them), use an HTTPS origin in `NEXT_PUBLIC_BASE_URL`, and point a custom domain at the deployment. Full minimum/recommended sizing for managed and self-hosted (VPS) options is in [docs/system-requirements.md](docs/system-requirements.md#3-production--server-deployment).
 

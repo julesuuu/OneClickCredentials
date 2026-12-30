@@ -28,7 +28,7 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 const protectedFields = [
-  "role", "id", "banned", "banReason", "banExpires", "emailVerified", "twoFactorEnabled",
+  "role", "id", "image", "banned", "banReason", "banExpires", "emailVerified", "twoFactorEnabled",
 ];
 
 const retentionSelect = {

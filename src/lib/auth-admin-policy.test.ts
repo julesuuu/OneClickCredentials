@@ -388,6 +388,10 @@ describe("configured Better Auth endpoint boundaries (real provider API)", () =>
     await expect(invoke("/update-user", "student", { name: "Changed", role: "admin" }))
       .rejects.toMatchObject(forbidden);
   });
+  it("requires the profile upload flow for photo changes", async () => {
+    await expect(invoke("/update-user", "student", { image: "https://example.test/photo" }))
+      .rejects.toMatchObject(forbidden);
+  });
   it("ordinary personal settings remain available", async () => {
     await expect(invoke("/update-user", "root", { name: "Updated name" }))
       .resolves.toMatchObject({ status: true });

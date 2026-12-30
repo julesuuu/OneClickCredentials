@@ -14,7 +14,7 @@ This document covers all three audiences:
 
 > Specs below are guidance based on the current stack (`package.json`:
 > Next.js 16.2, React 19, TypeScript 5, Prisma 7, Better Auth 1.5,
-> PostgreSQL, Xendit, Resend, UploadThing). They are **minimums to run**,
+> PostgreSQL, Xendit, Resend, and a profile-photo provider). They are **minimums to run**,
 > not guarantees of speed on aging hardware — browser and build tooling grow
 > heavier over time, so the **Recommended** column is the safer purchase target.
 
@@ -39,8 +39,8 @@ track the request. No installation, no admin rights on the PC required.
 | **Peripherals** | Keyboard/mouse or touchscreen | — |
 
 Optional: a camera/scanner if the user needs to digitize a photo or document
-for upload (profile photos are limited to **one image, max 4 MB**, via
-UploadThing), and a printer if the user wants a paper copy of a claim pass or
+for upload (profile photos are limited to **one image, max 4 MB**), and a
+printer if the user wants a paper copy of a claim pass or
 confirmation email. Neither is required to use the system.
 
 ### Software
@@ -118,11 +118,11 @@ and fill in real values. Set at least the **required** group to run locally:
 | `NEXT_PUBLIC_BASE_URL` | **Yes** | Public app URL (use an HTTPS tunnel origin when testing Xendit checkout) |
 | `RESEND_API_KEY`, `EMAIL_*` | For email flows | Transactional email via Resend + React Email |
 | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | For online payments | Xendit hosted checkout + webhooks (test keys work locally) |
-| `UPLOADTHING_TOKEN` | For photo uploads | Profile-image uploads |
+| `PROFILE_PHOTO_PROVIDER`, `UPLOADTHING_TOKEN` or `CLOUDINARY_URL`/`CLOUDINARY_ENVIRONMENT` | For photo uploads | UploadThing by default; authenticated Cloudinary opt-in |
 | `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | **No** (optional) | Social sign-in providers |
 
 Developer accounts needed only for the features above: Resend, Xendit
-(test mode), UploadThing, and optionally Google/Facebook OAuth apps. A
+(test mode), a profile-photo provider, and optionally Google/Facebook OAuth apps. A
 plain local run (UI, auth, database, tests) needs no paid accounts.
 
 ### Ports used locally
@@ -159,7 +159,7 @@ PC**. Each layer is hosted:
 | Database | **Managed PostgreSQL** (e.g. Neon) accessed via Prisma Accelerate | The database server |
 | Payments | **Xendit** hosted checkout + webhooks | Payment processing |
 | Email | **Resend** (React Email templates) | The mail server |
-| File uploads | **UploadThing** (profile images) | Local file storage |
+| File uploads | **UploadThing or authenticated Cloudinary** (profile images) | Local file storage |
 
 **Minimum viable production footing:** free/tier-entry plans on each service
 can run a school-scale pilot (small user counts, test/low transaction
@@ -203,7 +203,7 @@ Notes for self-hosting:
 - `npm run build` is memory-hungry: on a 4 GB machine it may need swap.
   Prefer building in CI/on a dev machine and deploying the build, or give the
   server 8 GB.
-- Uploaded files go to UploadThing and emails/payments are external, so
+- Uploaded files go to the configured external photo provider and emails/payments are external, so
   server disk grows mainly with **logs and the database**, not with uploads.
   Database rows (users, requests, payments, sessions) are small; a few GB of
   PostgreSQL holds a large school population. Budget ~10 GB to start and
@@ -224,7 +224,7 @@ Notes for self-hosting:
 | **Developer — recommended** | Quad-core / 8 threads | 16 GB | 10–15 GB free | Node 22/24 LTS, PostgreSQL 16/17, VS Code (optional) |
 | **Server (self-hosted) — minimum** | 2 vCPU | 4 GB | 25 GB SSD | Ubuntu 22.04+, Node 22/24 LTS, PostgreSQL 15+, Nginx/Caddy + HTTPS |
 | **Server (self-hosted) — recommended** | 4 vCPU | 8 GB | 50 GB+ SSD | Ubuntu 24.04 LTS, Node 22/24 LTS, PostgreSQL 16/17 + backups |
-| **Server (managed, recommended)** | — (hosted) | — (hosted) | — (hosted) | Vercel + managed PostgreSQL + Xendit + Resend + UploadThing, HTTPS custom domain |
+| **Server (managed, recommended)** | — (hosted) | — (hosted) | — (hosted) | Vercel + managed PostgreSQL + Xendit + Resend + UploadThing or authenticated Cloudinary, HTTPS custom domain |
 
 ---
 

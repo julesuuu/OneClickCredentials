@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import nextConfig from "../../next.config";
 import { contentSecurityPolicy } from "./content-security-policy";
 
@@ -44,7 +44,9 @@ it("blocks external scripts, event handlers, plugins, framing and base URL chang
 });
 
 it("limits upload and checkout exceptions to the relevant resource types", () => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "uploadthing");
   const policy = directives();
+  vi.unstubAllEnvs();
   expect(policy["connect-src"]).toEqual([
     "'self'",
     "https://*.ingest.uploadthing.com",
@@ -56,6 +58,16 @@ it("limits upload and checkout exceptions to the relevant resource types", () =>
   expect(policy["img-src"]).toEqual(
     expect.arrayContaining(["'self'", "blob:", "https://*.ufs.sh"]),
   );
+});
+
+it("keeps private photo delivery and uploads on the app origin", () => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+  const policy = directives();
+  vi.unstubAllEnvs();
+  expect(policy["img-src"]).toEqual([
+    "'self'", "data:", "blob:", "https://lh3.googleusercontent.com",
+  ]);
+  expect(policy["connect-src"]).toEqual(["'self'"]);
 });
 
 it("keeps React debugging and local hot reload permissions in development", () => {

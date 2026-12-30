@@ -3,11 +3,13 @@
 import { UTApi } from "uploadthing/server";
 import { isAuthError, logAndRethrowAuthError, requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
-
-const utapi = new UTApi();
+import { PRIVATE_PHOTO_PATH, PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
+import { photoProvider } from "@/lib/photo-provider";
 
 export async function updateProfileImage(imageUrl: string) {
+  if (photoProvider() !== "uploadthing") {
+    return { success: false, error: "Refresh your profile before changing your photo." };
+  }
   let session;
   try {
     session = await requireStudent();
@@ -32,6 +34,9 @@ export async function updateProfileImage(imageUrl: string) {
 
   if (!user?.studentProfile) {
     return { success: false, error: "Complete your profile first." };
+  }
+  if (user.image?.startsWith(PRIVATE_PHOTO_PATH)) {
+    return { success: false, error: "Private photo uploads are temporarily unavailable." };
   }
 
   // Only accept a file this student uploaded through the profile endpoint.
@@ -62,20 +67,28 @@ export async function updateProfileImage(imageUrl: string) {
         })
       : null;
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: session.user.id },
+  const saved = await prisma.$transaction(async (tx) => {
+    const result = await tx.user.updateMany({
+      where: { id: session.user.id, image: user.image },
       data: { image: imageUrl },
     });
-
+    if (!result.count) return false;
     if (previous) {
-      await tx.upload.delete({ where: { id: previous.id } });
+      await tx.upload.update({
+        where: { id: previous.id },
+        data: { category: "profileCleanup" },
+      });
     }
+    return true;
   });
+  if (!saved) return { success: false, error: "Your profile changed. Refresh and try again." };
 
-  if (previous?.fileKey) {
+  if (previous) {
     try {
-      await utapi.deleteFiles(previous.fileKey);
+      if (!previous.fileKey) throw new Error("Missing file key");
+      const result = await new UTApi().deleteFiles(previous.fileKey);
+      if (!result.success || result.deletedCount !== 1) throw new Error("Unconfirmed deletion");
+      await prisma.upload.delete({ where: { id: previous.id } });
     } catch {
       console.error("Failed to delete previous profile image");
     }

@@ -1,4 +1,7 @@
+import { photoProvider } from "./photo-provider";
+
 export function contentSecurityPolicy(development: boolean) {
+  const legacy = photoProvider() === "uploadthing";
   // Prerendered Next.js pages and next-themes embed inline bootstrap scripts.
   // A per-request nonce would require dynamic rendering for those documents.
   const devScripts = development
@@ -18,8 +21,8 @@ export function contentSecurityPolicy(development: boolean) {
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data: blob: https://*.ufs.sh https://lh3.googleusercontent.com",
-    `connect-src 'self' https://*.ingest.uploadthing.com${devConnections}`,
+    `img-src 'self' data: blob: https://lh3.googleusercontent.com${legacy ? " https://*.ufs.sh" : ""}`,
+    `connect-src 'self'${legacy ? " https://*.ingest.uploadthing.com" : ""}${devConnections}`,
     // The local checkout POST responds with a 303 to the hosted payment page.
     "form-action 'self' https://checkout.xendit.co",
   ].join("; ");
