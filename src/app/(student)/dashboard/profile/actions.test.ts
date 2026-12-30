@@ -37,7 +37,7 @@ it("asks for sign-in only when the profile guard reports an auth failure", async
 
 it("loads the profile and photo for the current student on each read", async () => {
   for (const id of ["student-a", "student-b"]) {
-    const image = `https://test.ufs.sh/f/${id}`;
+    const image = `/api/profile-photo?id=${id}`;
     sessionMock.mockResolvedValueOnce({ user: { id, email: `${id}@example.test` } });
     profileRead.mockResolvedValueOnce({ isProfileComplete: true, birthDate: new Date(0) });
     userRead.mockResolvedValueOnce({ image });
@@ -57,7 +57,7 @@ it("sends service failures to the retry boundary", async () => {
 });
 
 it("starts Cloudinary profiles with initials until the student uploads a new photo", async () => {
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", undefined);
   try {
     profileRead.mockResolvedValueOnce({ isProfileComplete: true, birthDate: new Date(0) });
     userRead.mockResolvedValueOnce({ image: "https://test.ufs.sh/f/old" });

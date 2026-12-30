@@ -41,7 +41,7 @@ const fixture = () => sharp({
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("NEXT_PUBLIC_BASE_URL", origin);
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", undefined);
   vi.stubEnv("VERCEL_ENV", "preview");
   vi.stubEnv("CLOUDINARY_ENVIRONMENT", "preview");
   vi.stubEnv("CLOUDINARY_URL", "cloudinary://fake:secret@fixture");

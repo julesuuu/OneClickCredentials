@@ -88,8 +88,8 @@ npm test -- api/uploadthing/ dashboard/profile/actions.test image-actions.test \
 
 ### Cloudinary implementation · local rehearsal
 
-The replacement is behind `PROFILE_PHOTO_PROVIDER`; UploadThing remains the
-default until Cloudinary is explicitly selected for a deployment. Cloudinary
+Cloudinary is the default. Legacy public storage requires an explicit
+`PROFILE_PHOTO_PROVIDER=uploadthing` override and a rebuild. Cloudinary
 assets use authenticated delivery, but signed URLs never reach the browser,
 database or Next.js image optimizer. The app authorizes and streams the current
 owner's bytes with `private, no-store` headers. Server-side decoding re-encodes
@@ -111,9 +111,9 @@ mocked Cloudinary storage. A read-only authenticated Cloudinary ping passed
 using the locally configured URL. No hosted upload, read, deletion, migration
 or credential change was performed.
 
-Activation still requires matching deployment settings:
-`PROFILE_PHOTO_PROVIDER=cloudinary` and `CLOUDINARY_ENVIRONMENT` set to
-`production`, `preview`, `development` or `local` for that deployment. Prefer
+Activation requires a server-only `CLOUDINARY_URL` and `CLOUDINARY_ENVIRONMENT` set to
+`production`, `preview`, `development` or `local` for that deployment. Missing
+or mismatched settings block uploads without falling back to UploadThing. Prefer
 separate Cloudinary product environments and credentials per tier. The private
 backup companion supports mixed UploadThing and authenticated Cloudinary
 snapshots locally, but its deployment credentials and hosted rehearsal remain

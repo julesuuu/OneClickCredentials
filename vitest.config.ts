@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     env: {
       XENDIT_SECRET_KEY: "xnd_development_test",
-      PROFILE_PHOTO_PROVIDER: "uploadthing",
+      PROFILE_PHOTO_PROVIDER: "cloudinary",
       CLOUDINARY_URL: "",
     },
     environment: "node",

@@ -118,7 +118,7 @@ and fill in real values. Set at least the **required** group to run locally:
 | `NEXT_PUBLIC_BASE_URL` | **Yes** | Public app URL (use an HTTPS tunnel origin when testing Xendit checkout) |
 | `RESEND_API_KEY`, `EMAIL_*` | For email flows | Transactional email via Resend + React Email |
 | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | For online payments | Xendit hosted checkout + webhooks (test keys work locally) |
-| `PROFILE_PHOTO_PROVIDER`, `UPLOADTHING_TOKEN` or `CLOUDINARY_URL`/`CLOUDINARY_ENVIRONMENT` | For photo uploads | UploadThing by default; authenticated Cloudinary opt-in |
+| `CLOUDINARY_URL`, `CLOUDINARY_ENVIRONMENT` | For photo uploads | Authenticated Cloudinary by default. Legacy UploadThing requires `PROFILE_PHOTO_PROVIDER=uploadthing` and `UPLOADTHING_TOKEN`. |
 | `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | **No** (optional) | Social sign-in providers |
 
 Developer accounts needed only for the features above: Resend, Xendit
