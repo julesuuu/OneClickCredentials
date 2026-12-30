@@ -139,7 +139,9 @@ before running any staging checks that write records.
   [recovery runbook](database-recovery.md).
 - [ ] Review error handling, alerts, logs, performance, keyboard and screen-reader
   results, mobile layouts, deployment instructions and maintenance ownership.
-- [ ] Retest the light-mode rejection reason at 4.5:1 contrast or better.
+- [x] Retest the rejection reason locally. At 360 and 375 px, axe measured the
+  isolated 14 px alert description with the app stylesheet at 6.16:1 in light
+  mode (previously 4.31:1) and 6.76:1 in dark mode. Minimum: 4.5:1.
 - [ ] Recheck the development-only `minimatch` advisory after updating tooling.
 - [ ] Record evidence, unresolved risks, rollback owner and registrar decision
   against the [release gates](production-readiness.md#release-gates).
