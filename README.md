@@ -56,7 +56,7 @@ See the [desktop](docs/screenshots/admin/registrar-work-queue-desktop.png) and
 | Auth         | [Better Auth](https://www.better-auth.com) — email/password, Google/Facebook OAuth, OTP, 2FA, admin plugin |
 | Payments     | Xendit hosted checkout + webhooks (cash at pickup also supported)                                          |
 | Email        | Resend + React Email templates                                                                             |
-| Uploads      | Profile images: UploadThing by default, authenticated Cloudinary opt-in (max 4 MB)                       |
+| Uploads      | Profile images: authenticated Cloudinary by default (max 4 MB)                       |
 | Testing      | Vitest (offline unit tests, no database required)                                                          |
 
 ## Getting started
@@ -119,7 +119,7 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 | `NEXT_PUBLIC_BASE_URL`                                 | Yes                 | Public app URL (HTTPS origin when testing Xendit) |
 | `RESEND_API_KEY`, `EMAIL_*`                            | For email flows     | Transactional email via Resend                    |
 | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`            | For online payments | Xendit checkout and webhooks                      |
-| `PROFILE_PHOTO_PROVIDER`                               | No                  | `uploadthing` (default), `cloudinary`, or `disabled` |
+| `PROFILE_PHOTO_PROVIDER`                               | No                  | `cloudinary` (default), `uploadthing` (legacy), or `disabled` |
 | `UPLOADTHING_TOKEN`                                    | UploadThing mode    | Profile-image uploads                             |
 | `CLOUDINARY_URL`                                       | Cloudinary mode     | Server-only `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
 | `CLOUDINARY_ENVIRONMENT`                               | Cloudinary mode     | Must match `production`, `preview`, `development`, or `local` |

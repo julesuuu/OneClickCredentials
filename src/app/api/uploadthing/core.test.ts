@@ -43,6 +43,7 @@ it.each([
 });
 
 beforeEach(() => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "uploadthing");
   vi.resetAllMocks();
   getSession.mockResolvedValue({ user: { id: "student" } });
   db.user.findUnique.mockResolvedValue({ role: "user", banned: false });
@@ -70,8 +71,8 @@ it("binds the upload to the authenticated user's profile", async () => {
   });
 });
 
-it("closes the legacy upload route after switching providers", async () => {
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+it("closes the legacy upload route by default", async () => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", undefined);
   try {
     await expect(authorize()).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(db.studentProfile.findUnique).not.toHaveBeenCalled();

@@ -61,7 +61,7 @@ it("limits upload and checkout exceptions to the relevant resource types", () =>
 });
 
 it("keeps private photo delivery and uploads on the app origin", () => {
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", undefined);
   const policy = directives();
   vi.unstubAllEnvs();
   expect(policy["img-src"]).toEqual([

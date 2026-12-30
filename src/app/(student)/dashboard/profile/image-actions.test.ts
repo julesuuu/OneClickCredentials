@@ -46,6 +46,7 @@ function makeTransaction() {
 }
 
 beforeEach(() => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "uploadthing");
   vi.resetAllMocks();
   deleteFilesMock.mockResolvedValue({ success: true, deletedCount: 1 });
   sessionMock.mockResolvedValue({
