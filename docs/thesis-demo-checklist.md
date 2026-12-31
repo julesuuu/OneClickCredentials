@@ -21,8 +21,9 @@ database or outbound destinations are uncertain.
   Confirm a document is active and the student has no pending request for it.
 - [ ] Verify the test key, return address and callback destination. If uncertain,
   use **Cash at pickup** on a fresh synthetic request. Never enter a real wallet.
-- [ ] Confirm a recent matching database and file backup exists. Use test
-  mailboxes or disable outbound mail. Explain that in-app notices remain available.
+- [ ] Confirm a recent matching [database backup](database-recovery.md).
+  It holds photo references only. Keep a synthetic photo available for re-upload.
+  Use test mailboxes or disable outbound mail. Explain that in-app notices remain available.
 
 ## Walkthrough
 

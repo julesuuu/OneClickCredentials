@@ -1,11 +1,12 @@
 # OneClickCredentials final readiness checklist
 
-Candidate: `8d356dc` · 30 December 2026 · Production deployment
-`dpl_9mARZAKDEBgCFoYzrWes94JeTrA4` · **Live use on hold**
+Candidate: `088ff6e` · 31 December 2026 · **Supervised demo ready.
+Live use on hold.**
 
-The [current review](production-readiness.md#30-december-2026-review) found
-two stale registrar actions. Use the [supervised walkthrough](thesis-demo-checklist.md)
-with synthetic records. Keep changes focused on confirmed defects.
+The [final audit](production-readiness.md#31-december-2026-final-audit)
+records both successful registrar retests and the remaining release gates.
+Use the [supervised walkthrough](thesis-demo-checklist.md) with synthetic
+records. Keep changes focused on confirmed defects.
 
 The December 28 mail tests found iCloud Junk placement and one bounced
 change confirmation. Account email changes are now disabled. Do not repeat
@@ -76,6 +77,12 @@ record. An accepted message alone does not establish inbox placement.
 
 ## 2. Final system audit
 
+- [x] Verify `088ff6e` locally: 1,207 offline tests, 54 PostgreSQL tests,
+  37 clean migrations, lint, types, production build and dependency audits.
+- [x] [Measure the production build](performance-baseline.md#31-december-2026-final-measurements)
+  with 500 and 50,000 synthetic requests and matching pickups.
+- [ ] Repeat the registrar dashboard, queue and concurrent student reads
+  on isolated staging. Investigate p95 above 500 ms before scaling up.
 - [x] [Thesis demo browser rehearsal and presentation checklist](thesis-demo-checklist.md):
   student and registrar flow, GCash sandbox return, local callback replays,
   rescheduling and simulated release.
