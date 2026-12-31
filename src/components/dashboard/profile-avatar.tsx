@@ -25,7 +25,6 @@ import {
   PROFILE_PHOTO_MEGAPIXELS,
   PROFILE_PHOTO_TYPES,
 } from "@/lib/profile-photo";
-import { useUploadThing } from "@/utils/uploadthing";
 
 interface ProfileAvatarProps {
   image: string | null;
@@ -37,7 +36,6 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   const router = useRouter();
   const { refetch: refetchSession } = authClient.useSession();
   const input = useRef<HTMLInputElement>(null);
-  const { startUpload } = useUploadThing("profileImage");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
@@ -45,6 +43,13 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   const [uploadedUrl, setUploadedUrl] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [signIn, setSignIn] = useState(false);
+  const initials = image
+    ? ""
+    : name.trim().split(/\s+/).slice(0, 2)
+        .map((part) => Array.from(part)[0])
+        .join("")
+        .toUpperCase();
+  const photoLabel = `Change profile photo for ${name}`;
 
   useEffect(() => {
     return () => {
@@ -106,8 +111,9 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
         return;
       }
       if (!url) {
-        const files = await startUpload([preview.file]);
-        const result = files?.[0]?.serverData;
+        const { uploadFiles } = await import("@/utils/uploadthing");
+        const files = await uploadFiles("profileImage", { files: [preview.file] });
+        const result = files[0]?.serverData;
         if (result?.error) {
           setError(result.error);
           return;
@@ -152,7 +158,7 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
       <DialogTrigger asChild>
         <button
           type="button"
-          aria-label={`Change profile photo for ${name}`}
+          aria-label={initials ? `${initials}: ${photoLabel}` : photoLabel}
           className="relative flex size-16 shrink-0 cursor-pointer items-center justify-center rounded-full bg-sidebar-primary/10 text-sidebar-primary outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {image ? (
@@ -166,13 +172,8 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
               className="size-16 rounded-full object-cover"
             />
           ) : (
-            <span aria-hidden className="text-2xl font-bold uppercase">
-              {name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join("")}
+            <span aria-hidden className="text-2xl font-bold">
+              {initials}
             </span>
           )}
           <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border bg-card text-foreground">

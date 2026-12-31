@@ -34,6 +34,10 @@ export function NotificationBell({ userId }: { userId: string }) {
 
   const notifications = data?.notifications;
   const unreadCount = data?.unreadCount ?? 0;
+  const badge = unreadCount > 9 ? "9+" : unreadCount;
+  const label = unreadCount > 9
+    ? `Notifications, ${badge} (${unreadCount} unread)`
+    : `Notifications, ${unreadCount} unread`;
 
   const handleNotificationClick = async (notification: Notification) => {
     setOpen(false);
@@ -60,15 +64,15 @@ export function NotificationBell({ userId }: { userId: string }) {
           variant="ghost"
           size="icon"
           className="relative size-11 sm:size-8"
-          aria-label={`Notifications, ${unreadCount} unread`}
+          aria-label={label}
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] leading-none font-semibold tabular-nums text-white"
+              className="pointer-events-none absolute top-0 right-0 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] leading-none font-semibold tabular-nums text-white dark:text-background"
             >
-              {unreadCount > 9 ? "9+" : unreadCount}
+              {badge}
             </span>
           )}
         </Button>

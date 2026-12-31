@@ -1,3 +1,4 @@
+import { Writable } from "node:stream";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PRIVATE_PHOTO_PATH, PROFILE_PHOTO_BYTES } from "@/lib/profile-photo";
@@ -202,3 +203,32 @@ it("retains pending metadata on ambiguous commit without logging provider detail
   expect(mocks.remove).not.toHaveBeenCalled();
   expect(vi.mocked(console.error).mock.calls).toEqual([["Profile photo operation failed"]]);
 });
+
+it.each(["setup", "stream", "callback"])(
+  "keeps Cloudinary %s failures out of the response and application logs",
+  async (stage) => {
+    const error = new Error("Upload failed: https://example.invalid/photo?token=private-test");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    mocks.upload.mockImplementationOnce((_options, callback) => {
+      if (stage === "setup") throw error;
+      return new Writable({
+        write(_chunk, _encoding, done) {
+          if (stage === "stream") return done(error);
+          callback(error);
+          done();
+        },
+      });
+    });
+
+    const response = await write(await fixture().png().toBuffer());
+    expect(mocks.upload).toHaveBeenCalledOnce();
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toContain("private, no-store");
+    expect(response.headers.get("location")).toBeNull();
+    expect(await response.text()).toBe("");
+    expect(vi.mocked(console.error).mock.calls).toEqual([["Profile photo operation failed"]]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  },
+);

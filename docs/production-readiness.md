@@ -7,6 +7,30 @@ database, test key, return and callback destinations. Otherwise use simulated
 cash on an isolated build. Open the registrar dashboard and Requests before
 presenting, and reopen the record after any pickup change.
 
+## Student UI follow-up · 31 December 2026
+
+Local checks against the changes based on `319ce71` passed lint, TypeScript
+and 112 focused offline tests. Browser checks used an isolated UI build with
+synthetic responses. The [release gates](#release-gates) remain open.
+
+- **Loading and accessibility.** [Dashboard retest](performance-baseline.md#student-dashboard-retest):
+  median mobile LCP fell from 3.10 s to 1.03 s after removing the timed
+  installation sheet and deferring UploadThing. The notification and photo
+  controls passed the label checks. Confirm on [physical devices](physical-device-test.md#student-dashboard-retest).
+- **Payment guidance.** While confirmation is pending, students are asked
+  to check status and avoid another payment. Failed and expired checkouts
+  direct anyone charged or unsure to the registrar. Synthetic return cards
+  covered confirming, failed, expired, review and paid in both themes at
+  360 and 1280 px. Only the paid card offered appointment booking. A simulated
+  failure does not verify an actual provider decline or delayed settlement.
+- **Photo privacy.** [Route tests](../src/app/api/profile-photo/route.test.ts)
+  injected Cloudinary setup, stream and callback errors. Each returned an
+  empty, private, non-cacheable 503 response and logged only
+  `Profile photo operation failed`. Browser fixtures covered both upload
+  clients, unavailable uploads and retrying a profile save without uploading
+  twice. [Hosted log verification](records-verification.md#hosted-evidence-still-needed)
+  is still required.
+
 ## 31 December 2026 final audit
 
 **Candidate `088ff6e` · automated QA.** Only documentation changed since

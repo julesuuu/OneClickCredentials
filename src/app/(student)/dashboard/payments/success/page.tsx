@@ -143,22 +143,21 @@ export default async function PaymentSuccessPage({
 
           {viewState === "confirming" && (
             <p className="text-center text-sm text-muted-foreground">
-              We have not received the confirmation yet. Refresh this page in a
-              moment, or check your transactions tracker.
+              Do not pay again while we wait for confirmation. Check your payment
+              status in a moment. If you were charged and the status stays pending,
+              contact the registrar.
             </p>
           )}
 
-          {viewState === "failed" && (
-            <p className="text-center text-sm text-muted-foreground">
-              {failureReason ?? "The payment did not go through."} You can try
-              again from your transactions tracker.
-            </p>
+          {viewState === "failed" && failureReason && (
+            <p className="text-center text-sm text-muted-foreground">{failureReason}</p>
           )}
 
-          {viewState === "expired" && (
+          {(viewState === "failed" || viewState === "expired") && (
             <p className="text-center text-sm text-muted-foreground">
-              The checkout session expired. Start a new payment from your
-              transactions tracker.
+              Check your wallet or bank account. If you were charged or are unsure,
+              contact the registrar before paying again. Otherwise, you can try
+              again from Transactions.
             </p>
           )}
 

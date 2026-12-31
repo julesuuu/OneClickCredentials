@@ -1,28 +1,7 @@
 export type InstallAction = {
   prompt?: () => Promise<void>;
   instructions?: string;
-  ios?: boolean;
 } | null;
-
-const REMINDER_KEY = 'oneclick.install.remindAfter';
-const REMINDER_DELAY = 14 * 24 * 60 * 60 * 1000;
-
-export function canSuggestInstall(browser: Window, now = Date.now()) {
-  try {
-    const until = Number(browser.localStorage.getItem(REMINDER_KEY));
-    return !Number.isFinite(until) || now >= until;
-  } catch {
-    return false;
-  }
-}
-
-export function postponeInstall(browser: Window, now = Date.now()) {
-  try {
-    browser.localStorage.setItem(REMINDER_KEY, String(now + REMINDER_DELAY));
-  } catch {
-    // The menu still works when the browser disallows persistent storage.
-  }
-}
 
 interface InstallEvent extends Event {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -31,8 +10,8 @@ interface InstallEvent extends Event {
 function instructionsFor({ userAgent, maxTouchPoints }: Navigator): InstallAction {
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) {
     return {
-      ios: true,
-      instructions: 'Tap Share, then Add to Home Screen and Add. If missing, open this page in Safari.',
+      instructions: 'Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, ' +
+        'then tap Add. If the option is missing, open this page in Safari.',
     };
   }
   if (!/Android/.test(userAgent) || /;\s*wv\b/.test(userAgent)) return null;
@@ -73,7 +52,6 @@ export function watchInstallation(browser: Window, update: (action: InstallActio
   async function prompt() {
     const event = pending;
     if (!event) return;
-    postponeInstall(browser);
     pending = undefined;
     update(null);
     try {
@@ -92,7 +70,6 @@ export function watchInstallation(browser: Window, update: (action: InstallActio
   }
 
   function complete() {
-    postponeInstall(browser);
     installed = true;
     refresh();
   }
