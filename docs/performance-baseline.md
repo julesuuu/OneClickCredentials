@@ -1,5 +1,10 @@
 # Production build performance baseline
 
+**Latest: [31 December 2026 final measurements](#31-december-2026-final-measurements).**
+With 50,000 requests and matching pickups, the registrar dashboard and
+unfiltered queue exceeded the local 500 ms p95 investigation threshold.
+The earlier tests below used a different build and workload.
+
 **27 December 2026 · `c164feb` · A6 local measurements**
 
 All four routes met the proposed 500 ms p95 investigation threshold in the
@@ -208,3 +213,194 @@ submissions with items and payments.
 3. Collect field p75 LCP, INP and CLS by device class. Keep the
    [staging checklist](superpowers/plans/2026-12-27-system-readiness.md) open
    for real network conditions, keyboard use and accessibility.
+
+## 31 December 2026 final measurements
+
+**`088ff6e` · local production build.** The default registrar queue sent
+its first byte in 56 ms at p95 but took **892 ms** to deliver the full page
+at 50,000 requests. The registrar dashboard took **2.96 s** at p95.
+For the [thesis demo](thesis-demo-checklist.md), open both views before
+presenting. Wait for **Needs attention** and **Today’s pickups**. If the
+queue is slow, search directly by the request reference.
+
+### Workload
+
+- Next.js 16.5.3, Node 24.22.3 and PostgreSQL 17.12 on one machine.
+  `next start` on loopback, direct adapter, four connections, private Unix
+  socket. Fresh migrations and synthetic data only. No hosted load tests.
+- Started with 10 students, then expanded to 1,000. Each had a completed
+  profile, 50 single-item requests, matching cash payments and pickups,
+  and 250 notifications (25 unread). Ten document types. Per student, 45
+  requests were Completed and Paid, two Pending, two Processing and one
+  Ready. The five active requests had pending cash and scheduled pickups.
+  The large run included 356 pickups scheduled for the test day. Ran
+  `ANALYZE` after each load. No online attempts or cancellation history.
+- Five warm-ups per route, then 25 batches of four simultaneous GETs,
+  alternating two signed-in accounts per role. Each response had to return
+  200, private and no-store cache directives, and the expected data, including
+  ordered references, student-specific notifications or the dashboard cards
+  and scheduled total. Checked streamed responses for errors. Timings cover
+  the full body, with nearest-rank percentiles. These samples measure warm
+  reads; they do not establish production capacity.
+
+### Full response times
+
+All 2,300 timed reads in the two per-route runs passed the content checks.
+Each cell shows **median / p95 in milliseconds**, 100 samples per route.
+Page 1,000 requires the larger dataset.
+
+| Route or filter | 500 requests | 50,000 requests |
+| --- | ---: | ---: |
+| Unread count | 19.6 / 52.5 | 13.6 / 19.1 |
+| Notification feed | 15.7 / 22.5 | 13.1 / 17.8 |
+| Student dashboard | 56.3 / 92.4 | 40.0 / 44.7 |
+| New request | 43.9 / 51.1 | 34.9 / 40.0 |
+| Track requests | 86.2 / 97.1 | 71.4 / 78.0 |
+| Registrar requests | 52.0 / 58.1 | 766.9 / **892.3** |
+| Pending filter | 52.3 / 68.5 | 74.6 / 95.7 |
+| Student name search | 51.3 / 103.3 | 149.1 / 170.7 |
+| Single reference search | 45.2 / 53.5 | 145.4 / 164.8 |
+| Payments review | 49.6 / 84.0 | 140.0 / 177.8 |
+| Requests page 1,000 | — | 802.1 / **821.0** |
+| Registrar dashboard | 154.2 / 218.8 | 1,674.2 / **2,959.5** |
+
+**Shared load affected students.** In 25 additional batches per dataset,
+each batch loaded the registrar dashboard, default queue, student tracker
+and unread count together. All 200 reads passed. At 50,000 requests, their
+p95s were 1,065, 1,292, **866** and 34 ms respectively. The tracker took
+78 ms at p95 in its own run. This smaller sample warrants a staging test
+with overlapping registrar and student traffic. Machine load, cache state
+and run order can all affect the comparison.
+
+### PostgreSQL findings
+
+Collected `auto_explain` plans with actual rows and buffer counts in a
+separate process after timing. The [default queue](../src/app/%28admin%29/admin/requests/actions.ts#L135-L203)
+joined related data for 50,000 requests before sorting and returning 11
+rows (ten plus a next-page check). One warm execution took 754 ms and
+306,674 shared-buffer hits. This build uses Prisma relation joins; changes
+in both workload and code prevent attributing the difference from 27
+December to a single commit.
+
+The [registrar activity feed](../src/app/%28admin%29/admin/dashboard-data.ts#L53-L116)
+requested the ten latest updates from each table. The request, payment
+and appointment queries each processed 50,000 rows before limiting the
+result. One instrumented render recorded 458, 972 and 971 ms respectively.
+These reads can overlap. The dashboard also runs a [consistent snapshot
+of counts and previews](../src/app/%28admin%29/admin/dashboard-work-data.ts#L64-L112).
+The whole render issued 34 statements. Adding their durations would
+overstate the elapsed page time.
+
+### Index experiment
+
+The experiment added four B-trees together on the disposable database:
+`documentRequest(createdAt, id)` for the queue and an `updatedAt` index on
+each of `documentRequest`, `payment` and `appointment` for recent activity.
+They used 5.12 MiB in total. After the larger workload ran again, all four
+indexes were removed for a final run of the two slowest routes. Prisma
+then reported no schema drift.
+No migration or application change was made.
+
+| Full response p95 (ms) | Original | Four indexes | After removal |
+| --- | ---: | ---: | ---: |
+| Registrar requests | 892.3 | 53.6 | 856.0 |
+| Requests page 1,000 | 821.0 | 207.0 | — |
+| Registrar dashboard | 2,959.5 | 806.9 | 3,007.7 |
+| Pending filter | 95.7 | 51.2 | — |
+| Single reference search | 164.8 | 168.3 | — |
+| Student name search | 170.7 | 176.6 | — |
+| Payments review | 177.8 | 181.6 | — |
+| Track requests with concurrent staff reads | 865.5 | 70.6 | — |
+
+The first two columns use 100 samples per route, except the mixed workload
+with 25 per route. After removal, each route had 20 samples. All 1,300
+indexed and 40 follow-up reads passed, bringing the total to **3,840 timed
+reads with zero failed checks**. These were sequential test phases; small
+differences between runs are inconclusive.
+
+The indexed queue plan read 11 rows in reverse index order, took 0.81 ms
+and used 136 shared-buffer hits. The three activity queries each read ten
+rows by index in under 1 ms. The dashboard still exceeded 500 ms. Its
+remaining slowest statements were pickup and work queue previews and counts.
+
+**Before rollout:** On isolated staging, test the four indexes with the
+hosted connection path, concurrent submissions, pickup changes and status
+updates. Measure write costs, record ordering and lock time. Profile the
+remaining [work queue filters](../src/app/%28admin%29/admin/work-queue-filters.ts#L74-L100)
+and reduce repeated scans while preserving the single snapshot, priority
+order and unique counts. Repeat the mixed workload and check rendered cards.
+
+### Browser measurements at 50,000 requests
+
+Headless Chromium 159, unmodified database indexes, service worker bypassed.
+Each route had five pairs of cold and warm desktop navigations (1280 × 800),
+then five cold mobile simulations (375 × 812, device scale 2, 4× CPU slowdown,
+100 ms latency, 4 Mbps down and 1 Mbps up). Observed at least 1.6 seconds
+on desktop and four seconds on mobile. Cold means browser cache cleared;
+the app server and database stayed warm. Values are medians.
+
+| Page | Desktop LCP cold / warm (ms) | Mobile LCP (ms) | Mobile expected text (ms) | Desktop transfer cold / warm (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 84 / 76 | 576 | 552 | 370 / 13 |
+| Student dashboard | 116 / 96 | 3,136 | 553 | 475 / 30 |
+| Track requests | 132 / 116 | 976 | 932 | 515 / 41 |
+| Registrar requests | 864 / 852 | 960 | 935 | 477 / 33 |
+| Registrar dashboard | 896 / 888 | 592 | 1,031 | 498 / 65 |
+
+LCP is largest contentful paint. The text check looked for the headline,
+student name, a request reference or **Today’s pickups** in rendered text.
+The registrar dashboard painted a large element before the pickup card
+appeared. A fast first paint alone cannot verify that the queue loaded.
+None of the 75 page samples recorded layout shift, document overflow or
+uncaught browser exceptions. These are lab observations. Field p75 and
+interaction to next paint (INP) remain unmeasured.
+
+**Mobile install prompt.** The student dashboard exceeded the 2.5 s LCP
+target in all five mobile runs (3,108–3,176 ms). A follow-up trace showed
+the profile heading at 576 ms, then the [installation prompt description](../src/components/install-prompt.tsx#L19-L51)
+became the largest element at 3,152 ms. After selecting **Not now**, five
+more cold loads had a median LCP of **568 ms**. Consider offering installation
+from the existing menu or after a completed task. Retest first visits on a
+phone with installation available.
+
+Transfer totals include the document and browser-reported resources,
+including prefetches. Vercel Analytics and Speed Insights returned 404
+locally and 200 on the public host. With the default Cloudinary provider,
+the student dashboard still fetched `/api/uploadthing` before any photo
+edit. [ProfileAvatar](../src/components/dashboard/profile-avatar.tsx#L36-L40)
+initializes the hook on mount. Check the benefit of loading it only when
+the corresponding upload control is needed. The landing page still
+referenced 19 scripts, 266,839 bytes in total using the [level 9 gzip
+method](system-readiness-audit.md#performance-and-user-experience), up
+868 bytes since 27 December.
+
+### Interaction and mail checks
+
+With the original schema and 50,000 requests, opening the notification
+bell took a median **37 ms desktop / 163 ms simulated mobile** from click
+to the twentieth feed entry appearing in rendered text. Five samples each
+after page load, with the installation prompt dismissed.
+
+In the desktop registrar view, automated QA clicked **Process request**
+on five separate pending cash requests. One run had mail disabled. Four
+used the Resend SDK with a local HTTP test server and synthetic addresses.
+Each row measures one click, first to the visible message and then to
+dialog removal.
+
+| Simulated mail response | Registrar message | Message (ms) | Dialog closed (ms) |
+| --- | --- | ---: | ---: |
+| Missing configuration | Skipped | 110 | 1,721 |
+| HTTP 200 | Accepted | 266 | 1,989 |
+| HTTP 200 after 1.5 s | Accepted | 1,568 | 3,207 |
+| HTTP 422 | Rejected | 109 | 1,772 |
+| HTTP 503 after 1.5 s | Check delivery before resending | 1,574 | 3,214 |
+
+Each request moved to Processing with one in-app notice. Payment stayed
+Pending and the pickup stayed Scheduled. An independent database read
+inside the mail handler saw the committed status and notice before sending
+each simulated response. The delay affected the registrar’s confirmation.
+The [dialog also refreshes several queries before closing](../src/app/%28admin%29/admin/requests/RequestRecordDialog.tsx#L85-L108).
+Check the cost of these refreshes on staging. Keep the [missed email
+procedure](notification-verification.md#registrar-procedure-for-a-missed-email)
+available. No external mail was sent. Provider timeouts, bounces and inbox
+placement remain separate checks.

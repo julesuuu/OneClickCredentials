@@ -1,18 +1,112 @@
 # Production readiness decision
 
-**30 December 2026 · Hold live use. A supervised thesis walkthrough with
-synthetic data and simulated cash is feasible.** Use one registrar, reopen
-the record before each decision and complete a freshly checked booking
-from **Appointments**. Confirm the hosted database and service destinations
-before writing there. Use an isolated local demo if these are uncertain.
-Keep online checkout off the walkthrough until Xendit Test Mode, callback
-and return destinations are verified together.
+**31 December 2026 · Proceed with the supervised thesis demonstration.
+Hold real student records and live payments.** Follow the [demo checklist](thesis-demo-checklist.md)
+with synthetic records. Use Xendit Test Mode only after confirming the demo
+database, test key, return and callback destinations. Otherwise use simulated
+cash on an isolated build. Open the registrar dashboard and Requests before
+presenting, and reopen the record after any pickup change.
+
+## 31 December 2026 final audit
+
+**Candidate `088ff6e` · automated QA.** Only documentation changed since
+`f68a71c`. The [hosted rehearsal at `faf9eec`](thesis-demo-checklist.md#hosted-rehearsal--31-december-2026)
+covered one sandbox payment, rescheduling, a matching claim stub and a
+single simulated release. The [stale rejection and completion retests](#two-release-blockers-reproduced-in-separate-registrar-sessions)
+and [avatar replacement retest](records-verification.md#hosted-photo-rehearsal--31-december-2026)
+passed on `f68a71c`. The earlier failures below are historical.
+
+### Checks on this revision
+
+- **Build and dependencies.** [Main CI](https://github.com/julesuuu/OneClickCredentials/actions/runs/52891425060)
+  passed on PostgreSQL 16.16. An independent clean install from the locked
+  dependencies passed lint, Next route type generation, TypeScript, Prisma
+  validation, 1,207 offline tests, 54 PostgreSQL 17.12 tests and a production
+  build. All 37 migrations applied to empty databases. Prisma found no
+  difference between the migrated test database and the schema. Both full
+  and production-only npm audits returned zero known advisories. The install
+  still warns about deprecated React Email and Effect packages.
+- **Test isolation.** The first local build tried to read a temporary test
+  database socket under the project root. Moving the socket outside the build
+  tree resolved it without source changes. Google OAuth warnings were expected
+  because the local copy had no provider credentials.
+- **Deployment.** GitHub reported a successful Vercel production deployment
+  for `088ff6e`. Separate signed-out GETs to `oneclickapp.online` returned
+  200 for `/` and `/auth/sign-in`, and 307 to `/auth/sign-in` with private,
+  no-store caching for `/admin`. Full response times were 407, 646 and
+  2,060 ms, one sample each. All three responses included CSP, HSTS,
+  framing, MIME and referrer headers. Both Vercel telemetry scripts returned
+  200 on the host. Field vitals and the exact revision behind the domain
+  were not independently verified. No hosted data or configuration changed.
+- **Access.** Seventeen local checks passed using signed-out requests and
+  five separate sessions (two students, two registrars and a superadmin).
+  Each student saw their own request and notification data. Opening the other
+  student's request produced the streamed 404 fallback without its reference,
+  even though the HTTP status was 200. Role redirects worked. Changing a
+  registrar's role to student in the disposable database blocked the next
+  staff read with the same session. Restoring the role restored access.
+  All five sessions were signed out and the session table was empty.
+- **Cash rehearsal.** With the original schema and 50,000 existing requests,
+  a student submitted one new ₱150 cash request, booked January 12 PM and
+  rescheduled to AM. Keyboard selection persisted and focus reached the
+  **Appointment booked** heading. In a second Chromium session, the
+  registrar saw AM, processed the request and marked it Ready.
+  The student's rendered QR decoded to the
+  reference. Completion was disabled until simulated payment. Completing
+  once from Appointments left the request and pickup Completed, one paid
+  event, one notice for each of six steps and no remaining claim stub for
+  that request. No camera, real payment or document release was involved.
+- **Mail.** The [local mail rehearsal](performance-baseline.md#interaction-and-mail-checks)
+  confirmed that acceptance, refusal, missing configuration and temporary
+  service failure produced distinct registrar messages. In each case
+  Processing and one student notice persisted. A 1.5 s response delay
+  pushed dialog closure past three seconds.
+- **Logging.** The local production server logged two `UnauthorizedError`
+  entries during checks that included anonymous redirects. The sampled log
+  contained no synthetic account address, database connection string or
+  test auth secret. Hosted upload failures require a separate check.
+- **Performance.** At 500 synthetic requests every tested route met the proposed
+  500 ms local p95 threshold. At 50,000, the registrar dashboard reached
+  2.96 s and the default queue 892 ms. Student tracking also slowed when
+  loaded alongside both. [Four temporary indexes](performance-baseline.md#index-experiment)
+  reduced those staff p95s to 807 and 54 ms. All 3,840 timed reads passed
+  their content checks. The indexes were removed. See the [workload, query
+  plans and browser results](performance-baseline.md#31-december-2026-final-measurements).
+- **Mobile and accessibility.** The install prompt brought median student
+  dashboard LCP to 3.14 s in mobile simulation; after dismissal it was
+  568 ms. At 360 and 1280 px, axe-core 4.14.1 scanned home, sign-in,
+  both dashboards, new request, tracking, Requests, Payments and
+  Appointments with WCAG A/AA tags through 2.2. No document overflow.
+  Six of 18 scans flagged label mismatches: the visible **9+** badge
+  had an accessible name with the exact unread count, and decorative
+  initials had a photo action named for the student. Check both with voice
+  input. Some contrast and ARIA checks were inconclusive. Physical-device
+  and screen-reader acceptance remain open.
+
+### What still blocks live use
+
+| Owner | Evidence still required |
+| --- | --- |
+| Operations and registrar | Match the masked runtime database, direct migration target and backup source. Retire old writers, verify the next scheduled backup, rehearse restore and rollback within agreed limits, name a rollback owner and acknowledge a test alert. |
+| Finance and payments | Reconcile current attempts, holds, amounts and receipts against Xendit. Rehearse a decline and delayed settlement on isolated targets. The [hosted success and repeat return](payment-recovery-verification.md#hosted-retest--31-december-2026--f68a71c) cover the immediate case. |
+| Registrar and privacy lead | Confirm role refresh and session expiry in staging, verify failed-upload log redaction, approve retention, photo recovery and disposal, and record sign-off. |
+| Engineering and support | Verify the staff workload and concurrent student reads on staging, check field performance and assistive technology, and agree on follow-up for uncertain mail delivery. Retain the [iCloud Junk warning](final-readiness-checklist.md#live-mailbox-checks). |
+
+The [current demo backup policy](database-recovery.md) keeps encrypted
+database dumps for seven days. It preserves photo references only. The
+30 December drill with a separate file archive does not establish current
+photo recovery. The [release gates](#release-gates) remain open.
 
 ## 30 December 2026 review
 
+The findings and work estimates in this section describe the earlier
+candidate. Use the [31 December decision](#31-december-2026-final-audit)
+for current priorities.
+
 Candidate [`8d356dc`](https://github.com/julesuuu/OneClickCredentials/commit/8d356dcdaaf0c19f75fe2ed42126916721d95816)
 includes the safeguards in #182 and recovery notes in #183. Vercel reported
-`READY` and the `oneclickapp.online` alias pointed to this revision.
+`READY` for `dpl_9mARZAKDEBgCFoYzrWes94JeTrA4` and the `oneclickapp.online`
+alias pointed to this revision.
 Automated QA used public GETs and read-only provider checks. All signed-in
 actions used a local production build with disposable data. No hosted
 configuration, payment, account or request was changed by this review.
