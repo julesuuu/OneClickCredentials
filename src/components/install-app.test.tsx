@@ -1,8 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import {
-  canSuggestInstall, postponeInstall, watchInstallation, type InstallAction,
-} from '@/lib/install-app';
+import { watchInstallation, type InstallAction } from '@/lib/install-app';
 import { InstallApp } from './install-app';
 import { InstallContext } from './pwa-provider';
 import { SidebarProvider } from './ui/sidebar';
@@ -24,6 +22,7 @@ it('retains an install prompt while the menu is closed and consumes it once', as
   const { browser, read, stop } = setup('Android Chrome/130');
   const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' });
   browser.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+  expect(prompt).not.toHaveBeenCalled();
   const action = read();
   if (!action?.prompt) throw new Error('Missing install prompt');
   await action.prompt();
@@ -39,6 +38,7 @@ it('renders iPhone instructions and hides installation in standalone mode', () =
   const ua = 'iPhone Version/18.0 Mobile Safari/604.1';
   const { read } = setup(ua);
   expect(read()?.instructions).toContain('Add to Home Screen');
+  expect(read()?.instructions).toContain('Open as Web App');
   const menu = (value: InstallAction) => renderToStaticMarkup(
     <SidebarProvider>
       <TooltipProvider>
@@ -66,26 +66,12 @@ it.each([
   expect(setup(ua, true).read()).toBeNull();
 });
 
-it('pauses automatic reminders for 14 days while keeping the menu available', () => {
-  const values = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-  };
-  const browser = { localStorage: storage } as Window;
-  const now = Date.now();
-  expect(canSuggestInstall(browser, now)).toBe(true);
-  postponeInstall(browser, now);
-  const end = now + 14 * 86400000;
-  expect(canSuggestInstall(browser, end - 1)).toBe(false);
-  expect(setup('Android Firefox/135').read()?.instructions).toContain('Firefox');
-  expect(canSuggestInstall(browser, end)).toBe(true);
-});
-
-it('skips automatic reminders if the browser blocks storage', () => {
-  const browser = Object.defineProperty({}, 'localStorage', {
-    get() { throw new Error('blocked'); },
-  }) as Window;
-  expect(canSuggestInstall(browser)).toBe(false);
-  expect(() => postponeInstall(browser)).not.toThrow();
+it('restores the menu instructions when the browser withdraws an install event', async () => {
+  const { browser, read, stop } = setup('Android Chrome/130');
+  const prompt = vi.fn().mockRejectedValue(new Error('no longer available'));
+  browser.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+  await read()?.prompt?.();
+  expect(prompt).toHaveBeenCalledOnce();
+  expect(read()?.instructions).toContain('In Chrome');
+  stop();
 });

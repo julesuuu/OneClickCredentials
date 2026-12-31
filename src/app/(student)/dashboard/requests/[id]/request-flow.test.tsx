@@ -202,6 +202,22 @@ it("unknown without a session directs students to staff without a dead refresh b
   expect(html).not.toContain("Edit documents");
 });
 
+it("offers only a status check while an online payment awaits confirmation", () => {
+  const verifying = {
+    ...flow,
+    checkout: "COMPLETED" as const,
+    payment: pendingPayment,
+  };
+  const html = renderToStaticMarkup(
+    <RequestFlow flow={verifying} initialStep="payment" />,
+  );
+  expect(html).toContain("Do not pay again");
+  expect(html).toContain("Refresh status");
+  expect(html).not.toContain("/api/payments/checkout");
+  expect(html).not.toContain("Cash at pickup");
+  expect(html).not.toContain("Continue to appointment");
+});
+
 it("expired checkout unlocks edits", () => {
   const expired = {
     ...flow,
@@ -219,6 +235,7 @@ it("expired checkout unlocks edits", () => {
     <RequestFlow flow={expired} initialStep="payment" />,
   );
   expect(payment).toContain("no longer active");
+  expect(payment).toContain("contact the registrar before paying again");
   expect(payment).toContain('aria-label="Payment methods"');
   expect(payment).toContain('name="revision" value="1"');
   expect(payment).not.toContain("Resume checkout");

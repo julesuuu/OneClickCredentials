@@ -172,7 +172,10 @@ export const guides: readonly Guide[] = [
         instruction:
           'After paying online, return to the website. Look for “Payment confirmed” on the payment screen or “Paid” in “Track requests”.',
         visual: capture('paid', '“Payment confirmed” appears above “Continue to appointment”.'),
-        note: 'If your payment is still marked “Pending”, tap “Refresh status” if available. If you were charged, check with the registrar before paying again.',
+        note:
+          'If your payment is pending, tap “Check payment status” on the return page or ' +
+          '“Refresh status” in your request. If you were charged or are unsure, contact ' +
+          'the registrar before paying again.',
       },
     ],
   },

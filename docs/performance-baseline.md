@@ -1,6 +1,7 @@
 # Production build performance baseline
 
-**Latest: [31 December 2026 final measurements](#31-december-2026-final-measurements).**
+**31 December 2026:** [Full application measurements](#31-december-2026-final-measurements)
+and [student dashboard retest](#student-dashboard-retest).
 With 50,000 requests and matching pickups, the registrar dashboard and
 unfiltered queue exceeded the local 500 ms p95 investigation threshold.
 The earlier tests below used a different build and workload.
@@ -357,19 +358,15 @@ interaction to next paint (INP) remain unmeasured.
 
 **Mobile install prompt.** The student dashboard exceeded the 2.5 s LCP
 target in all five mobile runs (3,108–3,176 ms). A follow-up trace showed
-the profile heading at 576 ms, then the [installation prompt description](../src/components/install-prompt.tsx#L19-L51)
+the profile heading at 576 ms, then the [installation prompt description](https://github.com/julesuuu/OneClickCredentials/blob/319ce71921593e205b7de9a64affc6ed3148fcee/src/components/install-prompt.tsx#L19-L51)
 became the largest element at 3,152 ms. After selecting **Not now**, five
-more cold loads had a median LCP of **568 ms**. Consider offering installation
-from the existing menu or after a completed task. Retest first visits on a
-phone with installation available.
+more cold loads had a median LCP of **568 ms**. See the [menu-only retest](#student-dashboard-retest).
 
 Transfer totals include the document and browser-reported resources,
 including prefetches. Vercel Analytics and Speed Insights returned 404
 locally and 200 on the public host. With the default Cloudinary provider,
 the student dashboard still fetched `/api/uploadthing` before any photo
-edit. [ProfileAvatar](../src/components/dashboard/profile-avatar.tsx#L36-L40)
-initializes the hook on mount. Check the benefit of loading it only when
-the corresponding upload control is needed. The landing page still
+edit. The original avatar initialized the upload hook on mount. The landing page still
 referenced 19 scripts, 266,839 bytes in total using the [level 9 gzip
 method](system-readiness-audit.md#performance-and-user-experience), up
 868 bytes since 27 December.
@@ -404,3 +401,36 @@ Check the cost of these refreshes on staging. Keep the [missed email
 procedure](notification-verification.md#registrar-procedure-for-a-missed-email)
 available. No external mail was sent. Provider timeouts, bounces and inbox
 placement remain separate checks.
+
+## Student dashboard retest
+
+**31 December 2026 · local UI comparison.** Two Next.js production builds
+used the dashboard and its navigation with synthetic profile, session and
+notification responses. The browser intercepted upload requests. The
+request and transaction routes used the shared student header with placeholder
+page bodies. Compare the two runs below separately from the full application
+measurements above.
+
+| Cold mobile dashboard | `319ce71` | Revised UI |
+| --- | ---: | ---: |
+| Median LCP (range), ms | 3,104 (3,092–3,140) | 1,032 (1,016–1,036) |
+| Automatic installation sheets | 5/5 | 0/5 |
+| UploadThing requests before editing a photo | 5/5 | 0/5 |
+
+Chromium 159, five new contexts per build, 375 × 812, device scale 2, 4× CPU
+slowdown, 100 ms latency, 4 Mbps down and 1 Mbps up. The browser cache and
+service worker were disabled. Each visit ran for five seconds. The profile
+heading remained the largest element after the change. No layout shifts,
+horizontal overflow or browser exceptions occurred. **Account → Install app**
+showed manual steps for both complete and incomplete profiles. A simulated
+native prompt ran once, only after selecting the menu action.
+
+At 360 and 1280 px, axe-core 4.14.1 flagged a visible label mismatch in all
+six original light-mode views. The revised bell includes **9+** and the exact
+unread count. The photo button includes the displayed initials. Dark-mode
+badge contrast rose from 2.88:1 to 6.55:1; light mode measured 4.78:1.
+All 12 revised scans across both themes reported zero violations using WCAG
+A/AA tags through 2.2. Axe could not resolve `aria-controls` while the
+popups were closed. At both widths, Enter opened the matching panel and
+Escape returned focus to its trigger. [Device and voice checks](physical-device-test.md#student-dashboard-retest)
+and field performance remain open.

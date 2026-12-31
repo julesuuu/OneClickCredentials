@@ -3,7 +3,6 @@
 import { Download } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useInstallApp } from '@/components/pwa-provider';
-import { postponeInstall } from '@/lib/install-app';
 import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 
 export function InstallApp() {
@@ -23,7 +22,6 @@ export function InstallApp() {
         aria-controls={action.instructions ? id : undefined}
         onClick={() => {
           if (action.prompt) return void action.prompt();
-          postponeInstall(window);
           if (!isMobile) setOpen(true);
           setExpanded(!expanded);
         }}

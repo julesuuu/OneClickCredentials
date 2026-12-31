@@ -173,7 +173,10 @@ export const guides: readonly Guide[] = [
         instruction:
           'Pagkatapos magbayad online, bumalik sa website. Hanapin ang “Payment confirmed” sa pahina ng pagbabayad o “Paid” sa “Track requests”.',
         visual: capture('paid', 'Nasa itaas ng “Continue to appointment” ang “Payment confirmed”.'),
-        note: 'Kung “Pending” pa rin, pindutin ang “Refresh status” kung mayroon. Kung nabawasan na ang pera sa account mo, magtanong muna sa registrar bago muling magbayad.',
+        note:
+          'Kung “Pending” pa rin, pindutin ang “Check payment status” pagbalik sa website o ' +
+          '“Refresh status” sa kahilingan mo. Kung nabawasan na ang pera sa account mo o ' +
+          'hindi ka sigurado, magtanong muna sa registrar bago muling magbayad.',
       },
     ],
   },

@@ -47,7 +47,11 @@ export function inactiveCheckoutMessage(
   const options = ["continue with a new payment method"];
   if (flow.canEdit) options.push("go back to edit your documents");
   if (flow.canCancel) options.push("go back to cancel the request");
-  return `Your previous online checkout is no longer active. You can ${joinOptions(options)}.`;
+  return (
+    "Your previous online checkout is no longer active. " +
+    "If you were charged or are unsure, contact the registrar before paying again. " +
+    `Otherwise, you can ${joinOptions(options)}.`
+  );
 }
 
 export function endCheckoutMessage(
@@ -302,7 +306,8 @@ export function PaymentStep({
           <p className="text-sm text-muted-foreground">
             {flow.checkout === "UNKNOWN"
               ? `Please don't pay again. Contact the registrar with request number ${flow.request.referenceNumber} to verify your payment.`
-              : "Your online payment completed and is being verified. Refresh the status in a moment — your documents stay locked until verification finishes."}
+              : "Do not pay again. We’re verifying your online payment. " +
+                "Refresh the status in a moment. You can’t edit documents during verification."}
           </p>
           {(flow.canVerifyCheckout || flow.checkout === "COMPLETED") && (
             <div className="flex justify-end border-t border-border/70 pt-4">

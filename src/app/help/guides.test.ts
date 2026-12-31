@@ -67,3 +67,13 @@ it('covers both phones and iCloud Junk in both languages', () => {
     }
   }
 });
+
+it('names both payment status controls and the registrar in both languages', () => {
+  for (const language of [guides, filipino]) {
+    const payment = language.find(({ id }) => id === 'payment');
+    const notes = payment?.steps.map(({ note }) => note).join(' ');
+    expect(notes).toContain('Check payment status');
+    expect(notes).toContain('Refresh status');
+    expect(notes).toContain('registrar');
+  }
+});

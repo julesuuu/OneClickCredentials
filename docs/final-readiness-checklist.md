@@ -81,6 +81,10 @@ record. An accepted message alone does not establish inbox placement.
   37 clean migrations, lint, types, production build and dependency audits.
 - [x] [Measure the production build](performance-baseline.md#31-december-2026-final-measurements)
   with 500 and 50,000 synthetic requests and matching pickups.
+- [x] [Retest the student dashboard locally](performance-baseline.md#student-dashboard-retest):
+  first load, optional installation, notification and photo controls in both themes.
+- [ ] Repeat the [phone and voice checks](physical-device-test.md#student-dashboard-retest)
+  on the revised deployment.
 - [ ] Repeat the registrar dashboard, queue and concurrent student reads
   on isolated staging. Investigate p95 above 500 ms before scaling up.
 - [x] [Thesis demo browser rehearsal and presentation checklist](thesis-demo-checklist.md):
@@ -136,6 +140,8 @@ before running any staging checks that write records.
 - [x] Retest the small avatar after replacement: both avatars updated without
   a reload on `f68a71c` (see the
   [hosted photo rehearsal](records-verification.md#hosted-photo-rehearsal--31-december-2026)).
+- [x] [Simulate upload failures locally](production-readiness.md#student-ui-follow-up--31-december-2026)
+  and verify application log and response redaction.
 - [ ] Check hosted failure logs for failed-upload redaction.
 
 ## 3. Production readiness

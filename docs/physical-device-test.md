@@ -101,7 +101,23 @@ The Android results below are from the earlier checklist.
 - [x] With no unread messages, the bell has no count.
 - [x] Generate an update from the registrar session. Check the count with one and several unread notices, and `9+` if available. The badge stays inside the header when scrolled to the top and farther down.
 - [x] Tap the bell, open a notice, then mark all as read. Confirm the count disappears after refresh.
-- [x] Repeat in dark mode. With VoiceOver or TalkBack, check that the bell announces the full unread count once.
+- [x] Repeat the layout check in dark mode.
+
+### Student dashboard retest
+
+Use a fresh browser profile and the revised build. Record browser, OS,
+assistive technology and the words actually spoken for each control.
+
+- [ ] On first load, wait five seconds. The dashboard stays usable without
+  an install sheet. Open **Account → Install app** and verify the native
+  prompt or browser instructions. Confirm the option is hidden when launched
+  from the installed app.
+- [ ] With VoiceOver and TalkBack, check no unread notices, one notice and
+  more than nine. With **9+** visible, confirm the exact count is spoken once.
+  Check readability in both themes.
+- [ ] Use voice control to open notifications and the photo picker. Check
+  the photo action with initials and with a photo. Dismiss each panel and
+  confirm focus returns to the control that opened it.
 
 ## 4. Request and pickup · phone and registrar camera
 
