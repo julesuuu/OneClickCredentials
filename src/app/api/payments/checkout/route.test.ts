@@ -29,7 +29,7 @@ it.each(["GCASH", "PAYMAYA", "QRPH"])("hands %s off with a GET", async (channel)
   const checkoutUrl = "https://checkout.xendit.co/sessions/ps_1?token=abc";
   vi.mocked(startOnlinePayment).mockResolvedValueOnce({ checkoutUrl });
   const response = await submit(channel);
-  expect(startOnlinePayment).toHaveBeenCalledWith("pay", channel, "req", 0);
+  expect(startOnlinePayment).toHaveBeenCalledWith("pay", channel, "req", 0, undefined);
   expect(response.status).toBe(303);
   expect(response.headers.get("location")).toBe(checkoutUrl);
 });
@@ -44,10 +44,24 @@ it("returns the Xendit short link without redirecting a fetch across origins", a
 });
 
 it("returns a recoverable failure when a resume request fails", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(startOnlinePayment).mockRejectedValueOnce(new Error("unavailable"));
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(startOnlinePayment).mockRejectedValueOnce(new Error("student@example.test"));
   const response = await submit("GCASH", origin, "application/json");
   expect(response.status).toBe(503);
+  expect(await response.text()).toBe("");
+  expect(log).toHaveBeenCalledWith("Could not open Xendit checkout", "Unclassified");
+});
+
+it.each(["", "x".repeat(129)])("rejects an invalid resume ID instead of creating a session", async (id) => {
+  const response = await POST(new Request(`${origin}/api/payments/checkout`, {
+    method: "POST",
+    headers: { origin },
+    body: new URLSearchParams({
+      channel: "GCASH", requestId: "req", paymentId: "pay", resumeAttemptId: id,
+    }),
+  }));
+  expect(response.status).toBe(400);
+  expect(startOnlinePayment).not.toHaveBeenCalled();
 });
 
 it("rejects foreign submissions and unsupported channels before checkout", async () => {

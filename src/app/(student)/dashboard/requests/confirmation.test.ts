@@ -327,12 +327,13 @@ it("replays an edit after a lost response without reserving another attempt", as
   const revised = { ...input, channel: "GCASH" as const, edit };
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    vi.mocked(launchAttempt).mockRejectedValueOnce(new Error("timeout"));
+    vi.mocked(launchAttempt).mockRejectedValueOnce(new Error("timeout for student@example.test"));
     expect(await confirmRequest(revised)).toEqual({
       nextStep: "payment",
       requestId: "r",
       checkoutUrl: null,
     });
+    expect(log).toHaveBeenCalledWith("Could not launch saved checkout", "Unclassified");
     const event = db.paymentEvent.createMany.mock.calls[0][0].data[0];
     expect(event.metadata).toMatchObject({
       oldItems: saved.items,

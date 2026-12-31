@@ -127,6 +127,7 @@ export const getRequestFlow = cache(async function getRequestFlow(
     payment: request.payment
       ? {
           id: request.payment.id,
+          currentAttemptId: request.payment.currentAttemptId,
           amount: request.payment.amount,
           status: request.payment.status,
           channel: request.payment.method === "Cash" && paymentStatus === "Paid"

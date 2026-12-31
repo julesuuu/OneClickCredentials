@@ -47,6 +47,9 @@ it("requires admin access", async () => {
 
 it.each([
   { status: "Paid" }, { providerCheckoutId: "ps-1" }, { events: [{ id: "hold" }] },
+  { reviewRequired: true }, { providerPaymentId: "py-1" }, { paidAt: new Date(0) },
+  { method: "Cash" }, { currentAttempt: { ...attempt, amount: 99 } },
+  { currentAttempt: { ...attempt, revision: 0 } },
   { currentAttempt: { ...attempt, state: "ACTIVE" } },
   { currentAttempt: { ...attempt, id: "new" } },
   { currentAttempt: { ...attempt, updatedAt: new Date() } },
@@ -57,6 +60,16 @@ it.each([
     success: false, error: expect.stringContaining("Review the latest payment history"),
   });
   expect(updateMany).not.toHaveBeenCalled();
+});
+
+it.each([59_999, 60_000])("checks the recovery delay at %i ms", async (age) => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(age);
+  try {
+    expect((await recoverCheckout("p", "attempt", true)).success).toBe(age === 60_000);
+    expect(updateMany).toHaveBeenCalledTimes(age === 60_000 ? 1 : 0);
+  } finally {
+    now.mockRestore();
+  }
 });
 
 it("records who released an unbound checkout and why", async () => {

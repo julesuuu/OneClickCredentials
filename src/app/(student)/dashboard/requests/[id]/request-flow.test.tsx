@@ -118,6 +118,7 @@ it("offers a labelled payment choice for pending payments", () => {
   const pending = {
     ...flow,
     payment: {
+      currentAttemptId: null,
       id: "pay",
       amount: 300,
       status: "Pending",
@@ -145,6 +146,7 @@ it("offers a labelled payment choice for pending payments", () => {
 
 const pendingPayment = {
   id: "pay",
+  currentAttemptId: "shown-attempt",
   amount: 300,
   status: "Pending",
   channel: "GCASH",
@@ -177,6 +179,7 @@ it("active checkout offers resume or end", () => {
   expect(html).toContain("End checkout");
   expect(html).toContain('action="/api/payments/checkout"');
   expect(html).toContain('name="channel" value="GCASH"');
+  expect(html).toContain('name="resumeAttemptId" value="shown-attempt"');
   expect(html).toContain('name="revision" value="1"');
   expect(html).not.toContain('aria-label="Payment methods"');
   expect(html).not.toContain("Cash at pickup");
@@ -239,6 +242,7 @@ it("expired checkout unlocks edits", () => {
   expect(payment).toContain('aria-label="Payment methods"');
   expect(payment).toContain('name="revision" value="1"');
   expect(payment).not.toContain("Resume checkout");
+  expect(payment).not.toContain('name="resumeAttemptId"');
   expect(payment).not.toContain("End checkout");
 });
 

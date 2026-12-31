@@ -5,8 +5,10 @@ import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStudentForRender } from "../../student-render";
+import type { Payment } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { reconcileReturn } from "@/lib/checkout-attempts";
+import { paymentErrorLabel } from "@/lib/payment-error";
 import { summarizeDocuments } from "@/lib/request-documents";
 import { RefreshPaymentStatus } from "./RefreshPaymentStatus";
 export const metadata: Metadata = { title: "Payment status" };
@@ -16,14 +18,26 @@ type ViewState =
   | "confirming"
   | "failed"
   | "expired"
+  | "inactive"
   | "review"
   | "other";
 
-function viewStateFor(status: string): ViewState {
+type ReturnOutcome = Awaited<ReturnType<typeof reconcileReturn>>;
+
+function viewStateFor(
+  payment: Pick<Payment, "status" | "reviewRequired" | "failureReason" | "currentAttemptId">,
+  attemptId: string | null,
+  outcome: ReturnOutcome,
+): ViewState {
+  const { status, reviewRequired, failureReason, currentAttemptId } = payment;
+  if (reviewRequired || outcome === "review") return "review";
   if (status === "Paid") return "paid";
-  if (status === "Failed") return "failed";
-  if (status === "Refunded" || status === "Cancelled") return "other";
-  return "confirming";
+  if (status === "Failed")
+    return failureReason === "Checkout session expired" ? "expired" : "failed";
+  if (status !== "Pending") return "other";
+  // Refreshing an old return URL would only check the superseded session.
+  if (!attemptId || attemptId !== currentAttemptId) return "other";
+  return outcome === "inactive" ? "inactive" : "confirming";
 }
 
 export default async function PaymentSuccessPage({
@@ -53,12 +67,12 @@ export default async function PaymentSuccessPage({
   }
 
   const id = attemptId ?? payment.currentAttemptId;
-  let review = false;
+  let outcome: ReturnOutcome = "pending";
   if (typeof id === "string") {
     try {
-      review = (await reconcileReturn(payment.id, id)) === "review";
+      outcome = await reconcileReturn(payment.id, id);
     } catch (error) {
-      console.error("Failed to confirm Xendit session", error);
+      console.error("Failed to confirm Xendit session", paymentErrorLabel(error));
     }
     payment = await loadPayment();
     if (!payment || payment.documentRequest.userId !== session.user.id) {
@@ -66,9 +80,7 @@ export default async function PaymentSuccessPage({
     }
   }
   const { failureReason, status: currentStatus } = payment;
-  const viewState: ViewState = review || payment.reviewRequired ? "review" :
-    currentStatus === "Failed" && failureReason === "Checkout session expired" ? "expired" :
-    viewStateFor(currentStatus);
+  const viewState = viewStateFor(payment, id, outcome);
 
   const documentName = summarizeDocuments(
     payment.documentRequest.items.map((item) => item.documentType.name),
@@ -97,6 +109,7 @@ export default async function PaymentSuccessPage({
           )}
           {(viewState === "failed" ||
             viewState === "expired" ||
+            viewState === "inactive" ||
             viewState === "other") && (
             <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full border border-destructive/25 bg-destructive/10 text-destructive">
               <XCircle className="size-6" />
@@ -107,6 +120,7 @@ export default async function PaymentSuccessPage({
             {viewState === "confirming" && "We're confirming your payment"}
             {viewState === "failed" && "Payment failed"}
             {viewState === "expired" && "Checkout expired"}
+            {viewState === "inactive" && "Checkout ended"}
             {viewState === "review" && "Payment under review"}
             {viewState === "other" && "Payment status"}
           </CardTitle>
@@ -153,7 +167,7 @@ export default async function PaymentSuccessPage({
             <p className="text-center text-sm text-muted-foreground">{failureReason}</p>
           )}
 
-          {(viewState === "failed" || viewState === "expired") && (
+          {(viewState === "failed" || viewState === "expired" || viewState === "inactive") && (
             <p className="text-center text-sm text-muted-foreground">
               Check your wallet or bank account. If you were charged or are unsure,
               contact the registrar before paying again. Otherwise, you can try
@@ -170,8 +184,9 @@ export default async function PaymentSuccessPage({
 
           {viewState === "other" && (
             <p className="text-center text-sm text-muted-foreground">
-              This payment is {currentStatus.toLowerCase()}. See your
-              transactions tracker for details.
+              This payment is {currentStatus.toLowerCase()}.{" "}
+              {currentStatus === "Pending" && "Do not pay again. "}
+              Check the latest status in Transactions.
             </p>
           )}
 

@@ -15,15 +15,20 @@ import {
   latestBookableDate,
 } from "@/lib/appointment-rules";
 
-export async function endCheckout(requestId: string): Promise<CheckoutState> {
-  return checkOwnedCheckout(requestId, true);
+export async function endCheckout(
+  requestId: string,
+  attemptId: string | null,
+): Promise<CheckoutState> {
+  if (typeof attemptId !== "string" || !attemptId)
+    throw new Error("Checkout changed. Refresh this request.");
+  return checkOwnedCheckout(requestId, attemptId);
 }
 
 export async function refreshCheckout(requestId: string): Promise<CheckoutState> {
-  return checkOwnedCheckout(requestId, false);
+  return checkOwnedCheckout(requestId);
 }
 
-async function checkOwnedCheckout(requestId: string, endActive: boolean) {
+async function checkOwnedCheckout(requestId: string, attemptToEnd?: string) {
   const { user } = await requireStudent();
   if (typeof requestId !== "string" || !requestId)
     throw new Error("Invalid request.");
@@ -37,8 +42,10 @@ async function checkOwnedCheckout(requestId: string, endActive: boolean) {
   });
   if (!request?.payment) throw new Error("Request not found.");
   const payment = request.payment;
+  if (attemptToEnd !== undefined && attemptToEnd !== payment.currentAttemptId)
+    throw new Error("Checkout changed. Refresh this request.");
   if (!payment.currentAttemptId && payment.providerCheckoutId) return "UNKNOWN";
-  return checkCheckout(payment.id, endActive, payment.currentAttemptId);
+  return checkCheckout(payment.id, attemptToEnd !== undefined, payment.currentAttemptId);
 }
 
 export async function selectCashPayment(paymentId: string, revision = 0) {

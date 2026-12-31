@@ -339,18 +339,33 @@ async function applySession(
     currency: session.currency,
   });
   const valid = validation.valid && attempt.amount === payment.amount;
+  const completedId = session.status === "COMPLETED" ? session.payment_id : null;
+  const owner =
+    completedId && completedId !== payment.providerPaymentId
+      ? await tx.payment.findUnique({
+          where: { providerPaymentId: completedId },
+          select: { id: true },
+        })
+      : null;
+  const ownedElsewhere = owner && owner.id !== paymentId;
   if (attempt.state === "COMPLETED") {
     if (
-      current &&
-      valid &&
-      ["Paid", "Refunded"].includes(payment.status) &&
-      (!session.payment_id ||
-        !payment.providerPaymentId ||
-        session.payment_id === payment.providerPaymentId)
+      !current || !valid || ownedElsewhere ||
+      !["Paid", "Refunded"].includes(payment.status) ||
+      (session.payment_id && payment.providerPaymentId &&
+        session.payment_id !== payment.providerPaymentId)
     ) {
-      return { outcome: "paid" };
+      return review("Conflicting confirmation for completed checkout.");
     }
-    return review("Conflicting confirmation for completed checkout.");
+    // Xendit can supply the payment ID after the session confirmed. Keep the
+    // original settlement and notices; a concurrent owner triggers the P2002 retry.
+    if (completedId && !payment.providerPaymentId) {
+      await tx.payment.update({
+        where: { id: paymentId },
+        data: { providerPaymentId: completedId },
+      });
+    }
+    return { outcome: "paid" };
   }
   if (
     !current ||
@@ -380,15 +395,8 @@ async function applySession(
     return review("Payment is no longer payable for this attempt.");
   }
   const ended = session.status === "CANCELED" || session.status === "EXPIRED";
-  const owner =
-    session.status === "COMPLETED" && session.payment_id
-      ? await tx.payment.findUnique({
-          where: { providerPaymentId: session.payment_id },
-          select: { id: true },
-        })
-      : null;
   const identityConflict =
-    (owner && owner.id !== paymentId) ||
+    ownedElsewhere ||
     (session.status === "COMPLETED" &&
       payment.providerPaymentId &&
       payment.providerPaymentId !== session.payment_id);
@@ -523,6 +531,37 @@ export async function reconcileReturn(
   return reconcileSession(session, "return_page");
 }
 
+async function endReservation(attempt: CheckoutAttempt): Promise<CheckoutState> {
+  const { id, paymentId, amount } = attempt;
+  return prisma.$transaction(async (tx) => {
+    await lockPayment(tx, paymentId);
+    // Compete with launchAttempt's claim. Once claimed, a provider session may
+    // exist even if its ID has not reached us yet.
+    const ended = await tx.checkoutAttempt.updateMany({
+      where: {
+        id, paymentId, state: "STARTING", providerSessionId: null,
+        payment: {
+          currentAttemptId: id, reviewRequired: false, status: "Pending",
+          method: "Online", providerCheckoutId: null, providerPaymentId: null,
+        },
+      },
+      data: { state: "INACTIVE" },
+    });
+    if (!ended.count) return "UNKNOWN";
+    await recordPaymentEvent(tx, {
+      paymentId,
+      amount,
+      type: "CHECKOUT_INACTIVE",
+      source: "student_checkout",
+      actor: { type: "System" },
+      message: "Checkout ended at the student's request before contacting Xendit.",
+      externalEventId: `attempt:${id}:ended`,
+      metadata: { attemptId: id },
+    });
+    return "INACTIVE";
+  });
+}
+
 export async function checkCheckout(
   paymentId: string,
   endActive: boolean,
@@ -545,10 +584,10 @@ export async function checkCheckout(
   const sessionId = attempt.providerSessionId;
   if (attempt.state === "INACTIVE" || attempt.state === "COMPLETED")
     return attempt.state;
-  if (!sessionId) {
-    if (attempt.state === "UNKNOWN") await recordProblem(attempt);
-    return attempt.state;
-  }
+  if (!sessionId && endActive && attempt.state === "STARTING")
+    return endReservation(attempt);
+  // Repeated status checks must not reset updatedAt and postpone staff recovery.
+  if (!sessionId) return attempt.state;
   const verify = async (): Promise<CheckoutState> => {
     const session = await getSession(sessionId);
     if (!matches(attempt, session)) throw new Error("Session mismatch");

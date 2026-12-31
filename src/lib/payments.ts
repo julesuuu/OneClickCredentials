@@ -219,6 +219,12 @@ export async function confirmPaymentFailed(
   return notifyFailed(result);
 }
 
+function failedPaymentMessage(documentName: string) {
+  return `We couldn't confirm your payment for ${documentName}. ` +
+    "Check your wallet or bank account. If you were charged or are unsure, " +
+    "contact the registrar before paying again.";
+}
+
 export async function markFailed(
   tx: Prisma.TransactionClient,
   paymentId: string,
@@ -261,7 +267,7 @@ export async function markFailed(
       data: {
         studentProfileId,
         title: "Payment Failed",
-        message: `Your payment for ${documentName} failed. You can try again.`,
+        message: failedPaymentMessage(documentName),
         type: "PAYMENT_FAILED",
         relatedEntityType: "payment",
         relatedEntityId: paymentId,
@@ -308,7 +314,7 @@ export async function notifyFailed(
       studentName: result.studentName,
       subject: `Payment Failed: ${result.documentName}`,
       title: "Payment Failed",
-      message: `Your payment for ${result.documentName} could not be completed. You can retry the payment from your dashboard.`,
+      message: failedPaymentMessage(result.documentName),
       tone: "danger",
       badgeText: "Failed",
       details: [
@@ -316,7 +322,7 @@ export async function notifyFailed(
         { label: "Amount", value: `₱${result.amount.toLocaleString()}` },
       ],
       reason: result.failureReason,
-      actionLabel: "Retry Payment",
+      actionLabel: "View Transactions",
       actionPath: "/dashboard/transactions",
     });
   }

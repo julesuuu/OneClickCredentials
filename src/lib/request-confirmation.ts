@@ -8,6 +8,7 @@ import {
 import { launchAttempt, reserveAttempt } from "@/lib/checkout-attempts";
 import { sendStudentNotificationEmail } from "@/lib/email";
 import { recordPaymentEvent, type PaymentActor } from "@/lib/payment-events";
+import { paymentErrorLabel } from "@/lib/payment-error";
 import { lockPayment } from "@/lib/payments";
 import prisma from "@/lib/prisma";
 import { resolveRecipientEmail } from "@/lib/recipient-email";
@@ -451,7 +452,7 @@ export async function saveConfirmation(input: Confirmation) {
   try {
     if (attemptId) checkoutUrl = await launchAttempt(attemptId);
   } catch (error) {
-    console.error("Could not launch saved checkout", error);
+    console.error("Could not launch saved checkout", paymentErrorLabel(error));
   }
   const to = resolveRecipientEmail(user);
   if (notice && to) {

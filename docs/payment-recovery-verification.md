@@ -1,5 +1,31 @@
 # Payment recovery verification
 
+## Offline reliability audit · 1 January 2027
+
+Synthetic provider responses reproduced three defects, now covered by tests:
+
+- A payment ID first supplied after a verified session had settled was
+  discarded. It is now retained for the same payment; if another payment owns
+  it, the checkout is held for finance review instead of reported as paid.
+- Re-checking an unclaimed creation timeout rewrote the attempt and restarted
+  the registrar's one-minute recovery wait. Rechecks now leave it unchanged.
+- **Resume checkout** from a stale tab could reserve a replacement after the
+  shown session expired, and **End checkout** could act on a replacement.
+  Both actions now target only the attempt the student saw. Ending a
+  reservation that was never claimed happens locally, without contacting
+  Xendit; if launch wins that race, the attempt stays `UNKNOWN` for review.
+
+Delay, redelivery and return-page refresh still settle once with one paid
+event, notice and email. Expiry followed by a late settlement, and an amount
+mismatch, stay on hold without a paid notice. Failure guidance now tells
+students who were charged or are unsure to contact the registrar before
+paying again, and payment logs record only a status or error code.
+
+All 1,229 offline tests, lint, TypeScript and an isolated production build
+passed. This does not verify a real wallet decline or delayed settlement in
+Xendit Test Mode, and the PostgreSQL suite was not run against any hosted
+database. Rehearse both on isolated targets before live use.
+
 ## Conflicting results and checkout timeouts
 
 Open **Payments → Checkout exceptions**. Check the request reference, amount,
