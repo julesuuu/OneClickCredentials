@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import nextConfig from "../../next.config";
 import { contentSecurityPolicy } from "./content-security-policy";
 
@@ -43,27 +43,18 @@ it("blocks external scripts, event handlers, plugins, framing and base URL chang
   }
 });
 
-it("limits upload and checkout exceptions to the relevant resource types", () => {
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "uploadthing");
+it("limits the checkout exception to form submissions", () => {
   const policy = directives();
-  vi.unstubAllEnvs();
-  expect(policy["connect-src"]).toEqual([
-    "'self'",
-    "https://*.ingest.uploadthing.com",
-  ]);
   expect(policy["form-action"]).toEqual([
     "'self'",
     "https://checkout.xendit.co",
   ]);
-  expect(policy["img-src"]).toEqual(
-    expect.arrayContaining(["'self'", "blob:", "https://*.ufs.sh"]),
-  );
+  expect(policy["connect-src"]).toEqual(["'self'"]);
 });
 
 it("keeps private photo delivery and uploads on the app origin", () => {
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", undefined);
   const policy = directives();
-  vi.unstubAllEnvs();
+  expect(nextConfig.images?.remotePatterns ?? []).toEqual([]);
   expect(policy["img-src"]).toEqual([
     "'self'", "data:", "blob:", "https://lh3.googleusercontent.com",
   ]);

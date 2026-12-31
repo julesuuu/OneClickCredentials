@@ -2,8 +2,8 @@
 
 import { isAuthError, logAndRethrowAuthError, requireStudent } from "@/lib/auth-guards";
 import prisma from "@/lib/prisma";
-import { photoProvider } from "@/lib/photo-provider";
 import { PRIVATE_PHOTO_PATH } from "@/lib/profile-photo";
+import { photoUploadsEnabled } from "@/lib/profile-photo-config";
 import { requireStudentForRender } from "../student-render";
 import {
   normalizedCitizenship,
@@ -49,15 +49,14 @@ async function fetchProfile(userId: string, email: string, name: string) {
 
   if (!profile?.isProfileComplete) return null;
 
-  const provider = photoProvider();
   const image = user?.image ?? null;
   return {
     ...profile,
     birthDate: profile.birthDate.toISOString().split("T")[0],
     email,
     name: user?.name ?? name,
-    image: provider === "uploadthing" || image?.startsWith(PRIVATE_PHOTO_PATH) ? image : null,
-    photoProvider: provider,
+    image: image?.startsWith(PRIVATE_PHOTO_PATH) ? image : null,
+    photoUploadsEnabled: photoUploadsEnabled(),
   } as const;
 }
 

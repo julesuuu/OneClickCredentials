@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireStudent } from "@/lib/auth-guards";
 import { getProfile, updateProfile } from "./actions";
 
@@ -28,6 +28,8 @@ vi.mock("@/lib/auth-guards", () => ({
 
 const sessionMock = requireStudent as unknown as ReturnType<typeof vi.fn>;
 
+afterEach(() => vi.unstubAllEnvs());
+
 it("asks for sign-in only when the profile guard reports an auth failure", async () => {
   sessionMock.mockRejectedValueOnce(Object.assign(new Error(), { name: "UnauthorizedError" }));
   await expect(getProfile()).resolves.toEqual({ status: "unauthorized" });
@@ -56,18 +58,34 @@ it("sends service failures to the retry boundary", async () => {
   await expect(getProfile()).rejects.toBe(failure);
 });
 
-it("starts Cloudinary profiles with initials until the student uploads a new photo", async () => {
-  vi.stubEnv("PROFILE_PHOTO_PROVIDER", undefined);
-  try {
-    profileRead.mockResolvedValueOnce({ isProfileComplete: true, birthDate: new Date(0) });
-    userRead.mockResolvedValueOnce({ image: "https://test.ufs.sh/f/old" });
-    await expect(getProfile()).resolves.toMatchObject({
-      status: "ok", data: { image: null, photoProvider: "cloudinary" },
-    });
-    expect(userUpdateMock).not.toHaveBeenCalled();
-  } finally {
-    vi.unstubAllEnvs();
-  }
+it.each([
+  [undefined, true],
+  ["cloudinary", true],
+  ["disabled", false],
+  ["retired", false],
+] as const)("hides external photos and reports upload availability for %s", async (setting, enabled) => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", setting);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("CLOUDINARY_ENVIRONMENT", "preview");
+  vi.stubEnv("CLOUDINARY_URL", "cloudinary://fake:secret@fixture");
+  profileRead.mockResolvedValueOnce({ isProfileComplete: true, birthDate: new Date(0) });
+  userRead.mockResolvedValueOnce({ image: "https://photos.example/old.jpg" });
+
+  await expect(getProfile()).resolves.toMatchObject({
+    status: "ok", data: { image: null, photoUploadsEnabled: enabled },
+  });
+  expect(userUpdateMock).not.toHaveBeenCalled();
+});
+
+it("keeps the private photo reference when upload credentials are missing", async () => {
+  vi.stubEnv("CLOUDINARY_URL", "");
+  const image = "/api/profile-photo?id=21d4b651-189e-4d2c-8442-c670291c7702";
+  profileRead.mockResolvedValueOnce({ isProfileComplete: true, birthDate: new Date(0) });
+  userRead.mockResolvedValueOnce({ image });
+
+  await expect(getProfile()).resolves.toMatchObject({
+    status: "ok", data: { image, photoUploadsEnabled: false },
+  });
 });
 
 const payload = {

@@ -6,7 +6,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { updateProfileImage } from "@/app/(student)/dashboard/profile/image-actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +19,6 @@ import {
 import { authClient } from "@/lib/auth-client";
 import {
   photoFileError,
-  PRIVATE_PHOTO_PATH,
   PROFILE_PHOTO_MB,
   PROFILE_PHOTO_MEGAPIXELS,
   PROFILE_PHOTO_TYPES,
@@ -29,10 +27,10 @@ import {
 interface ProfileAvatarProps {
   image: string | null;
   name: string;
-  provider: "uploadthing" | "cloudinary" | "disabled";
+  uploadsEnabled: boolean;
 }
 
-export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
+export function ProfileAvatar({ image, name, uploadsEnabled }: ProfileAvatarProps) {
   const router = useRouter();
   const { refetch: refetchSession } = authClient.useSession();
   const input = useRef<HTMLInputElement>(null);
@@ -40,7 +38,6 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [uploadedUrl, setUploadedUrl] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [signIn, setSignIn] = useState(false);
   const initials = image
@@ -60,7 +57,6 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   function selectPhoto(file?: File) {
     const problem = file ? photoFileError(file) : null;
     setLoaded(false);
-    setUploadedUrl(undefined);
     setError(problem);
     setPreview(file && !problem ? { file, url: URL.createObjectURL(file) } : null);
   }
@@ -80,66 +76,29 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
   }
 
   async function save() {
-    if (!preview || !loaded || saving) return;
+    if (!uploadsEnabled || !preview || !loaded || saving) return;
     setSaving(true);
     setError(null);
-    // A failed profile write can be retried without uploading a second copy.
-    let url = uploadedUrl;
     try {
-      if (provider === "disabled") {
-        setError("Photo uploads are temporarily unavailable.");
-        return;
-      }
-      if (provider === "cloudinary") {
-        const response = await fetch("/api/profile-photo", {
-          method: "POST",
-          headers: { "Content-Type": preview.file.type },
-          body: preview.file,
-        });
-        if (!response.ok) {
-          setSignIn(response.status === 401);
-          setError(response.status === 401
-            ? "Sign in again to change your photo."
-            : response.status === 409
-              ? "Your photo changed. Refresh your profile before trying again."
-              : [400, 413, 415].includes(response.status)
-                ? "We couldn’t verify this photo. Choose a different image."
-                : "Couldn’t save your photo. Refresh your profile and try again.");
-          return;
-        }
-        photoSaved();
-        return;
-      }
-      if (!url) {
-        const { uploadFiles } = await import("@/utils/uploadthing");
-        const files = await uploadFiles("profileImage", { files: [preview.file] });
-        const result = files[0]?.serverData;
-        if (result?.error) {
-          setError(result.error);
-          return;
-        }
-        url = result?.url;
-        if (!url) throw new Error("Missing uploaded photo");
-        setUploadedUrl(url);
-      }
-      const result = await updateProfileImage(url);
-      if (!result.success) {
-        if (result.error === "Unauthorized") {
-          setSignIn(true);
-          setError("Sign in again to change your photo.");
-        } else {
-          setUploadedUrl(undefined);
-          setError(result.error ?? "Couldn’t save your photo. Try again.");
-        }
+      const response = await fetch("/api/profile-photo", {
+        method: "POST",
+        headers: { "Content-Type": preview.file.type },
+        body: preview.file,
+      });
+      if (!response.ok) {
+        setSignIn(response.status === 401);
+        setError(response.status === 401
+          ? "Sign in again to change your photo."
+          : response.status === 409
+            ? "Your photo changed. Refresh your profile before trying again."
+            : [400, 413, 415].includes(response.status)
+              ? "We couldn’t verify this photo. Choose a different image."
+              : "Couldn’t save your photo. Refresh your profile and try again.");
         return;
       }
       photoSaved();
     } catch {
-      setError(
-        url
-          ? "Your photo uploaded, but we couldn’t save it to your profile. Try again."
-          : "Couldn’t upload your photo. Check your connection and try again.",
-      );
+      setError("Couldn’t upload your photo. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -164,11 +123,10 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
           {image ? (
             <Image
               src={image}
-              unoptimized={image.startsWith(PRIVATE_PHOTO_PATH)}
+              unoptimized
               alt=""
               width={256}
               height={256}
-              quality={90}
               className="size-16 rounded-full object-cover"
             />
           ) : (
@@ -185,8 +143,12 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
         <DialogHeader>
           <DialogTitle>Change profile photo</DialogTitle>
           <DialogDescription>
-            Choose a JPG, PNG, or WebP up to {PROFILE_PHOTO_MB} MB and{" "}
-            {PROFILE_PHOTO_MEGAPIXELS} megapixels. You can preview it before saving.
+            {uploadsEnabled ? (
+              <>
+                Choose a JPG, PNG, or WebP up to {PROFILE_PHOTO_MB} MB and{" "}
+                {PROFILE_PHOTO_MEGAPIXELS} megapixels. You can preview it before saving.
+              </>
+            ) : "Photo uploads are temporarily unavailable."}
           </DialogDescription>
         </DialogHeader>
         {preview && (
@@ -216,7 +178,7 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
             event.target.value = "";
           }}
         />
-        {!signIn && (
+        {uploadsEnabled && !signIn && (
           <Button
             type="button"
             variant={preview ? "outline" : "default"}
@@ -240,7 +202,7 @@ export function ProfileAvatar({ image, name, provider }: ProfileAvatarProps) {
               <Link href="/auth/sign-in">Sign in</Link>
             </Button>
           ) : (
-            preview && (
+            uploadsEnabled && preview && (
               <Button type="button" onClick={save} disabled={saving || !loaded} aria-live="polite">
                 {saving ? "Saving…" : error ? "Try again" : "Save photo"}
               </Button>

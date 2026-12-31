@@ -49,6 +49,32 @@ For regression coverage, preserve these scenarios in an opt-in suite that
 controls which transaction reaches the payment lock first. Include a case
 where cancellation commits while the registrar still has the unpaid record open.
 
+## Profile photos · 1 January 2027
+
+The app now uses only [authenticated Cloudinary](../src/app/api/profile-photo/route.ts).
+Set `PROFILE_PHOTO_PROVIDER` to `cloudinary` or leave it unset. `disabled`
+and unrecognized values block new uploads. Existing private photos remain
+readable by their owners while uploads are paused if the credentials are valid.
+The profile shows initials for external links until the student saves a new photo.
+
+Removing the old integration does not revoke public links, delete stored files
+or change hosted credentials. Review existing files, access and backup coverage
+before approving any migration or deletion. Retire unused tokens separately
+after reviewing earlier deployments and rollback needs.
+
+```sh
+npm test -- api/profile-photo/ dashboard/profile/actions.test student-controls.test \
+  profile-photo.test content-security-policy.test auth-guards.test
+```
+
+**Local verification.** All 92 focused tests and 1,194 total offline tests passed.
+The isolated production build returned 404 for both GET and POST to the removed
+route, including with the retired provider configured. That setting blocked new
+photo uploads with 503. At 375 × 812, an isolated browser fixture verified preview,
+retry after 409 and 503, successful save and session refresh, sign-in after 401,
+and the paused state. The browser sent photo bytes only to `/api/profile-photo`.
+The fixture used a synthetic image, session and storage responses.
+
 ## Profile photo access review · 30 December 2026
 
 **Hold real photos and hosted upload tests.** On `c15b286` the signed-out
@@ -58,6 +84,8 @@ and WebP, with a 4 MB limit. Vercel listed one UploadThing token setting
 covering both Preview and Production. No hosted files were opened or changed.
 
 ### Local results
+
+The command and findings below refer to the historical build at `c15b286`.
 
 The focused suite passed 203 tests across eight files, including two new
 cases. With synthetic sessions and mocked storage, the profile and image
@@ -71,25 +99,25 @@ npm test -- api/uploadthing/ dashboard/profile/actions.test image-actions.test \
   account-authorization.test auth-admin-policy.test
 ```
 
-- **Delivery remains unverified.** The [upload route](../src/app/api/uploadthing/core.ts)
+- **Delivery remains unverified.** The [upload route](https://github.com/julesuuu/OneClickCredentials/blob/c15b28685b12208ff4f374a5c1716666af2e763d/src/app/api/uploadthing/core.ts)
   inherits the provider's [default access setting](https://docs.uploadthing.com/concepts/regions-acl).
   With `public-read`, anyone with the file URL can read it. With `private`,
-  storage requires signed access. The current [verifier](../src/app/api/uploadthing/verify-photo.ts)
-  fetches the unsigned URL, and the [avatar](../src/components/dashboard/profile-avatar.tsx)
+  storage requires signed access. The [verifier](https://github.com/julesuuu/OneClickCredentials/blob/c15b28685b12208ff4f374a5c1716666af2e763d/src/app/api/uploadthing/verify-photo.ts)
+  fetches the unsigned URL, and the [avatar](https://github.com/julesuuu/OneClickCredentials/blob/c15b28685b12208ff4f374a5c1716666af2e763d/src/components/dashboard/profile-avatar.tsx)
   uses the stored URL with Next.js image optimization. A simulated 403 during
   verification produced a generic error, no upload row and a cleanup request
   for the new file. Confirm the default and existing file permissions separately.
   Changing the default alone could break verification and display.
 - **Defect found: previous photo cleanup could fail silently.** In a temporary
   local test, replace an owned photo and have `deleteFiles` resolve with
-  `deletedCount: 0` and either value of `success`. The [save action](../src/app/%28student%29/dashboard/profile/image-actions.ts)
+  `deletedCount: 0` and either value of `success`. The [save action](https://github.com/julesuuu/OneClickCredentials/blob/c15b28685b12208ff4f374a5c1716666af2e763d/src/app/%28student%29/dashboard/profile/image-actions.ts)
   removed the old database row before calling storage, returned success for
   the new photo and emitted no warning. Zero deletions leave removal unconfirmed.
 
 ### Cloudinary implementation · local rehearsal
 
-Cloudinary is the default. Legacy public storage requires an explicit
-`PROFILE_PHOTO_PROVIDER=uploadthing` override and a rebuild. Cloudinary
+During the rollout, Cloudinary was the default and legacy public storage
+was still available by explicit opt-in. Cloudinary
 assets use authenticated delivery, but signed URLs never reach the browser,
 database or Next.js image optimizer. The app authorizes and streams the current
 owner's bytes with `private, no-store` headers. Server-side decoding re-encodes
@@ -101,8 +129,8 @@ No account, request or payment reset is required, and legacy objects are left
 untouched. A pending upload row is recorded before transfer; the current image
 changes only through a compare-and-swap transaction. Superseded Cloudinary assets
 are deleted after commit, while unconfirmed cleanup retains its row and logs a
-generic warning. The legacy cleanup now requires `success` with exactly one
-deletion and retains a `profileCleanup` row when removal is unconfirmed.
+generic warning. The legacy cleanup at that time required `success` with exactly
+one deletion and retained a `profileCleanup` row when removal was unconfirmed.
 
 The focused photo suite passed 55 tests across five files. The full offline
 suite passed 1,207 tests across 91 files, and the disposable PostgreSQL suite
@@ -113,7 +141,7 @@ or credential change was performed.
 
 Activation requires a server-only `CLOUDINARY_URL` and `CLOUDINARY_ENVIRONMENT` set to
 `production`, `preview`, `development` or `local` for that deployment. Missing
-or mismatched settings block uploads without falling back to UploadThing. Prefer
+or mismatched settings block uploads. Prefer
 separate Cloudinary product environments and credentials per tier. The
 [demo backup](database-recovery.md) covers the database only.
 

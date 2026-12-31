@@ -2,11 +2,10 @@ import { z } from "zod";
 import {
   IncompleteStudentProfileError, isAuthError, requireCompleteStudentProfile, requireStudent,
 } from "@/lib/auth-guards";
-import { cloudinaryReady } from "@/lib/cloudinary-photos";
 import { preparePhoto, readPhotoBytes } from "@/lib/photo-bytes";
-import { photoProvider } from "@/lib/photo-provider";
 import { currentPhoto, savePhoto } from "@/lib/private-profile-photo";
 import { PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "@/lib/profile-photo";
+import { photoUploadsEnabled } from "@/lib/profile-photo-config";
 
 const headers = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
   try {
     const base = process.env.NEXT_PUBLIC_BASE_URL;
     if (!base || request.headers.get("origin") !== new URL(base).origin) return empty(403);
-    if (photoProvider() !== "cloudinary" || !cloudinaryReady()) return empty(503);
+    if (!photoUploadsEnabled()) return empty(503);
     const { session, profile } = await requireCompleteStudentProfile();
     const type = request.headers.get("content-type") ?? "";
     if (!PROFILE_PHOTO_TYPES.includes(type)) return empty(415);
