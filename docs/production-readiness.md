@@ -235,7 +235,7 @@ rather than the hosted browser run.
   destinations and isolate credentials before enabling external tests.
 - **Privacy.** A local log check found no test mailbox addresses, database
   URL or auth secret. The reviewed build logged raw errors and a file key on
-  [photo verification and cleanup failures](../src/app/api/uploadthing/core.ts#L42-L53).
+  [photo verification and cleanup failures](https://github.com/julesuuu/OneClickCredentials/blob/8d356dcdaaf0c19f75fe2ed42126916721d95816/src/app/api/uploadthing/core.ts#L42-L53).
   The local fix uses fixed messages for these paths, previous-photo cleanup
   and the browser upload handler. Offline tests simulate download and deletion
   failures. The [30 December photo review](records-verification.md#profile-photo-access-review--30-december-2026)

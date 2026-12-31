@@ -19,3 +19,11 @@ it("rejects empty images and non-images before upload", () => {
   expect(photoFileError({ size: 0, type: "image/png" })).toContain("image file");
   expect(photoFileError({ size: 12, type: "text/plain" })).toContain("image file");
 });
+
+it("checks the selected file extension against its image type", () => {
+  const jpeg = { size: 12, type: "image/jpeg" };
+  expect(photoFileError({ ...jpeg, name: "photo.JPG" })).toBeNull();
+  for (const name of ["photo", "photo.svg", "photo.png"]) {
+    expect(photoFileError({ ...jpeg, name })).toContain("image file");
+  }
+});

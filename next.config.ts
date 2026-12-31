@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 import path from "path";
 import { contentSecurityPolicy } from "./src/lib/content-security-policy";
-import { photoProvider } from "./src/lib/photo-provider";
 
 const nextConfig: NextConfig = {
   env: {
@@ -20,12 +19,6 @@ const nextConfig: NextConfig = {
         },
       ],
     }];
-  },
-  images: {
-    qualities: [75, 90],
-    remotePatterns: photoProvider() === "uploadthing"
-      ? [{ protocol: "https", hostname: "*.ufs.sh" }]
-      : [],
   },
   async redirects() {
     return [

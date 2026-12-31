@@ -97,7 +97,11 @@ async function DashboardContent() {
     <div className="mx-auto w-full max-w-3xl space-y-5">
       <Card className="@container py-5">
         <CardContent className="flex flex-col items-center gap-4 text-center @xl:flex-row @xl:gap-5 @xl:px-6 @xl:text-left">
-          <ProfileAvatar image={data.image} name={data.fullName} provider={data.photoProvider} />
+          <ProfileAvatar
+            image={data.image}
+            name={data.fullName}
+            uploadsEnabled={data.photoUploadsEnabled}
+          />
 
           <div className="flex w-full min-w-0 flex-col items-center gap-1 @xl:flex-1 @xl:items-start">
             <h1 className="wrap-anywhere text-xl font-semibold tracking-tight text-foreground">

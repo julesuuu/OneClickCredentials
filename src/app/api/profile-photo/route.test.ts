@@ -1,6 +1,7 @@
 import { Writable } from "node:stream";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { IncompleteStudentProfileError } from "@/lib/auth-guards";
 import { PRIVATE_PHOTO_PATH, PROFILE_PHOTO_BYTES } from "@/lib/profile-photo";
 import { GET, POST } from "./route";
 
@@ -78,6 +79,13 @@ it("requires a fresh student session for reads and writes", async () => {
   expect(mocks.upload).not.toHaveBeenCalled();
 });
 
+it("rejects uploads from incomplete profiles before processing the image", async () => {
+  mocks.complete.mockRejectedValue(new IncompleteStudentProfileError());
+  expect((await write(new Uint8Array(1))).status).toBe(403);
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.upload).not.toHaveBeenCalled();
+});
+
 it("does not sign inactive, stale or other students' photo references", async () => {
   mocks.find.mockResolvedValue(null);
   const response = await read();
@@ -94,6 +102,7 @@ it("does not sign inactive, stale or other students' photo references", async ()
 });
 
 it("streams only the current authenticated asset, without caching or redirecting", async () => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "disabled");
   const bytes = await fixture().webp().toBuffer();
   mocks.find.mockResolvedValue({ fileSize: bytes.length });
   mocks.url.mockReturnValue("https://res.cloudinary.com/fixture/signed");
@@ -112,6 +121,14 @@ it("streams only the current authenticated asset, without caching or redirecting
   expect(response.headers.get("location")).toBeNull();
   expect(response.headers.get("content-type")).toBe("image/webp");
   expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
+});
+
+it.each(["disabled", "retired", ""])("blocks uploads for the setting %j", async (setting) => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", setting);
+  expect((await write(new Uint8Array(1))).status).toBe(503);
+  expect(mocks.complete).not.toHaveBeenCalled();
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.upload).not.toHaveBeenCalled();
 });
 
 it("does not serve mismatched bytes", async () => {
@@ -147,6 +164,15 @@ it("rejects unsupported, oversized, mislabeled and oversized decoded images befo
   expect(mocks.upload).not.toHaveBeenCalled();
 });
 
+it("rejects forged and truncated JPEG files before creating an upload", async () => {
+  const jpeg = await fixture().jpeg().toBuffer();
+  for (const bytes of [Buffer.from("ffd8ff01020304", "hex"), jpeg.subarray(0, -10)]) {
+    expect((await write(bytes, "image/jpeg")).status).toBe(400);
+  }
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.upload).not.toHaveBeenCalled();
+});
+
 it("publishes a unique, resized, metadata-free avatar before cleaning up the old asset", async () => {
   const response = await write(await fixture().withMetadata().jpeg().toBuffer(), "image/jpeg");
   expect(response.status).toBe(204);
@@ -171,14 +197,22 @@ it("publishes a unique, resized, metadata-free avatar before cleaning up the old
   expect(mocks.remove).toHaveBeenCalledAfter(mocks.destroy);
 });
 
-it("leaves previous UploadThing objects untouched", async () => {
+it("replaces an external photo without fetching or deleting the old file", async () => {
+  vi.stubEnv("PROFILE_PHOTO_PROVIDER", "cloudinary");
+  const previous = "https://photos.example/old.jpg";
   mocks.complete.mockResolvedValue({
-    session: { user: { id: "owner", image: "https://test.ufs.sh/f/old" } },
+    session: { user: { id: "owner", image: previous } },
     profile: { id: "profile" },
   });
-  expect((await write(await fixture().png().toBuffer())).status).toBe(204);
+  expect((await write(await fixture().webp().toBuffer(), "image/webp")).status).toBe(204);
+  expect(mocks.save.mock.calls[0][0]).toMatchObject({
+    where: { image: previous, id: "owner" },
+    data: { image: mocks.create.mock.calls[0][0].data.url },
+  });
   expect(mocks.update).toHaveBeenCalledTimes(1);
+  expect(mocks.fetch).not.toHaveBeenCalled();
   expect(mocks.destroy).not.toHaveBeenCalled();
+  expect(mocks.remove).not.toHaveBeenCalled();
 });
 
 it("discards only the losing upload after a concurrent replacement", async () => {

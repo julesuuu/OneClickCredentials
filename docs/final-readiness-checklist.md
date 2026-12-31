@@ -133,8 +133,10 @@ before running any staging checks that write records.
   continuity, AM/PM totals and fresh release through Appointments.
 - [x] [Check profile photo ownership and storage denial locally](records-verification.md#profile-photo-access-review--30-december-2026)
   with synthetic fixtures and review the deployed upload configuration.
-- [x] Resolve silent cleanup locally: legacy and Cloudinary cleanup now retain
-  a reconciliation record and generic warning when deletion is unconfirmed.
+- [x] Resolve silent cleanup locally: Cloudinary cleanup retains a reconciliation
+  record and logs a generic warning when deletion is unconfirmed.
+- [ ] [Review legacy photo access, backups and credentials](records-verification.md#profile-photos--1-january-2027)
+  before retiring stored files or tokens.
 - [x] [Verify hosted Cloudinary delivery, replacement and sign-out](records-verification.md#hosted-photo-rehearsal--31-december-2026)
   with two synthetic students.
 - [x] Retest the small avatar after replacement: both avatars updated without

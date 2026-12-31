@@ -109,8 +109,8 @@ Do **not** rebuild these without reopening the decision.
 - [—] **`/admin/students` as a verification queue** — now a student directory.
 - [—] **`requireAuth()` as a separate helper** — not needed; the two existing
       guards cover all call sites.
-- [—] **UploadThing endpoints for enrollment/payment proof** — only
-      `profileImage` remains.
+- [—] **Enrollment and payment proof uploads** — only private profile
+      photos are supported through `/api/profile-photo`.
 
 ---
 

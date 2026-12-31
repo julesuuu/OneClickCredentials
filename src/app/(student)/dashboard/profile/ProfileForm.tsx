@@ -100,7 +100,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
             <ProfileAvatar
               image={initialData.image}
               name={initialData.fullName}
-              provider={initialData.photoProvider}
+              uploadsEnabled={initialData.photoUploadsEnabled}
             />
             <div className="w-full min-w-0 text-center @lg/profile:flex-1 @lg/profile:text-left">
               <p className="wrap-anywhere text-lg font-semibold tracking-tight">

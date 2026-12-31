@@ -1,12 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
 import { readPhotoBytes } from "./photo-bytes";
 import { PROFILE_PHOTO_BYTES } from "./profile-photo";
-
-export function cloudinaryReady() {
-  const target = process.env.VERCEL_ENV ?? "local";
-  return process.env.CLOUDINARY_ENVIRONMENT === target &&
-    /^cloudinary:\/\/[\w-]+:[\w-]+@[a-z0-9_-]+\/?$/i.test(process.env.CLOUDINARY_URL ?? "");
-}
+import { cloudinaryReady } from "./profile-photo-config";
 
 const PHOTO_FOLDER = "occ-profiles";
 
