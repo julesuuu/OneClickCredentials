@@ -15,6 +15,7 @@ export async function startOnlinePayment(
   channel: XenditChannel,
   requestId: string,
   revision: number,
+  resumeAttemptId?: string,
 ) {
   const session = await requireStudent();
   if (
@@ -39,6 +40,24 @@ export async function startOnlinePayment(
     url.search = new URLSearchParams({ paymentId, attemptId }).toString();
     return { checkoutUrl: url.href };
   };
+  const launch = async (id: string) => {
+    const checkoutUrl = await launchAttempt(id);
+    if (checkoutUrl) return { checkoutUrl };
+    const current = await prisma.payment.findFirst({ where });
+    if (current?.status === "Paid" && current.currentAttemptId === id)
+      return statusPage(id);
+    throw new Error("Check payment status before retrying.");
+  };
+  // Resume must never reserve a replacement, even if the session just expired.
+  if (resumeAttemptId !== undefined) {
+    if (
+      typeof resumeAttemptId !== "string" || !resumeAttemptId ||
+      payment.currentAttemptId !== resumeAttemptId || payment.channel !== channel
+    ) {
+      throw new Error("Checkout changed. Refresh this request.");
+    }
+    return launch(resumeAttemptId);
+  }
   if (payment.currentAttemptId) {
     const state = await checkCheckout(
       paymentId,
@@ -66,13 +85,5 @@ export async function startOnlinePayment(
     };
   });
   const { id, paid } = reservation;
-  if (paid) return statusPage(id);
-  const checkoutUrl = await launchAttempt(id);
-  if (!checkoutUrl) {
-    const current = await prisma.payment.findFirst({ where });
-    if (current?.status === "Paid" && current.currentAttemptId === id)
-      return statusPage(id);
-    throw new Error("Check payment status before retrying.");
-  }
-  return { checkoutUrl };
+  return paid ? statusPage(id) : launch(id);
 }

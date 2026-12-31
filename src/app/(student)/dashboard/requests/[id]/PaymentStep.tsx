@@ -203,7 +203,7 @@ export function PaymentStep({
     if (isPending) return;
     startTransition(async () => {
       try {
-        const state = await endCheckout(flow.request.id);
+        const state = await endCheckout(flow.request.id, payment.currentAttemptId);
         const notice = endCheckoutNotice(state);
         if (notice) toast.warning(notice);
       } catch (error) {
@@ -240,6 +240,7 @@ export function PaymentStep({
           >
             <input type="hidden" name="paymentId" value={payment.id} />
             <input type="hidden" name="requestId" value={flow.request.id} />
+            <input type="hidden" name="resumeAttemptId" value={payment.currentAttemptId ?? ""} />
             <input type="hidden" name="channel" value={payment.channel ?? ""} />
             <input type="hidden" name="revision" value={flow.revision} />
             <AlertDialog>

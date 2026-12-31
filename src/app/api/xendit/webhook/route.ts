@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession, verifyCallbackToken } from "@/lib/xendit";
 import { reconcileSession } from "@/lib/checkout-attempts";
+import { paymentErrorLabel } from "@/lib/payment-error";
 
 interface XenditCallback {
   event: string;
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
     }
     await reconcileSession(session);
   } catch (error) {
-    console.error("Xendit webhook handler error", error);
+    console.error("Xendit webhook handler error", paymentErrorLabel(error));
     return NextResponse.json(
       { error: "Webhook handler failed" },
       { status: 500 },

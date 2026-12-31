@@ -1,5 +1,6 @@
 import { startOnlinePayment } from "@/app/(student)/dashboard/payments/actions";
 import { isAuthError } from "@/lib/auth-guards";
+import { paymentErrorLabel } from "@/lib/payment-error";
 import { isXenditChannel } from "@/lib/xendit";
 
 export async function POST(request: Request) {
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
   const paymentId = form?.get("paymentId");
   const requestId = form?.get("requestId");
   const channel = form?.get("channel");
+  const resumeAttemptId = form?.get("resumeAttemptId") ?? undefined;
   // Pre-revision forms can only act on the original request.
   const revision = form?.get("revision") ?? "0";
   if (
@@ -21,6 +23,8 @@ export async function POST(request: Request) {
     !paymentId ||
     typeof requestId !== "string" ||
     !/^[\w-]+$/.test(requestId) ||
+    (resumeAttemptId !== undefined &&
+      (typeof resumeAttemptId !== "string" || !resumeAttemptId || resumeAttemptId.length > 128)) ||
     typeof channel !== "string" ||
     !isXenditChannel(channel)
   ) {
@@ -34,6 +38,7 @@ export async function POST(request: Request) {
       channel,
       requestId,
       Number(revision),
+      resumeAttemptId,
     );
     if (wantsJson) {
       return Response.json(
@@ -48,7 +53,7 @@ export async function POST(request: Request) {
       if (wantsJson) return new Response(null, { status: 401 });
       return Response.redirect(new URL("/auth/sign-in", base), 303);
     }
-    console.error("Could not open Xendit checkout", error);
+    console.error("Could not open Xendit checkout", paymentErrorLabel(error));
     if (wantsJson) return new Response(null, { status: 503 });
     const back = new URL(`/dashboard/requests/${requestId}`, base);
     back.search = "?step=payment&checkout=failed";

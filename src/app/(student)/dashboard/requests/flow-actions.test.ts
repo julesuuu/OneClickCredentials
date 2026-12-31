@@ -39,11 +39,17 @@ it("ends only the observed owned checkout", async () => {
   findFirst
     .mockResolvedValueOnce(null)
     .mockResolvedValueOnce({ payment: { id: "p", currentAttemptId: "a" } });
-  await expect(endCheckout("r")).rejects.toThrow();
+  await expect(endCheckout("r", "a")).rejects.toThrow();
   expect(checkCheckout).not.toHaveBeenCalled();
-  await endCheckout("r");
+  await endCheckout("r", "a");
   expect(findFirst.mock.calls[0][0].where).toEqual({ id: "r", userId: "u" });
   expect(checkCheckout).toHaveBeenCalledWith("p", true, "a");
+});
+it("does not end a replacement checkout from a stale tab", async () => {
+  vi.mocked(checkCheckout).mockClear();
+  findFirst.mockResolvedValueOnce({ payment: { id: "p", currentAttemptId: "new" } });
+  await expect(endCheckout("r", "old")).rejects.toThrow(/refresh/i);
+  expect(checkCheckout).not.toHaveBeenCalled();
 });
 it("checks an owned session without cancelling it", async () => {
   findFirst.mockResolvedValueOnce(null)

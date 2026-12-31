@@ -4,6 +4,7 @@ export type FlowStep = "details" | "payment" | "appointment";
 
 export interface FlowPayment {
   id: string;
+  currentAttemptId: string | null;
   amount: number;
   status: string;
   channel: string | null;

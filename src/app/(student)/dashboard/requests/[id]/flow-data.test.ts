@@ -103,6 +103,7 @@ it("active checkout offers resume or end and locks edits and cancellation", asyn
   expect(await getRequestFlow("r1")).toMatchObject({
     revision: 3,
     checkout: "ACTIVE",
+    payment: { currentAttemptId: "a1" },
     canEdit: false,
     canCancel: false,
   });

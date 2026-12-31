@@ -33,7 +33,47 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_BASE_URL", origin);
   findFirst.mockResolvedValue(payment);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+function resumeCheckout(attemptId: string) {
+  return POST(new Request(`${origin}/api/payments/checkout`, {
+    method: "POST",
+    headers: { origin, accept: "application/json" },
+    body: new URLSearchParams({
+      paymentId: "p", requestId: "r", channel: "GCASH", resumeAttemptId: attemptId,
+    }),
+  }));
+}
+
+it("does not open a replacement when Resume checks an expired session", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(checkCheckout).mockResolvedValue("INACTIVE");
+  vi.mocked(reserveAttempt).mockResolvedValue("replacement");
+  vi.mocked(launchAttempt).mockImplementation(async (id) =>
+    id === "a" ? null : "https://checkout.test/new",
+  );
+  const response = await resumeCheckout("a");
+  expect(response.status).toBe(503);
+  expect(reserveAttempt).not.toHaveBeenCalled();
+  expect(launchAttempt).not.toHaveBeenCalledWith("replacement");
+});
+it("rejects an old tab's Resume before contacting the current checkout", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  expect((await resumeCheckout("previous")).status).toBe(503);
+  expect(checkCheckout).not.toHaveBeenCalled();
+  expect(reserveAttempt).not.toHaveBeenCalled();
+  expect(launchAttempt).not.toHaveBeenCalled();
+});
+it("resumes only the observed checkout without reserving another attempt", async () => {
+  vi.mocked(launchAttempt).mockResolvedValueOnce("https://checkout.test/current");
+  const response = await resumeCheckout("a");
+  expect(await response.json()).toEqual({ checkoutUrl: "https://checkout.test/current" });
+  expect(launchAttempt).toHaveBeenCalledWith("a");
+  expect(reserveAttempt).not.toHaveBeenCalled();
+});
 
 it.each(["retry", "launch"])(
   "redirects a completed %s to payment status",

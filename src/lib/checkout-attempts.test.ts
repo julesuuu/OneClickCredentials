@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/xendit/webhook/route";
+import { sendStudentNotificationEmail } from "@/lib/email";
 import prisma from "@/lib/prisma";
 import {
   cancelSession,
@@ -54,19 +56,25 @@ const payment = {
   channel: "GCASH",
   documentRequestId: "r",
   providerCheckoutId: "ps" as string | null,
+  providerPaymentId: null as string | null,
   status: "Pending",
   documentRequest: {
     revision: 0,
     status: "Pending",
     items: [],
     userId: "u",
-    user: {},
+    user: {
+      email: "student@example.test",
+      emailVerified: true,
+      studentProfile: { id: "profile" },
+    },
   },
 };
 const markPaid = vi.fn();
 const findOwner = vi.fn();
 const events = vi.fn();
 const updateAttempt = vi.fn();
+const notice = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();
   findOwner.mockResolvedValue(null);
@@ -82,7 +90,10 @@ beforeEach(() => {
     status: "Pending",
   });
   payment.documentRequest.revision = 0;
-  const update = ({ data }: { data: object }) => Object.assign(payment, data);
+  const update = ({ data }: { data: object }) =>
+    Object.assign(payment, Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined),
+    ));
   markPaid.mockImplementation((args) => {
     update(args);
     return { count: 1 };
@@ -96,6 +107,7 @@ beforeEach(() => {
   Object.assign(prisma, {
     $transaction: (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     $queryRaw: vi.fn(),
+    notification: { create: notice },
     payment: {
       findUnique: async ({
         where,
@@ -235,6 +247,20 @@ it("timeout blocks retry", async () => {
   await expect(reserveAttempt(prisma, "p", "GCASH", 0)).rejects.toThrow();
   expect(events).toHaveBeenCalled();
 });
+it("does not restart the registrar wait when rechecking an unbound timeout", async () => {
+  starting();
+  vi.mocked(createSession).mockRejectedValueOnce(new Error("connection lost"));
+  await launchAttempt("a");
+  expect(attempt.state).toBe("UNKNOWN");
+  updateAttempt.mockClear();
+  events.mockClear();
+  expect(await checkCheckout("p", false, "a")).toBe("UNKNOWN");
+  expect(await checkCheckout("p", true, "a")).toBe("UNKNOWN");
+  expect(updateAttempt).not.toHaveBeenCalled();
+  expect(events).not.toHaveBeenCalled();
+  expect(cancelSession).not.toHaveBeenCalled();
+  await expect(reserveAttempt(prisma, "p", "GCASH", 0)).rejects.toThrow();
+});
 it("active same channel resumes", async () => {
   vi.mocked(getSession).mockResolvedValue(session);
   expect(await reserveAttempt(prisma, "p", "GCASH", 0)).toBe("a");
@@ -268,6 +294,33 @@ it("only unlocks once cancellation is verified", async () => {
   expect(attempt.state).toBe("INACTIVE");
   expect(payment.status).not.toBe("Paid");
   expect(markPaid).not.toHaveBeenCalled();
+});
+it("ends an unclaimed reservation without ever posting it to Xendit", async () => {
+  starting();
+  expect(await checkCheckout("p", false, "a")).toBe("STARTING");
+  expect(await checkCheckout("p", true, "a")).toBe("INACTIVE");
+  expect(await checkCheckout("p", true, "a")).toBe("INACTIVE");
+  expect(await launchAttempt("a")).toBeNull();
+  expect(createSession).not.toHaveBeenCalled();
+  expect(cancelSession).not.toHaveBeenCalled();
+  expect(events.mock.calls.map(([input]) => input.data[0].type)).toEqual(["CHECKOUT_INACTIVE"]);
+});
+it("keeps a reservation locked if launch wins the race with End checkout", async () => {
+  starting();
+  updateAttempt.mockImplementationOnce(() => {
+    attempt.state = "UNKNOWN";
+    return { count: 0 };
+  });
+  expect(await checkCheckout("p", true, "a")).toBe("UNKNOWN");
+  expect(updateAttempt).toHaveBeenCalledWith({
+    where: expect.objectContaining({
+      id: "a", paymentId: "p", state: "STARTING", providerSessionId: null,
+      payment: expect.objectContaining({ currentAttemptId: "a", reviewRequired: false }),
+    }),
+    data: { state: "INACTIVE" },
+  });
+  expect(events).not.toHaveBeenCalled();
+  expect(cancelSession).not.toHaveBeenCalled();
 });
 it("cancel error requires recheck", async () => {
   vi.mocked(getSession)
@@ -309,11 +362,87 @@ it("old equal-price success", async () => {
     }),
   );
 });
-it("duplicate callback", async () => {
-  await reconcileSession(completed);
-  await reconcileSession(completed);
+it("settles once after a delayed callback, redelivery and a return-page refresh", async () => {
+  vi.stubEnv("XENDIT_WEBHOOK_TOKEN", "test-token");
+  const callback = () => POST(new Request("https://app.test/api/xendit/webhook", {
+    method: "POST",
+    headers: { "x-callback-token": "test-token" },
+    body: JSON.stringify({
+      event: "payment_session.completed",
+      data: { payment_session_id: "ps", payment_id: "unverified", amount: 1 },
+    }),
+  }));
+  vi.mocked(getSession).mockResolvedValueOnce(session).mockResolvedValue(completed);
+  expect((await callback()).status).toBe(503);
+  expect(payment.status).toBe("Pending");
+  expect(events).not.toHaveBeenCalled();
+  expect(notice).not.toHaveBeenCalled();
+  expect(sendStudentNotificationEmail).not.toHaveBeenCalled();
+  expect((await callback()).status).toBe(200);
+  expect((await callback()).status).toBe(200);
+  expect(await reconcileReturn("p", "a")).toBe("paid");
+  expect(payment).toMatchObject({ status: "Paid", providerPaymentId: "py" });
   expect(markPaid).toHaveBeenCalledOnce();
   expect(events).toHaveBeenCalledOnce();
+  expect(notice).toHaveBeenCalledOnce();
+  expect(sendStudentNotificationEmail).toHaveBeenCalledOnce();
+});
+it("retains a payment ID first supplied after a verified session was paid", async () => {
+  expect(await reconcileSession({ ...completed, payment_id: null })).toBe("paid");
+  expect(await reconcileSession(completed, "return_page")).toBe("paid");
+  expect(payment.providerPaymentId).toBe("py");
+  expect(await reconcileSession({ ...completed, payment_id: "other" })).toBe("review");
+  expect(payment).toMatchObject({ status: "Paid", providerPaymentId: "py", reviewRequired: true });
+  expect(markPaid).toHaveBeenCalledOnce();
+  expect(notice).toHaveBeenCalledOnce();
+  expect(sendStudentNotificationEmail).toHaveBeenCalledOnce();
+});
+it.each(["existing", "concurrent"])("holds a delayed ID with a %s owner", async (race) => {
+  await reconcileSession({ ...completed, payment_id: null }, "return_page");
+  findOwner.mockResolvedValue({ id: "other" });
+  if (race === "concurrent") {
+    findOwner.mockResolvedValueOnce(null);
+    vi.spyOn(prisma.payment, "update").mockRejectedValueOnce(
+      Object.assign(new Error("unique"), { code: "P2002" }),
+    );
+  }
+  expect(await reconcileSession(completed)).toBe("review");
+  expect(payment).toMatchObject({ status: "Paid", providerPaymentId: null, reviewRequired: true });
+  expect(events.mock.calls.map(([input]) => input.data[0].type)).toEqual([
+    "PAID", "CHECKOUT_REVIEW",
+  ]);
+  expect(notice).toHaveBeenCalledOnce();
+});
+it("keeps a late settlement after expiry on hold without issuing a paid notice", async () => {
+  const expired = { ...session, status: "EXPIRED" as const };
+  expect(await reconcileSession(expired)).toBe("inactive");
+  expect(await reconcileSession(expired)).toBe("inactive");
+  expect(await reconcileSession(completed)).toBe("review");
+  expect(payment).toMatchObject({ status: "Failed", reviewRequired: true });
+  await expect(reserveAttempt(prisma, "p", "GCASH", 0)).rejects.toThrow();
+  expect(events.mock.calls.map(([input]) => input.data[0].type)).toEqual([
+    "FAILED", "CHECKOUT_REVIEW",
+  ]);
+  expect(notice).toHaveBeenCalledOnce();
+  const guidance = expect.stringContaining("contact the registrar before paying again");
+  expect(notice).toHaveBeenCalledWith({
+    data: expect.objectContaining({ type: "PAYMENT_FAILED", message: guidance }),
+  });
+  expect(sendStudentNotificationEmail).toHaveBeenCalledOnce();
+  expect(sendStudentNotificationEmail).toHaveBeenCalledWith(expect.objectContaining({
+    message: guidance, actionLabel: "View Transactions", actionPath: "/dashboard/transactions",
+  }));
+});
+it("holds a mismatched amount and blocks another online checkout", async () => {
+  expect(await reconcileSession({ ...completed, amount: 499 })).toBe("review");
+  expect(payment).toMatchObject({ status: "Pending", reviewRequired: true });
+  expect(await checkCheckout("p", true)).toBe("UNKNOWN");
+  await expect(reserveAttempt(prisma, "p", "GCASH", 0)).rejects.toThrow();
+  expect(events).toHaveBeenCalledWith(expect.objectContaining({
+    data: [expect.objectContaining({ type: "AMOUNT_MISMATCH" })],
+  }));
+  expect(markPaid).not.toHaveBeenCalled();
+  expect(notice).not.toHaveBeenCalled();
 });
 it("currency mismatch", async () => {
   expect(await reconcileSession({ ...completed, currency: "USD" })).toBe(
