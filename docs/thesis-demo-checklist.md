@@ -4,9 +4,10 @@ Use synthetic records and Xendit Test Mode only. The hosted thesis demo and
 local development use different databases. Keep both browser sessions on
 the same deployment. Never copy a payment or a login between environments.
 
-**30 December rehearsal conditions:** Use one registrar. Reopen the record
-before acting, especially after a reschedule. Two [stale staff actions](production-readiness.md#two-release-blockers-reproduced-in-separate-registrar-sessions)
-passed local retesting but remain on deployed build `8d356dc`.
+**31 December rehearsal conditions:** Use one registrar. Reopen the record
+before acting, especially after a reschedule. The deployed safeguards blocked
+both [stale staff actions](production-readiness.md#two-release-blockers-reproduced-in-separate-registrar-sessions)
+in the `f68a71c` retest. Only documentation changed in `faf9eec`.
 Use an isolated local build with simulated cash if the hosted
 database or outbound destinations are uncertain.
 
@@ -52,6 +53,31 @@ database or outbound destinations are uncertain.
   status change to resend a message.
 - Network unavailable: use a prepared, redacted walkthrough and label it
   as recorded. Do not claim live payment or webhook success.
+
+## Hosted rehearsal · 31 December 2026
+
+**Passed on `oneclickapp.online` (`faf9eec`).** Vercel showed the deployment
+as Ready and production settings selected PostgreSQL. The operator confirmed
+the demo database, test mailboxes, Xendit Test Mode and callback and return
+destinations. The masked database target and payment key were not independently
+verified. Signed-out access to `/admin` redirected to sign-in.
+
+1. In separate browser profiles, the student saw the read-only email and
+   Security link. The registrar saw Needs attention and Today’s pickups.
+2. The student requested a Certificate of Grades. The operator completed
+   one ₱150 GCash simulation on Xendit staging. OneClick showed Payment
+   confirmed. The student booked January 14, 2027 PM and rescheduled to AM.
+   Track requests and the registrar record both showed AM and Paid.
+3. The registrar processed the request and marked it ready. The displayed
+   QR code decoded to the correct reference, and the synthetic name matched.
+   This check decoded the rendered image directly; it did not exercise a camera.
+4. After verifying Ready, Paid and the AM slot in Appointments, the registrar
+   completed the simulated release once. The student saw the request and
+   pickup Completed, ₱150 Paid and no claim stub. The in-app feed showed one
+   notice each for payment, booking, rescheduling, processing, readiness and
+   completion. Both sessions were confirmed signed out.
+
+This run did not verify mailbox delivery, provider reconciliation or backups.
 
 ## Hosted rehearsal · 28–29 December 2026
 
