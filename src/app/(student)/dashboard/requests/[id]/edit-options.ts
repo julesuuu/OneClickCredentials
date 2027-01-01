@@ -1,5 +1,6 @@
 "use server";
 
+import { getActiveDocumentTypes } from "@/lib/document-catalog";
 import prisma from "@/lib/prisma";
 import { TERMINAL_REQUEST_STATUSES } from "@/lib/request-rules";
 import { getRequestFlow } from "./flow-data";
@@ -13,11 +14,7 @@ export async function getEditOptions(requestId: string, revision: number) {
   if (!flow?.canEdit || flow.revision !== revision) return null;
 
   const [documentTypes, blocked] = await Promise.all([
-    prisma.documentType.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, description: true, price: true },
-    }),
+    getActiveDocumentTypes(),
     prisma.documentRequest.findMany({
       where: {
         userId: flow.studentId,

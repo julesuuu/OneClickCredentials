@@ -5,7 +5,7 @@ import {
   logAndRethrowAuthError,
   resolveAuthDestination,
 } from "@/lib/auth-guards";
-import prisma from "@/lib/prisma";
+import { getActiveDocumentTypes } from "@/lib/document-catalog";
 import {
   getProfileCompletion,
   requireStudentForRender,
@@ -31,11 +31,7 @@ export default async function NewRequestPage() {
   }
 
   const [documentTypes, blockedDocumentTypeIds] = await Promise.all([
-    prisma.documentType.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, description: true, price: true },
-    }),
+    getActiveDocumentTypes(),
     getBlockedDocumentTypeIds(),
   ]);
 
@@ -44,12 +40,7 @@ export default async function NewRequestPage() {
       key={session.user.id}
       studentId={session.user.id}
       blockedDocumentTypeIds={blockedDocumentTypeIds}
-      documentTypes={documentTypes.map((d) => ({
-        id: d.id,
-        name: d.name,
-        description: d.description,
-        price: d.price,
-      }))}
+      documentTypes={documentTypes}
     />
   );
 }

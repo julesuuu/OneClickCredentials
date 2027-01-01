@@ -14,8 +14,9 @@ const { findFirst, findMany, catalog, completion } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  default: { documentRequest: { findFirst, findMany }, documentType: { findMany: catalog } },
+  default: { documentRequest: { findFirst, findMany } },
 }));
+vi.mock("@/lib/document-catalog", () => ({ getActiveDocumentTypes: catalog }));
 vi.mock("@/lib/request-confirmation", () => ({
   checkoutState: (payment: {
     currentAttemptId?: string | null;
@@ -181,6 +182,7 @@ it("loads options only for the current editable revision, excluding this request
     documentTypes: [{ id: "1", name: "Diploma", price: 300 }],
     blockedDocumentTypeIds: ["2", "3"],
   });
+  expect(catalog).toHaveBeenCalledWith();
   expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
     where: expect.objectContaining({ userId: "student", id: { not: "r1" } }),
   }));

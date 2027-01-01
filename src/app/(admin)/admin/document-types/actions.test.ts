@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { updateTag } from "next/cache";
 
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
@@ -23,6 +24,11 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/auth-guards", () => ({
   requireAdmin: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  unstable_cache: (read: unknown) => read,
+  updateTag: vi.fn(),
 }));
 
 const requireAdminMock = requireAdmin as unknown as ReturnType<typeof vi.fn>;
@@ -72,6 +78,7 @@ describe("document type admin actions authorization", () => {
     expect(createMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
     expect(deleteMock).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });
 
@@ -97,6 +104,7 @@ describe("document type admin actions", () => {
     expect(createMock).toHaveBeenCalledWith({
       data: { name: "TOR", description: "Transcript", price: 500, isActive: true },
     });
+    expect(updateTag).toHaveBeenCalledWith("active-document-types");
   });
 
   it("keeps a new document inactive when the registrar selects Inactive", async () => {
@@ -122,6 +130,7 @@ describe("document type admin actions", () => {
 
     expect(createMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("updates and toggles document types for an admin", async () => {
@@ -135,7 +144,9 @@ describe("document type admin actions", () => {
         isActive: "false",
       }),
     );
+    expect(updateTag).toHaveBeenCalledWith("active-document-types");
     await toggleDocumentTypeActive("dt_1", true);
+    expect(updateTag).toHaveBeenNthCalledWith(2, "active-document-types");
 
     expect(updateMock).toHaveBeenCalledWith({
       where: { id: "dt_1" },
@@ -154,5 +165,12 @@ describe("document type admin actions", () => {
       success: true,
     });
     expect(deleteMock).toHaveBeenCalledWith({ where: { id: "dt_1" } });
+    expect(updateTag).toHaveBeenCalledWith("active-document-types");
+  });
+
+  it("leaves the catalog cached when a database write fails", async () => {
+    deleteMock.mockRejectedValueOnce(new Error("Document type in use"));
+    await expect(deleteDocumentType("dt_1")).rejects.toThrow("Document type in use");
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });

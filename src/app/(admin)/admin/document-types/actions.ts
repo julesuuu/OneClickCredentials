@@ -1,7 +1,9 @@
 "use server";
 
-import prisma from "@/lib/prisma";
+import { updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth-guards";
+import { DOCUMENT_CATALOG_TAG } from "@/lib/document-catalog";
+import prisma from "@/lib/prisma";
 
 interface DocumentTypeFormValues {
   id?: string;
@@ -58,6 +60,7 @@ export async function createDocumentType(formData: FormData) {
       isActive: (formData.get("isActive") ?? "true") === "true",
     },
   });
+  updateTag(DOCUMENT_CATALOG_TAG);
 
   return { success: true };
 }
@@ -78,6 +81,7 @@ export async function updateDocumentType(formData: FormData) {
       isActive,
     },
   });
+  updateTag(DOCUMENT_CATALOG_TAG);
 
   return { success: true };
 }
@@ -88,6 +92,7 @@ export async function deleteDocumentType(id: string) {
   await prisma.documentType.delete({
     where: { id },
   });
+  updateTag(DOCUMENT_CATALOG_TAG);
 
   return { success: true };
 }
@@ -99,6 +104,7 @@ export async function toggleDocumentTypeActive(id: string, isActive: boolean) {
     where: { id },
     data: { isActive },
   });
+  updateTag(DOCUMENT_CATALOG_TAG);
 
   return { success: true };
 }
