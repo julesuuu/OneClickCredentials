@@ -1,5 +1,6 @@
 import { hashPassword } from "better-auth/crypto";
 import dotenv from "dotenv";
+import { assertDemoTarget } from "../src/lib/database-config";
 import prisma from "../src/lib/prisma";
 
 dotenv.config({ path: ".env.local" });
@@ -205,6 +206,7 @@ async function upsertDocumentTypes(): Promise<void> {
 }
 
 async function main() {
+  assertDemoTarget();
   console.log("🌱 Starting seed...");
 
   const passwordHash = await hashPassword(DEMO_PASSWORD);

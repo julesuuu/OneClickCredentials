@@ -52,7 +52,7 @@ See the [desktop](docs/screenshots/admin/registrar-work-queue-desktop.png) and
 | Framework    | [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19                                        |
 | Language     | TypeScript (strict mode)                                                                                   |
 | Styling / UI | Tailwind CSS 4, shadcn/ui (Radix UI), Lucide icons                                                         |
-| Database     | PostgreSQL via [Prisma 7](https://www.prisma.io) (runtime through Prisma Accelerate)                       |
+| Database     | [Prisma 7](https://www.prisma.io) with Prisma Postgres in production and Neon for hosted testing |
 | Auth         | [Better Auth](https://www.better-auth.com) — email/password, Google/Facebook OAuth, OTP, 2FA, admin plugin |
 | Payments     | Xendit hosted checkout + webhooks (cash at pickup also supported)                                          |
 | Email        | Resend + React Email templates                                                                             |
@@ -65,7 +65,7 @@ See the [desktop](docs/screenshots/admin/registrar-work-queue-desktop.png) and
 
 - **Node.js ≥ 20.9.0** (22 LTS or 24 LTS recommended — required by Next.js 16)
 - **npm** (bundled with Node; this repo uses `package-lock.json`)
-- **PostgreSQL 15+**, via Prisma Accelerate or the PostgreSQL driver
+- **PostgreSQL 15+**, on a dedicated Neon test branch or a local instance
 - **Git**
 
 > [!TIP]
@@ -78,11 +78,11 @@ git clone https://github.com/julesuuu/OneClickCredentials.git
 cd OneClickCredentials
 npm install                 # installs deps and runs `prisma generate`
 cp .env.example .env.local  # then fill in your values (see below)
-npx prisma db push          # create the schema in your database
+npx prisma migrate deploy   # apply migrations to your verified test database
 npm run dev                 # http://localhost:3000
 ```
 
-Optionally load demo data (idempotent — safe to re-run):
+Optionally load demo accounts and document types on an isolated test database:
 
 ```bash
 npm run seed
@@ -100,6 +100,7 @@ npm run seed
 | `npm run start`                | Start the production server                      |
 | `npm run lint`                 | Run ESLint                                       |
 | `npm test`                     | Run the Vitest unit test suite                   |
+| `npm run test:db`              | Run [database tests](docs/database-tests.md) on disposable PostgreSQL |
 | `npm run test:watch`           | Run tests in watch mode                          |
 | `npm run seed`                 | Seed demo accounts, profiles, and document types |
 | `npm run bootstrap:superadmin` | Create/promote the first superadmin account      |
@@ -111,10 +112,9 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 
 | Variable(s)                                            | Required            | Purpose                                           |
 | ------------------------------------------------------ | ------------------- | ------------------------------------------------- |
-| `DATABASE_MODE`                                        | Optional            | `accelerate` (default) or `postgres`              |
-| `DATABASE_URL`                                         | Accelerate          | Prisma Accelerate URL                             |
-| `PG_DATABASE_URL`                                      | Postgres mode       | PostgreSQL runtime URL; use a pooled endpoint on Vercel |
-| `DIRECT_URL`                                           | Migrations          | Direct PostgreSQL URL for Prisma CLI              |
+| `PG_DATABASE_URL`                                      | Yes                 | Pooled PostgreSQL URL for this environment, or local loopback |
+| `DIRECT_URL`                                           | Prisma CLI database commands | Matching direct PostgreSQL URL |
+| `DATABASE_TARGET`                                      | Outside Vercel only | Defaults to `testing`; set `production` for an approved Prisma Postgres deployment or migration job |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                | Yes                 | Auth secret and app origin                        |
 | `NEXT_PUBLIC_BASE_URL`                                 | Yes                 | Public app URL (HTTPS origin when testing Xendit) |
 | `RESEND_API_KEY`, `EMAIL_*`                            | For email flows     | Transactional email via Resend                    |
@@ -124,24 +124,15 @@ Copy `.env.example` to `.env.local`. You only need the **required** group to run
 | `CLOUDINARY_ENVIRONMENT`                               | For profile photos  | Must match `production`, `preview`, `development`, or `local` |
 | `GOOGLE_CLIENT_ID/SECRET`, `FACEBOOK_CLIENT_ID/SECRET` | No                  | Optional social sign-in                           |
 
-### Trying PostgreSQL on a preview
+### Database hosting
 
-In Vercel, scope `DATABASE_MODE=postgres` and
-`PG_DATABASE_URL` to the preview branch, using a pooled PostgreSQL URL for an
-isolated test database. For production, verify the database identity before
-enabling the same mode. Keep `DATABASE_URL` available for rollback. The runtime
-maps `db.prisma.io` to `pooled.db.prisma.io` using the same credentials.
-Within a transaction, the adapter queues SQL statements per connection because
-Prisma can dispatch nested reads concurrently. Remote
-connections verify the TLS certificate and hostname. Each client pool allows
-four connections, with five-second connection and idle timeouts. Check total
-connection usage across instances before expanding the rollout.
+Scope `PG_DATABASE_URL` separately in Vercel: Prisma Postgres for Production,
+Neon for Preview and Development. Give the migration job the matching pair of
+pooled and direct URLs. A build generates Prisma Client without migrating data.
+`DATABASE_URL` no longer supplies a fallback. Remove the old `DATABASE_MODE`.
 
-Redeploy to apply mode changes. To roll back, set `DATABASE_MODE=accelerate`
-and redeploy. The app never retries a failed operation on another connection.
-For local PostgreSQL, set `DATABASE_MODE=postgres`, `PG_DATABASE_URL` and
-`DIRECT_URL` in your local environment. The Prisma CLI still uses `DIRECT_URL`
-or falls back to `DATABASE_URL`.
+See [database setup and cutover](docs/database-hosting.md) before deploying.
+It covers existing tables, starting empty, preserving records, and rollback.
 
 ### Testing Xendit checkout
 
@@ -202,7 +193,7 @@ prisma/
 The recommended production topology is fully managed — no physical server to maintain:
 
 - **App hosting:** Vercel (Next.js, with Analytics + Speed Insights)
-- **Database:** managed PostgreSQL (e.g. Neon) via Prisma Accelerate
+- **Database:** Prisma Postgres with pooled connections
 - **Payments:** Xendit · **Email:** Resend · **Profile photos:** authenticated Cloudinary
 
 Set all secrets as environment variables on the host (never commit them), use an HTTPS origin in `NEXT_PUBLIC_BASE_URL`, and point a custom domain at the deployment. Full minimum/recommended sizing for managed and self-hosted (VPS) options is in [docs/system-requirements.md](docs/system-requirements.md#3-production--server-deployment).

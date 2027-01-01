@@ -23,6 +23,9 @@ scope alone cannot establish which database a given deployment uses.
 
 ### Identify the effective connection
 
+The table records the December audit. For the current configuration, see
+[database setup and cutover](database-hosting.md).
+
 | Process | Setting that selects the target |
 | --- | --- |
 | App with `DATABASE_MODE=accelerate` or mode unset | `DATABASE_URL` |

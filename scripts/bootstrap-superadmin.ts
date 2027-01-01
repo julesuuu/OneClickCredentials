@@ -35,7 +35,7 @@ function parseEmailArg(argv: string[]): string | null {
 
 async function main(): Promise<void> {
   // Parse before importing the Prisma-backed bootstrap module: importing it
-  // constructs the Prisma client, which requires DATABASE_URL to be set.
+  // constructs the Prisma client, which requires PG_DATABASE_URL to be set.
   // Usage failures must report usage regardless of environment.
   const email = parseEmailArg(process.argv.slice(2));
   if (!email) {
