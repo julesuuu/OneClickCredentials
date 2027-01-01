@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createReview, NewRequestForm } from "./NewRequestForm";
 import { clearDrafts, readDraft, writeDraft } from "./draft";
 import { confirmRequest, lookupConfirmation } from "../actions";
-import { PaymentChoices } from "./PaymentChoices";
+import { PaymentChoices, paymentGuidance } from './PaymentChoices';
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("../actions", () => ({
@@ -725,4 +725,19 @@ it("filters unavailable channels", () => {
   expect(choices(100000)).toContain("GCash");
   expect(choices(100001)).not.toContain("Maya");
   expect(choices(0)).not.toContain("GCash");
+});
+
+it.each([0, 100_000.01, 110_000])(
+  'explains cash-only payment before selection for a total of %s',
+  (amount) => {
+    const guidance = paymentGuidance(amount, null);
+    expect(guidance).toMatch(/only cash at pickup/i);
+    expect(guidance).not.toContain('Xendit');
+  },
+);
+
+it('keeps online guidance at the wallet limit and explains a cash selection', () => {
+  expect(paymentGuidance(100_000, null)).toContain('Xendit');
+  expect(paymentGuidance(100_000, 'GCASH')).toContain('Xendit');
+  expect(paymentGuidance(100_000, 'CASH')).toContain('Pay at the cashier');
 });

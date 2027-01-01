@@ -17,7 +17,11 @@ import {
 } from "../actions";
 import type { SavedDestination } from "@/lib/request-confirmation";
 import { readDraft, writeDraft, type Draft } from "./draft";
-import { PaymentChoices, availableChannel } from "./PaymentChoices";
+import {
+  PaymentChoices,
+  availableChannel,
+  paymentGuidance,
+} from './PaymentChoices';
 
 interface DocumentType {
   id: string;
@@ -870,11 +874,9 @@ function StudentForm({
         {reviewing && (
           <p className="text-sm text-muted-foreground">
             {edit
-              ? "Confirming updates your saved request under the same reference. "
-              : "Confirming creates an official request. "}{" "}
-            {channel === "CASH"
-              ? "You won’t be able to change these documents. Pay at the cashier when you collect them."
-              : "Online payments are processed by Xendit."}
+              ? 'Confirming updates your saved request under the same reference. '
+              : 'Confirming creates an official request. '}
+            {paymentGuidance(total, channel)}
           </p>
         )}
         <div className="flex flex-col-reverse gap-3 *:h-auto! *:min-h-11 *:py-2 *:whitespace-normal *:wrap-anywhere @min-[34rem]/request:flex-row @min-[34rem]/request:items-center">

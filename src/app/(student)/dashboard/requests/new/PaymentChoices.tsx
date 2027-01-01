@@ -49,6 +49,18 @@ export function availableChannel(amount: number, channel: Channel) {
   );
 }
 
+export function paymentGuidance(amount: number, channel: Channel | null) {
+  if (channel === 'CASH') {
+    return 'You won’t be able to change these documents. Pay at the cashier when you collect them.';
+  }
+  const onlineAvailable = CHANNELS.some(
+    ({ id }) => id !== 'CASH' && availableChannel(amount, id),
+  );
+  return onlineAvailable
+    ? 'Online payments are processed by Xendit.'
+    : 'Only cash at pickup is available for this total.';
+}
+
 export function PaymentChoices({
   amount,
   value,
