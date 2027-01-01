@@ -1,0 +1,373 @@
+import type { Locator, Page, Request } from '@playwright/test';
+import { expect, receipts, savedRequests, test } from './fixtures';
+
+const REQUEST_PATH = '/dashboard/requests/new';
+
+function button(page: Page, name: string | RegExp) {
+  return page.getByRole('main').getByRole('button', { name });
+}
+
+function storedDraft(page: Page) {
+  return page.evaluate(() => sessionStorage.getItem('occ:request-draft:v1'));
+}
+
+async function openForm(page: Page) {
+  await page.goto(REQUEST_PATH);
+  // The server renders disabled options until the browser verifies the account.
+  await expect(button(page, /Certificate of Enrollment/)).toBeEnabled();
+}
+
+async function reviewCertificate(page: Page) {
+  await openForm(page);
+  await button(page, /Certificate of Enrollment/).click();
+  await button(page, 'Continue to payment').click();
+  await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeFocused();
+}
+
+async function chooseCash(page: Page) {
+  await reviewCertificate(page);
+  await button(page, /Cash at pickup/).click();
+  return button(page, 'Confirm cash at pickup');
+}
+
+function isFormAction(request: Request) {
+  return (
+    request.method() === 'POST' &&
+    new URL(request.url()).pathname === REQUEST_PATH &&
+    !!request.headers()['next-action']
+  );
+}
+
+async function interruptAction(page: Page, failure: 'before-send' | 'after-commit') {
+  await page.route(REQUEST_PATH, async (route) => {
+    if (!isFormAction(route.request())) return route.fallback();
+    if (failure === 'after-commit') {
+      // Let the server save the request, then drop its reply to the browser.
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+    }
+    await route.abort('failed');
+    await page.unroute(REQUEST_PATH);
+  });
+}
+
+async function submitByKeyboard(page: Page, control: Locator): Promise<unknown> {
+  const [request] = await Promise.all([
+    page.waitForRequest(isFormAction),
+    control.press('Enter'),
+  ]);
+  return request.postDataJSON();
+}
+
+async function tabToAction(page: Page, action: Locator) {
+  await page.keyboard.press('Tab');
+  await expect(action).toBeFocused();
+  await expect(action).toBeInViewport();
+  // The card clips overflow. Measure the text and the actual focus ring after
+  // the transition, ignoring Tailwind's transparent, zero-spread shadows.
+  await expect
+    .poll(() =>
+      action.evaluate((control) => {
+        const container = control.closest('[data-slot="card"]')!;
+        const card = container.getBoundingClientRect();
+        const box = control.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(control);
+        const text = range.getBoundingClientRect();
+        const shadow = getComputedStyle(control).boxShadow;
+        // Chromium serializes a centered, unblurred ring as color + x y blur spread.
+        const ring = shadow.match(/(rgba?\([^)]+\)) 0px 0px 0px ([1-9]\d*(?:\.\d+)?)px/);
+        const spread = Number(ring?.[2]);
+        const color = ring?.[1];
+        const opacity = parseFloat(color?.split(',')[3] ?? '1');
+        return {
+          labelFits:
+            text.left >= box.left &&
+            text.right <= box.right &&
+            text.top >= box.top &&
+            text.bottom <= box.bottom,
+          ringFits:
+            box.left - spread >= card.left &&
+            box.right + spread <= card.right &&
+            box.top - spread >= card.top &&
+            box.bottom + spread <= card.bottom,
+          focusVisible:
+            control.matches(':focus-visible') &&
+            opacity > 0 &&
+            color !== getComputedStyle(container).backgroundColor,
+          spread,
+          phoneTargetFits: window.innerWidth >= 768 || (box.height >= 44 && box.width >= 44),
+        };
+      }),
+    )
+    .toEqual({
+      labelFits: true,
+      ringFits: true,
+      focusVisible: true,
+      spread: 3,
+      phoneTargetFits: true,
+    });
+}
+
+async function expectRecovery(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Check your request' })).toBeFocused();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'Your request may have been saved',
+  );
+  await tabToAction(page, page.getByRole('link', { name: 'View Transactions' }));
+  await tabToAction(page, button(page, 'Check status'));
+  await tabToAction(page, button(page, 'Retry confirmation'));
+}
+
+test('a restored and edited draft creates one cash request on a double click', async ({
+  page,
+  student,
+  db,
+}) => {
+  await openForm(page);
+  const certificate = button(page, /Certificate of Enrollment/);
+  const transcript = button(page, /Transcript of Records/);
+  await certificate.click();
+  await expect(certificate).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(certificate).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Continue to payment').click();
+  await button(page, 'Edit documents').click();
+  await expect(page.getByRole('heading', { name: 'Request documents' })).toBeFocused();
+  await transcript.click();
+  await button(page, 'Continue to payment').click();
+  await expect(page.getByText('2 documents selected. Total due ₱450.')).toHaveRole('status');
+  await button(page, /Cash at pickup/).click();
+  expect(await savedRequests(db, student)).toEqual([]);
+  expect(receipts(student)).toEqual([]);
+
+  await button(page, 'Confirm cash at pickup').dblclick();
+  await expect(page.getByRole('region', { name: 'Pickup appointment' })).toBeVisible();
+  const requests = await savedRequests(db, student);
+  expect(requests).toHaveLength(1);
+  const [request] = requests;
+  expect(request).toMatchObject({
+    referenceNumber: expect.stringMatching(/^OCC-\d{4}-\d{4,}$/),
+    documents: ['certificate', 'transcript'],
+    totalPrice: 450,
+    amount: 450,
+    channel: 'CASH',
+    requestStatus: 'Pending',
+    paymentStatus: 'Pending',
+    cashConfirmed: true,
+  });
+  await expect(page.getByText(request.referenceNumber, { exact: true })).toBeVisible();
+  expect(await storedDraft(page)).toBeNull();
+  expect(receipts(student)).toEqual([expect.stringMatching(/^We received your .+ request$/)]);
+});
+
+test('switching students in the same tab clears the previous draft', async ({
+  page,
+  student,
+  signIn,
+  db,
+}) => {
+  await openForm(page);
+  const certificate = button(page, /Certificate of Enrollment/);
+  await certificate.click();
+  expect(await storedDraft(page)).toContain(student.id);
+
+  const other = await signIn();
+  // Watch from the first HTML render, including the disabled form before
+  // session verification. A check only after hydration would miss a flash.
+  await page.addInitScript(() => {
+    const observed = { disabled: false, selected: false };
+    Object.assign(window, { draftOnLoad: observed });
+    new MutationObserver(() => {
+      const options = document.querySelector('main fieldset');
+      if (!options) return;
+      observed.disabled ||= !!options.querySelector('button[aria-pressed]:disabled');
+      observed.selected ||= !!options.querySelector('button[aria-pressed="true"]');
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['aria-pressed', 'disabled'],
+    });
+  });
+  await page.reload();
+  await expect(certificate).toBeEnabled();
+  await expect(certificate).toHaveAttribute('aria-pressed', 'false');
+  await expect(button(page, 'Continue to payment')).toBeDisabled();
+  await expect.poll(() => storedDraft(page)).toBeNull();
+  expect(await page.evaluate(() => Reflect.get(window, 'draftOnLoad'))).toEqual({
+    disabled: true,
+    selected: false,
+  });
+  await button(page, /Transcript of Records/).click();
+  expect(await storedDraft(page)).toContain(other.id);
+  expect(await savedRequests(db, student)).toEqual([]);
+  expect(await savedRequests(db, other)).toEqual([]);
+});
+
+test('discarding a new draft leaves an earlier saved request intact', async ({
+  page,
+  student,
+  db,
+}) => {
+  const confirm = await chooseCash(page);
+  await confirm.click();
+  await expect(page.getByRole('region', { name: 'Pickup appointment' })).toBeVisible();
+  const original = await savedRequests(db, student);
+  expect(original).toHaveLength(1);
+
+  await page.goto(REQUEST_PATH);
+  await button(page, /Transcript of Records/).click();
+  await button(page, 'Continue to payment').click();
+  await button(page, 'Discard draft').click();
+  await expect(page.getByRole('heading', { name: 'Track requests' })).toBeVisible();
+  expect(await storedDraft(page)).toBeNull();
+  await page.goto(REQUEST_PATH);
+  await expect(button(page, /Transcript of Records/)).toBeEnabled();
+  await expect(button(page, 'Continue to payment')).toBeDisabled();
+  await expect(button(page, /Certificate of Enrollment/)).toBeDisabled();
+  expect(await savedRequests(db, student)).toEqual(original);
+  expect(receipts(student)).toHaveLength(1);
+});
+
+test('a new fee requires reviewing the total and choosing payment again', async ({
+  page,
+  student,
+  db,
+}) => {
+  const confirm = await chooseCash(page);
+  const changePrice = (price: number) =>
+    db.query(`UPDATE "documentType" SET price = $1 WHERE id = 'certificate'`, [price]);
+  await changePrice(175);
+  try {
+    await confirm.click();
+    const warning = page.getByRole('main').getByRole('alert');
+    await expect(warning).toContainText('Fees have changed');
+    await expect(warning).toBeFocused();
+    await expect(page.getByText('1 document selected. Total due ₱175.')).toHaveRole('status');
+    await expect(button(page, /Cash at pickup/)).toHaveAttribute('aria-pressed', 'false');
+    await expect(button(page, 'Select a payment method')).toBeDisabled();
+    expect(await savedRequests(db, student)).toEqual([]);
+    expect(receipts(student)).toEqual([]);
+
+    await button(page, /Cash at pickup/).click();
+    await confirm.click();
+    await expect(page.getByRole('region', { name: 'Pickup appointment' })).toBeVisible();
+    expect(await savedRequests(db, student)).toMatchObject([{ totalPrice: 175, amount: 175 }]);
+    expect(receipts(student)).toHaveLength(1);
+  } finally {
+    await changePrice(150);
+  }
+});
+
+test('cash-only guidance appears before the student chooses a method', async ({
+  page,
+  student,
+  db,
+}) => {
+  await openForm(page);
+  await button(page, /Certified archive/).click();
+  await button(page, 'Continue to payment').click();
+  const methods = page.getByRole('group', { name: 'Payment methods' });
+  await expect(methods.getByRole('button')).toHaveCount(1);
+  await expect(page.getByText(/only cash at pickup/i)).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('Xendit');
+  await expect(button(page, 'Select a payment method')).toBeDisabled();
+  await button(page, /Cash at pickup/).click();
+  await expect(button(page, 'Confirm cash at pickup')).toBeEnabled();
+  expect(await savedRequests(db, student)).toEqual([]);
+});
+
+test('lost confirmation and failed status check keep keyboard recovery usable', async ({
+  page,
+  student,
+  db,
+}, testInfo) => {
+  const narrow = testInfo.project.name === 'narrow';
+  if (narrow) await page.setViewportSize({ width: 320, height: 812 });
+  const confirm = await chooseCash(page);
+  if (narrow) {
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+  }
+  await interruptAction(page, 'after-commit');
+  const original = await submitByKeyboard(page, confirm);
+  await expectRecovery(page);
+  const saved = await savedRequests(db, student);
+  expect(saved).toMatchObject([
+    {
+      requestStatus: 'Pending',
+      paymentStatus: 'Pending',
+      paymentId: expect.any(String),
+      channel: 'CASH',
+      amount: 150,
+      submitToken: expect.any(String),
+    },
+  ]);
+  expect(receipts(student)).toHaveLength(1);
+  expect(original).toEqual([
+    expect.objectContaining({
+      documentIds: ['certificate'],
+      submitToken: saved[0].submitToken,
+      expectedStudentId: student.id,
+      channel: 'CASH',
+      prices: { certificate: 150 },
+    }),
+  ]);
+
+  if (narrow) await page.setViewportSize({ width: 360, height: 812 });
+  await page.keyboard.press('Shift+Tab');
+  await expect(button(page, 'Check status')).toBeFocused();
+  await interruptAction(page, 'before-send');
+  await page.keyboard.press('Enter');
+  await expectRecovery(page);
+
+  const retry = button(page, 'Retry confirmation');
+  await interruptAction(page, 'before-send');
+  expect(await submitByKeyboard(page, retry)).toEqual(original);
+  await expectRecovery(page);
+  expect(await submitByKeyboard(page, retry)).toEqual(original);
+  await expect(page.getByText(saved[0].referenceNumber, { exact: true })).toBeVisible();
+  expect(await storedDraft(page)).toBeNull();
+  expect(await savedRequests(db, student)).toEqual(saved);
+  expect(receipts(student)).toHaveLength(1);
+});
+
+test('a negative status check restores an unsent draft for editing', async ({
+  page,
+  student,
+  db,
+}) => {
+  const confirm = await chooseCash(page);
+  await interruptAction(page, 'before-send');
+  await confirm.click();
+  await expectRecovery(page);
+  await button(page, 'Check status').click();
+  await expect(button(page, /Certificate of Enrollment/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Continue to payment')).toBeEnabled();
+  expect(await savedRequests(db, student)).toEqual([]);
+  expect(receipts(student)).toEqual([]);
+});
+
+test('online confirmation hands off one pending payment to simulated checkout', async ({
+  page,
+  student,
+  db,
+}) => {
+  await reviewCertificate(page);
+  await button(page, /GCash/).click();
+  await expect(page.getByText(/processed by Xendit/)).toBeVisible();
+  await button(page, 'Proceed to online checkout').click();
+  await expect(page.getByRole('heading', { name: 'Test checkout' })).toBeVisible();
+  const saved = await savedRequests(db, student);
+  expect(saved).toMatchObject([
+    {
+      channel: 'GCASH',
+      amount: 150,
+      requestStatus: 'Pending',
+      paymentStatus: 'Pending',
+      currentAttemptId: expect.any(String),
+    },
+  ]);
+  await expect(page).toHaveURL(`https://checkout.example.test/${saved[0].currentAttemptId}`);
+  expect(receipts(student)).toHaveLength(1);
+});
