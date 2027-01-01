@@ -1,4 +1,3 @@
-import { withAccelerate } from "@prisma/extension-accelerate";
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
@@ -6,18 +5,7 @@ import { databaseConfig } from "./database-config";
 import { PostgresAdapter } from "./postgres-adapter";
 
 function createClient() {
-  const config = databaseConfig({
-    DATABASE_MODE: process.env.DATABASE_MODE,
-    DATABASE_URL: process.env.DATABASE_URL,
-    PG_DATABASE_URL: process.env.PG_DATABASE_URL,
-  });
-  if (config.mode === "accelerate") {
-    const client = new PrismaClient({ accelerateUrl: config.url }).$extends(withAccelerate());
-    // Accelerate adds cache-aware overloads incompatible with a union of delegates.
-    // Only expose the generated query and transaction API shared by both drivers.
-    return client as unknown as Omit<PrismaClient, "$on" | "$extends">;
-  }
-
+  const config = databaseConfig();
   const pool = new Pool(config.pool);
   if (process.env.VERCEL === "1") attachDatabasePool(pool);
   const adapter = new PostgresAdapter(pool, { disposeExternalPool: true });

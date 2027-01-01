@@ -223,8 +223,9 @@ rather than the hosted browser run.
 - **Database.** The runtime selects `PG_DATABASE_URL` in Postgres mode.
   Vercel masks that value. Its binding to the Neon demo backup source
   remains unconfirmed. **Do not run migrations with the deployment settings:**
-  `DIRECT_URL` is absent and the [CLI fallback](../prisma.config.ts#L13)
-  points to Prisma. Verify a direct migration target against the runtime
+  `DIRECT_URL` was absent and the CLI fallback on that revision pointed to
+  Prisma. [Current database configuration](database-hosting.md) removes the
+  fallback. Verify a direct migration target against the runtime
   resource and backup before any change. Repeat after any provider switch.
 - **Isolation.** Fifteen older production builds created after the runtime
   URL change and before #182 still appeared `READY`. An earlier preview

@@ -98,7 +98,7 @@ grows to several GB — hence 5 GB minimum, 10–15 GB recommended free space.
 | **Node.js** | **≥ 20.9.0** (required by Next.js 16) | **22 LTS or 24 LTS** | `@types/node` in this repo targets Node 20 |
 | **npm** | Bundled with Node (npm 10+) | npm bundled with Node LTS | `package-lock.json` is committed — use npm, not yarn/pnpm |
 | **Git** | Any recent version | Latest stable | For cloning and version control |
-| **PostgreSQL** | **15+** | **16 or 17** | Or a hosted dev database (e.g. Neon) via `DATABASE_URL` — no local install needed. Docker Desktop is an alternative way to run Postgres |
+| **PostgreSQL** | **15+** | **16 or 17** | Use a Neon testing branch or local PostgreSQL on a loopback address |
 | **OS** | Windows 10/11, macOS 12+, or a modern Linux distro | Same — any supported LTS desktop OS | The dev server itself is platform-agnostic |
 
 Optional but useful: VS Code (with the repo's ESLint/TypeScript setup),
@@ -113,7 +113,7 @@ and fill in real values. Set at least the **required** group to run locally:
 
 | Variable(s) | Required? | Purpose |
 |-------------|-----------|---------|
-| `DATABASE_URL` (+ `DIRECT_URL` for migrations) | **Yes** | PostgreSQL connection (Prisma; runtime uses Prisma Accelerate) |
+| `PG_DATABASE_URL` (+ `DIRECT_URL` for migrations) | **Yes** | [Database settings](database-hosting.md) for the current environment |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | **Yes** | Authentication secret + app origin (`http://localhost:3000`) |
 | `NEXT_PUBLIC_BASE_URL` | **Yes** | Public app URL (use an HTTPS tunnel origin when testing Xendit checkout) |
 | `RESEND_API_KEY`, `EMAIL_*` | For email flows | Transactional email via Resend + React Email |
@@ -136,8 +136,8 @@ plain local run (UI, auth, database, tests) needs no paid accounts.
 
 ```bash
 npm install        # installs deps; postinstall runs `prisma generate`
-cp .env.example .env.local   # then fill in DATABASE_URL + BETTER_AUTH_*
-npx prisma db push # or `npx prisma migrate deploy` for migrations
+cp .env.example .env.local   # fill in both test URLs and authentication settings
+npx prisma migrate deploy    # after verifying the test target
 npm run dev        # http://localhost:3000
 npm test           # Vitest unit tests (offline — no database required)
 npm run build      # production build
@@ -156,7 +156,7 @@ PC**. Each layer is hosted:
 | Layer | Service in use | What it replaces |
 |-------|----------------|------------------|
 | App hosting (Next.js) | **Vercel** (includes Analytics + Speed Insights) | The web server |
-| Database | **Managed PostgreSQL** (e.g. Neon) accessed via Prisma Accelerate | The database server |
+| Database | **Prisma Postgres** with connection pooling; separate Neon branches for testing | The database server |
 | Payments | **Xendit** hosted checkout + webhooks | Payment processing |
 | Email | **Resend** (React Email templates) | The mail server |
 | File uploads | **Authenticated Cloudinary** (profile images) | Local file storage |
@@ -175,7 +175,7 @@ Requirements that still apply regardless of plan:
 
 - **HTTPS is mandatory** in production — Xendit checkout return URLs and
   Better Auth require it (`NEXT_PUBLIC_BASE_URL` must be the HTTPS origin).
-- Secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `XENDIT_SECRET_KEY`,
+- Secrets (`PG_DATABASE_URL`, `BETTER_AUTH_SECRET`, `XENDIT_SECRET_KEY`,
   `RESEND_API_KEY`, `CLOUDINARY_URL`, …) are set as environment variables
   on the host — never committed to the repository.
 - A **custom domain** (e.g. `credentials.<school>.edu.ph`) with DNS pointed at

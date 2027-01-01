@@ -44,9 +44,10 @@ import { PRIVATE_PHOTO_PATH } from "@/lib/profile-photo";
 vi.hoisted(() => {
   const url = inject("testDatabaseUrl");
   if (!url) throw new Error("Run npm run test:db with a disposable database.");
-  vi.stubEnv("DATABASE_MODE", "postgres");
+  vi.stubEnv("VERCEL_ENV", undefined);
+  vi.stubEnv("DATABASE_TARGET", "testing");
+  vi.stubEnv("DATABASE_MODE", undefined);
   vi.stubEnv("PG_DATABASE_URL", url);
-  vi.stubEnv("DATABASE_URL", url);
   vi.stubEnv("DIRECT_URL", url);
   vi.stubEnv("XENDIT_SECRET_KEY", "");
   vi.stubEnv("RESEND_API_KEY", "");
@@ -367,11 +368,7 @@ async function seedCheckout(id: string) {
 }
 
 async function withBusyPool(holdMs: number, run: () => Promise<void>) {
-  const config = databaseConfig({
-    DATABASE_MODE: "postgres",
-    PG_DATABASE_URL: inject("testDatabaseUrl"),
-  });
-  if (config.mode !== "postgres") throw new Error("Expected the PostgreSQL test pool");
+  const config = databaseConfig({ PG_DATABASE_URL: inject("testDatabaseUrl") });
 
   // Start the clock only after every connection has been checked out.
   const full = Promise.withResolvers<void>();

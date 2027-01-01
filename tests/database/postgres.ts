@@ -38,8 +38,10 @@ export default function setup(project: TestProject) {
     execFileSync("prisma", ["migrate", "deploy"], {
       env: {
         ...process.env,
+        VERCEL_ENV: undefined,
+        DATABASE_MODE: undefined,
+        DATABASE_TARGET: "testing",
         DIRECT_URL: connection,
-        DATABASE_URL: connection,
         PG_DATABASE_URL: connection,
       },
       stdio: "inherit",

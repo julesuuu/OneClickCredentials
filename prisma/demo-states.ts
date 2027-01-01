@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import { assertDemoTarget } from "../src/lib/database-config";
 import prisma from "../src/lib/prisma";
 import { manilaToday } from "../src/lib/appointment-rules";
 import { formatRequestReference } from "../src/lib/request-reference";
@@ -472,6 +473,7 @@ async function nextReference(): Promise<string> {
 }
 
 async function main() {
+  assertDemoTarget();
   const student = await prisma.user.findUnique({
     where: { email: DEMO_STUDENT_EMAIL },
     include: { studentProfile: { select: { fullName: true } } },

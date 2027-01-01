@@ -47,7 +47,7 @@ jobs:
           npm run test:db
       - name: Production build
         env:
-          DATABASE_MODE: postgres
+          DATABASE_TARGET: testing
           PG_DATABASE_URL: postgresql://occ@127.0.0.1:1/ci
           BETTER_AUTH_URL: http://localhost:3000
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
