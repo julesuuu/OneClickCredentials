@@ -557,18 +557,23 @@ function StudentForm({
   }, [verified, availableKey]);
 
   const { reviewing, busy: isSubmitting, channel, message, savedPath } = state;
+  // A failed status check returns to recovery with the same warning.
+  const recoveryReady = state.uncertain && !isSubmitting;
   React.useEffect(() => {
-    if (message) notice.current?.focus();
-  }, [message]);
+    if (recoveryReady) heading.current?.focus();
+    else if (message) notice.current?.focus();
+  }, [recoveryReady, message]);
   const selectedIds = state.draft?.documentIds ?? [];
   const selectedDocs = selectedDocuments(state, documentTypes);
   const total = selectedDocs.reduce((sum, doc) => sum + doc.price, 0);
   if (state.checking) return <p role="status">Checking for a saved request…</p>;
   if (state.uncertain)
     return (
-      <Card className="mx-auto max-w-2xl">
+      <Card className="student-request @container/request mx-auto max-w-2xl wrap-anywhere">
         <CardHeader>
-          <CardTitle as="h1">Check your request</CardTitle>
+          <CardTitle as="h1" ref={heading} tabIndex={-1}>
+            Check your request
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p role="alert">{message}</p>
@@ -578,7 +583,10 @@ function StudentForm({
               create a second request.
             </p>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div
+            className="flex flex-wrap gap-3 @max-[34rem]/request:flex-col
+              *:h-auto! *:max-w-full *:py-2 *:text-center *:whitespace-normal"
+          >
             <Button asChild variant="outline">
               {edit ? (
                 <Link href={`/dashboard/requests/${edit.requestId}`}>

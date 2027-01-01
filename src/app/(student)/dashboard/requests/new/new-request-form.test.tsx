@@ -417,10 +417,20 @@ it("lookup failure preserves the token and only a negative lookup unlocks editin
   const draft = readDraft("student");
   vi.mocked(confirmRequest).mockRejectedValue(new Error("lost"));
   await review.confirm(documents);
+  const { message, retry } = review.snapshot();
   vi.mocked(lookupConfirmation)
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValue(null);
-  await review.restore(["1", "2"], "check");
+  const check = review.restore(['1', '2'], 'check');
+  expect(review.snapshot()).toMatchObject({ busy: true, checking: true });
+  await check;
+  expect(review.snapshot()).toMatchObject({
+    busy: false,
+    checking: false,
+    uncertain: true,
+    message,
+    retry,
+  });
   review.edit();
   review.toggle("2");
   expect(readDraft("student")).toEqual(draft);
