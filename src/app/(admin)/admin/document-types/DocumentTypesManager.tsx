@@ -50,7 +50,7 @@ import {
 } from "@/components/ui/select";
 import { getDocumentTypes, createDocumentType, updateDocumentType, deleteDocumentType, toggleDocumentTypeActive } from "./actions";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, FileText, Loader2 } from "lucide-react";
+import { Plus, Edit, Trash2, FileText, Loader2, Ban, Eye } from "lucide-react";
 
 interface DocumentType {
   id: string;
@@ -247,14 +247,18 @@ export function DocumentTypesManager({ documentTypes: initialData }: DocumentTyp
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant={type.isActive ? "secondary" : "default"}
+            variant="outline"
             size="sm"
-            className="min-h-11 min-w-18 lg:min-h-9"
+            className="min-h-11 min-w-11 px-2 lg:min-h-9 lg:min-w-9"
             aria-label={`${type.isActive ? "Disable" : "Enable"} ${type.name}`}
             onClick={() => toggleMutation.mutate({ id: type.id, isActive: !type.isActive })}
             disabled={toggleMutation.isPending}
           >
-            {type.isActive ? "Disable" : "Enable"}
+            {type.isActive ? (
+              <Ban className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
           </Button>
         </TooltipTrigger>
         <TooltipContent sideOffset={6}>
