@@ -129,6 +129,41 @@ body:has([data-student-theme]) {
     }
   }
 
+  /* Fit seven columns and leave room for focus outlines inside the border. */
+  @container pickup (width < 16rem) {
+    [data-slot="calendar"] {
+      --cell-size: min(1.75rem, calc((100cqw - 12px) / 7));
+      padding: 5px;
+
+      button {
+        width: var(--cell-size);
+        height: var(--cell-size);
+        min-height: var(--cell-size);
+        font-size: min(0.875rem, 9cqw);
+        transition-property: color, background-color, border-color;
+      }
+
+      button svg {
+        max-width: 100%;
+        max-height: 100%;
+      }
+
+      th {
+        font-size: min(0.75rem, 7cqw);
+      }
+
+      .rdp-month_caption {
+        height: auto;
+        min-height: var(--cell-size);
+        text-align: center;
+      }
+
+      .rdp-caption_label {
+        font-size: min(0.875rem, 9cqw);
+      }
+    }
+  }
+
   @container request (width < 16rem) {
     .student-request :is([data-slot="card-header"], [data-slot="card-content"]) {
       padding-inline: 0.5rem;

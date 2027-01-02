@@ -209,6 +209,7 @@ export default async function TransactionsPage({
                     <div className="min-w-0 flex-1 basis-full space-y-1 @min-[24rem]/transactions:basis-auto">
                       <h2 className="wrap-anywhere text-base font-semibold leading-snug">
                         <Link
+                          id={request.referenceNumber}
                           href={detail}
                           aria-label={`${documents}, ${request.referenceNumber}`}
                           className="inline-flex min-h-11 max-w-full items-center rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring lg:min-h-8"

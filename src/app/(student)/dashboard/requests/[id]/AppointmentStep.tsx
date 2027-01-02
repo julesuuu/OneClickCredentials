@@ -161,7 +161,7 @@ export function AppointmentStep({ flow }: { flow: RequestFlowData }) {
             </p>
           </div>
         )}
-        <div className="flex justify-center">
+        <div className="flex justify-center @container/pickup @max-[16rem]/flow:-mx-1.5">
           <Calendar
             className="rounded-lg border border-border/70 bg-muted/15 p-3"
             mode="single"

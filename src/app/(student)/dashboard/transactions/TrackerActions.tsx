@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,10 +34,13 @@ export function CancelControl(props: CancelProps) {
   const { kind, reference } = props;
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const focusRequestOnClose = useRef(false);
   const isRequest = kind === "request";
   const label = `Cancel ${kind}`;
 
   async function confirm() {
+    // The pickup trigger is disabled during cancellation and removed on refresh.
+    focusRequestOnClose.current = !isRequest;
     setPending(true);
     try {
       if (props.kind === "request")
@@ -67,7 +70,18 @@ export function CancelControl(props: CancelProps) {
           {pending ? "Cancelling…" : label}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="grid-cols-[minmax(0,1fr)] max-w-[calc(100vw-2rem)] wrap-anywhere">
+      <AlertDialogContent
+        className="grid-cols-[minmax(0,1fr)] max-w-[calc(100vw-2rem)] wrap-anywhere"
+        onCloseAutoFocus={(event) => {
+          if (!focusRequestOnClose.current) return;
+          focusRequestOnClose.current = false;
+          const link = document.getElementById(reference);
+          if (link) {
+            event.preventDefault();
+            link.focus();
+          }
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>
             {label} for {reference}?
