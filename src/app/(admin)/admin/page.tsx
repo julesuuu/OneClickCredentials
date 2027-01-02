@@ -86,7 +86,7 @@ async function DashboardCards({
   );
 
   return (
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <NeedsAttention work={daily.work} statusCounts={data.statusBreakdown} date={daily.date} now={now} />
         <TodayPickups pickups={daily.pickups} date={daily.date} now={now} />
         {/* DOM order matches visual order at every breakpoint (stacked on
@@ -99,14 +99,14 @@ async function DashboardCards({
           <CardHeader>
             <CardTitle as="h2">Requests by status</CardTitle>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent className="@container/counts pt-2">
             {statusEntries.length ? (
               <ul className="space-y-2.5">
                 {statusEntries.map(([status, count]) => (
-                  <li key={status} className="flex items-center gap-3">
-                    <span className="w-24 shrink-0 text-sm">{status}</span>
+                  <li key={status} className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 wrap-anywhere @min-[14rem]/counts:grid-cols-[6rem_1fr_auto]">
+                    <span className="text-sm">{status}</span>
                     <span
-                      className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+                      className="col-span-full row-start-2 h-2 overflow-hidden rounded-full bg-muted @min-[14rem]/counts:col-auto @min-[14rem]/counts:row-auto"
                       aria-hidden="true"
                     >
                       <span
@@ -122,7 +122,7 @@ async function DashboardCards({
                         }}
                       />
                     </span>
-                    <span className="min-w-8 shrink-0 text-right text-sm font-semibold tabular-nums">
+                    <span className="text-right text-sm font-semibold tabular-nums">
                       {count}
                     </span>
                   </li>

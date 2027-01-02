@@ -64,6 +64,7 @@ export default function RequestsManager({
   const id = params.get("request");
   const schedule = params.get("schedule") ?? "";
   const heading = useRef<HTMLHeadingElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const rowIndex = useRef(0);
   const previousId = useRef<string | null>(null);
@@ -140,7 +141,8 @@ export default function RequestsManager({
     "Status",
   ];
   const filtered = search || date || method || ((historyView || !paymentView) && status);
-  const clearFilters = () =>
+  const clearFilters = () => {
+    searchInput.current?.focus();
     updateFilters({
       q: null,
       date: null,
@@ -148,6 +150,7 @@ export default function RequestsManager({
       method: null,
       view: paymentView ? view : null,
     });
+  };
 
   const totals = view === "history" && summary.data?.totals;
 
@@ -211,6 +214,7 @@ export default function RequestsManager({
         <div className="relative w-full sm:max-w-md sm:flex-[1_1_12rem]">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            ref={searchInput}
             aria-label={paymentView ? "Search payments" : "Search requests"}
             placeholder="Name, student no. or reference"
             className="pl-9"

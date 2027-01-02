@@ -58,7 +58,7 @@ export function LookupRequestDetail({
         <p className="font-mono text-sm font-medium">
           {request.referenceNumber}
         </p>
-        <Button asChild className="md:min-h-8">
+        <Button asChild className="h-auto max-w-full whitespace-normal md:min-h-8">
           <Link href={`/admin/requests?request=${request.id}`}>Open request</Link>
         </Button>
       </div>
