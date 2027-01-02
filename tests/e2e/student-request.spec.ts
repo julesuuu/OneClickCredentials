@@ -431,12 +431,7 @@ test('a negative status check restores an unsent draft for editing', async ({
   expect(receipts(student)).toEqual([]);
 });
 
-test('existing cash-only request explains the edit lock before confirmation', async ({
-  page,
-  student,
-  db,
-}) => {
-  const { id } = student;
+async function seedCashOnlyRequest(db: Pool, id: string) {
   await db.query(
     `INSERT INTO "documentRequest" (id, "userId", "referenceNumber", "totalPrice", "updatedAt")
      VALUES ($1, $1, $1, 110000, now())`,
@@ -452,6 +447,14 @@ test('existing cash-only request explains the edit lock before confirmation', as
      VALUES ($1, $1, 110000, now())`,
     [id],
   );
+}
+
+test('existing cash-only request explains the edit lock before confirmation', async ({
+  page,
+  student,
+  db,
+}) => {
+  await seedCashOnlyRequest(db, student.id);
   await page.goto('/dashboard/transactions');
   await page.getByRole('link', { name: 'Pay now' }).click();
   const payment = page.getByRole('region', { name: 'Payment', exact: true });
@@ -467,6 +470,91 @@ test('existing cash-only request explains the edit lock before confirmation', as
   await confirm.press('Enter');
   await expect(page.getByRole('region', { name: 'Pickup appointment' })).toBeVisible();
   expect(await savedRequests(db, student)).toMatchObject([{ cashConfirmed: true }]);
+});
+
+async function checkRefresh(page: Page, label: string) {
+  const gate = Promise.withResolvers<void>();
+  const path = new URL(page.url()).pathname;
+  let count = 0;
+  const match = (url: URL) => url.pathname === path;
+  await page.route(match, async (route) => {
+    if (route.request().headers().rsc === '1') {
+      count++;
+      await gate.promise;
+    }
+    await route.fallback();
+  });
+  const refresh = button(page, label);
+  try {
+    await refresh.press('Enter');
+    await expect.poll(() => count).toBe(1);
+    const checking = button(page, 'Checking…');
+    await expect(checking).toBeDisabled();
+    await expect(checking).toHaveAttribute('aria-live', 'polite');
+    await expect(checking).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+  } finally {
+    gate.resolve();
+  }
+  await expect(refresh).toBeEnabled();
+  await expect(refresh).toBeFocused();
+  expect(count).toBe(1);
+  await page.unroute(match);
+}
+
+test('request payment refresh keeps the chosen method and keyboard focus', async ({
+  page,
+  student,
+  db,
+}) => {
+  await seedCashOnlyRequest(db, student.id);
+  await page.goto(`/dashboard/requests/${student.id}?step=payment`);
+  await expect(page.getByRole('region', { name: 'Payment', exact: true })).toBeFocused();
+  await button(page, /Cash at pickup/).press('Space');
+  await checkRefresh(page, 'Refresh status');
+  await expect(button(page, 'Confirm cash at pickup')).toBeEnabled();
+  expect(await savedRequests(db, student)).toMatchObject([{ cashConfirmed: false }]);
+});
+
+test('checkout return and verification prevent repeated status checks', async ({
+  page,
+  student,
+  db,
+}) => {
+  await reviewCertificate(page);
+  await button(page, /GCash/).click();
+  await button(page, 'Proceed to online checkout').click();
+  await expect(page.getByRole('heading', { name: 'Test checkout' })).toBeVisible();
+  const [request] = await savedRequests(db, student);
+  await db.query(
+    `UPDATE "checkoutAttempt" SET state = 'STARTING', "providerSessionId" = NULL WHERE id = $1`,
+    [request.currentAttemptId],
+  );
+  await page.goto(`/dashboard/payments/success?paymentId=${request.paymentId}`);
+  await checkRefresh(page, 'Check payment status');
+  await db.query(`UPDATE "checkoutAttempt" SET state = 'COMPLETED' WHERE id = $1`, [
+    request.currentAttemptId,
+  ]);
+  await page.goto(`/dashboard/requests/${request.id}?step=payment`);
+  await expect(page.getByRole('region', { name: 'Payment', exact: true })).toBeFocused();
+  await checkRefresh(page, 'Refresh status');
+});
+
+test('legacy cancellation link does not contradict a paid request', async ({
+  page,
+  student,
+  db,
+}) => {
+  await seedCashOnlyRequest(db, student.id);
+  await db.query(`UPDATE payment SET status = 'Paid', channel = 'CASH' WHERE id = $1`, [
+    student.id,
+  ]);
+  await page.goto('/dashboard/payments?canceled=1');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('₱110,000 · Paid');
+  await expect(main).not.toContainText('no payment was taken');
+  await expect(main.getByRole('status')).toContainText(/before paying again/i);
 });
 
 test('tracker distinguishes pending checkout from a new payment', async ({

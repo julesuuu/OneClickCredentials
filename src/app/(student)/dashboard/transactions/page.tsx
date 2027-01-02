@@ -146,7 +146,8 @@ export default async function TransactionsPage({
         <Alert role="status">
           <AlertCircle className="size-4" />
           <AlertDescription>
-            Checkout canceled — no payment was taken.
+            Check your request’s payment status before paying again. If you were
+            charged and the payment is still pending, contact the registrar.
           </AlertDescription>
         </Alert>
       )}
