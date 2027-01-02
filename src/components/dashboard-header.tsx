@@ -52,38 +52,55 @@ export function DashboardHeader({ userId }: { userId: string }) {
       : null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-card pt-[env(safe-area-inset-top)] md:mx-2 md:mt-2 md:mb-2 md:w-auto md:rounded-lg md:border-b-0 md:shadow-sm md:ring-1 md:ring-border">
-      <div className="flex h-[50px] items-center justify-between px-1 min-[375px]:px-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
+    <header
+      className="@container sticky top-0 z-50 w-full border-b bg-card pt-[env(safe-area-inset-top)]
+        md:m-2 md:w-auto md:rounded-lg md:border-b-0 md:shadow-sm md:ring-1 md:ring-border"
+    >
+      {/* The open sidebar can leave just 7rem for the header at 200% text. */}
+      <div
+        className="flex min-h-[50px] items-center justify-between gap-y-2 px-[4px] py-[3px]
+          @min-[23rem]:px-3 sm:@md:px-6 @max-xs:flex-wrap
+          @max-xs:[&_button]:max-h-[44px] @max-xs:[&_button]:max-w-[44px]"
+      >
+        <div
+          className="flex min-w-0 items-center gap-1 @xs:gap-1.5 @min-[23rem]:gap-2 sm:@md:gap-3"
+        >
           <SidebarTrigger className="size-11 shrink-0 sm:size-8" aria-label="Toggle sidebar" />
           <Separator
             orientation="vertical"
-            className="h-5 shrink-0 data-vertical:self-center"
+            className="h-5 shrink-0 data-vertical:self-center @max-xs:hidden"
             aria-hidden="true"
           />
           <Breadcrumb className="min-w-0" aria-label="Breadcrumb">
-            <BreadcrumbList className="flex-nowrap text-sm max-[375px]:text-[0.8125rem]">
+            <BreadcrumbList
+              className="flex-nowrap text-sm max-[375px]:text-[0.8125rem] @max-xs:gap-1"
+            >
               <BreadcrumbItem className="shrink-0">
                 <BreadcrumbLink asChild>
                   <Link
                     href="/dashboard"
-                    className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-md
+                      font-medium focus-visible:outline-none focus-visible:ring-2
+                      focus-visible:ring-ring focus-visible:ring-offset-2
+                      @max-xs:min-w-[44px] @xs:-mx-2.5 @xs:px-2.5"
                   >
                     {currentLabel ? (
                       <>
-                        <Home className="h-4 w-4 md:hidden" aria-hidden="true" />
-                        <span className="hidden md:inline">Dashboard</span>
+                        <Home className="size-4 md:@md:hidden" aria-hidden="true" />
+                        <span className="sr-only md:@md:not-sr-only">Dashboard</span>
                       </>
                     ) : (
                       "Dashboard"
                     )}
-                    {currentLabel && <span className="sr-only md:hidden">Dashboard</span>}
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               {currentLabel && (
                 <>
-                  <BreadcrumbSeparator className="shrink-0" aria-hidden="true" />
+                  <BreadcrumbSeparator
+                    className="shrink-0 @max-[10rem]:hidden"
+                    aria-hidden="true"
+                  />
                   <BreadcrumbItem className="min-w-0">
                     <BreadcrumbPage className="truncate font-medium">{currentLabel}</BreadcrumbPage>
                   </BreadcrumbItem>
@@ -92,7 +109,10 @@ export function DashboardHeader({ userId }: { userId: string }) {
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        <div className="flex shrink-0 items-center min-[375px]:gap-1.5 sm:gap-2">
+        <div
+          className="flex shrink-0 items-center justify-around @max-xs:grow
+            @min-[23rem]:gap-1.5 sm:@md:gap-2"
+        >
           <ThemeToggle className="size-11 sm:size-8" aria-label="Toggle theme" />
           <NotificationBell key={userId} userId={userId} />
           <UserButton
