@@ -84,13 +84,14 @@ export function RescheduleDialog({
         <DialogTitle>Reschedule pickup</DialogTitle>
         <DialogDescription>
           {documentSummary}
-          &ensp;&middot;&ensp; Currently{" "}
+          <br />
+          Currently{" "}
           {formatDateOnly(appointment.date, {
             month: "short",
             day: "numeric",
             year: "numeric",
           })}{" "}
-          · {appointment.timeSlot} session
+          · <span className="whitespace-nowrap">{appointment.timeSlot} session</span>
         </DialogDescription>
       </DialogHeader>
 
