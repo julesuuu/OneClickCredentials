@@ -1,0 +1,89 @@
+import type { Locator } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+// Measure the final layout immediately after a sidebar toggle.
+test.use({ reducedMotion: 'reduce' });
+
+async function expectHeaderFits(header: Locator) {
+  // The dashboard clips overflow. Page width and focus alone miss covered controls.
+  await expect(header).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() =>
+      header.evaluate((banner) => {
+        const bounds = banner.getBoundingClientRect();
+        const items = Array.from(banner.querySelectorAll('button, a, [aria-current="page"]'));
+        const boxes = items.map((item) => item.getBoundingClientRect());
+        return items
+          .filter((item, index) => {
+            const box = boxes[index];
+            const inside =
+              box.width > 0 &&
+              box.height > 0 &&
+              box.left >= bounds.left &&
+              box.right <= bounds.right &&
+              box.top >= bounds.top &&
+              box.bottom <= bounds.bottom;
+            const overlaps = boxes.some(
+              (other) =>
+                other !== box &&
+                other.left < box.right &&
+                other.right > box.left &&
+                other.top < box.bottom &&
+                other.bottom > box.top,
+            );
+            return !inside || overlaps || item.scrollWidth > item.clientWidth;
+          })
+          .map((item) => item.getAttribute('aria-label') ?? item.textContent);
+      }),
+    )
+    .toEqual([]);
+}
+
+test('student header controls stay separate and keyboard reachable at 200% text', async ({
+  page,
+  signIn,
+}, testInfo) => {
+  const narrow = testInfo.project.name === 'narrow';
+  await page.setViewportSize({ width: narrow ? 320 : 768, height: 812 });
+  await signIn();
+  await page.goto('/dashboard/requests/new');
+  const header = page.getByRole('banner');
+  const sidebar = header.getByRole('button', { name: 'Toggle sidebar' });
+  const dashboard = header.getByRole('link', { name: 'Dashboard' });
+  await expect(sidebar).toHaveAttribute('aria-expanded', String(!narrow));
+  await page.evaluate(() => document.fonts.ready);
+  // The usual single row is 50px tall, excluding the mobile bottom border.
+  await expect(header).toHaveJSProperty('clientHeight', 50);
+  await expectHeaderFits(header);
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+  await expect(header.getByText('Request', { exact: true })).toBeVisible();
+  await expectHeaderFits(header);
+
+  await sidebar.focus();
+  await expect(sidebar).toBeFocused();
+  for (const control of [
+    dashboard,
+    header.getByRole('button', { name: 'Toggle theme' }),
+    header.getByRole('button', { name: /^Notifications/ }),
+    header.getByRole('button', { name: 'Account menu' }),
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+
+  if (!narrow) {
+    for (const expanded of ['false', 'true']) {
+      await sidebar.click();
+      await expect(sidebar).toHaveAttribute('aria-expanded', expanded);
+      await expectHeaderFits(header);
+    }
+  }
+
+  await dashboard.click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(dashboard).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+  await expectHeaderFits(header);
+});
