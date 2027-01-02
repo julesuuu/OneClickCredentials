@@ -204,11 +204,11 @@ function applyRequiredAttributes(source, fileLabel) {
   return result;
 }
 
-function applySecurityAccessibility(source, fileLabel) {
+function applyComponentAccessibility(source, fileLabel) {
   const cjs = fileLabel.endsWith(".cjs");
   const useRef = cjs ? "_react.useRef" : "useRef";
 
-  // Keep matches local to each component: the bundle repeats form and dialog markup.
+  // Keep matches local to each component: the bundle repeats focus handlers.
   function patchComponent(name, from, to) {
     const start = source.indexOf(`function ${name}(`);
     const end = source.indexOf("\n}\n", start);
@@ -220,6 +220,27 @@ function applySecurityAccessibility(source, fileLabel) {
     });
     source = source.slice(0, start) + updated + source.slice(end);
   }
+
+  // Let Radix focus this menu's own trigger on Escape. Keep Better Auth UI's
+  // focus suppression for selections that navigate and for outside clicks.
+  const sessionLine = 'const { data: sessionData, isPending: sessionPending } = useSession();';
+  patchComponent(
+    'UserButton',
+    sessionLine,
+    `${sessionLine}
+  const returnFocusOnEscape = ${useRef}(false);`,
+  );
+  patchComponent(
+    'UserButton',
+    'onCloseAutoFocus: (e) => e.preventDefault(),',
+    `onEscapeKeyDown: (event) => {
+          returnFocusOnEscape.current = !event.defaultPrevented;
+        },
+        onCloseAutoFocus: (event) => {
+          if (!returnFocusOnEscape.current) event.preventDefault();
+          returnFocusOnEscape.current = false;
+        },`,
+  );
 
   patchComponent("SettingsCardHeader", "children: title", `role: "heading",
         "aria-level": 2,
@@ -257,7 +278,7 @@ function patchFile(relativePath) {
   patched = applyPasswordToggle(patched, relativePath);
   patched = applyEmailValidation(patched, relativePath);
   patched = applyRequiredAttributes(patched, relativePath);
-  patched = applySecurityAccessibility(patched, relativePath);
+  patched = applyComponentAccessibility(patched, relativePath);
 
   if (patched !== original) {
     fs.writeFileSync(filePath, patched);

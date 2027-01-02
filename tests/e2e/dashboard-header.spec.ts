@@ -87,3 +87,54 @@ test('student header controls stay separate and keyboard reachable at 200% text'
   await expect(page.locator('html')).toHaveCSS('font-size', '32px');
   await expectHeaderFits(header);
 });
+
+async function expectAccountFocusReturn(trigger: Locator, previousControl: Locator) {
+  const page = trigger.page();
+  await trigger.press('Enter');
+  const menu = page.getByRole('menu');
+  const signOut = menu.getByRole('menuitem', { name: 'Sign Out' });
+  await expect(signOut).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(signOut).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toBeInViewport();
+  await page.keyboard.press('Shift+Tab');
+  await expect(previousControl).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(trigger).toBeFocused();
+}
+
+test('Escape returns focus to the account button that opened the menu', async ({
+  page,
+  signIn,
+}, testInfo) => {
+  await signIn();
+  await page.goto('/dashboard');
+  const header = page.getByRole('banner');
+  const toggle = header.getByRole('button', { name: 'Toggle sidebar' });
+  const narrow = testInfo.project.name === 'narrow';
+  await expect(toggle).toHaveAttribute('aria-expanded', String(!narrow));
+
+  await expectAccountFocusReturn(
+    header.getByRole('button', { name: 'Account menu' }),
+    header.getByRole('button', { name: /^Notifications/ }),
+  );
+
+  if (narrow) await toggle.press('Enter');
+  const sidebar = narrow
+    ? page.getByRole('dialog', { name: 'Navigation' })
+    : page.getByRole('complementary', { name: 'Student workspace' });
+  await expectAccountFocusReturn(
+    sidebar.getByRole('button', { name: /Test Student/ }),
+    sidebar.getByRole('button', { name: 'Legal' }),
+  );
+
+  if (narrow) {
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toBeHidden();
+    await expect(toggle).toBeFocused();
+  }
+});
