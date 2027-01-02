@@ -72,6 +72,27 @@ test('pickup calendar keeps every column visible at 200% text', async ({
   await expect(button(page, 'Confirm appointment')).toBeEnabled();
 });
 
+test('reschedule shows the document above the current date and session', async ({
+  page,
+  signIn,
+  db,
+}) => {
+  await signIn();
+  const grid = await openPickup(page, db);
+  await grid.getByRole('button', { disabled: false }).press('Enter');
+  await button(page, 'Confirm appointment').press('Enter');
+  await page.getByRole('link', { name: 'Manage pickup' }).click();
+  await button(page, 'Reschedule pickup').press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Reschedule pickup' });
+  await expect(dialog).toHaveAccessibleDescription(
+    /Certificate of Enrollment Currently .+ · AM session/,
+  );
+  const description = dialog.locator('[data-slot="dialog-description"]');
+  expect(await description.innerText()).toMatch(
+    /^Certificate of Enrollment\nCurrently .+ · AM session$/,
+  );
+});
+
 test('pickup cancellation keeps focus on the same request during refresh', async ({
   page,
   student,
