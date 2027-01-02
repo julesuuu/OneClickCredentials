@@ -1,21 +1,72 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { Button } from "@/components/ui/button";
-import { useForm } from "@tanstack/react-form";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
+  AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { PersonalContactFields } from "../onboarding/_components/OnboardingStep1";
 import { StudentFields } from "../onboarding/_components/OnboardingStep2";
 import { civilStatuses, profileUpdateSchema } from "../onboarding/types";
 import type { ProfileData } from "./actions";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { toast } from "sonner";
 import { updateProfile } from "./actions";
 
 interface ProfileFormProps {
   initialData: ProfileData;
+}
+
+function CancelProfileEdit({ saving, unchanged }: { saving: boolean; unchanged: boolean }) {
+  const router = useRouter();
+  const returnToDashboard = () => router.push("/dashboard");
+  useEffect(() => {
+    if (unchanged) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unchanged]);
+
+  const cancel = (
+    <Button
+      type="button"
+      variant="outline"
+      className="min-h-11 sm:min-h-9"
+      disabled={saving}
+      onClick={unchanged ? returnToDashboard : undefined}
+    >
+      Cancel
+    </Button>
+  );
+  if (unchanged) return cancel;
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>{cancel}</AlertDialogTrigger>
+      <AlertDialogContent className="grid-cols-1 wrap-anywhere">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard profile changes?</AlertDialogTitle>
+          <AlertDialogDescription>
+            You’ll lose your unsaved edits and return to the dashboard.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="mx-0 flex-wrap px-0 *:h-auto *:max-w-full *:whitespace-normal">
+          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={returnToDashboard}>
+            Discard changes
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }
 
 export function ProfileForm({ initialData }: ProfileFormProps) {
@@ -164,15 +215,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         >
           {([unchanged, saving]) => (
             <CardFooter className="flex-wrap justify-end gap-2.5 bg-muted/25 @max-xs/profile:px-1 *:h-auto *:max-w-full *:whitespace-normal *:wrap-anywhere">
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 sm:min-h-9"
-                disabled={saving}
-                onClick={() => router.push("/dashboard")}
-              >
-                Cancel
-              </Button>
+              <CancelProfileEdit saving={saving} unchanged={unchanged} />
               <Button
                 type="submit"
                 className="min-h-11 sm:min-h-9"

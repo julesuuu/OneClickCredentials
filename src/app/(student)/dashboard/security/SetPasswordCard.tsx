@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
-import { setPassword } from "./actions";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { setPassword } from "./actions";
 
 export function SetPasswordCard() {
   const router = useRouter();
@@ -23,13 +23,25 @@ export function SetPasswordCard() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const busy = isSubmitting || refreshing;
+  const confirmation = useRef<HTMLInputElement>(null);
+  const [mismatch, setMismatch] = useState(false);
+
+  function clearPasswordErrors() {
+    setMismatch(false);
+    setError(null);
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
     setError(null);
 
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+      setMismatch(true);
+      confirmation.current?.focus();
       return;
     }
 
@@ -44,7 +56,10 @@ export function SetPasswordCard() {
       }
 
       toast.success("Password set. You can now use it to sign in.");
-      router.refresh();
+      if (form.contains(document.activeElement)) {
+        document.getElementById("security-heading")?.focus();
+      }
+      startRefresh(() => router.refresh());
     } catch {
       const message = "Unable to set your password. Please try again.";
       setError(message);
@@ -63,16 +78,21 @@ export function SetPasswordCard() {
           authentication.
         </CardDescription>
       </CardHeader>
-      <form onSubmit={handleSubmit}>
+      <form method="post" onSubmit={handleSubmit}>
         <CardContent className="grid gap-4 pb-4">
           <div className="grid gap-2">
             <Label htmlFor="new-password">New password</Label>
             <Input
               id="new-password"
+              name="newPassword"
+              readOnly={busy}
               type="password"
               autoComplete="new-password"
               value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
+              onChange={(event) => {
+                setNewPassword(event.target.value);
+                clearPasswordErrors();
+              }}
               minLength={8}
               maxLength={128}
               required
@@ -81,15 +101,28 @@ export function SetPasswordCard() {
           <div className="grid gap-2">
             <Label htmlFor="confirm-password">Confirm password</Label>
             <Input
+              ref={confirmation}
               id="confirm-password"
+              name="confirmPassword"
+              readOnly={busy}
+              aria-invalid={mismatch}
+              aria-describedby={mismatch ? "password-mismatch" : undefined}
               type="password"
               autoComplete="new-password"
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                clearPasswordErrors();
+              }}
               minLength={8}
               maxLength={128}
               required
             />
+            {mismatch && (
+              <p id="password-mismatch" role="alert" className="text-sm text-destructive-text">
+                Passwords do not match. Enter the same password in both fields.
+              </p>
+            )}
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">
@@ -98,11 +131,11 @@ export function SetPasswordCard() {
           )}
         </CardContent>
         <CardFooter className="justify-end">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && (
+          <Button type="submit" aria-disabled={busy} aria-live="polite">
+            {busy && (
               <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
             )}
-            Save password
+            {busy ? "Saving…" : "Save password"}
           </Button>
         </CardFooter>
       </form>
