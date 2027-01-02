@@ -66,9 +66,12 @@ export function RescheduleDialog({
       const result = await rescheduleAppointment(
         appointment.id, dateKey, timeSlot, appointment.updatedAt.toISOString(),
       );
-      if ("error" in result) onConflict();
-      else toast.success("Appointment rescheduled successfully");
       onOpenChange(false);
+      if ("error" in result) {
+        onConflict();
+        return;
+      }
+      toast.success("Appointment rescheduled successfully");
       router.refresh();
     } catch (err) {
       void dates.refetch();
