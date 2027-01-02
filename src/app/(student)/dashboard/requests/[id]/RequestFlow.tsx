@@ -171,10 +171,12 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
               </span>
             )}
           </div>
-          {flow.request.status === "Rejected" && flow.request.declineReason && (
+          {flow.request.status === "Rejected" && (
             <p className="mt-1 wrap-anywhere text-sm">
-              <strong>Reason for rejection:</strong>{" "}
-              {flow.request.declineReason}
+              {flow.request.declineReason && (
+                <><strong>Reason for rejection:</strong> {flow.request.declineReason}{" "}</>
+              )}
+              Contact the registrar with your request reference for next steps.
             </p>
           )}
         </CardHeader>
@@ -198,6 +200,7 @@ export function RequestFlow({ flow, initialStep, checkoutFailed }: RequestFlowPr
             : "Pickup appointment"}
       </p>
       <section
+        id={flow.request.referenceNumber}
         ref={activeSectionRef}
         key={activeStep}
         aria-label={
