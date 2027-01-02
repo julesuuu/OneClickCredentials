@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
 } from "@/components/ui/card";
 import {
@@ -39,7 +38,7 @@ import {
 } from "@/lib/appointment-rules";
 import { canStartCheckout } from "@/lib/payment-rules";
 import { summarizeDocuments } from "@/lib/request-documents";
-import { CancelControl, ManagePickup } from "./TrackerActions";
+import { CancelControl, TrackerFooter } from "./TrackerActions";
 import { ClaimStub } from "./claim-stub";
 
 export const metadata: Metadata = { title: "Track requests" };
@@ -342,53 +341,49 @@ export default async function TransactionsPage({
                   </div>
                 </CardContent>
 
-                {hasActions && (
-                  <CardFooter className="grid grid-cols-1 gap-2 bg-card p-4 @min-[38rem]/transactions:flex @min-[38rem]/transactions:flex-wrap sm:px-5 sm:py-3">
-                    {ready && (
-                      <ClaimStub
+                <TrackerFooter
+                  reference={request.referenceNumber}
+                  hasActions={hasActions}
+                  pickup={canManagePickup ? appointment : null}
+                  documents={documents}
+                >
+                  {ready && (
+                    <ClaimStub
+                      reference={request.referenceNumber}
+                      student={request.fullName}
+                      studentNumber={request.studentNumber}
+                      documents={request.documents}
+                      amount={payment?.amount ?? request.totalPrice}
+                      payment={payment?.reviewRequired ? "Under review"
+                        : cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
+                      pickup={appointment?.status === "Scheduled"
+                        ? `${formatDateOnly(appointment.date)} · ${appointment.timeSlot}`
+                        : "Not scheduled"}
+                    />
+                  )}
+                  {pay && (
+                    <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
+                      <Link href={`${detail}?step=payment`}>{paymentAction[checkout]}</Link>
+                    </Button>
+                  )}
+                  {book && (
+                    <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
+                      <Link href={`${detail}?step=appointment`}>
+                        Schedule pickup
+                      </Link>
+                    </Button>
+                  )}
+                  {canCancel && (
+                    <div className="@min-[38rem]/transactions:ml-auto">
+                      <CancelControl
+                        kind="request"
+                        id={request.id}
                         reference={request.referenceNumber}
-                        student={request.fullName}
-                        studentNumber={request.studentNumber}
-                        documents={request.documents}
-                        amount={payment?.amount ?? request.totalPrice}
-                        payment={payment?.reviewRequired ? "Under review"
-                          : cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
-                        pickup={appointment?.status === "Scheduled"
-                          ? `${formatDateOnly(appointment.date)} · ${appointment.timeSlot}`
-                          : "Not scheduled"}
+                        revision={request.revision}
                       />
-                    )}
-                    {pay && (
-                      <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
-                        <Link href={`${detail}?step=payment`}>{paymentAction[checkout]}</Link>
-                      </Button>
-                    )}
-                    {book && (
-                      <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
-                        <Link href={`${detail}?step=appointment`}>
-                          Schedule pickup
-                        </Link>
-                      </Button>
-                    )}
-                    {canManagePickup && (
-                      <ManagePickup
-                        appointment={appointment}
-                        documents={documents}
-                        reference={request.referenceNumber}
-                      />
-                    )}
-                    {canCancel && (
-                      <div className="@min-[38rem]/transactions:ml-auto">
-                        <CancelControl
-                          kind="request"
-                          id={request.id}
-                          reference={request.referenceNumber}
-                          revision={request.revision}
-                        />
-                      </div>
-                    )}
-                  </CardFooter>
-                )}
+                    </div>
+                  )}
+                </TrackerFooter>
               </Card>
             </li>
           );
