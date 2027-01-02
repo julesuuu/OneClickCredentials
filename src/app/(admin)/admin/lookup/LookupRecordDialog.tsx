@@ -93,7 +93,7 @@ export function LookupRecordDialog({
     >
       <DialogContent
         layout="wide-form"
-        className="wrap-anywhere"
+        className="@container wrap-anywhere [&_[data-slot=skeleton]]:max-w-full"
         onOpenAutoFocus={(event) => {
           if (!titleRef.current) return;
           event.preventDefault();

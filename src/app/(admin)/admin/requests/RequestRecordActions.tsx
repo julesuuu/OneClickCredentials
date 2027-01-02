@@ -74,7 +74,7 @@ export function RequestRecordActions({
               Reject
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogContent className="grid-cols-1 wrap-anywhere sm:max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle>Reject this request?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -89,7 +89,7 @@ export function RequestRecordActions({
               onChange={(event) => setReason(event.target.value)}
               className="min-h-24"
             />
-            <AlertDialogFooter>
+            <AlertDialogFooter className="mx-0 flex-wrap px-0 *:h-auto *:max-w-full *:whitespace-normal">
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-destructive/90"

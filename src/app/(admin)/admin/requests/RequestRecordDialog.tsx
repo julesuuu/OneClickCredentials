@@ -1,9 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,9 +37,16 @@ type RecordUpdate = void | {
   emailOutcome?: Awaited<ReturnType<typeof updateRequestStatus>>["emailOutcome"];
 };
 
+function updateFailure(result: RecordUpdate) {
+  return result?.success === false
+    ? result.error ?? "The record could not be updated."
+    : null;
+}
+
 export function showRecordUpdate(result: RecordUpdate) {
-  if (result?.success === false) {
-    toast.error(result.error ?? "The record could not be updated.");
+  const failure = updateFailure(result);
+  if (failure !== null) {
+    toast.error(failure);
     return;
   }
   switch (result?.emailOutcome) {
@@ -61,6 +69,9 @@ export function showRecordUpdate(result: RecordUpdate) {
       toast.success("Record updated.");
   }
 }
+
+const UNKNOWN_UPDATE =
+  "Couldn’t confirm the update. Refresh and check the request and payment history before retrying.";
 
 export function RequestRecordDialog({
   id,
@@ -85,9 +96,7 @@ export function RequestRecordDialog({
   const mutation = useMutation({
     mutationFn: (action: () => Promise<RecordUpdate>) => action(),
     onSuccess: showRecordUpdate,
-    onError: () => toast.error(
-      "Couldn’t confirm the update. Refresh and check the request and payment history before retrying.",
-    ),
+    onError: () => toast.error(UNKNOWN_UPDATE),
     onSettled: async (result, error) => {
       await Promise.all(
         [
@@ -110,6 +119,14 @@ export function RequestRecordDialog({
 
   const payment = request?.payment;
   const label = paymentView ? "Payment" : "Request";
+  const warning = useRef<HTMLParagraphElement>(null);
+  const failure = mutation.isError ? UNKNOWN_UPDATE : updateFailure(mutation.data);
+
+  useEffect(() => {
+    if (failure && document.activeElement === document.body) {
+      warning.current?.focus();
+    }
+  }, [failure]);
 
   return (
     <Dialog
@@ -132,6 +149,16 @@ export function RequestRecordDialog({
               : (request?.referenceNumber ?? "Document request")}
           </DialogDescription>
         </DialogHeader>
+        {!paymentView && failure && (
+          <p
+            ref={warning}
+            role="alert"
+            tabIndex={-1}
+            className="rounded-md border border-destructive/40 p-3 text-sm text-destructive-text focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {failure}
+          </p>
+        )}
 
         {detail.isError ? (
           <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-4">
@@ -142,9 +169,9 @@ export function RequestRecordDialog({
           </div>
         ) : detail.isLoading ? (
           <div className="space-y-3">
-            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-40 max-w-full" />
             <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-4 w-56 max-w-full" />
             <Skeleton className="h-16 w-full" />
           </div>
         ) : !request ? (
@@ -220,7 +247,7 @@ export function RequestRecordDialog({
               </>
             )}
             {!paymentView && requestNextAction(request.status) && (
-              <DialogFooter className="max-md:[&_button]:max-w-full max-md:[&_button]:whitespace-normal">
+              <DialogFooter className="mx-0 px-0 [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal">
                 <RequestRecordActions
                   key={`${request.id}:${request.revision}:${request.status}`}
                   request={request}
