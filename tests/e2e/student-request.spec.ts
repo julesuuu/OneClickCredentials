@@ -431,6 +431,75 @@ test('a negative status check restores an unsent draft for editing', async ({
   expect(receipts(student)).toEqual([]);
 });
 
+test('existing cash-only request explains the edit lock before confirmation', async ({
+  page,
+  student,
+  db,
+}) => {
+  const { id } = student;
+  await db.query(
+    `INSERT INTO "documentRequest" (id, "userId", "referenceNumber", "totalPrice", "updatedAt")
+     VALUES ($1, $1, $1, 110000, now())`,
+    [id],
+  );
+  await db.query(
+    `INSERT INTO "documentRequestItem" (id, "documentRequestId", "documentTypeId", "unitPrice")
+     VALUES ($1, $1, 'large', 110000)`,
+    [id],
+  );
+  await db.query(
+    `INSERT INTO payment (id, "documentRequestId", amount, "updatedAt")
+     VALUES ($1, $1, 110000, now())`,
+    [id],
+  );
+  await page.goto('/dashboard/transactions');
+  await page.getByRole('link', { name: 'Pay now' }).click();
+  const payment = page.getByRole('region', { name: 'Payment', exact: true });
+  await expect(payment).toBeFocused();
+  await expect(payment).toContainText(/only cash at pickup/i);
+  await expect(payment).not.toContainText('Xendit');
+  await button(page, /Cash at pickup/).press('Space');
+  const confirm = button(page, 'Confirm cash at pickup');
+  await expect(confirm).toHaveAccessibleDescription(/won’t be able to change these documents/);
+  await expect(payment.getByRole('status')).toContainText(/change these documents/);
+  await expect(payment).toContainText(/pending until staff confirm/i);
+  expect(await savedRequests(db, student)).toMatchObject([{ cashConfirmed: false }]);
+  await confirm.press('Enter');
+  await expect(page.getByRole('region', { name: 'Pickup appointment' })).toBeVisible();
+  expect(await savedRequests(db, student)).toMatchObject([{ cashConfirmed: true }]);
+});
+
+test('tracker distinguishes pending checkout from a new payment', async ({
+  page,
+  student,
+  db,
+}) => {
+  await reviewCertificate(page);
+  await button(page, /GCash/).click();
+  await button(page, 'Proceed to online checkout').click();
+  await expect(page.getByRole('heading', { name: 'Test checkout' })).toBeVisible();
+  const [request] = await savedRequests(db, student);
+  for (const [state, name] of [
+    ['ACTIVE', 'Manage checkout'],
+    ['STARTING', 'Manage checkout'],
+    ['COMPLETED', 'Check payment status'],
+    ['INACTIVE', 'Pay now'],
+    ['UNKNOWN', 'Check payment status'],
+  ]) {
+    await db.query('UPDATE "checkoutAttempt" SET state = $1 WHERE id = $2', [
+      state,
+      request.currentAttemptId,
+    ]);
+    await page.goto('/dashboard/transactions');
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute(
+      'href',
+      `/dashboard/requests/${request.id}?step=payment`,
+    );
+  }
+  await page.getByRole('link', { name: 'Check payment status' }).press('Enter');
+  await expect(page.getByRole('main')).toContainText("Please don't pay again");
+});
+
 test('online confirmation hands off one pending payment to simulated checkout', async ({
   page,
   student,

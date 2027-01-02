@@ -27,6 +27,7 @@ import {
   PaymentChoices,
   availableChannel,
   labelFor,
+  paymentGuidance,
 } from "../new/PaymentChoices";
 import type { Confirmation } from "../actions";
 
@@ -384,6 +385,10 @@ export function PaymentStep({
             onChange={setSelected}
           />
         </fieldset>
+        <p id="payment-guidance" role="status" className="text-sm text-muted-foreground">
+          {paymentGuidance(payment.amount, selected)}
+          {selected === "CASH" && " Payment stays pending until staff confirm it."}
+        </p>
         <form
           method="post"
           action="/api/payments/checkout"
@@ -415,6 +420,7 @@ export function PaymentStep({
             type={selected === "CASH" ? "button" : "submit"}
             onClick={selected === "CASH" ? handleCash : undefined}
             disabled={!eligible || busy}
+            aria-describedby="payment-guidance"
             aria-live="polite"
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
@@ -423,7 +429,7 @@ export function PaymentStep({
               : isPending
                 ? "Saving your choice…"
                 : selected === "CASH"
-                  ? "Pay in cash at pickup"
+                  ? "Confirm cash at pickup"
                   : selected === "QRPH"
                     ? "Show QR code"
                     : selected
@@ -431,11 +437,6 @@ export function PaymentStep({
                       : "Select a payment method"}
           </Button>
         </form>
-
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Online payments are processed by Xendit. Cash is paid at the cashier
-          on pickup; the payment stays pending until staff confirm it.
-        </p>
       </CardContent>
     </Card>
   );

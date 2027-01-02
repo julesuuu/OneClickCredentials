@@ -44,6 +44,15 @@ import { ClaimStub } from "./claim-stub";
 
 export const metadata: Metadata = { title: "Track requests" };
 
+const paymentAction = {
+  NONE: "Pay now",
+  INACTIVE: "Pay now",
+  ACTIVE: "Manage checkout",
+  STARTING: "Manage checkout",
+  UNKNOWN: "Check payment status",
+  COMPLETED: "Check payment status",
+};
+
 const stages = [
   { status: "Pending", label: "Submitted" },
   { status: "Processing", label: "Processing" },
@@ -350,7 +359,7 @@ export default async function TransactionsPage({
                     )}
                     {pay && (
                       <Button asChild variant={ready ? "outline" : "default"} className="min-h-11 sm:min-h-9">
-                        <Link href={`${detail}?step=payment`}>Pay now</Link>
+                        <Link href={`${detail}?step=payment`}>{paymentAction[checkout]}</Link>
                       </Button>
                     )}
                     {book && (
