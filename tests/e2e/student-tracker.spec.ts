@@ -5,7 +5,7 @@ import { expect, test } from './fixtures';
 async function seedRequest(
   db: Pool,
   userId: string,
-  status: 'Pending' | 'Ready' | 'Rejected',
+  status: 'Pending' | 'Ready' | 'Rejected' | 'Completed',
   review = false,
 ) {
   const id = randomUUID();
@@ -25,10 +25,41 @@ async function seedRequest(
     `INSERT INTO payment
        (id, "documentRequestId", amount, channel, status, "cashConfirmed", "reviewRequired", "updatedAt")
      VALUES ($1, $1, 110000, 'CASH', $2, true, $3, now())`,
-    [id, status === 'Rejected' ? 'Cancelled' : 'Pending', review],
+    [id, status === 'Rejected' ? 'Cancelled' : status === 'Completed' ? 'Paid' : 'Pending', review],
   );
   return { id, reference };
 }
+
+test('transaction stages stay on one row at normal text size', async ({
+  page, student, db,
+}, info) => {
+  await seedRequest(db, student.id, 'Completed');
+  await page.goto('/dashboard/transactions');
+  const strip = page.getByRole('list', { name: 'Request progress' });
+  const stages = strip.getByRole('listitem');
+  await expect(stages).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const widths = info.project.name === 'narrow'
+    ? [320, 360, 375, 390, 414, 415, 416, 430, 463, 464]
+    : [768, 1024, 1280];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await stages.evaluateAll((items) =>
+      items.map((item) => {
+        const label = item.querySelector('span')!;
+        const rect = label.getBoundingClientRect();
+        return {
+          top: rect.top,
+          wrapped: rect.height > parseFloat(getComputedStyle(label).lineHeight),
+        };
+      }),
+    );
+    expect(layout, `${width}px`).toEqual(Array(4).fill({ top: layout[0].top, wrapped: false }));
+  }
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await page.setViewportSize({ width: widths[0], height: 800 });
+  expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
 
 test('payment review and rejection give students the next step', async ({ page, student, db }) => {
   const held = await seedRequest(db, student.id, 'Ready', true);

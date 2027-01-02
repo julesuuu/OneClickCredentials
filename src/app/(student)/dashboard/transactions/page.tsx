@@ -61,7 +61,15 @@ const stages = [
 
 function ProgressStrip({ current }: { current: number }) {
   return (
-    <ol aria-label="Request progress" className="grid gap-2 @min-[9rem]/transactions:grid-cols-2 @min-[24rem]/transactions:grid-cols-4">
+    <ol
+      aria-label="Request progress"
+      className={cn(
+        "grid gap-x-1 gap-y-2 @min-[9rem]/transactions:grid-cols-2",
+        // Let Ready give space to longer labels before equal columns fit.
+        "@min-[16rem]/transactions:grid-cols-[repeat(4,auto)]",
+        "@min-[27rem]/transactions:grid-cols-4 @min-[27rem]/transactions:gap-2",
+      )}
+    >
       {stages.map(({ status, label }, i) => {
         const done = i < current || current === stages.length - 1;
         const isCurrent = i === current && !done;
@@ -88,7 +96,10 @@ function ProgressStrip({ current }: { current: number }) {
               )}
             >
               {done && (
-                <Check aria-hidden className="size-3.5 shrink-0 text-sidebar-primary" />
+                <Check
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-sidebar-primary @min-[16rem]/transactions:@max-[24rem]/transactions:hidden"
+                />
               )}
               <span>{label}</span>
               <span className="sr-only">
