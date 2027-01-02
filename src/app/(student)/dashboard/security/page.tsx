@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import {
   ChangePasswordCard,
@@ -6,6 +7,8 @@ import {
 } from "@daveyplate/better-auth-ui";
 import { auth } from "@/lib/auth";
 import { SetPasswordCard } from "./SetPasswordCard";
+
+export const metadata: Metadata = { title: "Security" };
 
 async function SecurityCards() {
   const requestHeaders = await headers();
@@ -31,7 +34,7 @@ export default function SecurityPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 id="security-heading" tabIndex={-1} className="text-2xl font-bold tracking-tight sm:text-3xl">
           Security
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
