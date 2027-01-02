@@ -90,11 +90,12 @@ export function PaymentStep({
   );
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [checking, startCheck] = useTransition();
   const checkedRequest = useRef<string | null>(null);
   const requestId = flow.request.id;
 
   const checkStatus = useCallback((manual: boolean) => {
-    startTransition(async () => {
+    startCheck(async () => {
       try {
         const state = await refreshCheckout(requestId);
         if (manual && state === "UNKNOWN") {
@@ -117,7 +118,19 @@ export function PaymentStep({
     checkStatus(false);
   }, [flow.canVerifyCheckout, flow.checkout, requestId, checkStatus]);
 
-  const busy = isPending || isRedirecting;
+  const submitting = isPending || isRedirecting;
+  const busy = submitting || checking;
+  // Keep the refresh control focusable while blocking repeat activations.
+  const refreshProps = {
+    "aria-live": "polite",
+    "aria-disabled": busy,
+    onClick: () => {
+      if (busy) return;
+      if (payment && flow.checkout === "UNKNOWN" && flow.canVerifyCheckout) checkStatus(true);
+      else startCheck(() => router.refresh());
+    },
+  } as const;
+  const refreshLabel = checking ? "Checking…" : "Refresh status";
 
   const openCheckout = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -159,8 +172,8 @@ export function PaymentStep({
           <p role="alert">
             Payment details are unavailable. Refresh or contact the registrar.
           </p>
-          <Button variant="outline" onClick={() => router.refresh()}>
-            Refresh status
+          <Button variant="outline" {...refreshProps}>
+            {refreshLabel}
           </Button>
         </CardContent>
       </Card>
@@ -201,7 +214,7 @@ export function PaymentStep({
   }
 
   const handleEndCheckout = () => {
-    if (isPending) return;
+    if (busy) return;
     startTransition(async () => {
       try {
         const state = await endCheckout(flow.request.id, payment.currentAttemptId);
@@ -271,7 +284,7 @@ export function PaymentStep({
                   <AlertDialogAction
                     className="w-full whitespace-normal"
                     onClick={handleEndCheckout}
-                    disabled={isPending}
+                    disabled={busy}
                   >
                     End checkout
                   </AlertDialogAction>
@@ -281,7 +294,7 @@ export function PaymentStep({
             <Button
               className="min-h-11 w-full sm:min-h-10 sm:w-auto"
               type="submit"
-              disabled={isRedirecting || isPending}
+              disabled={busy}
             >
               {isRedirecting && (
                 <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -315,11 +328,10 @@ export function PaymentStep({
             <div className="flex justify-end border-t border-border/70 pt-4">
               <Button
                 className="min-h-11 w-full sm:min-h-10 sm:w-auto"
-                disabled={isPending}
-                onClick={() => flow.checkout === "COMPLETED" ? router.refresh() : checkStatus(true)}
+                {...refreshProps}
               >
                 <RefreshCw className="size-3.5" />
-                {isPending ? "Checking…" : "Refresh status"}
+                {refreshLabel}
               </Button>
             </div>
           )}
@@ -408,11 +420,11 @@ export function PaymentStep({
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-            disabled={busy}
-            onClick={() => router.refresh()}
+            disabled={submitting}
+            {...refreshProps}
           >
             <RefreshCw className="size-3.5" />
-            Refresh status
+            {refreshLabel}
           </button>
 
           <Button
@@ -423,7 +435,7 @@ export function PaymentStep({
             aria-describedby="payment-guidance"
             aria-live="polite"
           >
-            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {submitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {isRedirecting
               ? "Redirecting to Xendit…"
               : isPending
