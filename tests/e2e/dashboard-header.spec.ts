@@ -88,6 +88,21 @@ test('student header controls stay separate and keyboard reachable at 200% text'
   await expectHeaderFits(header);
 });
 
+test('Notifications opens with a level-two heading and returns focus on Escape', async ({
+  page,
+  signIn,
+}) => {
+  await signIn();
+  await page.goto('/dashboard');
+  const bell = page.getByRole('banner').getByRole('button', { name: /^Notifications/ });
+  await bell.press('Enter');
+  const popup = page.getByRole('dialog', { name: 'Notifications' });
+  await expect(popup.getByRole('heading', { name: 'Notifications', level: 2 })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(popup).toBeHidden();
+  await expect(bell).toBeFocused();
+});
+
 async function expectAccountFocusReturn(trigger: Locator, previousControl: Locator) {
   const page = trigger.page();
   await trigger.press('Enter');
