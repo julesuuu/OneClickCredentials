@@ -115,7 +115,7 @@ export default async function PaymentSuccessPage({
               <XCircle className="size-6" />
             </div>
           )}
-          <CardTitle as="h1" className="text-lg font-semibold">
+          <CardTitle as="h1" id="payment-result" tabIndex={-1} className="text-lg font-semibold">
             {viewState === "paid" && "Payment confirmed"}
             {viewState === "confirming" && "We're confirming your payment"}
             {viewState === "failed" && "Payment failed"}
@@ -191,33 +191,21 @@ export default async function PaymentSuccessPage({
           )}
 
           <div className="flex flex-col gap-2">
-            {viewState === "confirming" && (
-              <RefreshPaymentStatus />
-            )}
-            {viewState === "paid" ? (
-              <>
-                <Button asChild className="min-h-11 sm:min-h-10">
-                  <Link
-                    href={`/dashboard/requests/${payment.documentRequest.id}`}
-                  >
-                    Continue to appointment
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="min-h-11 sm:min-h-10"
-                >
-                  <Link href="/dashboard/transactions">
-                    Back to transactions
-                  </Link>
-                </Button>
-              </>
-            ) : (
+            <RefreshPaymentStatus confirming={viewState === "confirming"} />
+            {viewState === "paid" && (
               <Button asChild className="min-h-11 sm:min-h-10">
-                <Link href="/dashboard/transactions">Back to transactions</Link>
+                <Link href={`/dashboard/requests/${payment.documentRequest.id}`}>
+                  Continue to appointment
+                </Link>
               </Button>
             )}
+            <Button
+              asChild
+              variant={viewState === "paid" ? "outline" : "default"}
+              className="min-h-11 sm:min-h-10"
+            >
+              <Link href="/dashboard/transactions">Back to transactions</Link>
+            </Button>
           </div>
         </CardContent>
       </Card>
