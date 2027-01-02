@@ -61,7 +61,7 @@ const stages = [
 
 function ProgressStrip({ current }: { current: number }) {
   return (
-    <ol aria-label="Request progress" className="grid grid-cols-2 gap-x-1 gap-y-2 @min-[16rem]/transactions:grid-cols-4 @min-[16rem]/transactions:gap-2">
+    <ol aria-label="Request progress" className="grid gap-2 @min-[9rem]/transactions:grid-cols-2 @min-[24rem]/transactions:grid-cols-4">
       {stages.map(({ status, label }, i) => {
         const done = i < current || current === stages.length - 1;
         const isCurrent = i === current && !done;
@@ -248,11 +248,12 @@ export default async function TransactionsPage({
                 </CardHeader>
 
                 <CardContent className="space-y-3 pb-4 sm:px-5 sm:pb-5">
-                  {request.status === "Rejected" && request.declineReason && (
+                  {request.status === "Rejected" && (
                     <Alert variant="destructive">
                       <AlertCircle className="size-4" />
                       <AlertDescription>
-                        {request.declineReason}
+                        {request.declineReason && <p>{request.declineReason}</p>}
+                        <p>Contact the registrar with your request reference for next steps.</p>
                       </AlertDescription>
                     </Alert>
                   )}
@@ -272,7 +273,7 @@ export default async function TransactionsPage({
                             ₱
                             {(
                               payment?.amount ?? request.totalPrice
-                            ).toLocaleString()}
+                            ).toLocaleString("en-PH")}
                           </span>{" "}
                           <span
                             className={cn(
@@ -333,7 +334,9 @@ export default async function TransactionsPage({
                               ? "Ready to schedule"
                               : terminal
                                 ? "Not scheduled"
-                                : "Available after payment"}
+                                : payment?.reviewRequired
+                                  ? "Payment review in progress. Wait before scheduling pickup."
+                                  : "Available after payment"}
                           </p>
                         )}
                       </div>
@@ -354,8 +357,8 @@ export default async function TransactionsPage({
                       studentNumber={request.studentNumber}
                       documents={request.documents}
                       amount={payment?.amount ?? request.totalPrice}
-                      payment={payment?.reviewRequired ? "Under review"
-                        : cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
+                      reviewRequired={payment?.reviewRequired ?? false}
+                      payment={cashDue ? "Due at pickup" : payment?.status ?? "Not paid"}
                       pickup={appointment?.status === "Scheduled"
                         ? `${formatDateOnly(appointment.date)} · ${appointment.timeSlot}`
                         : "Not scheduled"}

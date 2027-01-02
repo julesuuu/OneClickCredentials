@@ -41,8 +41,8 @@ export function CancelControl(props: CancelProps) {
   const label = `Cancel ${kind}`;
 
   async function confirm() {
-    // The pickup trigger is disabled during cancellation and removed on refresh.
-    focusRequestOnClose.current = !isRequest;
+    // Both cancellation triggers are disabled, then removed on success.
+    focusRequestOnClose.current = true;
     setPending(true);
     try {
       if (props.kind === "request")
@@ -77,10 +77,10 @@ export function CancelControl(props: CancelProps) {
         onCloseAutoFocus={(event) => {
           if (!focusRequestOnClose.current) return;
           focusRequestOnClose.current = false;
-          const link = document.getElementById(reference);
-          if (link) {
+          const target = document.getElementById(reference);
+          if (target) {
             event.preventDefault();
-            link.focus();
+            target.focus();
           }
         }}
       >

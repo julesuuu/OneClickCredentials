@@ -1,3 +1,29 @@
+@media print {
+  /* DialogContent is portalled to body. Keep other requests off the printout. */
+  body:has(> .claim-stub) > :not(.claim-stub),
+  .claim-stub button {
+    display: none !important;
+  }
+
+  body:has(> .claim-stub) > .claim-stub {
+    position: static;
+    translate: 0 0 !important;
+    transform: none;
+    transition: none;
+    animation: none;
+    display: block;
+    max-width: none;
+    max-height: none;
+    padding: 1cm;
+    overflow: visible;
+    box-shadow: none;
+    background: white;
+    color: black;
+    --muted-foreground: black;
+    --secondary: white;
+  }
+}
+
 /* Keep student forms and navigation comfortable for touch and multi-line labels. */
 body:has([data-student-theme]) {
   [data-sidebar="menu-button"][data-size="default"] {
