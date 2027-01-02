@@ -606,11 +606,7 @@ test('request payment refresh keeps the chosen method and keyboard focus', async
   expect(await savedRequests(db, student)).toMatchObject([{ cashConfirmed: false }]);
 });
 
-test('checkout return and verification prevent repeated status checks', async ({
-  page,
-  student,
-  db,
-}) => {
+async function openPendingReturn(page: Page, db: Pool, student: Parameters<typeof savedRequests>[1]) {
   await reviewCertificate(page);
   await button(page, /GCash/).click();
   await button(page, 'Proceed to online checkout').click();
@@ -621,6 +617,15 @@ test('checkout return and verification prevent repeated status checks', async ({
     [request.currentAttemptId],
   );
   await page.goto(`/dashboard/payments/success?paymentId=${request.paymentId}`);
+  return request;
+}
+
+test('checkout return and verification prevent repeated status checks', async ({
+  page,
+  student,
+  db,
+}) => {
+  const request = await openPendingReturn(page, db, student);
   await checkRefresh(page, 'Check payment status');
   await db.query(`UPDATE "checkoutAttempt" SET state = 'COMPLETED' WHERE id = $1`, [
     request.currentAttemptId,
@@ -629,6 +634,49 @@ test('checkout return and verification prevent repeated status checks', async ({
   await expect(page.getByRole('region', { name: 'Payment', exact: true })).toBeFocused();
   await checkRefresh(page, 'Refresh status');
 });
+
+for (const outcome of ['paid', 'expired', 'moved focus']) {
+  test(`checkout return keeps keyboard navigation on track: ${outcome}`, async ({
+    page,
+    student,
+    db,
+  }) => {
+    const request = await openPendingReturn(page, db, student);
+    const expired = outcome === 'expired';
+    const back = page.getByRole('link', { name: 'Back to transactions' });
+    const gate = Promise.withResolvers<void>();
+    await page.route('**/dashboard/payments/success?*', async (route) => {
+      if (route.request().headers().rsc === '1') await gate.promise;
+      await route.fallback();
+    });
+    try {
+      await button(page, 'Check payment status').press('Enter');
+      await expect(button(page, 'Checking…')).toBeFocused();
+      if (outcome === 'moved focus') {
+        await page.keyboard.press('Tab');
+        await expect(back).toBeFocused();
+      }
+      await db.query(
+        `UPDATE payment SET status = $2, "failureReason" = $3 WHERE id = $1`,
+        [request.paymentId, expired ? 'Failed' : 'Paid', expired ? 'Checkout session expired' : null],
+      );
+    } finally {
+      gate.resolve();
+    }
+    const heading = page.getByRole('heading', {
+      name: expired ? 'Checkout expired' : 'Payment confirmed',
+    });
+    await expect(heading).toBeVisible();
+    if (outcome === 'moved focus') {
+      await expect(back).toBeFocused();
+      return;
+    }
+    await expect(heading).toBeFocused();
+    await page.keyboard.press('Tab');
+    const next = expired ? back : page.getByRole('link', { name: 'Continue to appointment' });
+    await expect(next).toBeFocused();
+  });
+}
 
 test('legacy cancellation link does not contradict a paid request', async ({
   page,
