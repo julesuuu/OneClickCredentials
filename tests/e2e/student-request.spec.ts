@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from '@playwright/test';
+import type { Pool } from 'pg';
 import { expect, receipts, savedRequests, test } from './fixtures';
 
 const REQUEST_PATH = '/dashboard/requests/new';
@@ -29,6 +30,88 @@ async function chooseCash(page: Page) {
   await button(page, /Cash at pickup/).click();
   return button(page, 'Confirm cash at pickup');
 }
+
+async function openPickup(page: Page, db: Pool) {
+  // A future Manila date keeps both sessions available regardless of the test clock.
+  await db.query(`
+    INSERT INTO "appointmentDate" (id, date, "updatedAt")
+    VALUES ('pickup-test', (now() AT TIME ZONE 'Asia/Manila')::date + 3, now())
+    ON CONFLICT DO NOTHING
+  `);
+  await (await chooseCash(page)).click();
+  const grid = page.getByRole('grid');
+  await expect(grid).toBeVisible();
+  return grid;
+}
+
+test('pickup calendar keeps every column visible at 200% text', async ({
+  page,
+  signIn,
+  db,
+}, testInfo) => {
+  await signIn();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const grid = await openPickup(page, db);
+  await page.setViewportSize({
+    width: testInfo.project.name === 'narrow' ? 320 : 768,
+    height: 812,
+  });
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+  await page.evaluate(() => document.fonts.ready);
+  const day = grid.getByRole('button', { disabled: false });
+  await day.focus();
+  await expect(day).toBeFocused();
+  await expect(day).toBeInViewport({ ratio: 1 });
+  const main = page.getByRole('main');
+  const bounds = await main.evaluate((el) => el.getBoundingClientRect().toJSON());
+  const calendar = await grid.evaluate((el) => el.getBoundingClientRect().toJSON());
+  expect(calendar.left).toBeGreaterThanOrEqual(bounds.left);
+  expect(calendar.right).toBeLessThanOrEqual(bounds.right);
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Confirm appointment')).toBeEnabled();
+});
+
+test('pickup cancellation keeps focus on the same request during refresh', async ({
+  page,
+  student,
+  db,
+}) => {
+  const grid = await openPickup(page, db);
+  await grid.getByRole('button', { disabled: false }).press('Enter');
+  await button(page, 'Confirm appointment').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Appointment booked' })).toBeFocused();
+  await page.getByRole('link', { name: 'Manage pickup' }).click();
+  const [request] = await savedRequests(db, student);
+  const title = page.getByRole('link', { name: new RegExp(request.referenceNumber) });
+  const cancel = button(page, 'Cancel pickup appointment');
+  const dialog = page.getByRole('alertdialog');
+  await cancel.press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(cancel).toBeFocused();
+  await cancel.press('Enter');
+  await dialog.getByRole('button', { name: 'Keep pickup appointment' }).press('Enter');
+  await expect(cancel).toBeFocused();
+
+  const gate = Promise.withResolvers<void>();
+  await page.route('/dashboard/transactions', async (route) => {
+    if (route.request().headers()['next-action']) await gate.promise;
+    await route.fallback();
+  });
+  await cancel.press('Enter');
+  try {
+    await dialog.getByRole('button', { name: 'Cancel pickup appointment' }).press('Enter');
+    await expect(button(page, 'Cancelling…')).toBeDisabled();
+    await expect(title).toBeFocused();
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.getByRole('link', { name: 'Schedule pickup' })).toBeVisible();
+  await expect(title).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Schedule pickup' })).toBeFocused();
+});
 
 function isFormAction(request: Request) {
   return (
