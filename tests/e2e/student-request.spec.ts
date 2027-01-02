@@ -115,11 +115,28 @@ for (const change of ['rescheduled', 'cancelled']) {
        WHERE "documentRequestId" = $1`,
       [request.id, cancelled ? 'Cancelled' : 'Scheduled', cancelled ? 'AM' : 'PM'],
     );
-    await dialog.getByRole('button', { name: 'Save changes' }).press('Enter');
-    await expect(dialog).toBeHidden();
     const row = page.getByRole('listitem').filter({ hasText: request.referenceNumber });
-    await expect(row).toContainText(cancelled ? '(AM) · Cancelled' : '(PM) · Scheduled');
     const warning = row.getByRole('alert');
+    const retry = button(page, 'Reschedule pickup');
+    const gate = Promise.withResolvers<void>();
+    const tracker = (url: URL) => url.pathname === '/dashboard/transactions';
+    await page.route(tracker, async (route) => {
+      const request = route.request();
+      if (request.method() === 'GET' && request.headers().rsc === '1') await gate.promise;
+      await route.fallback();
+    });
+    try {
+      await dialog.getByRole('button', { name: 'Save changes' }).press('Enter');
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(retry).toBeDisabled();
+      await expect(warning).toContainText('Refreshing pickup details');
+    } finally {
+      gate.resolve();
+    }
+    await expect(row).toContainText(cancelled ? '(AM) · Cancelled' : '(PM) · Scheduled');
+    await page.unroute(tracker);
     await expect(warning).toContainText('This pickup changed');
     await expect(warning).toContainText('Your changes weren’t saved');
     if (cancelled) {
@@ -132,7 +149,7 @@ for (const change of ['rescheduled', 'cancelled']) {
       return;
     }
     await expect(warning).toContainText('choose Reschedule pickup to try again');
-    const retry = button(page, 'Reschedule pickup');
+    await expect(retry).toBeEnabled();
     await expect(retry).toBeFocused();
     await retry.press('Enter');
     await expect(pm).toBeChecked();

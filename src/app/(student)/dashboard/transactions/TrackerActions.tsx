@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -133,7 +133,10 @@ export function TrackerFooter({
   documents: string;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [conflict, setConflict] = useState(false);
+  // The dialog unmounts before the tracker receives the replacement booking.
+  const [refreshing, startRefresh] = useTransition();
   const dismiss = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -149,9 +152,11 @@ export function TrackerFooter({
         <Alert className="basis-full">
           <AlertTitle>This pickup changed. Your changes weren’t saved.</AlertTitle>
           <AlertDescription>
-            {pickup
-              ? "Check the current date and session above, then choose Reschedule pickup to try again."
-              : "Check the pickup status above. This appointment can no longer be rescheduled."}
+            {refreshing
+              ? "Refreshing pickup details…"
+              : pickup
+                ? "Check the current date and session above, then choose Reschedule pickup to try again."
+                : "Check the pickup status above. This appointment can no longer be rescheduled."}
           </AlertDescription>
           <Button
             ref={dismiss}
@@ -172,7 +177,12 @@ export function TrackerFooter({
           appointment={pickup}
           documents={documents}
           reference={reference}
-          setConflict={setConflict}
+          refreshing={refreshing}
+          onRetry={() => setConflict(false)}
+          onConflict={() => {
+            setConflict(true);
+            startRefresh(() => router.refresh());
+          }}
         />
       )}
     </CardFooter>
@@ -183,24 +193,29 @@ function ManagePickup({
   appointment,
   reference,
   documents,
-  setConflict,
+  refreshing,
+  onRetry,
+  onConflict,
 }: {
   appointment: Pickup;
   reference: string;
   documents: string;
-  setConflict: (visible: boolean) => void;
+  refreshing: boolean;
+  onRetry: () => void;
+  onConflict: () => void;
 }) {
   // Keep the displayed booking and its version together across router refreshes.
   const [rescheduling, setRescheduling] = useState<typeof appointment | null>(null);
   const changeOpen = (open: boolean) => {
-    if (open) setConflict(false);
+    if (open && refreshing) return;
+    if (open) onRetry();
     setRescheduling(open ? appointment : null);
   };
   return (
     <>
       <Dialog open={!!rescheduling} onOpenChange={changeOpen}>
         <DialogTrigger asChild>
-          <Button className="min-h-11 sm:min-h-9" variant="outline">
+          <Button className="min-h-11 sm:min-h-9" variant="outline" aria-disabled={refreshing}>
             Reschedule pickup
           </Button>
         </DialogTrigger>
@@ -208,7 +223,7 @@ function ManagePickup({
           <RescheduleDialog
             appointment={rescheduling}
             documentSummary={documents}
-            onConflict={() => setConflict(true)}
+            onConflict={onConflict}
             onOpenChange={changeOpen}
           />
         )}
