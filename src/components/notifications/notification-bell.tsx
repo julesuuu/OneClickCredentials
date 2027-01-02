@@ -84,7 +84,7 @@ export function NotificationBell({ userId }: { userId: string }) {
         collisionPadding={8}
       >
         <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b px-3 py-1">
-          <h4 className="min-w-0 font-medium">Notifications</h4>
+          <h2 className="min-w-0 font-medium">Notifications</h2>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
