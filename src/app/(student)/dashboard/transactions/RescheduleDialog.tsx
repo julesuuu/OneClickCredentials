@@ -33,10 +33,12 @@ import { PickupDatesNotice, usePickupDates } from "../pickup-dates";
 export function RescheduleDialog({
   appointment,
   documentSummary,
+  onConflict,
   onOpenChange,
 }: {
   appointment: { id: string; date: Date; timeSlot: string; updatedAt: Date };
   documentSummary: string;
+  onConflict: () => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
@@ -64,7 +66,7 @@ export function RescheduleDialog({
       const result = await rescheduleAppointment(
         appointment.id, dateKey, timeSlot, appointment.updatedAt.toISOString(),
       );
-      if ("error" in result) toast.error(result.error);
+      if ("error" in result) onConflict();
       else toast.success("Appointment rescheduled successfully");
       onOpenChange(false);
       router.refresh();

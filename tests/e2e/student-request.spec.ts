@@ -72,18 +72,22 @@ test('pickup calendar keeps every column visible at 200% text', async ({
   await expect(button(page, 'Confirm appointment')).toBeEnabled();
 });
 
+async function openReschedule(page: Page, db: Pool) {
+  const grid = await openPickup(page, db);
+  await grid.getByRole('button', { disabled: false }).press('Enter');
+  await button(page, 'Confirm appointment').press('Enter');
+  await page.getByRole('link', { name: 'Manage pickup' }).click();
+  await button(page, 'Reschedule pickup').press('Enter');
+  return page.getByRole('dialog', { name: 'Reschedule pickup' });
+}
+
 test('reschedule shows the document above the current date and session', async ({
   page,
   signIn,
   db,
 }) => {
   await signIn();
-  const grid = await openPickup(page, db);
-  await grid.getByRole('button', { disabled: false }).press('Enter');
-  await button(page, 'Confirm appointment').press('Enter');
-  await page.getByRole('link', { name: 'Manage pickup' }).click();
-  await button(page, 'Reschedule pickup').press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Reschedule pickup' });
+  const dialog = await openReschedule(page, db);
   await expect(dialog).toHaveAccessibleDescription(
     /Certificate of Enrollment Currently .+ · AM session/,
   );
@@ -92,6 +96,53 @@ test('reschedule shows the document above the current date and session', async (
     /^Certificate of Enrollment\nCurrently .+ · AM session$/,
   );
 });
+
+for (const change of ['rescheduled', 'cancelled']) {
+  test(`stale save leaves recovery on the ${change} pickup request`, async ({
+    page,
+    student,
+    db,
+  }) => {
+    const dialog = await openReschedule(page, db);
+    const [request] = await savedRequests(db, student);
+    const pm = dialog.getByRole('radio', { name: /PM/ });
+    await pm.press('Space');
+    await expect(pm).toBeChecked();
+    // Simulate another tab committing a newer booking before this save.
+    const cancelled = change === 'cancelled';
+    await db.query(
+      `UPDATE appointment SET "updatedAt" = now(), status = $2, "timeSlot" = $3
+       WHERE "documentRequestId" = $1`,
+      [request.id, cancelled ? 'Cancelled' : 'Scheduled', cancelled ? 'AM' : 'PM'],
+    );
+    await dialog.getByRole('button', { name: 'Save changes' }).press('Enter');
+    await expect(dialog).toBeHidden();
+    const row = page.getByRole('listitem').filter({ hasText: request.referenceNumber });
+    await expect(row).toContainText(cancelled ? '(AM) · Cancelled' : '(PM) · Scheduled');
+    const warning = row.getByRole('alert');
+    await expect(warning).toContainText('This pickup changed');
+    await expect(warning).toContainText('Your changes weren’t saved');
+    if (cancelled) {
+      await expect(warning).toContainText('can no longer be rescheduled');
+      await expect(warning.getByRole('button', { name: 'Dismiss' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(warning).toBeHidden();
+      await expect(row.getByRole('link', { name: /Certificate of Enrollment/ })).toBeFocused();
+      await expect(row.getByRole('link', { name: 'Schedule pickup' })).toBeVisible();
+      return;
+    }
+    await expect(warning).toContainText('choose Reschedule pickup to try again');
+    const retry = button(page, 'Reschedule pickup');
+    await expect(retry).toBeFocused();
+    await retry.press('Enter');
+    await expect(pm).toBeChecked();
+    await dialog.getByRole('radio', { name: /AM/ }).press('Space');
+    await dialog.getByRole('button', { name: 'Save changes' }).press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(row).toContainText('(AM) · Scheduled');
+    await expect(warning).toBeHidden();
+  });
+}
 
 test('pickup cancellation keeps focus on the same request during refresh', async ({
   page,

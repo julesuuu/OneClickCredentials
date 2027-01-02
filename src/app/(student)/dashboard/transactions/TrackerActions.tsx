@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CardFooter } from "@/components/ui/card";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -109,18 +111,91 @@ export function CancelControl(props: CancelProps) {
   );
 }
 
-export function ManagePickup({
+interface Pickup {
+  id: string;
+  date: Date;
+  timeSlot: string;
+  updatedAt: Date;
+}
+
+// A refreshed request can lose all its actions, including the dialog trigger.
+// Keep the warning on the request even when that happens.
+export function TrackerFooter({
+  reference,
+  hasActions,
+  pickup,
+  documents,
+  children,
+}: {
+  reference: string;
+  hasActions: boolean;
+  pickup: Pickup | null;
+  documents: string;
+  children: React.ReactNode;
+}) {
+  const [conflict, setConflict] = useState(false);
+  const dismiss = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (conflict && !pickup && document.activeElement === document.body) {
+      dismiss.current?.focus();
+    }
+  }, [conflict, pickup]);
+
+  if (!hasActions && !conflict) return null;
+  return (
+    <CardFooter className="grid grid-cols-1 gap-2 bg-card p-4 @min-[38rem]/transactions:flex @min-[38rem]/transactions:flex-wrap sm:px-5 sm:py-3">
+      {conflict && (
+        <Alert className="basis-full">
+          <AlertTitle>This pickup changed. Your changes weren’t saved.</AlertTitle>
+          <AlertDescription>
+            {pickup
+              ? "Check the current date and session above, then choose Reschedule pickup to try again."
+              : "Check the pickup status above. This appointment can no longer be rescheduled."}
+          </AlertDescription>
+          <Button
+            ref={dismiss}
+            variant="outline"
+            className="mt-2 justify-self-start"
+            onClick={() => {
+              setConflict(false);
+              document.getElementById(reference)?.focus();
+            }}
+          >
+            Dismiss
+          </Button>
+        </Alert>
+      )}
+      {children}
+      {pickup && (
+        <ManagePickup
+          appointment={pickup}
+          documents={documents}
+          reference={reference}
+          setConflict={setConflict}
+        />
+      )}
+    </CardFooter>
+  );
+}
+
+function ManagePickup({
   appointment,
   reference,
   documents,
+  setConflict,
 }: {
-  appointment: { id: string; date: Date; timeSlot: string; updatedAt: Date };
+  appointment: Pickup;
   reference: string;
   documents: string;
+  setConflict: (visible: boolean) => void;
 }) {
   // Keep the displayed booking and its version together across router refreshes.
   const [rescheduling, setRescheduling] = useState<typeof appointment | null>(null);
-  const changeOpen = (open: boolean) => setRescheduling(open ? appointment : null);
+  const changeOpen = (open: boolean) => {
+    if (open) setConflict(false);
+    setRescheduling(open ? appointment : null);
+  };
   return (
     <>
       <Dialog open={!!rescheduling} onOpenChange={changeOpen}>
@@ -133,6 +208,7 @@ export function ManagePickup({
           <RescheduleDialog
             appointment={rescheduling}
             documentSummary={documents}
+            onConflict={() => setConflict(true)}
             onOpenChange={changeOpen}
           />
         )}
