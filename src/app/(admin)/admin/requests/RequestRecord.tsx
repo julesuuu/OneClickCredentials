@@ -50,7 +50,7 @@ export function RequestRecord({
         </div>
         <div>
           <dt className="text-sm text-muted-foreground">Request status</dt>
-          <dd>
+          <dd className="[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
             <StatusBadge status={request.status} />
           </dd>
         </div>
